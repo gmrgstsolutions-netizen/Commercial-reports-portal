@@ -275,3 +275,6 @@ The user has explicitly requested that this policy be followed for all future wo
 - The report-specific table sizing must take precedence over the generic compact-report rules in the main portal stylesheet.
 - Preserve a fixed 15-column layout with dedicated widths for serial, item code, description, UOM, and all quantity columns; keep every numeric quantity on one line, right-aligned, and clipped within its own cell rather than spilling into an adjacent cell or wrapping into another line.
 - This is a portal-only presentation correction; the already-approved Excel column layout and all stock calculations/data remain unchanged.
+
+### Packing Bags Stock Statement logo alignment (30-Nov-2026)
+- In the portal report banner, anchor the Andhra Cements logo at the far-left edge, with the report heading immediately to its right. Enforce this layout on desktop and mobile, independent of generic report-title alignment rules. Excel logo placement remains unchanged.
