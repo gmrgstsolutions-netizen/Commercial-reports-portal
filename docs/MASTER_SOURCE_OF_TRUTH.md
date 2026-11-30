@@ -131,7 +131,7 @@ The target range is the approved operating TPH band. Dispatch data supplies prod
 - If historical data has only aggregate daily hours and no interval details, it is not possible to reconstruct real start/end times. Use a clearly identifiable balancing/aggregate row rather than inventing actual stop times.
 - A 00:00–24:00 operating day is used. A stop may end at 24:00.
 
-### Shifts and daily production
+### Packing Plant Performance Excel export\n- Keep the 17-column performance workbook compact for practical screen viewing and printing. Use narrow numeric columns and wrap the Running Hours / Stoppage Hours headings instead of widening every column.\n- Format every TPH value (Packer 1, Packer 2, Packer 3, Bulk, and Total Dispatch) to exactly two decimal places.\n\n### Shifts and daily production
 - A shift: 06:00–14:00.
 - B shift: 14:00–22:00.
 - C shift: 22:00–06:00; attribute the C shift to its starting date and split the day boundary as 22:00–24:00 plus 00:00–06:00.
