@@ -795,7 +795,7 @@ body{
   text-align:center !important;
 }
 .main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table {
-  min-width:1408px !important;
+  min-width:1396px !important;
   table-layout:fixed !important;
 }
 .main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th:nth-child(1),
@@ -809,7 +809,7 @@ body{
 .main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th:nth-child(5),
 .main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(5),
 .main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th:nth-child(15),
-.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(15) { width:68px !important; }
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(15) { width:62px !important; }
 .main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th:nth-child(n+6):nth-child(-n+14),
 .main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(n+6):nth-child(-n+14) { width:92px !important; }
 .main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th {
