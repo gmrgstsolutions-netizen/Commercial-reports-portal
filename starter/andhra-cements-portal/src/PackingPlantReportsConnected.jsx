@@ -95,6 +95,8 @@ export default function PackingPlantReportsConnected({ supabase }) {
   const [reasonCategory, setReasonCategory] = useState("Mechanical");
   const [reasonText, setReasonText] = useState("");
   const [reasonHours, setReasonHours] = useState("");
+  const [reasonStartTime, setReasonStartTime] = useState("");
+  const [reasonEndTime, setReasonEndTime] = useState("");
   const [dailyReasons, setDailyReasons] = useState([]);
   const [reasonBusy, setReasonBusy] = useState(false);
   const [reasonMessage, setReasonMessage] = useState("");
@@ -195,7 +197,7 @@ export default function PackingPlantReportsConnected({ supabase }) {
   async function loadDailyStoppageReasons(dateFrom=fromDate,dateTo=toDate) {
     if(!supabase) return;
     const {data:items,error:loadError}=await supabase.from("pp_daily_stoppage_reasons")
-      .select("id,business_date,asset_name,category,reason,stoppage_hours,created_at")
+      .select("id,business_date,asset_name,category,reason,stoppage_hours,start_time,end_time,created_at")
       .gte("business_date",dateFrom).lte("business_date",dateTo)
       .order("business_date",{ascending:true}).order("asset_name",{ascending:true}).order("created_at",{ascending:true});
     if(loadError) throw loadError;
@@ -204,9 +206,16 @@ export default function PackingPlantReportsConnected({ supabase }) {
 
   async function saveDailyStoppageReason(event) {
     event?.preventDefault?.();
-    const hours=Number(reasonHours);
+    const hasStart=Boolean(reasonStartTime), hasEnd=Boolean(reasonEndTime);
+    if(hasStart!==hasEnd) { setReasonMessage("Enter both Stop Time and Restart Time, or leave both blank."); return; }
+    let hours=Number(reasonHours);
+    if(hasStart&&hasEnd) {
+      const [sh,sm]=reasonStartTime.split(":").map(Number), [eh,em]=reasonEndTime.split(":").map(Number);
+      let minutes=(eh*60+em)-(sh*60+sm); if(minutes<=0) minutes+=1440;
+      hours=minutes/60;
+    }
     if(!reasonDate||!reasonText.trim()||!Number.isFinite(hours)||hours<=0||hours>24) {
-      setReasonMessage("Enter the date, reason and stoppage hours (greater than 0 and not more than 24).");
+      setReasonMessage("Enter the date, reason and a valid stoppage duration. Duration is calculated from the two times when supplied.");
       return;
     }
     setReasonBusy(true);setReasonMessage("");
@@ -228,10 +237,10 @@ export default function PackingPlantReportsConnected({ supabase }) {
       }
       const {error:saveError}=await supabase.from("pp_daily_stoppage_reasons").insert({
         business_date:reasonDate,asset_name:reasonAsset,category:reasonCategory,
-        reason:reasonText.trim(),stoppage_hours:hours,created_by:userId
+        reason:reasonText.trim(),stoppage_hours:hours,start_time:hasStart?reasonStartTime:null,end_time:hasEnd?reasonEndTime:null,created_by:userId
       });
       if(saveError) throw saveError;
-      setReasonText("");setReasonHours("");
+      setReasonText("");setReasonHours("");setReasonStartTime("");setReasonEndTime("");
       await loadDailyStoppageReasons(fromDate,toDate);
       if(reportKey==="daily_stoppage") await loadReport("daily_stoppage");
       setReasonMessage("Daily stoppage reason saved.");
@@ -522,21 +531,23 @@ export default function PackingPlantReportsConnected({ supabase }) {
 
     {reportKey === "daily_stoppage" && <div className="panel history-upload-panel">
       <div className="panel-title"><h3>Daily Stoppage Reason Entry</h3><span className="pill">Day-wise entry</span></div>
-      <p className="footnote">Daily stoppage hours are calculated as 24:00 less recorded running hours. If OPC and PPC both have running-hour rows for the same section and date, the higher value is used as the section's daily running time rather than adding the two rows (which can exceed 24 hours). If no running-hour record exists, daily running/stoppage totals remain blank. Enter reason-wise durations below; do not enter start or restart times.</p>
+      <p className="footnote">Daily stoppage hours are calculated as 24:00 less recorded running hours. If OPC and PPC both have running-hour rows for the same section and date, the higher value is used as the section's daily running time rather than adding the two rows (which can exceed 24 hours). If no running-hour record exists, daily running/stoppage totals remain blank. Enter reason-wise durations below; enter Stop Time and Restart Time when known; duration is calculated automatically from the interval. If no interval is available, enter Stoppage Hours only.</p>
       <form onSubmit={saveDailyStoppageReason}>
         <div className="mapping-grid">
           <label>Business Date<input type="date" value={reasonDate} onChange={e=>setReasonDate(e.target.value)} required /></label>
           <label>Packing Section<select value={reasonAsset} onChange={e=>setReasonAsset(e.target.value)}><option>Packer 1</option><option>Packer 2</option><option>Packer 3</option><option>Bulk Loading</option></select></label>
           <label>Category<select value={reasonCategory} onChange={e=>setReasonCategory(e.target.value)}><option>Mechanical</option><option>Electrical</option><option>Instrumentation</option><option>Operational</option><option>Planned</option></select></label>
-          <label>Stoppage Hours<input type="number" min="0.01" max="24" step="0.01" value={reasonHours} onChange={e=>setReasonHours(e.target.value)} placeholder="e.g. 2.50" required /></label>
+          <label>Stop Time<input type="time" value={reasonStartTime} onChange={e=>setReasonStartTime(e.target.value)} /></label>
+          <label>Restart Time<input type="time" value={reasonEndTime} onChange={e=>setReasonEndTime(e.target.value)} /></label>
+          <label>Stoppage Hours<input type="number" min="0.01" max="24" step="0.01" value={reasonHours} onChange={e=>setReasonHours(e.target.value)} placeholder="Optional when times are entered" required={!reasonStartTime&&!reasonEndTime} /></label>
           <label style={{gridColumn:"1 / -1"}}>Reason<textarea value={reasonText} onChange={e=>setReasonText(e.target.value)} rows={2} placeholder="Enter the reason for stoppage" required /></label>
         </div>
         <button className="primary" type="submit" disabled={reasonBusy}>{reasonBusy?"Saving…":"Save Daily Stoppage Reason"}</button>
       </form>
       {reasonMessage&&<p className="footnote">{reasonMessage}</p>}
       <div className="cr-section"><h4>Saved Day-wise Stoppage Reasons</h4>
-        {dailyReasons.length?<div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Section","Category","Reason","Hours","Action"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>
-          {dailyReasons.map(item=><tr key={item.id}><td>{reportDate(item.business_date)}</td><td>{item.asset_name}</td><td>{item.category}</td><td>{item.reason}</td><td>{reportNumber(item.stoppage_hours)}</td><td><button type="button" className="secondary" onClick={()=>void deleteDailyStoppageReason(item.id)} disabled={reasonBusy}>Delete</button></td></tr>)}
+        {dailyReasons.length?<div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Section","Category","Stop Time","Restart Time","Reason","Hours","Action"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>
+          {dailyReasons.map(item=><tr key={item.id}><td>{reportDate(item.business_date)}</td><td>{item.asset_name}</td><td>{item.category}</td><td>{item.start_time||"—"}</td><td>{item.end_time||"—"}</td><td>{item.reason}</td><td>{reportNumber(item.stoppage_hours)}</td><td><button type="button" className="secondary" onClick={()=>void deleteDailyStoppageReason(item.id)} disabled={reasonBusy}>Delete</button></td></tr>)}
         </tbody></table></div>:<p className="muted">No day-wise reason entries found for the selected report dates.</p>}
       </div>
     </div>}
