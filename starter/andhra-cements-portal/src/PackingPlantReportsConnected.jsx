@@ -441,7 +441,7 @@ export default function PackingPlantReportsConnected({ supabase }) {
       workbook.title = "Andhra Cements Limited - Packing Plant Performance Report";
       const ws = workbook.addWorksheet("Performance", { pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:0.2,right:0.2,top:0.25,bottom:0.25,header:0.1,footer:0.1}} });
       ws.views=[{showGridLines:false}];
-      ws.columns=[{width:7},{width:12},{width:13},{width:13},{width:13},{width:13},{width:13},{width:13},{width:13},{width:13},{width:13},{width:13},{width:13},{width:13},{width:14},{width:14},{width:14}];
+      ws.columns=[{width:5},{width:8},{width:9},{width:8},{width:8},{width:9},{width:8},{width:8},{width:9},{width:8},{width:8},{width:9},{width:8},{width:8},{width:9},{width:9},{width:9}];
       ws.mergeCells("A2:A5"); ws.mergeCells("B2:Q2"); ws.mergeCells("B3:Q3"); ws.mergeCells("B4:Q4"); ws.mergeCells("B5:Q5");
       ws.getCell("B2").value="ANDHRA CEMENTS LIMITED";
       ws.getCell("B3").value="DACHEPALLI";
@@ -455,8 +455,8 @@ export default function PackingPlantReportsConnected({ supabase }) {
       ws.getCell("A7").value="S.No."; ws.getCell("B7").value="Grade";
       const subheads=["Qty","Running Hours","Stoppage Hours","Qty","Running Hours","Stoppage Hours","Qty","Running Hours","Stoppage Hours","Qty","Running Hours","Stoppage Hours","On Date","MTD","YTD"];
       subheads.forEach((v,i)=>ws.getCell(8,i+3).value=v);
-      for(let r=7;r<=8;r++) for(let col=1;col<=17;col++){const x=ws.getCell(r,col);x.font={name:"Calibri",size:9,bold:true};x.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFDCE6F2"}};x.alignment={horizontal:"center",vertical:"middle",wrapText:true};x.border={top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}};}
-      ws.getRow(7).height=20; ws.getRow(8).height=30;
+      for(let r=7;r<=8;r++) for(let col=1;col<=17;col++){const x=ws.getCell(r,col);x.font={name:"Calibri",size:8,bold:true};x.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFDCE6F2"}};x.alignment={horizontal:"center",vertical:"middle",wrapText:true};x.border={top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}};}
+      ws.getRow(7).height=20; ws.getRow(8).height=36;
       let rr=9;
       const numericFields=["p1_qty","p1_running_hours","p1_stoppage_hours","p2_qty","p2_running_hours","p2_stoppage_hours","p3_qty","p3_running_hours","p3_stoppage_hours","bulk_qty","bulk_running_hours","bulk_stoppage_hours","on_date","mtd","ytd"];
       for(const day of performanceDays){
@@ -473,7 +473,7 @@ export default function PackingPlantReportsConnected({ supabase }) {
         [total.p1_tph,total.p2_tph,total.p3_tph,total.bulk_tph].forEach((v,i)=>ws.getCell(rr,3+i*3).value=Number(v||0));
         const totalTph=Number(total.total_dispatch_qty||0)/(Number(total.p1_running_hours||0)+Number(total.p2_running_hours||0)+Number(total.p3_running_hours||0)+Number(total.bulk_running_hours||0)||1);
         ws.getCell(rr,15).value=totalTph;
-        for(let col=1;col<=17;col++){const cell=ws.getCell(rr,col);cell.font={name:"Calibri",size:9,bold:true,color:{argb:"FFC00000"}};cell.border={top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}};}
+        for(let col=1;col<=17;col++){const cell=ws.getCell(rr,col);cell.font={name:"Calibri",size:8,bold:true,color:{argb:"FFC00000"}};cell.alignment={horizontal:"center",vertical:"middle",wrapText:true};cell.border={top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}};}\n        [3,6,9,12,15].forEach(col=>{ws.getCell(rr,col).numFmt="0.00";});\n        ws.getRow(rr).height=18;
         rr++;
       }
       ws.pageSetup.printArea="A2:Q"+(rr-1); ws.pageSetup.horizontalCentered=true;
