@@ -331,7 +331,7 @@ export default function PackingPlantReportsConnected({ supabase }) {
       const imageId = workbook.addImage({ base64: "data:image/png;base64," + logoBase64.trim(), extension: "png" });
       ws.addImage(imageId, { tl: { col: 1, row: 1 }, ext: { width: 82, height: 56 } });
 
-      const headers = ["Stops Counter","Date","STOPs in a Day","Stop","Start","Duration","Reason for Stoppage","Stoppage Category","Day Stoppage Hrs","Day Run.Hrs","Day Prod.(MT)","Reason Balance Hrs"];
+      const headers = ["Stops Counter","Date","STOPs in a Day","Stop","Start","Duration","Reason for Stoppage","Stoppage Category","Day Stoppage Hrs","Day Run.Hrs","Day Prod.(MT)"];
       const merges = ["B","C","D","E","F","G","H","I","J","K","L"];
       merges.forEach(col => ws.mergeCells(col+"6:"+col+"8"));
       headers.forEach((label,i) => {
@@ -570,21 +570,21 @@ export default function PackingPlantReportsConnected({ supabase }) {
                 const assetName=String(group.asset || "Unassigned");
                 const assetLabel=assetName==="Bulk Loading"?"Bulk":assetName==="Packer 3"?"PACKER -3":assetName.toUpperCase().replace("PACKER ","PACKER-");
                 return <React.Fragment key={gi}>
-                  <tr className="stoppage-asset-title"><td colSpan={12}>{assetLabel}</td></tr>
+                  <tr className="stoppage-asset-title"><td colSpan={11}>{assetLabel}</td></tr>
                   {items.map((item,i)=><tr key={i}>
                     <td>{item?.stop_number??""}</td>
                     <td>{new Date(group.date+"T00:00:00").toLocaleDateString("en-GB")}</td>
                     <td>{details[0]?.category==="Historical Aggregate"?"Historical":details.length}</td>
                     <td>{item?.stop_time??""}</td>
                     <td>{item?.start_time??""}</td>
-                    <td>{item?.duration_hours==null?"":Number(item.duration_hours).toFixed(2)}</td>
+                    <td>{item?.duration_hours==null?"":hourClock(item.duration_hours)}</td>
                     <td>{item?.reason??(Number(summary.day_stoppage_hours)>0?"Reason not yet entered":"No stoppage recorded")}</td>
                     <td>{item?.category??item?.stoppage_classification??""}</td>
-                    {i===0&&<><td rowSpan={items.length}>{summary.day_stoppage_hours==null?"—":Number(summary.day_stoppage_hours).toFixed(2)}</td><td rowSpan={items.length}>{summary.day_running_hours==null?"—":Number(summary.day_running_hours).toFixed(2)}</td><td rowSpan={items.length}>{Number(summary.day_production_mt||0).toFixed(2)}</td><td rowSpan={items.length}>{summary.reason_balance_hours==null?"—":Number(summary.reason_balance_hours).toFixed(2)}</td></>}
+                    {i===0&&<><td rowSpan={items.length}>{summary.day_stoppage_hours==null?"—":hourClock(summary.day_stoppage_hours)}</td><td rowSpan={items.length}>{summary.day_running_hours==null?"—":hourClock(summary.day_running_hours)}</td><td rowSpan={items.length}>{Number(summary.day_production_mt||0).toFixed(2)}</td></>}
                   </tr>)}
                 </React.Fragment>;
               })}
-              <tr className="stoppage-grand-total"><td colSpan={9}></td><td colSpan={2}>TOTAL PRODUCTION (MT)</td><td>{stoppageGroups.reduce((n,g)=>n+Number((g.rows.find(x=>Number(x.day_production_mt))||g.rows[0]||{}).day_production_mt||0),0).toFixed(2)}</td></tr>
+              <tr className="stoppage-grand-total"><td colSpan={8}></td><td colSpan={2}>TOTAL PRODUCTION (MT)</td><td>{stoppageGroups.reduce((n,g)=>n+Number((g.rows.find(x=>Number(x.day_production_mt))||g.rows[0]||{}).day_production_mt||0),0).toFixed(2)}</td></tr>
             </tbody>
           </table>
         </div>
