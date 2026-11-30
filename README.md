@@ -26,3 +26,7 @@ The original live portal source is unavailable, so this repository is being used
 ## Deployment status
 
 No public hosting or production deployment is configured yet. The new portal must first be completed and tested in a separate staging deployment. The current live portal and production Supabase data remain unchanged until explicit approval to switch.
+
+## Permanent business rules and report specifications
+
+The approved calculations, upload rules, screen layouts, report columns, mappings, and change-control requirements are maintained in [docs/MASTER_SOURCE_OF_TRUTH.md](docs/MASTER_SOURCE_OF_TRUTH.md). Update that document whenever an approved requirement changes. Keep the executable frontend and Supabase migrations aligned with it; documentation is not a substitute for implementation or deployment verification.
