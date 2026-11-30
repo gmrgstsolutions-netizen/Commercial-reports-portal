@@ -473,7 +473,9 @@ export default function PackingPlantReportsConnected({ supabase }) {
         [total.p1_tph,total.p2_tph,total.p3_tph,total.bulk_tph].forEach((v,i)=>ws.getCell(rr,3+i*3).value=Number(v||0));
         const totalTph=Number(total.total_dispatch_qty||0)/(Number(total.p1_running_hours||0)+Number(total.p2_running_hours||0)+Number(total.p3_running_hours||0)+Number(total.bulk_running_hours||0)||1);
         ws.getCell(rr,15).value=totalTph;
-        for(let col=1;col<=17;col++){const cell=ws.getCell(rr,col);cell.font={name:"Calibri",size:8,bold:true,color:{argb:"FFC00000"}};cell.alignment={horizontal:"center",vertical:"middle",wrapText:true};cell.border={top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}};}\n        [3,6,9,12,15].forEach(col=>{ws.getCell(rr,col).numFmt="0.00";});\n        ws.getRow(rr).height=18;
+        for(let col=1;col<=17;col++){const cell=ws.getCell(rr,col);cell.font={name:"Calibri",size:8,bold:true,color:{argb:"FFC00000"}};cell.alignment={horizontal:"center",vertical:"middle",wrapText:true};cell.border={top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}};}
+        [3,6,9,12,15].forEach(col=>{ws.getCell(rr,col).numFmt="0.00";});
+        ws.getRow(rr).height=18;
         rr++;
       }
       ws.pageSetup.printArea="A2:Q"+(rr-1); ws.pageSetup.horizontalCentered=true;
