@@ -278,3 +278,11 @@ The user has explicitly requested that this policy be followed for all future wo
 
 ### Packing Bags Stock Statement logo alignment (30-Nov-2026)
 - In the portal report banner, anchor the Andhra Cements logo at the far-left edge, with the report heading immediately to its right. Enforce this layout on desktop and mobile, independent of generic report-title alignment rules. Excel logo placement remains unchanged.
+
+
+### Packing Bags Stock Statement heading and column refinement (30-Nov-2026)
+- Keep the Andhra Cements logo at the far left of the portal report banner.
+- Center the company name, report title, and report-date/financial-year line within the available heading area to the right of the logo.
+- Reduce Item Code, Opening Balance, and Closing columns to compact widths that still display their values.
+- Increase each Receipts (OD/MTD/YTD), Consumption (OD/MTD/YTD), and Damages (OD/MTD/YTD) numeric column width so quantities remain fully visible on one line inside their own cells.
+- Preserve all 15 columns, all stock values/calculations, right-aligned numeric quantities, and horizontal scrolling. This is a portal presentation-only change; Excel layout and data are unchanged.
