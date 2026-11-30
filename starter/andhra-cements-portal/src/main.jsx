@@ -582,7 +582,6 @@ function App() {
             <p className="footnote">All quantities are in NOS. Consumption and damages use uploaded date-wise records where available; otherwise the existing dispatch/product/channel calculation is used. For dates through 18-Nov-2026, a bag type switches from the saved historical baseline to uploaded FY totals only when all dates from 01-Apr through 18-Nov are present (include zero-quantity days). Receipts and opening balances remain unchanged.</p>
           </div></section>}
       </>}
-      </>}
       <footer>Commercial Reports Andhra Cements <span>Secure portal · {busy?"Refreshing…":"Connected"}</span></footer>
     </main>
   </div>;
