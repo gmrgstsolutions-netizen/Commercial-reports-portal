@@ -172,6 +172,12 @@ Use **Truck Loading Supervisor** (not Truck Loading Operator) as the approved ca
 
 ## 7. Packing Bags Stock Statement
 
+### Portal report presentation
+- Present the Packing Bags Stock Statement as a branded report matching the Packing Plant Performance Report style.
+- Show the Andhra Cements logo, company name, report title, report date, and April–March financial year in the report heading.
+- Retain all 15 stock statement columns and the Grand Total row; group Receipts, Consumption, and Damages into OD/MTD/YTD subcolumns.
+- Use compact column widths, wrapped headings, readable numeric alignment, and a highlighted Grand Total without changing any stock calculations or source data.
+
 ### Opening balances — 01-Apr-2026
 | Bag type | Opening balance (NOS) |
 |---|---:|
