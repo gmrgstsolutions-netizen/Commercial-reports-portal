@@ -270,3 +270,8 @@ This is a mandatory project rule, not an optional preference:
 7. **Update this document with the code.** Any approved new or changed rule must be reflected here in the same work item as its executable implementation.
 
 The user has explicitly requested that this policy be followed for all future work on this project. Do not ask again whether a finalized requirement should be made permanent.
+
+### Packing Bags Stock Statement portal cell sizing correction (30-Nov-2026)
+- The report-specific table sizing must take precedence over the generic compact-report rules in the main portal stylesheet.
+- Preserve a fixed 15-column layout with dedicated widths for serial, item code, description, UOM, and all quantity columns; keep every numeric quantity on one line, right-aligned, and clipped within its own cell rather than spilling into an adjacent cell or wrapping into another line.
+- This is a portal-only presentation correction; the already-approved Excel column layout and all stock calculations/data remain unchanged.
