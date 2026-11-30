@@ -131,6 +131,11 @@ The target range is the approved operating TPH band. Dispatch data supplies prod
 - If historical data has only aggregate daily hours and no interval details, it is not possible to reconstruct real start/end times. Use a clearly identifiable balancing/aggregate row rather than inventing actual stop times.
 - A 00:00–24:00 operating day is used. A stop may end at 24:00.
 
+### Packing Plant Performance portal layout
+- Keep the 17-column portal performance table compact to match the Excel export, using narrow quantity/time columns and reduced cell padding/font size.
+- Wrap Running Hours and Stoppage Hours headings onto two lines rather than expanding the table.
+- Display all portal TPH values to exactly two decimal places.
+
 ### Packing Plant Performance Excel export
 - Keep the 17-column performance workbook compact for practical screen viewing and printing. Use narrow numeric columns and wrap the Running Hours / Stoppage Hours headings instead of widening every column.
 - Format every TPH value (Packer 1, Packer 2, Packer 3, Bulk, and Total Dispatch) to exactly two decimal places.
