@@ -720,21 +720,21 @@ body{
 
 /* Packing Bags Stock Statement — branded report layout aligned with Packing Plant Performance */
 .packing-bag-statement { margin-top:8px; padding:10px; background:#fff; border:1px solid #a6a6a6; }
-.packing-bag-statement .bag-statement-title { display:flex; align-items:center; justify-content:center; gap:16px; min-height:76px; margin:0 0 8px; padding:8px 14px; background:#d2dceb; border:1px solid #a6a6a6; }
+.packing-bag-statement .bag-statement-title { display:flex; align-items:center; justify-content:flex-start; gap:16px; min-height:76px; margin:0 0 8px; padding:8px 14px; background:#d2dceb; border:1px solid #a6a6a6; }
 .packing-bag-statement .bag-statement-title img { display:block; width:66px; height:66px; object-fit:contain; flex:0 0 66px; }
-.packing-bag-statement .bag-statement-title > div { display:flex; flex-direction:column; align-items:center; gap:3px; }
+.packing-bag-statement .bag-statement-title > div { display:flex; flex-direction:column; align-items:flex-start; gap:3px; text-align:left; }
 .packing-bag-statement .bag-statement-title strong { color:#000; font-size:13px; }
 .packing-bag-statement .bag-statement-title b { color:#c00000; font-size:14px; text-align:center; }
 .packing-bag-statement .bag-statement-title small { color:#000; font-size:10px; }
-.packing-bag-statement .bag-stock-table { min-width:1080px; width:100%; table-layout:fixed; }
+.packing-bag-statement .bag-stock-table { min-width:1320px; width:100%; table-layout:fixed; }
 .packing-bag-statement .bag-stock-table th { padding:4px 3px; background:#dce6f2; color:#000; border:1px solid #7f8fa3; text-align:center; white-space:normal; line-height:1.1; font-size:9px; }
 .packing-bag-statement .bag-stock-table td { padding:5px 4px; border:1px solid #a6a6a6; color:#000; font-size:10px; }
 .packing-bag-statement .bag-stock-table th:nth-child(1),.packing-bag-statement .bag-stock-table td:nth-child(1) { width:42px; }
 .packing-bag-statement .bag-stock-table th:nth-child(2),.packing-bag-statement .bag-stock-table td:nth-child(2) { width:88px; }
 .packing-bag-statement .bag-stock-table th:nth-child(3),.packing-bag-statement .bag-stock-table td:nth-child(3) { width:310px; white-space:normal; }
 .packing-bag-statement .bag-stock-table th:nth-child(4),.packing-bag-statement .bag-stock-table td:nth-child(4) { width:48px; }
-.packing-bag-statement .bag-stock-table th:nth-child(n+5),.packing-bag-statement .bag-stock-table td:nth-child(n+5) { width:66px; }
-.packing-bag-statement .bag-stock-table td.num { text-align:right; white-space:nowrap; font-variant-numeric:tabular-nums; }
+.packing-bag-statement .bag-stock-table th:nth-child(n+5),.packing-bag-statement .bag-stock-table td:nth-child(n+5) { width:82px; }
+.packing-bag-statement .bag-stock-table td.num { text-align:right; white-space:nowrap !important; overflow-wrap:normal; word-break:normal; font-variant-numeric:tabular-nums; vertical-align:middle; }
 .packing-bag-statement .bag-stock-table .bag-stock-grand-total td { background:#fff2cc; color:#c00000; font-weight:800; }
 .packing-bag-statement .footnote { margin:7px 1px 0; font-size:9px; line-height:1.3; }
 @media(max-width:760px) { .packing-bag-statement .bag-statement-title { gap:8px; padding:7px; } .packing-bag-statement .bag-statement-title img { width:48px; height:48px; flex-basis:48px; } .packing-bag-statement .bag-statement-title strong { font-size:11px; } .packing-bag-statement .bag-statement-title b { font-size:12px; } }
