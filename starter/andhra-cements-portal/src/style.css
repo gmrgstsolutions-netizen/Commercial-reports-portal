@@ -698,9 +698,14 @@ body{
 .performance-report .cr-report-title strong { color:#000; font-size:13px; }
 .performance-report .cr-report-title b { color:#c00000; font-size:14px; }
 .performance-report .cr-report-title small { color:#000; font-size:10px; }
-.performance-report .performance-table { min-width:1500px; width:100%; }
-.performance-report .performance-table th { padding:6px 5px; background:#dce6f2; color:#000; border:1px solid #7f8fa3; text-align:center; white-space:normal; }
-.performance-report .performance-table td { padding:6px 5px; border:1px solid #a6a6a6; color:#000; }
+.performance-report .performance-table { min-width:1115px; width:100%; table-layout:fixed; }
+.performance-report .performance-table th { padding:4px 3px; background:#dce6f2; color:#000; border:1px solid #7f8fa3; text-align:center; white-space:normal; line-height:1.1; overflow-wrap:anywhere; font-size:9px; }
+.performance-report .performance-table td { padding:4px 3px; border:1px solid #a6a6a6; color:#000; font-size:10px; }
+.performance-report .performance-table th:nth-child(1),.performance-report .performance-table td:nth-child(1) { width:42px; }
+.performance-report .performance-table th:nth-child(2),.performance-report .performance-table td:nth-child(2) { width:64px; }
+.performance-report .performance-table th:nth-child(3),.performance-report .performance-table th:nth-child(6),.performance-report .performance-table th:nth-child(9),.performance-report .performance-table th:nth-child(12),.performance-report .performance-table td:nth-child(3),.performance-report .performance-table td:nth-child(6),.performance-report .performance-table td:nth-child(9),.performance-report .performance-table td:nth-child(12) { width:72px; }
+.performance-report .performance-table th:nth-child(4),.performance-report .performance-table th:nth-child(5),.performance-report .performance-table th:nth-child(7),.performance-report .performance-table th:nth-child(8),.performance-report .performance-table th:nth-child(10),.performance-report .performance-table th:nth-child(11),.performance-report .performance-table th:nth-child(13),.performance-report .performance-table th:nth-child(14),.performance-report .performance-table td:nth-child(4),.performance-report .performance-table td:nth-child(5),.performance-report .performance-table td:nth-child(7),.performance-report .performance-table td:nth-child(8),.performance-report .performance-table td:nth-child(10),.performance-report .performance-table td:nth-child(11),.performance-report .performance-table td:nth-child(13),.performance-report .performance-table td:nth-child(14) { width:62px; }
+.performance-report .performance-table th:nth-child(n+15),.performance-report .performance-table td:nth-child(n+15) { width:75px; }
 .performance-report .performance-table td.num { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap; }
 .performance-report .performance-table .performance-date td { background:#d2dceb; font-weight:800; text-align:left; }
 .performance-report .performance-table .performance-total td { background:#fff2cc; color:#c00000; font-weight:800; }
