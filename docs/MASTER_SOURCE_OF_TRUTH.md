@@ -209,6 +209,9 @@ Use **Truck Loading Supervisor** (not Truck Loading Operator) as the approved ca
 
 Use the remaining approved PPC and laminated item master mappings already present in the source/database; do not guess missing codes.
 
+
+- Packing Bags Stock Statement layout refinement: keep every numeric quantity on one line within its own cell (no wrapping into adjacent rows/columns); widen numeric columns as needed while retaining horizontal scrolling. Align the Andhra Cements logo at the left of the portal report heading and embed the same logo at the left of the Excel worksheet heading. Excel quantities must remain unwrapped and right-aligned with shrink-to-fit where needed.
+
 ## 8. Android viewer compatibility requirements
 
 - Portal-uploaded and calculated cloud data must be available in the Android viewer.
