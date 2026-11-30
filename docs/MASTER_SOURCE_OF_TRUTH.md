@@ -286,3 +286,5 @@ The user has explicitly requested that this policy be followed for all future wo
 - Reduce Item Code, Opening Balance, and Closing columns to compact widths that still display their values.
 - Increase each Receipts (OD/MTD/YTD), Consumption (OD/MTD/YTD), and Damages (OD/MTD/YTD) numeric column width so quantities remain fully visible on one line inside their own cells.
 - Preserve all 15 columns, all stock values/calculations, right-aligned numeric quantities, and horizontal scrolling. This is a portal presentation-only change; Excel layout and data are unchanged.
+
+- Follow-up refinement: reduce Opening Balance and Closing column widths from 68px to 62px each, retaining enough space for the displayed stock quantities; reduce the table minimum width by the corresponding 12px. Receipts, Consumption, and Damages column widths remain unchanged.
