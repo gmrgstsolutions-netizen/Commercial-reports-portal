@@ -592,9 +592,9 @@ export default function PackingPlantReportsConnected({ supabase }) {
         </div>
       </div>: reportKey === "packing_plant_performance" ? <div className="performance-report cr-panel">
         <div className="cr-report-title"><strong>ANDHRA CEMENTS LIMITED</strong><b>PACKING PLANT PERFORMANCE REPORT</b><small>{fromDate===toDate?"Date : "+reportDate(fromDate):"Period : "+reportDate(fromDate)+" to "+reportDate(toDate)}</small></div>
-        <div className="cr-scroll"><table className="cr-table performance-table">
+        <div className="cr-scroll"><table className="cr-table performance-table performance-compact">
           <thead><tr><th rowSpan={2}>S.No.</th><th rowSpan={2}>Grade</th><th colSpan={3}>Packer-1</th><th colSpan={3}>Packer-2</th><th colSpan={3}>Packer-3</th><th colSpan={3}>Bulk</th><th colSpan={3}>Total Dispatch</th></tr>
-          <tr>{["Qty","Running Hours","Stoppage Hours","Qty","Running Hours","Stoppage Hours","Qty","Running Hours","Stoppage Hours","Qty","Running Hours","Stoppage Hours","On Date","MTD","YTD"].map((x,i)=><th key={i}>{x}</th>)}</tr></thead>
+          <tr>{["Qty",<>Running<br/>Hours</>,<>Stoppage<br/>Hours</>,"Qty",<>Running<br/>Hours</>,<>Stoppage<br/>Hours</>,"Qty",<>Running<br/>Hours</>,<>Stoppage<br/>Hours</>,"Qty",<>Running<br/>Hours</>,<>Stoppage<br/>Hours</>,"On Date","MTD","YTD"].map((x,i)=><th key={i}>{x}</th>)}</tr></thead>
           <tbody>{performanceDays.map(day=>{const total=day.grades.Total||{};const grades=["OPC53","PPC","Total"];return <React.Fragment key={day.date}>
             <tr className="performance-date"><td colSpan={17}>Date : {reportDate(day.date)}</td></tr>
             {grades.map((grade,index)=>{const item=day.grades[grade]||{};const vals=[item.p1_qty,item.p1_running_hours,item.p1_stoppage_hours,item.p2_qty,item.p2_running_hours,item.p2_stoppage_hours,item.p3_qty,item.p3_running_hours,item.p3_stoppage_hours,item.bulk_qty,item.bulk_running_hours,item.bulk_stoppage_hours,item.on_date,item.mtd,item.ytd];return <tr key={grade} className={grade==="Total"?"performance-total":""}><td>{index+1}</td><td>{grade}</td>{vals.map((v,i)=><td key={i} className="num">{i%3===1||i%3===2&&i<12?hourClock(v):reportNumber(v)}</td>)}</tr>;})}
