@@ -358,7 +358,7 @@ function App() {
     ws.getRow(1).height=25; ws.getRow(2).height=19; ws.getRow(3).height=16;
     const logo = String(logoBase64).trim().replace("data:image/png;base64,","");
     const logoId = workbook.addImage({base64:logo,extension:"png"});
-    ws.addImage(logoId,{tl:{col:0.12,row:0.12},br:{col:2.75,row:2.85},editAs:"oneCell"});
+    ws.addImage(logoId,{tl:{col:0.12,row:0.12},br:{col:1.85,row:2.85},editAs:"oneCell"});
     const groupRow = 4;
     ws.mergeCells(groupRow,1,groupRow,4);
     ws.getCell(groupRow,1).value = "ITEM DETAILS";
