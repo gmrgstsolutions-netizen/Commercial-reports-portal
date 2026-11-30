@@ -238,3 +238,17 @@ Before marking a task complete:
 - Historical aggregate running-hour records without original intervals cannot provide authentic start/end timestamps.
 - A source commit does not automatically deploy the separate live ChatGPT Site or apply a Supabase migration.
 - Never fabricate a result, interval, transporter, mapping, or historical value to make a report appear complete.
+
+## 12. Permanent implementation policy — no temporary or throwaway work
+
+This is a mandatory project rule, not an optional preference:
+
+1. **No temporary-only implementation.** Do not create a prototype, mock, demo-only screen, hard-coded sample, one-off SQL patch, temporary calculation, or chat-only workaround as the solution to an approved requirement.
+2. **Finalized means permanently implemented.** A requirement is not considered completed/finalized until its working implementation is committed to the correct application source and, where applicable, a versioned Supabase migration. The source must be the implementation used by the real portal/report workflow, not an unused duplicate component.
+3. **One authoritative calculation path.** Business calculations must live in shared, reusable production code/database functions. Dependent screens and reports must call the same authoritative logic rather than maintaining separate temporary copies.
+4. **Keep source and live behavior aligned.** Apply the committed migration to the intended Supabase project and deploy the corresponding application build when deployment is part of the task. Verify the actual report/UI after application. A direct dashboard edit or ad-hoc SQL change is not a substitute for a committed migration.
+5. **No premature completion claims.** If a change is committed but not migrated, deployed, or runtime-tested, state that exact status and leave it open. Do not call it finalized until the applicable steps pass.
+6. **Preserve working functionality.** Permanent changes must extend or correct the existing production workflow without removing unaffected features, report layouts, or stored data.
+7. **Update this document with the code.** Any approved new or changed rule must be reflected here in the same work item as its executable implementation.
+
+The user has explicitly requested that this policy be followed for all future work on this project. Do not ask again whether a finalized requirement should be made permanent.
