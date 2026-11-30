@@ -27,7 +27,8 @@ function App() {
   const [error, setError] = useState("");
   const [reportType, setReportType] = useState(() => sessionStorage.getItem("ac_report_type") || "");
   const [shiftInchargeName, setShiftInchargeName] = useState(() => sessionStorage.getItem("ac_shift_incharge") || "");
-  const [tab, setTab] = useState("Reports");
+  const [mainSection, setMainSection] = useState("Reports");
+  const [tab, setTab] = useState("Integrated Reports");
   const [bagTypes, setBagTypes] = useState([]);
   const [stockStatement, setStockStatement] = useState(null);
   const [receipts, setReceipts] = useState([]);
@@ -86,7 +87,8 @@ function App() {
 
 
   useEffect(() => {
-    setTab(reportType === "Packing Plant Reports" ? "Packing Plant Operations" : "Reports");
+    setMainSection("Reports");
+    setTab(reportType === "Packing Plant Reports" ? "Integrated Reports" : "Reports");
   }, [reportType]);
 
   useEffect(() => {
@@ -493,21 +495,10 @@ function App() {
 
   return <div className="app-shell">
     <aside className="sidebar"><div className="side-brand"><div className="brand-mark small">AC</div><div><b>COMMERCIAL REPORTS</b><small>ANDHRA CEMENTS</small></div></div>
-      <div className="nav-label">SELECTED REPORT TYPE</div>
-      <div className="selected-report-type">{reportType}</div>
-      {reportType === "Dispatch Reports" && canUploadDispatch && <button className={tab==="Dispatch Upload"?"nav active":"nav"} onClick={()=>setTab("Dispatch Upload")}><UploadCloud size={17}/>Upload Dispatch Data</button>}
-      {reportType === "Packing Plant Reports" && <>
-        <div className="nav-label">PACKING PLANT</div>
-        <button className={tab==="Packing Plant Operations"?"nav active":"nav"} onClick={()=>setTab("Packing Plant Operations")}><LayoutDashboard size={17}/>Production &amp; Running Hours</button>
-        <button className={tab==="Packing Plant Registers"?"nav active":"nav"} onClick={()=>setTab("Packing Plant Registers")}><LayoutDashboard size={17}/>Shift Registers &amp; Masters</button>
-        <button className={tab==="Integrated Reports"?"nav active":"nav"} onClick={()=>setTab("Integrated Reports")}><LayoutDashboard size={17}/>Integrated Reports</button>
-        <button className={tab==="Reports"?"nav active":"nav"} onClick={()=>setTab("Reports")}><LayoutDashboard size={17}/>Packing Bags Stock Statement</button>
-        {["Consumption","Damages","Daily Summary","Monthly Summary","Financial Year Summary"].map(name=><button key={name} className={tab===name?"nav active":"nav"} onClick={()=>setTab(name)}><LayoutDashboard size={17}/>{name}</button>)}
-        <button className={tab==="Packing Bags Receipts"?"nav active":"nav"} onClick={()=>setTab("Packing Bags Receipts")}><History size={17}/>Packing Bags Receipts</button>
-        {isAdmin && <button className={tab==="Consumption & Damages Upload"?"nav active":"nav"} onClick={()=>setTab("Consumption & Damages Upload")}><UploadCloud size={17}/>Upload Consumption &amp; Damages</button>}
-        {canUpload && <button className={tab==="Upload Data"?"nav active":"nav"} onClick={()=>setTab("Upload Data")}><UploadCloud size={17}/>Upload Data</button>}
-        <button className={tab==="Upload History"?"nav active":"nav"} onClick={()=>setTab("Upload History")}><History size={17}/>Upload History</button>
-      </>}
+      <div className="nav-label">WORKSPACE</div>
+      <button className={mainSection==="Reports"?"nav active":"nav"} onClick={()=>{setMainSection("Reports");setTab(reportType==="Packing Plant Reports"?"Integrated Reports":"Reports");}}><LayoutDashboard size={17}/>Reports</button>
+      <button className={mainSection==="Master Data"?"nav active":"nav"} onClick={()=>{setMainSection("Master Data");setTab("Employee Master");}}><FileSpreadsheet size={17}/>Master Data</button>
+      <button className={mainSection==="Data Entry & Uploads"?"nav active":"nav"} onClick={()=>{setMainSection("Data Entry & Uploads");setTab(reportType==="Dispatch Reports"?"Dispatch Upload":"Attendance");}}><UploadCloud size={17}/>Data Entry &amp; Uploads</button>
       {isAdmin && reportType === "Packing Plant Reports" && <>
         <div className="nav-label">ADMIN MAINTENANCE</div>
         <a className="nav" href="https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/tree/source-import/starter-portal-2026-11-21/starter/andhra-cements-portal" target="_blank" rel="noreferrer"><Code2 size={17}/>Edit Portal Source</a>
@@ -518,7 +509,7 @@ function App() {
     </aside>
     <main className="main">
       <header className="topbar"><div><span className="eyebrow">COMMERCIAL OPERATIONS</span><h2>{reportType}</h2></div><div className="user-area"><span>{shiftInchargeName} · {profile?.full_name || profile?.email}</span><button className="icon-btn" title="Sign out" onClick={signOut}><LogOut size={17}/></button></div></header>
-      {reportType === "Dispatch Reports" ? (tab === "Dispatch Upload" ? <section><div className="section-head"><div><span className="eyebrow">DISPATCH DATA IMPORT</span><h1>Upload Dispatch Reports</h1><p className="muted">Import validated invoice rows into the connected reports database.</p></div></div><CementDispatchUpload supabase={supabase} onUploaded={loadDispatch}/>
+      {reportType === "Dispatch Reports" ? (mainSection === "Master Data" ? <section><div className="section-head"><div><span className="eyebrow">MASTER DATA</span><h1>Dispatch Master Data</h1><p className="muted">Existing dispatch mappings remain in use. Dispatch master-data maintenance screens are not yet connected to this workspace.</p></div></div></section> : mainSection === "Data Entry & Uploads" ? <section><div className="section-head"><div><span className="eyebrow">DISPATCH DATA IMPORT</span><h1>Upload Dispatch Reports</h1><p className="muted">Import validated invoice rows into the connected reports database.</p></div></div><CementDispatchUpload supabase={supabase} onUploaded={loadDispatch}/>
           <ClinkerDispatchUpload supabase={supabase} onUploaded={loadDispatch}/></section> : <section>
         <div className="section-head"><div><span className="eyebrow">DISPATCH REPORTS · READ-ONLY PREVIEW</span><h1>{dispatchReports.find(x=>x.key===dispatchReportKey)?.label}</h1><p className="muted">Connected to the existing authenticated Supabase report function. Existing production data is read only.</p></div>
           <div className="date-tools">{dispatchReportKey==="invoice_wise" ? <><label>From date<input type="date" value={dispatchFromDate} onChange={e=>setDispatchFromDate(e.target.value)}/></label><label>To date<input type="date" value={dispatchToDate} onChange={e=>setDispatchToDate(e.target.value)}/></label></> : <label>{dispatchReportKey==="monthly_yearly"?"Financial year reference date":"Report date"}<input type="date" value={reportDate} onChange={e=>setReportDate(e.target.value)}/></label>}<button className="secondary" onClick={loadDispatch}><RefreshCw size={16}/>Refresh</button></div></div>
@@ -531,7 +522,7 @@ function App() {
         {!dispatchBusy && dispatchData && <CommercialReportLayout type="dispatch" reportKey={dispatchReportKey} data={dispatchData}/> }
         {!dispatchBusy && !dispatchError && dispatchData===null && <div className="panel"><p className="muted">Select Refresh to load the report.</p></div>}
         <div className="alert warning">These connected reports are read-only and use the report-specific layouts from the Android viewer. Invoice-wise results are limited to 1,000 rows; use the date range and filters to narrow the result. Trade / Non-Trade is month-scoped. Financial-year summary requires All dates permission.</div>
-      </section>) : reportType === "Weighbridge Reports" ? <section>
+      </section>) : reportType === "Weighbridge Reports" ? (mainSection === "Reports" ? <section>
         <div className="section-head"><div><span className="eyebrow">WEIGHBRIDGE REPORTS · READ-ONLY PREVIEW</span><h1>{weighReports.find(x=>x.key===weighReportKey)?.label}</h1><p className="muted">Connected to existing authenticated Supabase report functions. Production data is read only.</p></div>
           {weighReportKey==="raw_materials" || weighReportKey==="transaction_wise" ? <div className="date-tools"><label>From date<input type="date" value={weighReportKey==="raw_materials"?rawFromDate:weighFromDate} onChange={e=>weighReportKey==="raw_materials"?setRawFromDate(e.target.value):setWeighFromDate(e.target.value)}/></label><label>To date<input type="date" value={weighReportKey==="raw_materials"?rawToDate:weighToDate} onChange={e=>weighReportKey==="raw_materials"?setRawToDate(e.target.value):setWeighToDate(e.target.value)}/></label><button className="secondary" onClick={loadWeighbridge}><RefreshCw size={16}/>Refresh</button></div> : <div className="date-tools"><label>Report date<input type="date" value={reportDate} onChange={e=>setReportDate(e.target.value)}/></label><button className="secondary" onClick={loadWeighbridge}><RefreshCw size={16}/>Refresh</button></div>}</div>
         <div className="panel"><div className="panel-title"><h3>Select report</h3><span className="pill">{weighReportKey==="raw_materials" ? rawFromDate+" to "+rawToDate : weighReportKey==="transaction_wise" ? weighFromDate+" to "+weighToDate : reportDate}</span></div><div className="mapping-grid"><label>Report<select value={weighReportKey} onChange={e=>setWeighReportKey(e.target.value)}>{weighReports.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label></div></div>
@@ -541,7 +532,7 @@ function App() {
         {!weighBusy && !weighError && weighData===null && <div className="panel"><p className="muted">Select Refresh to load the report.</p></div>}
         {weighReportKey==="transaction_wise" && <div className="alert warning">Transaction-wise report supports a maximum 93-day date range. Use the date range to narrow large results.</div>}
       {weighReportKey==="raw_materials" && <div className="panel"><div className="panel-title"><h3>Raw material search filters</h3><span className="pill">Optional</span></div><div className="mapping-grid">{[["p_pass_no","Pass No"],["p_rf_code","RF Code"],["p_vehicle_no","Vehicle No"],["p_dc_no","DC No"],["p_material","Material"],["p_supplier","Supplier"],["p_transporter","Transporter"],["p_shift","Shift"]].map(([key,label])=><label key={key}>{label}<input value={rawFilters[key]} onChange={e=>setRawFilters(v=>({...v,[key]:e.target.value}))} placeholder={"Search "+label}/></label>)}</div><div className="date-tools"><button className="secondary" onClick={loadWeighbridge}>Search transactions</button><button className="text-btn" onClick={()=>{const cleared={p_pass_no:"",p_rf_code:"",p_vehicle_no:"",p_dc_no:"",p_material:"",p_supplier:"",p_transporter:"",p_shift:""};setRawFilters(cleared);loadWeighbridge(cleared);}}>Clear filters</button></div></div>}
-      </section> : reportType === "Scrap Reports" ? <section>
+      </section> : <section><div className="section-head"><div><span className="eyebrow">DATA ENTRY &amp; UPLOADS</span><h1>Weighbridge Uploads</h1><p className="muted">The current portal source does not yet expose a Weighbridge upload screen in this workspace. Existing report access remains unchanged.</p></div></div></section>) : reportType === "Scrap Reports" ? (mainSection === "Reports" ? <section>
         <div className="section-head"><div><span className="eyebrow">SCRAP REPORTS · READ-ONLY</span><h1>{scrapReports.find(x=>x.key===scrapReportKey)?.label}</h1><p className="muted">Scrap sales and invoice details in the same report structure as the Android viewer.</p></div>
           {scrapReportKey==="invoice_wise" ? <div className="date-tools"><label>From date<input type="date" value={scrapFromDate} onChange={e=>setScrapFromDate(e.target.value)}/></label><label>To date<input type="date" value={scrapToDate} onChange={e=>setScrapToDate(e.target.value)}/></label><button className="secondary" onClick={loadScrap}><RefreshCw size={16}/>Refresh</button></div> : <div className="date-tools"><label>Report date<input type="date" value={reportDate} onChange={e=>setReportDate(e.target.value)}/></label><button className="secondary" onClick={loadScrap}><RefreshCw size={16}/>Refresh</button></div>}</div>
         <div className="panel"><div className="panel-title"><h3>Select report</h3><span className="pill">{scrapReportKey==="invoice_wise"?scrapFromDate+" to "+scrapToDate:reportDate}</span></div><div className="mapping-grid"><label>Report<select value={scrapReportKey} onChange={e=>setScrapReportKey(e.target.value)}>{scrapReports.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label></div></div>
@@ -549,13 +540,34 @@ function App() {
         {scrapError && <div className="alert error">{scrapError}</div>}{scrapBusy && <div className="panel"><p>Loading report from Supabase…</p></div>}
         {!scrapBusy && scrapData && <CommercialReportLayout type="scrap" reportKey={scrapReportKey} data={scrapData}/>}
         {!scrapBusy && !scrapError && scrapData===null && <div className="panel"><p className="muted">Select Refresh to load the report.</p></div>}
-      </section> :
+      </section> : <section><div className="section-head"><div><span className="eyebrow">SCRAP REPORTS</span><h1>Reports only</h1><p className="muted">Scrap reporting is currently available in the Reports workspace. No separate master-data or upload screen is connected here.</p></div></div></section>) :
       <>
-        {tab==="Packing Plant Operations" && <PackingPlantConnected supabase={supabase} session={session} profile={profile} shiftInchargeName={shiftInchargeName}/>}
-        {tab==="Integrated Reports" && <PackingPlantReportsConnected supabase={supabase}/>}
-        {tab==="Packing Plant Registers" && <PackingPlantRegistersConnected supabase={supabase} session={session} profile={profile} initialSection="Truck Loading"/>} 
         {error && <div className="alert error">{error}</div>}
-        {tab==="Reports" && <section>
+        {mainSection==="Reports" && <>
+          <div className="panel"><div className="panel-title"><h3>Reports</h3><span className="pill">Packing Plant</span></div><div className="button-row">
+            <button className={tab==="Integrated Reports"?"primary":"secondary"} onClick={()=>setTab("Integrated Reports")}>Performance &amp; Stoppage Reports</button>
+            <button className={tab==="Reports"?"primary":"secondary"} onClick={()=>setTab("Reports")}>Packing Bags Stock Statement</button>
+            <button className={tab==="Plant Registers Reports"?"primary":"secondary"} onClick={()=>setTab("Plant Registers Reports")}>Packer &amp; Attendance Reports</button>
+          </div></div>
+          {tab==="Integrated Reports" && <PackingPlantReportsConnected supabase={supabase}/>}
+          {tab==="Plant Registers Reports" && <PackingPlantRegistersConnected supabase={supabase} session={session} profile={profile} initialSection="Packer Reports" mode="reports"/>}
+        </>}
+        {mainSection==="Master Data" && <PackingPlantRegistersConnected supabase={supabase} session={session} profile={profile} initialSection="Employee Master" mode="master"/>}
+        {mainSection==="Data Entry & Uploads" && <>
+          <PackingPlantConnected supabase={supabase} session={session} profile={profile} shiftInchargeName={shiftInchargeName}/>
+          <PackingPlantRegistersConnected supabase={supabase} session={session} profile={profile} initialSection="Attendance" mode="entry"/>
+          <PackingBagUsageUpload supabase={supabase} bagTypes={bagTypes} isAdmin={isAdmin} onUploaded={loadData}/>
+          <section className="panel"><h3>Packing Bags Receipts · Admin only</h3>{isAdmin ? <form className="mapping-grid" onSubmit={savePackingBagReceipt}>
+            <label>Bag type<select value={receiptDraft.bagTypeId} onChange={e=>setReceiptDraft(v=>({...v,bagTypeId:e.target.value}))} required><option value="">Select bag type</option>{bagTypes.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}</select></label>
+            <label>Receipt date<input type="date" value={receiptDraft.receiptDate} onChange={e=>setReceiptDraft(v=>({...v,receiptDate:e.target.value}))} required/></label>
+            <label>Quantity (NOS)<input type="number" min="1" step="1" value={receiptDraft.quantity} onChange={e=>setReceiptDraft(v=>({...v,quantity:e.target.value}))} required/></label>
+            <label>Reference<input value={receiptDraft.sourceRef} onChange={e=>setReceiptDraft(v=>({...v,sourceRef:e.target.value}))}/></label>
+            <label>Remarks<input value={receiptDraft.remarks} onChange={e=>setReceiptDraft(v=>({...v,remarks:e.target.value}))}/></label>
+            <div className="button-row"><button className="primary" type="submit" disabled={receiptSaving}>{receiptSaving?"Saving…":editingReceiptId?"Update receipt":"Save receipt"}</button>{editingReceiptId&&<button className="secondary" type="button" onClick={()=>{setEditingReceiptId("");setReceiptDraft({bagTypeId:"",receiptDate:new Date().toLocaleDateString("en-CA"),quantity:"",sourceRef:"",remarks:""});}}>Cancel edit</button>}</div>
+          </form> : <p className="muted">Administrator access is required to enter receipts.</p>}{receiptNotice&&<div className="alert">{receiptNotice}</div>}{receiptError&&<div className="alert error">{receiptError}</div>}
+          {isAdmin&&<div className="table-scroll"><table><thead><tr><th>Date</th><th>Bag type</th><th>Quantity (NOS)</th><th>Reference</th><th>Remarks</th><th>Actions</th></tr></thead><tbody>{receipts.map(r=><tr key={r.id}><td>{r.receipt_date}</td><td>{bagTypes.find(b=>b.id===r.bag_type_id)?.name||"—"}</td><td className="num">{fmt(r.quantity)}</td><td>{r.source_ref||"—"}</td><td>{r.remarks||"—"}</td><td><button className="text-btn" onClick={()=>editPackingBagReceipt(r)}>Edit</button><button className="text-btn" onClick={()=>deletePackingBagReceipt(r)}>Delete</button></td></tr>)}{!receipts.length&&<tr><td colSpan="6" className="muted">No receipts are recorded.</td></tr>}</tbody></table></div>}</section>
+        </>}
+        {mainSection==="Reports" && tab==="Reports" && <section>
           <div className="section-head"><div><span className="eyebrow">PACKING PLANT · FINANCIAL YEAR REPORT</span><h1>Packing Bags Stock Statement</h1><p className="muted">Opening balance, receipts, consumption, damages and closing balance. Uploaded date-wise consumption and damages take priority; the historical baseline is replaced only after complete daily coverage is uploaded for each bag type from 01-Apr through 18-Nov-2026.</p></div><div className="date-tools"><label>Report date<input type="date" value={reportDate} onChange={e=>setReportDate(e.target.value)}/></label><button className="secondary" onClick={loadData}><RefreshCw size={16}/>Refresh</button><button className="secondary" onClick={downloadPackingBagExcel} disabled={!stockRows.length}><Download size={16}/>Download Excel</button><button className="secondary" onClick={sharePackingBagExcel} disabled={!stockRows.length}><Share2 size={16}/>Share Excel</button></div></div>
           <div className="stats"><div className="stat"><span>Bag categories</span><b>{stockRows.length}</b></div><div className="stat"><span>Consumption YTD</span><b>{fmt(totals.consumption_ytd)} NOS</b></div><div className="stat"><span>Closing balance</span><b>{totals.closing_balance == null ? "Not Set" : `${fmt(totals.closing_balance)} NOS`}</b></div></div>
           <div className="packing-bag-statement performance-report cr-panel">
@@ -569,6 +581,7 @@ function App() {
             </tbody></table></div>
             <p className="footnote">All quantities are in NOS. Consumption and damages use uploaded date-wise records where available; otherwise the existing dispatch/product/channel calculation is used. For dates through 18-Nov-2026, a bag type switches from the saved historical baseline to uploaded FY totals only when all dates from 01-Apr through 18-Nov are present (include zero-quantity days). Receipts and opening balances remain unchanged.</p>
           </div></section>}
+      </>}
       </>}
       <footer>Commercial Reports Andhra Cements <span>Secure portal · {busy?"Refreshing…":"Connected"}</span></footer>
     </main>
