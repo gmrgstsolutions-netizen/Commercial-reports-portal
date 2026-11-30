@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import { createClient } from "@supabase/supabase-js";
 import * as XLSX from "xlsx";
 import * as XLSXStyle from "xlsx-js-style";
+import ExcelJS from "exceljs";
 import { LogOut, UploadCloud, FileSpreadsheet, LayoutDashboard, History, ShieldCheck, RefreshCw, Code2, GitPullRequest, Workflow, Trash2, Download, Share2 } from "lucide-react";
 import "./style.css";
 import logoBase64 from "./andhra-cements-logo.txt?raw";
@@ -322,94 +323,125 @@ function App() {
   const stockRows = stockStatement?.rows ?? [];
   const totals = stockStatement?.totals ?? {};
 
-  function buildPackingBagWorkbook() {
-    const headers = ["Sl. No.","Item Code","Description","UOM","Opening","Receipts OD","Receipts MTD","Receipts YTD","Consumption OD","Consumption MTD","Consumption YTD","Damages OD","Damages MTD","Damages YTD","Closing"];
-    const body = stockRows.map((r, i) => {
-      const item = bagTypes.find(b => b.code === r.code) || {};
-      return [
-        i + 1, item.item_code || "", item.description || r.name || "", item.uom || "NOS",
-        r.opening_balance_set ? Number(r.opening_balance || 0) : "Not Set",
-        Number(r.receipts_od || 0), Number(r.receipts_mtd || 0), Number(r.receipts_ytd || 0),
-        Number(r.consumption_od || 0), Number(r.consumption_mtd || 0), Number(r.consumption_ytd || 0),
-        Number(r.damages_od || 0), Number(r.damages_mtd || 0), Number(r.damages_ytd || 0),
-        r.opening_balance_set ? Number(r.closing_balance || 0) : "Not Set"
-      ];
+  async function buildPackingBagWorkbook() {
+    const workbook = new ExcelJS.Workbook();
+    workbook.creator = "Andhra Cements Commercial Operations";
+    workbook.subject = "Packing Bags Stock Statement";
+    workbook.title = "Packing Bags Stock Statement";
+    workbook.company = "ANDHRA CEMENTS LIMITED";
+    const ws = workbook.addWorksheet("Stock Statement", {
+      views: [{state:"frozen", xSplit:4, ySplit:5, topLeftCell:"E6"}],
+      pageSetup: {orientation:"landscape", fitToPage:true, fitToWidth:1, fitToHeight:0, paperSize:9, margins:{left:0.2,right:0.2,top:0.35,bottom:0.35,header:0.15,footer:0.15}}
     });
-    body.push([
-      "", "", "GRAND TOTAL", "",
-      totals.opening_balance == null ? "Not Set" : Number(totals.opening_balance || 0),
-      Number(totals.receipts_od || 0), Number(totals.receipts_mtd || 0), Number(totals.receipts_ytd || 0),
-      Number(totals.consumption_od || 0), Number(totals.consumption_mtd || 0), Number(totals.consumption_ytd || 0),
-      Number(totals.damages_od || 0), Number(totals.damages_mtd || 0), Number(totals.damages_ytd || 0),
-      totals.closing_balance == null ? "Not Set" : Number(totals.closing_balance || 0)
-    ]);
-    const aoa = [
-      ["ANDHRA CEMENTS LIMITED · PACKING BAGS STOCK STATEMENT"],
-      ["Report Date", reportDate, "", "Financial Year", (new Date(reportDate + "T00:00:00").getMonth() >= 3 ? new Date(reportDate + "T00:00:00").getFullYear() : new Date(reportDate + "T00:00:00").getFullYear()-1) + "-" + String((new Date(reportDate + "T00:00:00").getMonth() >= 3 ? new Date(reportDate + "T00:00:00").getFullYear()+1 : new Date(reportDate + "T00:00:00").getFullYear())).slice(-2)],
-      ["All quantities are in NOS"],
-      headers,
-      ...body
+    ws.columns = [
+      {width:7},{width:16},{width:42},{width:8},{width:14},
+      ...Array.from({length:9},()=>({width:14})),{width:14}
     ];
-    const ws = XLSXStyle.utils.aoa_to_sheet(aoa);
-    ws["!merges"] = [{s:{r:0,c:0},e:{r:0,c:14}},{s:{r:2,c:0},e:{r:2,c:14}}];
-    // Compact worksheet layout: retain every field while reducing horizontal and vertical footprint.
-    ws["!cols"] = [{wch:6},{wch:15},{wch:42},{wch:6},...Array.from({length:11},()=>({wch:11}))];
-    ws["!freeze"] = {xSplit:4,ySplit:4,topLeftCell:"E5",activePane:"bottomRight",state:"frozen"};
-    ws["!autofilter"] = {ref:"A4:O" + (4 + body.length)};
-    const border = {top:{style:"thin",color:{rgb:"D6DEE8"}},bottom:{style:"thin",color:{rgb:"D6DEE8"}},left:{style:"thin",color:{rgb:"D6DEE8"}},right:{style:"thin",color:{rgb:"D6DEE8"}}};
-    for (let c=0;c<15;c++) {
-      const title = ws[XLSXStyle.utils.encode_cell({r:0,c})];
-      if (title) title.s = {font:{name:"Aptos Display",sz:13,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"17365D"}},alignment:{vertical:"center",horizontal:"left"}};
-      const meta = ws[XLSXStyle.utils.encode_cell({r:1,c})];
-      if (meta) meta.s = {font:{name:"Aptos",sz:9,bold:c===0||c===3,color:{rgb:"243447"}},alignment:{vertical:"center"}};
-      const note = ws[XLSXStyle.utils.encode_cell({r:2,c})];
-      if (note) note.s = {font:{name:"Aptos",sz:8,color:{rgb:"64748B"}},alignment:{vertical:"center"}};
-      const head = ws[XLSXStyle.utils.encode_cell({r:3,c})];
-      if (head) head.s = {font:{name:"Aptos",sz:9,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"24527A"}},alignment:{horizontal:c<4?"center":"right",vertical:"center",wrapText:true},border};
+    ws.mergeCells("C1:O1");
+    ws.mergeCells("C2:D2"); ws.mergeCells("E2:F2");
+    ws.mergeCells("G2:H2"); ws.mergeCells("I2:J2");
+    ws.mergeCells("C3:O3");
+    ws.getCell("C1").value = "ANDHRA CEMENTS LIMITED · PACKING BAGS STOCK STATEMENT";
+    ws.getCell("C1").font = {name:"Aptos Display",size:15,bold:true,color:{argb:"FFFFFFFF"}};
+    ws.getCell("C1").fill = {type:"pattern",pattern:"solid",fgColor:{argb:"FF17365D"}};
+    ws.getCell("C1").alignment = {vertical:"middle",horizontal:"left"};
+    ws.getCell("C2").value = "Report Date";
+    ws.getCell("E2").value = reportDate.split("-").reverse().join("-");
+    const fyDate = new Date(reportDate+"T00:00:00");
+    const fyStart = fyDate.getMonth()>=3?fyDate.getFullYear():fyDate.getFullYear()-1;
+    ws.getCell("G2").value = "Financial Year";
+    ws.getCell("I2").value = fyStart+"-"+String(fyStart+1).slice(-2);
+    ws.getCell("C3").value = "All quantities are in NOS";
+    ["C2","G2"].forEach(ref=>{ws.getCell(ref).font={name:"Aptos",size:9,bold:true,color:{argb:"FF243447"}};});
+    ["E2","I2"].forEach(ref=>{ws.getCell(ref).font={name:"Aptos",size:9,color:{argb:"FF243447"}};});
+    ws.getCell("C3").font={name:"Aptos",size:8,color:{argb:"FF64748B"}};
+    ws.getRow(1).height=25; ws.getRow(2).height=19; ws.getRow(3).height=16;
+    const logo = String(logoBase64).trim().replace(/^data:image\\/png;base64,/i,"");
+    const logoId = workbook.addImage({base64:logo,extension:"png"});
+    ws.addImage(logoId,{tl:{col:0.12,row:0.12},br:{col:2.75,row:2.85},editAs:"oneCell"});
+    const groupRow = 4;
+    ws.mergeCells(groupRow,1,groupRow,4);
+    ws.getCell(groupRow,1).value = "ITEM DETAILS";
+    ws.getCell(groupRow,5).value = "OPENING";
+    ws.mergeCells(groupRow,6,groupRow,8); ws.getCell(groupRow,6).value = "RECEIPTS";
+    ws.mergeCells(groupRow,9,groupRow,11); ws.getCell(groupRow,9).value = "CONSUMPTION";
+    ws.mergeCells(groupRow,12,groupRow,14); ws.getCell(groupRow,12).value = "DAMAGES";
+    ws.getCell(groupRow,15).value = "CLOSING";
+    const headers = ["Sl. No.","Item Code","Description","UOM","Balance","OD","MTD","YTD","OD","MTD","YTD","OD","MTD","YTD","Balance"];
+    const headerRow = 5;
+    headers.forEach((v,i)=>ws.getCell(headerRow,i+1).value=v);
+    const body = stockRows.map((r,i)=>{
+      const item=bagTypes.find(b=>b.code===r.code)||{};
+      return [i+1,item.item_code||"",item.description||r.name||"",item.uom||"NOS",
+        r.opening_balance_set?Number(r.opening_balance||0):"Not Set",
+        Number(r.receipts_od||0),Number(r.receipts_mtd||0),Number(r.receipts_ytd||0),
+        Number(r.consumption_od||0),Number(r.consumption_mtd||0),Number(r.consumption_ytd||0),
+        Number(r.damages_od||0),Number(r.damages_mtd||0),Number(r.damages_ytd||0),
+        r.opening_balance_set?Number(r.closing_balance||0):"Not Set"];
+    });
+    body.push(["","","GRAND TOTAL","",
+      totals.opening_balance==null?"Not Set":Number(totals.opening_balance||0),
+      Number(totals.receipts_od||0),Number(totals.receipts_mtd||0),Number(totals.receipts_ytd||0),
+      Number(totals.consumption_od||0),Number(totals.consumption_mtd||0),Number(totals.consumption_ytd||0),
+      Number(totals.damages_od||0),Number(totals.damages_mtd||0),Number(totals.damages_ytd||0),
+      totals.closing_balance==null?"Not Set":Number(totals.closing_balance||0)]);
+    const border = {top:{style:"thin",color:{argb:"FFD6DEE8"}},bottom:{style:"thin",color:{argb:"FFD6DEE8"}},left:{style:"thin",color:{argb:"FFD6DEE8"}},right:{style:"thin",color:{argb:"FFD6DEE8"}}};
+    for(let c=1;c<=15;c++){
+      const group=ws.getCell(groupRow,c), head=ws.getCell(headerRow,c);
+      group.font={name:"Aptos",size:9,bold:true,color:{argb:"FF000000"}};
+      group.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFDCE6F2"}};
+      group.alignment={horizontal:"center",vertical:"middle",wrapText:true}; group.border=border;
+      head.font={name:"Aptos",size:9,bold:true,color:{argb:"FFFFFFFF"}};
+      head.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF24527A"}};
+      head.alignment={horizontal:"center",vertical:"middle",wrapText:true}; head.border=border;
     }
-    for (let r=4;r<4+body.length;r++) {
-      const isTotal = r===3+body.length;
-      for (let c=0;c<15;c++) {
-        const cell=ws[XLSXStyle.utils.encode_cell({r,c})];
-        if (!cell) continue;
-        cell.s = {
-          font:{name:"Aptos",sz:9,bold:isTotal,color:isTotal?"9C0006":"243447"},
-          fill:{fgColor:{rgb:isTotal?"FFF2CC":(r%2===0?"F3F6FA":"FFFFFF")}},
-          alignment:{vertical:"center",horizontal:c===2?"left":(c<4?"center":"right")},
-          border
-        };
-        if (c>=4 && typeof cell.v==="number") cell.z="#,##0;[Red](#,##0);-";
+    ws.getRow(groupRow).height=20; ws.getRow(headerRow).height=28;
+    body.forEach((row,ridx)=>{
+      const excelRow=headerRow+1+ridx;
+      ws.addRow(row);
+      const isTotal=ridx===body.length-1;
+      ws.getRow(excelRow).height=20;
+      for(let c=1;c<=15;c++){
+        const cell=ws.getCell(excelRow,c);
+        cell.font={name:"Aptos",size:9,bold:isTotal,color:{argb:isTotal?"FF9C0006":"FF243447"}};
+        cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:isTotal?"FFFFF2CC":(ridx%2===0?"FFF3F6FA":"FFFFFFFF")}};
+        cell.alignment={vertical:"middle",horizontal:c===3?"left":(c<=4?"center":"right"),wrapText:false,shrinkToFit:c>=5};
+        cell.border=border;
+        if(c>=5 && typeof cell.value==="number") cell.numFmt="#,##0;[Red](#,##0);-";
       }
-    }
-    ws["A1"].s = {font:{name:"Aptos Display",sz:16,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"17365D"}},alignment:{vertical:"center",horizontal:"left"}};
-    ws["!rows"] = [{hpt:23},{hpt:17},{hpt:14},{hpt:27},...body.map(()=>({hpt:17}))];
-    const wb = XLSXStyle.utils.book_new();
-    XLSXStyle.utils.book_append_sheet(wb, ws, "Stock Statement");
-    wb.Props = {Title:"Packing Bags Stock Statement",Subject:"Andhra Cements",Author:"Commercial Operations"};
-    return wb;
+    });
+    ws.autoFilter={from:{row:headerRow,column:1},to:{row:headerRow+body.length,column:15}};
+    ws.pageSetup.printArea="A1:O"+(headerRow+body.length);
+    return workbook;
   }
   function packingBagExcelFilename() {
     return "Packing-Bags-Stock-Statement-" + reportDate + ".xlsx";
   }
 
-  function downloadPackingBagExcel() {
-    if (stockRows.length) XLSXStyle.writeFile(buildPackingBagWorkbook(), packingBagExcelFilename());
+  async function downloadPackingBagExcel() {
+    if (!stockRows.length) return;
+    const workbook=await buildPackingBagWorkbook();
+    const buffer=await workbook.xlsx.writeBuffer();
+    const blob=new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    const url=URL.createObjectURL(blob);
+    const anchor=document.createElement("a");
+    anchor.href=url; anchor.download=packingBagExcelFilename(); anchor.click();
+    URL.revokeObjectURL(url);
   }
 
   async function sharePackingBagExcel() {
     if (!stockRows.length) return;
-    const bytes = XLSXStyle.write(buildPackingBagWorkbook(), {bookType:"xlsx", type:"array"});
-    const excelFile = new File([bytes], packingBagExcelFilename(), {
+    const workbook=await buildPackingBagWorkbook();
+    const buffer=await workbook.xlsx.writeBuffer();
+    const excelFile=new File([buffer],packingBagExcelFilename(),{
       type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     });
-    if (navigator.share && navigator.canShare && navigator.canShare({files:[excelFile]})) {
-      try {
-        await navigator.share({title:"Packing Bags Stock Statement", text:"Andhra Cements · " + reportDate, files:[excelFile]});
-      } catch (e) {
-        if (e?.name !== "AbortError") throw e;
-      }
+    if(navigator.share && navigator.canShare && navigator.canShare({files:[excelFile]})){
+      try { await navigator.share({title:"Packing Bags Stock Statement",text:"Andhra Cements · "+reportDate,files:[excelFile]}); }
+      catch(e){if(e?.name!=="AbortError") throw e;}
     } else {
-      downloadPackingBagExcel();
+      const url=URL.createObjectURL(excelFile),anchor=document.createElement("a");
+      anchor.href=url; anchor.download=packingBagExcelFilename(); anchor.click(); URL.revokeObjectURL(url);
       window.alert("File sharing is not supported here. The Excel file has been downloaded; you can share it manually.");
     }
   }
