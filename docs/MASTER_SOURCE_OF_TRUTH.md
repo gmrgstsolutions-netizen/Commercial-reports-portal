@@ -1,0 +1,240 @@
+# Andhra Cements Commercial Reports — Master Source of Truth
+
+**Purpose:** This document is the durable requirements baseline for future development. Preserve these approved business rules, calculations, labels, layouts, and workflows when editing the portal, database functions, imports, exports, or Android viewer. Do not ask the user to repeat requirements already recorded here. If a new instruction conflicts with this document, follow the newest explicit user instruction and update this document in the same change.
+
+**Repository:** `gmrgstsolutions-netizen/Commercial-reports-portal`  
+**Working branch:** `source-import/starter-portal-2026-11-21`  
+**Important:** A Git commit is source history, not a production deployment. Keep migrations, frontend changes, and this specification in sync. Never claim a live change is deployed unless deployment and runtime verification succeeded.
+
+## 1. Non-negotiable maintenance and data rules
+
+1. Preserve existing production data. Never truncate, delete, replace, or bulk-overwrite existing data unless the user explicitly approves the exact operation.
+2. Upload preview must precede confirmation for report imports. Show selected filenames, allow clearing selected files, and show a clear success/failure result after submission.
+3. Do not log the uploader out immediately after a successful upload.
+4. Deduplicate append-style imports using stable business keys. For date-replacement imports, replace only the explicitly uploaded dates and only the target dataset.
+5. Keep privileged credentials out of source control. Use environment variables for public configuration and deployment secrets for service-role keys/passwords/tokens.
+6. Enforce authorization in Supabase/backend policies and functions, not only in frontend visibility.
+7. Every lasting database change must have a timestamped SQL migration committed to this repository. Every lasting UI/layout change must be committed to the relevant source component and styles.
+8. Keep a readable requirements record and implementation notes in this repository. Do not rely on chat history as the only specification.
+9. Before changing an existing feature, inspect its current source and backend contract. Avoid replacing working modules with prototypes or unrelated starter code.
+10. Run available tests/build checks and report precisely what was committed, applied to Supabase, deployed, and actually verified. These are separate statuses.
+
+## 2. Portal login, roles, and session behavior
+
+- Login requires a Report Type selection: **Dispatch Reports**, **Weighbridge Reports**, or **Packing Plant Reports**.
+- Shift Incharge Name is mandatory where required by the upload workflow; retain the recorded shift-incharge identity with the upload/audit record.
+- Auto sign-out after 15 minutes of inactivity.
+- Admin and uploader access are role-controlled. Uploaders are restricted to current date through the previous three days for the applicable dispatch upload workflow. Admin-only maintenance/mapping/import actions remain admin-only.
+- Uploaders must not be forced to sign out after upload.
+- Apply the existing account and permission controls in the actual backend; do not weaken security for convenience.
+
+## 3. Dispatch Reports — upload and calculation requirements
+
+### Upload datasets
+- Cement Dispatch
+- Clinker Dispatch
+- Under Loading
+- Trade / Non-Trade invoice-wise details
+
+Keep Dispatch and Weighbridge upload sections separate by Report Type. Cement and clinker dispatch lines are append/deduplicate imports. Under-loading allocations are replaced only for the uploaded dates. Trade/Non-Trade invoice-wise details remain a distinct dataset and report.
+
+### Upload workflow
+- Show preview and validation results before commit.
+- Show the chosen filename(s), a Clear Selected Files action, and a clearly labelled Choose File control.
+- Require explicit Confirm/Submit.
+- Show upload success/failure and retain the screen after success.
+- Admin-only mapping upload is keyed by invoice number (`Invno`) for district, OA, and packslip mappings.
+
+### Product code mapping
+| Code | Display product |
+|---|---|
+| OPC53B | OPC Bulk Cement |
+| PPCB | PPC Bulk Cement |
+| OPC53H | OPC Bag Cement |
+| PPCH / PPCL | PPC Bag Cement |
+
+### Dispatch report layouts and filters
+- Product-wise dispatch: On-date, MTD, and YTD quantities.
+- State/district report: use Shipping State and District, with DLR, DTR, GODOWN, INS, and MSP categories; show Dispatch Share %. Do not mix Under Loading into dispatch-share totals.
+- Invoice-wise report: invoice-number filtering through transporter and the existing invoice detail fields.
+- Month selector supports multiple months and Select All.
+- Under-loading report heading must be exactly **UNDER LOADING**.
+- Trade/Non-Trade report is invoice-wise; do not show an unspecified Customer field.
+- Calculated reports must not duplicate source dispatch lines.
+
+## 4. Weighbridge Reports — upload and report requirements
+
+### Upload datasets and replacement behavior
+- Completed trucks: append and deduplicate.
+- First weighment / due second weighment: represents **Trucks Under Loading**; replace the relevant uploaded date scope.
+- To-be-checked-in: represents **Outside Main Gate**; replace the relevant uploaded date scope and remove records matched by a completed one-weighment record according to the established matching key.
+- Preview and validate before confirming upload. The previewed data must be saved to cloud and be available to the Android viewer.
+
+### Weigh type mapping
+| Source value | Report classification |
+|---|---|
+| External | Raw Material & Others |
+| Cement | Cement |
+| cln | Clinker |
+| outgoing | Scrap |
+
+Scrap is not a separate retained scrap table in the current agreed layout; preserve the report classification where required by the weighbridge report contract.
+
+### Report labels and filters
+- **Datewise Report**
+- **Pending Report**
+- **Card Issue Details**
+- Raw-Materials report uses invoice-wise-style filters.
+- Date range is optional: if From/To are supplied, filter by that range; otherwise default to the selected month.
+- After Generate Report, place From/To, column filters, Search/Clear, then Refresh/Download/Share controls in that order.
+
+## 5. Packing Plant Reports — production and time accounting
+
+### Assets and nominal capacities
+| Asset | Nominal capacity (TPH) | Approved operating target range (TPH) |
+|---|---:|---:|
+| Packer 1 | 120 | 95–102 |
+| Packer 2 | 120 | 95–102 |
+| Packer 3 | 240 | 130–140 |
+| Bulk Loading | Existing configured capacity | 115–120 |
+
+The target range is the approved operating TPH band. Dispatch data supplies production; do not ask operators to re-enter production in the Running Hours screen.
+
+### Running-hours entry and daily balance
+- The Production & Running Hours screen records **running hours only**. Remove the manual Production field.
+- Production is derived from dispatch data.
+- Adjust recorded running hours against dispatch-derived production and the asset's target TPH range. If calculated TPH is below the minimum, adjust running hours to the minimum boundary; if above the maximum, adjust to the maximum boundary; if already within range, retain recorded running hours.
+- The resulting daily stoppage hours are the 24-hour day balance: `24:00 - adjusted running hours`.
+- Preserve the recorded input values and make the adjusted/calculated values transparent; do not silently destroy original recorded values.
+- The same adjusted daily values must feed Packing Plant Performance and Daily Stoppage reports so the reports reconcile.
+
+### Stoppage entry and interval report
+- Stoppage reasons are entered day-wise in the portal. Existing recorded running hours remain the starting input; remaining daily time is treated as stoppage time.
+- No bulk-loading stoppage intervals are assumed unless entered/available.
+- Stoppage categories: Mechanical, Electrical, Instrumentation, Operational, Planned. Reason is mandatory for a manually entered stoppage.
+- The Daily Stoppage report is interval-wise and grouped by asset (Packer 1, Bulk Loading, Packer 2, Packer 3).
+- Exact approved column order:
+  1. Stops Counter
+  2. Date
+  3. STOPs in a Day
+  4. Stop
+  5. Start
+  6. Duration
+  7. Reason for Stoppage
+  8. Stoppage Category
+  9. Day Stoppage Hrs
+  10. Day Run.Hrs
+  11. Day Prod.(MT)
+- Show one row per stoppage interval. Show daily summary values only on the first interval row for each asset/date.
+- Format interval duration, daily stoppage, and daily running time as HH:MM.
+- Sum of individual interval durations for each asset/date must equal that asset/date's adjusted daily stoppage hours. Correct rounding residue in the final interval so the displayed intervals reconcile exactly.
+- If historical data has only aggregate daily hours and no interval details, it is not possible to reconstruct real start/end times. Use a clearly identifiable balancing/aggregate row rather than inventing actual stop times.
+- A 00:00–24:00 operating day is used. A stop may end at 24:00.
+
+### Shifts and daily production
+- A shift: 06:00–14:00.
+- B shift: 14:00–22:00.
+- C shift: 22:00–06:00; attribute the C shift to its starting date and split the day boundary as 22:00–24:00 plus 00:00–06:00.
+- G shift: 08:00–17:00, attendance only.
+- Day-wise reports use 00:00–24:00.
+- Report MT packed per shift. Utilization is calculated with OPC and PPC together for the asset unless the specific report expressly asks for grade-wise data.
+
+## 6. Packing Plant attendance and registers
+
+### Employee master
+Upload columns: ID No, Name, Job, Mobile No. Map job aliases such as Packer, Loader, Helper, and Bulker to the approved employee categories:
+- Packer Operator
+- Loading Operator
+- Bulk Loading Operator
+- Belt Helper
+- Packing PLC Operator
+- Truck Loading Supervisor
+- Shift Incharge
+
+Use **Truck Loading Supervisor** (not Truck Loading Operator) as the approved category label.
+
+### Attendance entry and rules
+- Attendance entry uses Shift dropdown A/B/C/G and employee code/name search.
+- Uploader cannot modify attendance after submission; Admin can correct it.
+- No leave or weekly-off category is used in the current attendance logic; a person not marked present is absent.
+- Double duty is counted when an employee attends multiple shifts; prevent duplicate entries for the same employee/shift/date.
+- Festival/public holiday extra duty is eligible only if the employee has completed at least 7 working days in that month.
+- Attendance register layout: one row per employee, date-wise columns, then Present Days and Total Duties.
+
+## 7. Packing Bags Stock Statement
+
+### Opening balances — 01-Apr-2026
+| Bag type | Opening balance (NOS) |
+|---|---:|
+| OPC Yellow | 154 |
+| OPC White | 0 |
+| PPC Yellow | 12,324 |
+| PPC White | 0 |
+| PPC Laminated Yellow | 20,551 |
+| **Total** | **33,029** |
+
+### Consumption, damages, and balance
+- Consumption basis: day-wise dispatch quantity × 20 bags per MT.
+- OPC Yellow: OPC53H DLR/DTR/GODOWN dispatch.
+- OPC White: OPC53H INS/MSP dispatch.
+- PPC Yellow: corresponding PPC bag dispatch in DLR/DTR/GODOWN.
+- PPC White: corresponding PPC bag dispatch in INS/MSP.
+- PPC Laminated Yellow: PPC LMN dispatch.
+- Damages: 0.04% of consumption for OPC/PPC standard bags; 0.10% for PPC laminated bags; round to whole NOS with no decimals.
+- Datewise opening balance equals previous day's closing balance.
+- Admin-only receipts.
+- Uploaded consumption and damages data take precedence for every date they cover from 01-Apr-2026 onward. Do not assume uploaded actuals start only from 18-Nov-2026. Use calculation rules only where uploaded actual data does not cover the date, as defined by the approved import logic.
+- Keep receipt, consumption, and damage records auditable; do not overwrite actual uploaded data with recalculated estimates.
+
+### Known item master entries
+| Bag type | Item code | Description |
+|---|---|---|
+| OPC Yellow | BG-PP-OPC53-Y | BAG PP WOVEN SACKS OPC 53 GRADE (YELLOW) |
+| OPC White | BG-PP-NT-53 | BAG PP WOVEN SACKS OPC 53 GRADE NON TRADING WHITE BAG ONE SIDE PRITING |
+
+Use the remaining approved PPC and laminated item master mappings already present in the source/database; do not guess missing codes.
+
+## 8. Android viewer compatibility requirements
+
+- Portal-uploaded and calculated cloud data must be available in the Android viewer.
+- Dispatches — Transporter-wise: clinker transporter is `psh_carriercode`; cement transporter is Transporter. Normalize OWN, PST, PSTPL, RVT, SBT-K, SBTP, and SLT; hide Not Available.
+- Weighbridge Raw-Materials report uses invoice-wise-style filters.
+- Date range optional, with selected month as default when From/To are blank.
+- Keep existing report layouts, filters, export/share actions, and admin permission behavior when adding new features.
+- Admin viewer single-device restriction applies only to the admin viewer account. Uploaders/admin portal accounts may use multiple devices as already agreed.
+- Preserve password reset/change and five-failed-attempt lockout requirements where implemented.
+- Existing viewer visual preference: Times New Roman or Tahoma, 12 pt, no italics; subtotals and grand totals bold red; grand total highlighted yellow. Avoid making every button a large solid block.
+
+## 9. Source-of-truth implementation map
+
+- Frontend source: `starter/andhra-cements-portal/src/`
+- Database migrations: `supabase/migrations/`
+- Project/maintenance docs: `docs/`
+- Packing Plant connected report UI: `PackingPlantReportsConnected.jsx`
+- Packing Plant connected register UI: `PackingPlantRegistersConnected.jsx`
+- Packing Plant upload UI: `PackingPlantConnected.jsx`
+- Dispatch upload components: `CementDispatchUpload.jsx`, `ClinkerDispatchUpload.jsx`
+- Shared portal shell and workflows: `main.jsx`, `CommercialReportLayout.jsx`, `style.css`
+- Packing bag usage upload: `PackingBagUsageUpload.jsx`
+
+The migration `202611300001_enforce_adjusted_stoppage_interval_totals.sql` is the committed database source for interval-to-day stoppage reconciliation. Keep it aligned with the live function and any future changes to the upstream adjusted stoppage calculation.
+
+## 10. Change-control checklist for every future task
+
+Before marking a task complete:
+- [ ] Identify the affected module, source component, and database function/table.
+- [ ] Preserve all existing records and unaffected report types.
+- [ ] Update source code and add a migration for lasting DB logic changes.
+- [ ] Update this master specification if a user-approved rule/layout/calculation changed or a new rule was added.
+- [ ] Check that Performance, Daily Stoppage, and other dependent reports use the same calculation source where applicable.
+- [ ] Check interval sums against daily stoppage totals and production against dispatch data.
+- [ ] Verify date boundaries, financial-year boundaries, shift C rollover, and HH:MM formatting where relevant.
+- [ ] Run build/tests and inspect the resulting report layout.
+- [ ] State separately whether the change is committed, migrated to Supabase, deployed, and runtime-verified.
+
+## 11. Known limitations / do not misrepresent
+
+- This document records the agreed requirements; it does not assert that every feature is currently implemented or fully verified.
+- Historical aggregate running-hour records without original intervals cannot provide authentic start/end timestamps.
+- A source commit does not automatically deploy the separate live ChatGPT Site or apply a Supabase migration.
+- Never fabricate a result, interval, transporter, mapping, or historical value to make a report appear complete.
