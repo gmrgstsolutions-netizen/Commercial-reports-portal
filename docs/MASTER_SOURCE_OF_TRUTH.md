@@ -288,3 +288,21 @@ The user has explicitly requested that this policy be followed for all future wo
 - Preserve all 15 columns, all stock values/calculations, right-aligned numeric quantities, and horizontal scrolling. This is a portal presentation-only change; Excel layout and data are unchanged.
 
 - Follow-up refinement: reduce Opening Balance and Closing column widths from 68px to 62px each, retaining enough space for the displayed stock quantities; reduce the table minimum width by the corresponding 12px. Receipts, Consumption, and Damages column widths remain unchanged.
+
+
+## 13. Portal navigation structure — approved (30-Nov-2026)
+
+Use three primary workspace tabs throughout the authenticated portal:
+
+1. **Reports** — all report viewing, date/filter controls, refresh, download, and share actions. Group report selectors by business area rather than creating a separate primary tab for every report.
+2. **Master Data** — administrator-controlled reference data such as employee, holiday, stoppage-reason, item, transporter, district, and other approved mappings. Keep existing role permissions and backend authorization.
+3. **Data Entry & Uploads** — operational user entry screens and validated file uploads, grouped by Dispatch, Weighbridge, Packing Plant, Attendance, and Packing Bags as applicable to the logged-in report type and role.
+
+Implementation rules:
+- Keep the existing Report Type login scope and account permissions; the three workspace tabs are navigation groups, not a change to access rights.
+- Preserve existing report components, calculations, upload validation, data, and Supabase contracts while moving their navigation.
+- Use compact secondary selectors within each workspace for individual reports or entry screens.
+- Do not expose admin-only master data or receipt maintenance to uploaders.
+- Do not display a navigation item as functional unless it leads to an implemented screen. Where a report type does not yet have a connected master-data or upload screen, state that clearly rather than showing a dead link.
+- New and existing report modules must be grouped under Reports; master-data maintenance under Master Data; operational entries, imports, receipts, and upload history under Data Entry & Uploads.
+- This is a permanent navigation refactor in the actual portal source; it must not alter stored records or report calculation logic.
