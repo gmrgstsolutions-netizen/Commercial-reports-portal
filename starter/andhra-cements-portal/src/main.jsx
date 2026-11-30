@@ -356,7 +356,7 @@ function App() {
     ["E2","I2"].forEach(ref=>{ws.getCell(ref).font={name:"Aptos",size:9,color:{argb:"FF243447"}};});
     ws.getCell("C3").font={name:"Aptos",size:8,color:{argb:"FF64748B"}};
     ws.getRow(1).height=25; ws.getRow(2).height=19; ws.getRow(3).height=16;
-    const logo = String(logoBase64).trim().replace(/^data:image\\/png;base64,/i,"");
+    const logo = String(logoBase64).trim().replace("data:image/png;base64,","");
     const logoId = workbook.addImage({base64:logo,extension:"png"});
     ws.addImage(logoId,{tl:{col:0.12,row:0.12},br:{col:2.75,row:2.85},editAs:"oneCell"});
     const groupRow = 4;
