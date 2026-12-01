@@ -361,3 +361,10 @@ Implementation rules:
 - In the portal Packing Bags Stock Statement, all eleven numeric quantity columns (Opening Balance; Receipts OD/MTD/YTD; Consumption OD/MTD/YTD; Damages OD/MTD/YTD; Closing Balance) must use one consistent 92px width.
 - Keep serial number, item code, description, and UOM widths independently sized. Retain horizontal scrolling as needed so all quantity figures remain fully visible and aligned; do not compress quantity columns unevenly.
 - Presentation-only change; preserve quantities, stock calculations, data, and Excel export behavior.
+
+
+### Packing Bags Stock Statement column sizing selector correction (01-Dec-2026)
+- The earlier quantity-width rule depended on a fragile nested `:has()` selector and did not reliably reach the rendered report table. Replace that dependency with a direct `.packing-bag-statement .bag-stock-table` rule and an explicit 15-column HTML colgroup.
+- Set the first four columns to 42px, 118px, 330px, and 45px respectively; set each of the eleven quantity columns to exactly 92px. Set the table width/minimum width to 1547px with fixed layout and retain horizontal scrolling.
+- Verify the production build includes the updated main.jsx and CSS. Do not claim the portal is corrected until deployment succeeds and the live page is checked.
+- Presentation only; no stock data, calculations, or Excel export changes.
