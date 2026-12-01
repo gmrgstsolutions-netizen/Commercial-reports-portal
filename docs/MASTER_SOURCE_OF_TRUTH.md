@@ -342,3 +342,10 @@ Implementation rules:
 - Set the report table minimum width to **1654px** so the full-width quantity cells remain intact; retain horizontal scrolling rather than compressing or clipping quantity values to fit the viewport.
 - Keep quantity values on one line, right-aligned, and within their own cells. Preserve the existing non-quantity column widths, report headings, all stock values, calculations, and Excel export layout.
 - This is a permanent portal CSS presentation correction only; it must not modify stock records or calculation logic.
+
+
+### Packing Bags Stock Statement screen-fit refinement (01-Dec-2026)
+- Correct the prior 1654px-wide table treatment, which caused a horizontal scrollbar and could leave the left-side serial/item-code columns out of view.
+- Use a 1459px minimum table width with fixed column proportions: Serial 40px, Item Code 118px, Description 330px, UOM 45px; Opening and Closing 100px each; each OD 68px, MTD 78px, and YTD 96px.
+- Keep numeric values on one line and right-aligned; retain horizontal scrolling only when the actual viewport is narrower than the report. At a desktop viewport around 1540px, the complete table should fit with all columns visible from the left edge.
+- Preserve report values, calculations, heading/logo, grand-total styling, and Excel export layout. No stock data or calculation logic changes.
