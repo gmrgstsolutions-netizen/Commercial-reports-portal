@@ -322,3 +322,9 @@ Implementation rules:
 - This includes Packing Bags Usage uploads in Data Entry & Uploads and the Bag Counting Upload and Packslip Timestamp Upload tabs within Packing Plant Registers.
 - Packing Bags Receipts remains administrator-only. Keep non-upload operational entry tabs such as Running Hours & Stoppage and Attendance available according to their existing roles/permissions.
 - Enforce the restriction in tab visibility and content rendering; do not rely only on client-side disabled controls. Preserve existing backend authorization and data.
+
+
+### JSX stray-brace correction (01-Dec-2026)
+- Remove unintended extra closing braces from the main Data Entry & Uploads navigation JSX and the Packing Plant Registers JSX fragment.
+- These braces were being rendered as visible text in the portal UI. Keep JSX fragment/expression boundaries balanced and verify the production build after the correction.
+- This is a presentation-only source correction; do not change permissions, report logic, or stored data.
