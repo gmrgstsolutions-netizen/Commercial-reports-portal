@@ -815,3 +815,7 @@ body{
   white-space:normal;
   overflow-wrap:anywhere;
 }
+
+/* Stable stock statement column sizing: direct class selectors plus explicit colgroup. */
+.packing-bag-statement .bag-stock-table { width:1547px !important; min-width:1547px !important; table-layout:fixed !important; }
+.packing-bag-statement .bag-stock-table td.num { white-space:nowrap !important; overflow-wrap:normal !important; word-break:normal !important; }
