@@ -349,3 +349,9 @@ Implementation rules:
 - Use a 1459px minimum table width with fixed column proportions: Serial 40px, Item Code 118px, Description 330px, UOM 45px; Opening and Closing 100px each; each OD 68px, MTD 78px, and YTD 96px.
 - Keep numeric values on one line and right-aligned; retain horizontal scrolling only when the actual viewport is narrower than the report. At a desktop viewport around 1540px, the complete table should fit with all columns visible from the left edge.
 - Preserve report values, calculations, heading/logo, grand-total styling, and Excel export layout. No stock data or calculation logic changes.
+
+
+### Packing Plant Performance Excel duration formatting correction (01-Dec-2026)
+- In the Packing Plant Performance Excel export, source running-hour and stoppage-hour fields are decimal hours. Convert each of the eight duration fields (Packer 1/2/3 and Bulk running/stoppage hours) to Excel day fractions by dividing by 24 before applying the elapsed-time number format `[h]:mm`.
+- Keep all dispatch quantity fields (On Date, MTD, YTD), production quantities, and TPH values as numeric quantities with decimal number formats; never apply a time format to MTD or any dispatch quantity.
+- Preserve the portal display, report calculations, source data, workbook layout, and other exports. This is an Excel presentation/serialization correction only.
