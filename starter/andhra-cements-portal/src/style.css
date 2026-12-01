@@ -747,7 +747,7 @@ body{
   box-sizing:border-box; overflow:hidden;
 }
 .main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th:nth-child(1),
-.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(1) { width:42px !important; }
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(1) { width:40px !important; }
 .main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th:nth-child(2),
 .main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(2) { width:88px !important; }
 .main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th:nth-child(3),
@@ -795,20 +795,37 @@ body{
   text-align:center !important;
 }
 .main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table {
-  min-width:1654px !important;
+  width:100% !important;
+  min-width:1459px !important;
   table-layout:fixed !important;
 }
 .main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th:nth-child(1),
 .main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(1) { width:42px !important; }
 .main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th:nth-child(2),
-.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(2) { width:78px !important; }
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(2) { width:118px !important; }
 .main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th:nth-child(3),
-.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(3) { width:280px !important; }
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(3) { width:330px !important; }
 .main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th:nth-child(4),
-.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(4) { width:44px !important; }
-/* All 11 quantity columns use one consistent width so full NOS figures remain visible. */
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(4) { width:45px !important; }
+/* Figures fit their own columns without forcing a wide horizontal scroll. */
 .main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th:nth-child(n+5),
-.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(n+5) { width:110px !important; }
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(n+5) { width:96px !important; }
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th:nth-child(5),
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(5),
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th:nth-child(15),
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(15) { width:100px !important; }
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th:nth-child(6),
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(6),
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th:nth-child(9),
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(9),
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th:nth-child(12),
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(12) { width:68px !important; }
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th:nth-child(7),
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(7),
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th:nth-child(10),
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(10),
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th:nth-child(13),
+.main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table td:nth-child(13) { width:78px !important; }
 .main > section:has(.section-head + .stats + .packing-bag-statement) > .packing-bag-statement .bag-stock-table th {
   text-align:center !important;
   white-space:normal;
