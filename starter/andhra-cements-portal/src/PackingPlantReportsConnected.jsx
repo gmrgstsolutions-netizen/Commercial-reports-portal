@@ -217,8 +217,7 @@ export default function PackingPlantReportsConnected({ supabase }) {
     if(!reasonDate||!reasonText.trim()||!Number.isFinite(hours)||hours<=0||hours>24) {
       setReasonMessage("Enter the date, reason and a valid stoppage duration. Duration is calculated from the two times when supplied.");
       return;
-    }
-    setReasonBusy(true);setReasonMessage("");
+    }    setReasonBusy(true);setReasonMessage("");
     try {
       const {data:userData,error:userError}=await supabase.auth.getUser();
       if(userError) throw userError;
@@ -437,8 +436,7 @@ export default function PackingPlantReportsConnected({ supabase }) {
     if (reportKey === "packing_plant_performance") {
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "Andhra Cements Limited";
-      workbook.subject = "Packing Plant Performance Report";
-      workbook.title = "Andhra Cements Limited - Packing Plant Performance Report";
+      workbook.subject = "Packing Plant Performance Report";      workbook.title = "Andhra Cements Limited - Packing Plant Performance Report";
       const ws = workbook.addWorksheet("Performance", { pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:0.2,right:0.2,top:0.25,bottom:0.25,header:0.1,footer:0.1}} });
       ws.views=[{showGridLines:false}];
       ws.columns=[{width:5},{width:8},{width:9},{width:8},{width:8},{width:9},{width:8},{width:8},{width:9},{width:8},{width:8},{width:9},{width:8},{width:8},{width:9},{width:9},{width:9}];
@@ -459,12 +457,13 @@ export default function PackingPlantReportsConnected({ supabase }) {
       ws.getRow(7).height=20; ws.getRow(8).height=36;
       let rr=9;
       const numericFields=["p1_qty","p1_running_hours","p1_stoppage_hours","p2_qty","p2_running_hours","p2_stoppage_hours","p3_qty","p3_running_hours","p3_stoppage_hours","bulk_qty","bulk_running_hours","bulk_stoppage_hours","on_date","mtd","ytd"];
+      const durationFieldIndexes=new Set([1,2,4,5,7,8,10,11]);
       for(const day of performanceDays){
         ws.mergeCells(rr,1,rr,17); ws.getCell(rr,1).value="Date : "+reportDate(day.date); ws.getCell(rr,1).font={name:"Calibri",size:10,bold:true};ws.getCell(rr,1).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFD2DCEB"}};ws.getCell(rr,1).alignment={horizontal:"left"};rr++;
         ["OPC53","PPC","Total"].forEach((grade,index)=>{
           const item=day.grades[grade]||{};
           ws.getCell(rr,1).value=index+1; ws.getCell(rr,2).value=grade;
-          numericFields.forEach((field,i)=>{const cell=ws.getCell(rr,i+3);cell.value=Number(item[field]||0);cell.numFmt=i%3===1||i%3===2&&i<12?"[h]:mm":"#,##0.00";});
+          numericFields.forEach((field,i)=>{const cell=ws.getCell(rr,i+3);const isDuration=durationFieldIndexes.has(i);const numericValue=Number(item[field]||0);cell.value=isDuration?numericValue/24:numericValue;cell.numFmt=isDuration?"[h]:mm":"#,##0.00";});
           for(let col=1;col<=17;col++){const cell=ws.getCell(rr,col);cell.font={name:"Calibri",size:9,bold:grade==="Total"};cell.alignment={horizontal:col<=2?"left":"right",vertical:"middle"};cell.border={top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}};if(grade==="Total")cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFFF2CC"}};}
           rr++;
         });
