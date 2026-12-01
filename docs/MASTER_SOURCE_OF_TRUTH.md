@@ -306,3 +306,12 @@ Implementation rules:
 - Do not display a navigation item as functional unless it leads to an implemented screen. Where a report type does not yet have a connected master-data or upload screen, state that clearly rather than showing a dead link.
 - New and existing report modules must be grouped under Reports; master-data maintenance under Master Data; operational entries, imports, receipts, and upload history under Data Entry & Uploads.
 - This is a permanent navigation refactor in the actual portal source; it must not alter stored records or report calculation logic.
+
+
+### Data Entry & Uploads secondary tabs (01-Dec-2026)
+- The Data Entry & Uploads workspace must show compact secondary tabs and display only the selected entry/upload module at a time; do not stack all forms on one screen.
+- Dispatch Reports: separate **Cement Dispatch** and **Clinker Dispatch** upload tabs. Keep their existing upload validation, preview, confirmation, and save logic unchanged.
+- Packing Plant Reports: separate **Running Hours & Stoppage**, **Attendance**, **Packing Bags Usage**, and administrator-only **Packing Bags Receipts** tabs. Hide the receipts tab from non-admin users and retain backend role checks.
+- Initialize the selected secondary tab to the first applicable module when the report type changes or the user opens Data Entry & Uploads.
+- Do not add tabs that point to unimplemented screens. Weighbridge upload remains unavailable until the permanent upload workflow is implemented and verified; do not present placeholder dataset tabs as working upload screens.
+- This is a navigation-only change; it must not change upload data, report calculations, database records, or existing access rules.
