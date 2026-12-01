@@ -355,3 +355,9 @@ Implementation rules:
 - In the Packing Plant Performance Excel export, source running-hour and stoppage-hour fields are decimal hours. Convert each of the eight duration fields (Packer 1/2/3 and Bulk running/stoppage hours) to Excel day fractions by dividing by 24 before applying the elapsed-time number format `[h]:mm`.
 - Keep all dispatch quantity fields (On Date, MTD, YTD), production quantities, and TPH values as numeric quantities with decimal number formats; never apply a time format to MTD or any dispatch quantity.
 - Preserve the portal display, report calculations, source data, workbook layout, and other exports. This is an Excel presentation/serialization correction only.
+
+
+### Packing Bags Stock Statement equal quantity-column widths (01-Dec-2026)
+- In the portal Packing Bags Stock Statement, all eleven numeric quantity columns (Opening Balance; Receipts OD/MTD/YTD; Consumption OD/MTD/YTD; Damages OD/MTD/YTD; Closing Balance) must use one consistent 92px width.
+- Keep serial number, item code, description, and UOM widths independently sized. Retain horizontal scrolling as needed so all quantity figures remain fully visible and aligned; do not compress quantity columns unevenly.
+- Presentation-only change; preserve quantities, stock calculations, data, and Excel export behavior.
