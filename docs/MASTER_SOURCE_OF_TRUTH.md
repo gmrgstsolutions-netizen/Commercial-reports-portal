@@ -328,3 +328,10 @@ Implementation rules:
 - Remove unintended extra closing braces from the main Data Entry & Uploads navigation JSX and the Packing Plant Registers JSX fragment.
 - These braces were being rendered as visible text in the portal UI. Keep JSX fragment/expression boundaries balanced and verify the production build after the correction.
 - This is a presentation-only source correction; do not change permissions, report logic, or stored data.
+
+
+### Shift-wise employee attendance Excel upload access (01-Dec-2026)
+- The Shift-wise Employee Attendance screen may remain available to authorized users for the existing manual attendance entry workflow.
+- The Attendance Excel Upload panel (file selection, preview, Confirm & Upload, replace-range action, and Clear File) is administrator-only and must be completely hidden from non-admin users.
+- Enforce the same administrator-only restriction in the attendance file parsing and upload handlers; do not rely on hiding the controls alone.
+- Preserve existing attendance records, manual entry permissions, attendance report access, and administrator upload/replace behavior.
