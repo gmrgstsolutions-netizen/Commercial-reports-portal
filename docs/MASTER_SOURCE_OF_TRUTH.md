@@ -335,3 +335,10 @@ Implementation rules:
 - The Attendance Excel Upload panel (file selection, preview, Confirm & Upload, replace-range action, and Clear File) is administrator-only and must be completely hidden from non-admin users.
 - Enforce the same administrator-only restriction in the attendance file parsing and upload handlers; do not rely on hiding the controls alone.
 - Preserve existing attendance records, manual entry permissions, attendance report access, and administrator upload/replace behavior.
+
+
+### Packing Bags Stock Statement quantity-column visibility correction (01-Dec-2026)
+- Use one uniform **110px width** for all 11 quantity columns: Opening Balance, Receipts OD/MTD/YTD, Consumption OD/MTD/YTD, Damages OD/MTD/YTD, and Closing Balance.
+- Set the report table minimum width to **1654px** so the full-width quantity cells remain intact; retain horizontal scrolling rather than compressing or clipping quantity values to fit the viewport.
+- Keep quantity values on one line, right-aligned, and within their own cells. Preserve the existing non-quantity column widths, report headings, all stock values, calculations, and Excel export layout.
+- This is a permanent portal CSS presentation correction only; it must not modify stock records or calculation logic.
