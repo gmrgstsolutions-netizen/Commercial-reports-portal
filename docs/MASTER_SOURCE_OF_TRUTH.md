@@ -315,3 +315,10 @@ Implementation rules:
 - Initialize the selected secondary tab to the first applicable module when the report type changes or the user opens Data Entry & Uploads.
 - Do not add tabs that point to unimplemented screens. Weighbridge upload remains unavailable until the permanent upload workflow is implemented and verified; do not present placeholder dataset tabs as working upload screens.
 - This is a navigation-only change; it must not change upload data, report calculations, database records, or existing access rules.
+
+
+### Packing Plant upload access restriction (01-Dec-2026)
+- All Packing Plant upload tabs are administrator-only and must be hidden entirely for non-admin users, not merely disabled after opening.
+- This includes Packing Bags Usage uploads in Data Entry & Uploads and the Bag Counting Upload and Packslip Timestamp Upload tabs within Packing Plant Registers.
+- Packing Bags Receipts remains administrator-only. Keep non-upload operational entry tabs such as Running Hours & Stoppage and Attendance available according to their existing roles/permissions.
+- Enforce the restriction in tab visibility and content rendering; do not rely only on client-side disabled controls. Preserve existing backend authorization and data.
