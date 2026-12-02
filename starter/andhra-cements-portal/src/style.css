@@ -819,3 +819,37 @@ body{
 /* Stable stock statement column sizing: direct class selectors plus explicit colgroup. */
 .packing-bag-statement .bag-stock-table { width:1547px !important; min-width:1547px !important; table-layout:fixed !important; }
 .packing-bag-statement .bag-stock-table td.num { white-space:nowrap !important; overflow-wrap:normal !important; word-break:normal !important; }
+
+
+/* Daily Stoppage Analysis — match the attached master workbook proportions and grid */
+.stoppage-report{gap:7px;padding:8px;background:#fff;border:1px solid #7f7f7f;border-radius:0}
+.stoppage-report-heading{min-height:82px;padding:6px 112px 6px 112px;background:#d2dceb;border:1px solid #7f7f7f;border-radius:0;border-bottom:1px solid #7f7f7f;box-sizing:border-box}
+.stoppage-report-heading img{left:8px;width:72px;height:72px;max-width:72px;max-height:72px;object-fit:contain}
+.stoppage-report-heading strong{font-size:14px;line-height:1.2;color:#000;letter-spacing:0}
+.stoppage-report-heading span{font-size:14px;line-height:1.2;color:#000}
+.stoppage-report-heading b{font-size:14px;line-height:1.2;color:#c00000}
+.stoppage-report-heading small{font-size:11px;line-height:1.2;color:#000;font-weight:700}
+.stoppage-report .table-scroll{border:1px solid #7f7f7f;border-radius:0;overflow-x:auto;overflow-y:visible}
+.stoppage-master-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;border:1px solid #7f7f7f;background:#fff;font-size:10px}
+.stoppage-master-table th{height:85px;padding:5px 3px;background:#dce6f2;color:#000;border:1px solid #7f7f7f;font-family:Calibri,Arial,sans-serif;font-size:11px;line-height:1.15;font-weight:700;white-space:normal;vertical-align:middle;text-align:center;box-shadow:none}
+.stoppage-master-table td{height:34px;padding:4px 3px;background:#fff;color:#000;border:1px solid #7f7f7f;font-family:Calibri,Arial,sans-serif;font-size:11px;line-height:1.15;white-space:normal;vertical-align:middle;text-align:center;overflow-wrap:anywhere}
+.stoppage-master-table th:nth-child(1){width:7.15%}
+.stoppage-master-table th:nth-child(2){width:8.94%}
+.stoppage-master-table th:nth-child(3){width:7.56%}
+.stoppage-master-table th:nth-child(4){width:6.48%}
+.stoppage-master-table th:nth-child(5){width:7.05%}
+.stoppage-master-table th:nth-child(6){width:7.36%}
+.stoppage-master-table th:nth-child(7){width:24.73%}
+.stoppage-master-table th:nth-child(8){width:10.62%}
+.stoppage-master-table th:nth-child(9){width:6.64%}
+.stoppage-master-table th:nth-child(10){width:6.03%}
+.stoppage-master-table th:nth-child(11){width:7.44%}
+.stoppage-master-table .stoppage-asset-title td{height:34px;padding:5px 4px;background:#d2dceb;color:#000;border:1px solid #7f7f7f;font-size:14px;font-weight:400;letter-spacing:0;text-align:center}
+.stoppage-master-table .stoppage-grand-total td{height:34px;padding:5px 4px;background:#fff;color:#000;border:1px solid #7f7f7f;font-size:12px;font-weight:700}
+.stoppage-master-table .stoppage-grand-total td:nth-last-child(2){background:#fff;color:#000;text-align:right}
+.stoppage-master-table .stoppage-grand-total td:last-child{background:#fff;color:#000;border:1px solid #7f7f7f;font-size:12px}
+@media(max-width:760px){
+  .stoppage-report-heading{min-height:72px;padding-left:84px;padding-right:5px}
+  .stoppage-report-heading img{left:5px;width:66px;height:66px;max-width:66px;max-height:66px}
+  .stoppage-master-table{min-width:920px}
+}
