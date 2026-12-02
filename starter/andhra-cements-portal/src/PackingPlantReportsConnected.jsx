@@ -296,18 +296,18 @@ export default function PackingPlantReportsConnected({ supabase }) {
       workbook.subject = "Stoppage Analysis Report";
       workbook.title = "Andhra Cements Limited - Stoppage Analysis";
       const ws = workbook.addWorksheet("Stoppage Analysis", {
-        pageSetup: { paperSize: 9, orientation: "portrait", scale: 35, fitToPage: true, margins: { left: 0.71, right: 0.71, top: 0.75, bottom: 0.75, header: 0.1, footer: 0.1 } }
+        pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.2, right: 0.2, top: 0.25, bottom: 0.25, header: 0.05, footer: 0.05 } }
       });
-      ws.properties.defaultRowHeight = 33.95;
+      ws.properties.defaultRowHeight = 18;
       ws.columns = [
-        { key: "margin", width: 5.89 }, { key: "counter", width: 15.55 },
-        { key: "date", width: 19.44 }, { key: "count", width: 16.44 },
-        { key: "stop", width: 14.11 }, { key: "restart", width: 15.33 },
-        { key: "duration", width: 16 }, { key: "reason", width: 53.78 },
-        { key: "category", width: 23.11 }, { key: "stoppage", width: 14.44 },
-        { key: "running", width: 13.11 }, { key: "production", width: 16.11 }
+        { key: "margin", width: 2.5 }, { key: "counter", width: 8 },
+        { key: "date", width: 11 }, { key: "count", width: 8 },
+        { key: "stop", width: 7 }, { key: "restart", width: 7 },
+        { key: "duration", width: 8 }, { key: "reason", width: 25 },
+        { key: "category", width: 15 }, { key: "stoppage", width: 9 },
+        { key: "running", width: 9 }, { key: "production", width: 10 }
       ];
-      ws.views = [{ showGridLines: false }];
+      ws.views = [{ showGridLines: false, zoomScale: 80, zoomScaleNormal: 100 }];
       ws.mergeCells("B2:B5");
       ws.mergeCells("C2:L2"); ws.mergeCells("C3:L3");
       ws.mergeCells("C4:L4"); ws.mergeCells("C5:L5");
@@ -320,15 +320,15 @@ export default function PackingPlantReportsConnected({ supabase }) {
       };
       ws.getCell("C5").value = fromDate === toDate ? "Date:" + dateLabel(fromDate) : "Period: " + dateLabel(fromDate) + " to " + dateLabel(toDate);
       [2,3,4,5].forEach(r => {
-        ws.getRow(r).height = 20.25;
+        ws.getRow(r).height = 15;
         const c = ws.getCell("C"+r);
-        c.font = { name: "Calibri", size: r===5?11:14, bold: true, color: { argb: r===4 ? "FFC00000" : "FF000000" } };
+        c.font = { name: "Calibri", size: r===5?9:10, bold: true, color: { argb: r===4 ? "FFC00000" : "FF000000" } };
         c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD2DCEB" } };
         c.alignment = { horizontal: r===5 ? "right" : "center", vertical: "middle" };
         c.border = { top:{style:"thin"},bottom:{style:r===5?"medium":"thin"},left:{style:"thin"},right:{style:"thin"} };
       });
       const imageId = workbook.addImage({ base64: "data:image/png;base64," + logoBase64.trim(), extension: "png" });
-      ws.addImage(imageId, { tl: { col: 1, row: 1 }, ext: { width: 64, height: 64 } });
+      ws.addImage(imageId, { tl: { col: 1, row: 1 }, ext: { width: 50, height: 42 } });
 
       const headers = ["Stops Counter","Date","STOPs in a Day","Stop","Start","Duration","Reason for Stoppage","Stoppage Category","Day Stoppage Hrs","Day Run.Hrs","Day Prod.(MT)"];
       const merges = ["B","C","D","E","F","G","H","I","J","K","L"];
@@ -336,12 +336,12 @@ export default function PackingPlantReportsConnected({ supabase }) {
       headers.forEach((label,i) => {
         const cell = ws.getCell(6,i+2);
         cell.value = label;
-        cell.font = { name: "Calibri", size: 16, bold: true, color: { argb: "FF000000" } };
+        cell.font = { name: "Calibri", size: 9, bold: true, color: { argb: "FF000000" } };
         cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFDCE6F2" } };
         cell.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
         cell.border = { top:{style:"medium"},bottom:{style:"medium"},left:{style:"thin"},right:{style:"thin"} };
       });
-      [6,7,8].forEach(r => ws.getRow(r).height = 28.35);
+      [6,7,8].forEach(r => ws.getRow(r).height = 17);
 
       const order = { "Packer 1":1, "Bulk Loading":2, "Packer 2":3, "Packer 3":4 };
       const groups = [...stoppageGroups].sort((a,b) => String(a.date).localeCompare(String(b.date)) || (order[a.asset]||9)-(order[b.asset]||9));
@@ -362,11 +362,11 @@ export default function PackingPlantReportsConnected({ supabase }) {
         ws.mergeCells(rowNo,2,rowNo,12);
         const label = group.asset==="Bulk Loading" ? "Bulk" : group.asset==="Packer 3" ? "PACKER -3" : group.asset.toUpperCase().replace("PACKER ","PACKER-");
         section.getCell(2).value = label;
-        section.getCell(2).font = { name:"Calibri",size:16,bold:false,color:{argb:"FF000000"} };
+        section.getCell(2).font = { name:"Calibri",size:10,bold:false,color:{argb:"FF000000"} };
         section.getCell(2).fill = { type:"pattern",pattern:"solid",fgColor:{argb:"FFD2DCEB"} };
         section.getCell(2).alignment = { horizontal:"center",vertical:"middle" };
         section.getCell(2).border = { top:{style:"medium"},bottom:{style:"thin"},left:{style:"medium"},right:{style:"medium"} };
-        section.height = 33.9;
+        section.height = 19;
         rowNo++;
         const items = details.length ? details : [null];
         const first = rowNo;
@@ -382,13 +382,13 @@ export default function PackingPlantReportsConnected({ supabase }) {
           row.getCell(9).value = item ? (item.stoppage_classification??"") : "";
           for(let col=2;col<=12;col++){
             const cell=row.getCell(col);
-            cell.font={name:"Calibri",size:[5,6,7,10,11].includes(col)?15:16,bold:false,color:{argb:"FF000000"}};
+            cell.font={name:"Calibri",size:9,bold:false,color:{argb:"FF000000"}};
             cell.alignment={horizontal:"center",vertical:"center",wrapText:true};
             cell.border=thinBorder;
           }
           row.getCell(3).numFmt="dd.mm.yyyy";
           row.getCell(5).numFmt="hh:mm"; row.getCell(6).numFmt="hh:mm"; row.getCell(7).numFmt="[h]:mm";
-          row.height=33.9;
+          row.height=18;
           rowNo++;
         });
         const last = rowNo-1;
@@ -399,7 +399,7 @@ export default function PackingPlantReportsConnected({ supabase }) {
         ws.getCell(first,10).numFmt="[h]:mm"; ws.getCell(first,11).numFmt="[h]:mm"; ws.getCell(first,12).numFmt="0.00";
         for(const col of [10,11,12]){
           const cell=ws.getCell(first,col);
-          cell.font={name:"Calibri",size:15,bold:false,color:{argb:"FF000000"}};
+          cell.font={name:"Calibri",size:9,bold:false,color:{argb:"FF000000"}};
           cell.alignment={horizontal:"center",vertical:"center",wrapText:true};
           cell.border=thinBorder;
         }
@@ -410,18 +410,18 @@ export default function PackingPlantReportsConnected({ supabase }) {
       ws.mergeCells(totalRow,10,totalRow,11);
       const totalLabel = ws.getCell(totalRow,10);
       totalLabel.value = "TOTAL PRODUCTION (MT)";
-      totalLabel.font = { name:"Calibri",size:16,bold:true,color:{argb:"FF000000"} };
+      totalLabel.font = { name:"Calibri",size:10,bold:true,color:{argb:"FF000000"} };
       totalLabel.alignment = { horizontal:"right",vertical:"middle" };
       totalLabel.fill = { type:"pattern",pattern:"solid",fgColor:{argb:"FFFFFFFF"} };
       totalLabel.border = { top:{style:"medium"},bottom:{style:"medium"},left:{style:"thin"},right:{style:"thin"} };
       const totalValue = ws.getCell(totalRow,12);
       totalValue.value = productionCells.length ? { formula:"SUM("+productionCells.join(",")+")" } : 0;
-      totalValue.font = { name:"Calibri",size:16,bold:true,color:{argb:"FF000000"} };
+      totalValue.font = { name:"Calibri",size:10,bold:true,color:{argb:"FF000000"} };
       totalValue.numFmt="0.00";
       totalValue.alignment={horizontal:"center",vertical:"middle"};
       totalValue.fill = { type:"pattern",pattern:"solid",fgColor:{argb:"FFFFFFFF"} };
       totalValue.border = { top:{style:"medium"},bottom:{style:"medium"},left:{style:"thin"},right:{style:"medium"} };
-      ws.getRow(totalRow).height=33.9;
+      ws.getRow(totalRow).height=19;
       ws.pageSetup.printArea="B2:L"+totalRow;
       ws.pageSetup.printTitlesRow="2:8";
       ws.pageSetup.horizontalCentered=true;
