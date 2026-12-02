@@ -853,3 +853,23 @@ body{
   .stoppage-report-heading img{left:5px;width:66px;height:66px;max-width:66px;max-height:66px}
   .stoppage-master-table{min-width:920px}
 }
+
+
+/* Keep each line of the Daily Stoppage report heading on its own row. */
+.stoppage-report-heading > div{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  min-width:0;
+  gap:2px;
+}
+.stoppage-report-heading > div > strong,
+.stoppage-report-heading > div > span,
+.stoppage-report-heading > div > b,
+.stoppage-report-heading > div > small{
+  display:block;
+  width:100%;
+  text-align:center;
+}
