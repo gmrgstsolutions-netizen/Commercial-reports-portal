@@ -368,3 +368,11 @@ Implementation rules:
 - Set the first four columns to 42px, 118px, 330px, and 45px respectively; set each of the eleven quantity columns to exactly 92px. Set the table width/minimum width to 1547px with fixed layout and retain horizontal scrolling.
 - Verify the production build includes the updated main.jsx and CSS. Do not claim the portal is corrected until deployment succeeds and the live page is checked.
 - Presentation only; no stock data, calculations, or Excel export changes.
+
+
+### Packing Plant Running Hours sequential interval entry (02-Dec-2026)
+- The first running-hours interval for each unit defaults to 00:00–24:00, allowing the user to set its actual start and stop.
+- When the user adds another interval for the same unit and business date, initialize its start time to the latest existing interval's end time, not 00:00. Initialize its stop time to 24:00 so the user can adjust it.
+- Example: after entering 01:00–03:00, the next interval must default to 03:00–24:00. Subsequent intervals continue from the previous latest end.
+- Do not allow another interval when the latest interval already ends at 24:00; show a clear message. Preserve existing overlap validation, stoppage gap classification, and saved interval data.
+- Implement in the live Production & Running Hours component, not a prototype-only screen. No existing running-hour records are to be rewritten by this UI change.
