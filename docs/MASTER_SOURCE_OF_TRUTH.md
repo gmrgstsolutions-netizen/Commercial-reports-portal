@@ -392,3 +392,8 @@ Implementation rules:
 - In the portal Daily Stoppage Analysis Report, render the company name, location, report title, and date/period as four separate centered lines.
 - Keep the Andhra Cements logo aligned at the left of the heading; do not allow the heading text to collapse into one inline line.
 - Preserve the existing Excel merged-cell heading, report table grid, column order, and report calculations.
+
+### Daily Stoppage Excel compact sizing (02-Dec-2026)
+- Export the Daily Stoppage Analysis workbook in landscape orientation, fitted to one page wide, with compact margins and practical column widths.
+- Use compact 9–10 pt body/header typography, reduced row heights, and a sensible initial worksheet zoom (80%).
+- Retain the logo, four-line heading, all report columns, borders/grid lines, section grouping, duration formats, and totals; do not change calculations or records.
