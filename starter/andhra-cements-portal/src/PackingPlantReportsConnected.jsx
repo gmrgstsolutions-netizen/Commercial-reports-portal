@@ -316,7 +316,7 @@ export default function PackingPlantReportsConnected({ supabase }) {
       ws.getCell("C4").value = "STOPPAGE ANALYSIS REPORT";
       const dateLabel = (value) => {
         const d = new Date(value + "T00:00:00");
-        return d.toLocaleDateString("en-GB").replace(/\\//g, ".");
+        return d.toLocaleDateString("en-GB").replaceAll("/", ".");
       };
       ws.getCell("C5").value = fromDate === toDate ? "Date:" + dateLabel(fromDate) : "Period: " + dateLabel(fromDate) + " to " + dateLabel(toDate);
       [2,3,4,5].forEach(r => {
@@ -558,7 +558,7 @@ export default function PackingPlantReportsConnected({ supabase }) {
       {rows.length ? reportKey === "daily_stoppage" ? <div className="stoppage-report">
         <div className="stoppage-report-heading">
           <img alt="Andhra Cements" src={"data:image/png;base64," + logoBase64.trim()} />
-          <div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI</span><b>STOPPAGE ANALYSIS REPORT</b><small>{fromDate === toDate ? "Date: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replace(/\\//g,".") : "Period: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replace(/\\//g,".") + " to " + new Date(toDate+"T00:00:00").toLocaleDateString("en-GB").replace(/\\//g,".")}</small></div>
+          <div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI</span><b>STOPPAGE ANALYSIS REPORT</b><small>{fromDate === toDate ? "Date: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") : "Period: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") + " to " + new Date(toDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</small></div>
         </div>
         <div className="table-scroll">
           <table className="stoppage-master-table">
@@ -575,7 +575,7 @@ export default function PackingPlantReportsConnected({ supabase }) {
                   <tr className="stoppage-asset-title"><td colSpan={11}>{assetLabel}</td></tr>
                   {items.map((item,i)=><tr key={i}>
                     <td>{item?.stop_number??""}</td>
-                    <td>{new Date(group.date+"T00:00:00").toLocaleDateString("en-GB").replace(/\\//g,".")}</td>
+                    <td>{new Date(group.date+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</td>
                     <td>{details[0]?.category==="Historical Aggregate"?"Historical":details.length}</td>
                     <td>{item?.stop_time??""}</td>
                     <td>{item?.start_time??""}</td>
