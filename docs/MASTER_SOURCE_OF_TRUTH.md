@@ -376,3 +376,13 @@ Implementation rules:
 - Example: after entering 01:00–03:00, the next interval must default to 03:00–24:00. Subsequent intervals continue from the previous latest end.
 - Do not allow another interval when the latest interval already ends at 24:00; show a clear message. Preserve existing overlap validation, stoppage gap classification, and saved interval data.
 - Implement in the live Production & Running Hours component, not a prototype-only screen. No existing running-hour records are to be rewritten by this UI change.
+
+
+### Daily Stoppage Analysis report workbook-matched layout (02-Dec-2026)
+- Use the supplied "Stoppage Report-Packing Plant.xlsx" as the visual reference for both the portal report and its Excel download.
+- Retain the Andhra Cements logo in the left header area; center the company name, Dachepalli location, report title, and date/period in the remaining heading area. Use the same pale blue heading fill and red report-title emphasis as the reference.
+- Keep the eleven report columns in this order: Stops Counter, Date, STOPs in a Day, Stop, Start, Duration, Reason for Stoppage, Stoppage Category, Day Stoppage Hrs, Day Run.Hrs, Day Prod.(MT).
+- Apply full visible cell borders/grid lines to every header and data cell; use pale blue column headers and unit section bands, white detail rows, and a clearly bordered production total row. Do not change report calculations, interval ordering, grouping, or source records.
+- Match the reference workbook's relative column proportions so the reason column is widest and the date/category/time/summary columns remain readable. In the portal, fit the complete 11-column report within desktop content width; allow horizontal scrolling on narrow mobile screens instead of clipping values.
+- Match the supplied Excel template's A4 portrait page setup, 35% print scale, column widths, logo placement, 20.25-point heading rows, 28.35-point multi-line header rows, and 33.9-point unit/detail rows. Keep all data rows and totals in the export and preserve the existing date range and filename behavior.
+- Display dates as DD.MM.YYYY in this report. This is a presentation-only change; preserve the existing calculations, report data, and daily stoppage entry workflow.
