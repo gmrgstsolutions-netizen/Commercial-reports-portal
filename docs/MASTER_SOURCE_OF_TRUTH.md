@@ -386,3 +386,9 @@ Implementation rules:
 - Match the reference workbook's relative column proportions so the reason column is widest and the date/category/time/summary columns remain readable. In the portal, fit the complete 11-column report within desktop content width; allow horizontal scrolling on narrow mobile screens instead of clipping values.
 - Match the supplied Excel template's A4 portrait page setup, 35% print scale, column widths, logo placement, 20.25-point heading rows, 28.35-point multi-line header rows, and 33.9-point unit/detail rows. Keep all data rows and totals in the export and preserve the existing date range and filename behavior.
 - Display dates as DD.MM.YYYY in this report. This is a presentation-only change; preserve the existing calculations, report data, and daily stoppage entry workflow.
+
+
+### Daily Stoppage heading line layout (02-Dec-2026)
+- In the portal Daily Stoppage Analysis Report, render the company name, location, report title, and date/period as four separate centered lines.
+- Keep the Andhra Cements logo aligned at the left of the heading; do not allow the heading text to collapse into one inline line.
+- Preserve the existing Excel merged-cell heading, report table grid, column order, and report calculations.
