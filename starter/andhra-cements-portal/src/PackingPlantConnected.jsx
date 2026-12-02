@@ -66,7 +66,13 @@ export default function PackingPlantConnected({supabase,session,profile,shiftInc
     finally{setLoading(false);}
   }
   useEffect(()=>{load();},[date]);
-  const addInterval=packer=>setIntervals(v=>[...v,{id:uid(),packer_code:packer,product_code:"PPC",start_minute:0,end_minute:1440}]);
+  const addInterval=packer=>setIntervals(v=>{
+    const own=v.filter(x=>x.packer_code===packer);
+    const nextStart=own.length?Math.max(...own.map(x=>Number(x.end_minute)||0)):0;
+    if(nextStart>=1440){setMessage("This unit already has a running interval through 24:00. Remove or adjust an interval before adding another.");return v;}
+    setMessage("");
+    return [...v,{id:uid(),packer_code:packer,product_code:"PPC",start_minute:nextStart,end_minute:1440}];
+  });
   const updateInterval=(id,field,value)=>setIntervals(v=>v.map(x=>x.id===id?{...x,[field]:value}:x));
   const removeInterval=id=>setIntervals(v=>v.filter(x=>x.id!==id));
 
@@ -109,7 +115,7 @@ export default function PackingPlantConnected({supabase,session,profile,shiftInc
     {timeline.filter(p=>p.id===selectedArea).map(p=><div className="panel" key={p.id}>
       <div className="panel-title"><h3>{p.name} · Target range {p.minTph}–{p.maxTph} TPH</h3><span className="pill">{p.overlap?"Check intervals":"Intervals valid"}</span></div>
       <div className="alert">Production quantity is taken automatically from cement dispatch records. Enter only running intervals and stoppage details.</div>
-      <div className="panel-title pp-subhead"><h3>Running intervals</h3><button className="secondary pp-add-interval" type="button" disabled={!canEdit} onClick={()=>addInterval(p.id)}>+ Add running-hours entry</button></div>
+      <div className="panel-title pp-subhead"><h3>Running intervals</h3><button className="secondary pp-add-interval" type="button" disabled={!canEdit||(p.own.length>0&&Math.max(...p.own.map(x=>x.endMinute))>=1440)} onClick={()=>addInterval(p.id)}>+ Add running-hours entry</button></div>
       <div className="table-scroll"><table><thead><tr><th>Start</th><th>Stop</th><th>Duration</th><th></th></tr></thead><tbody>
       {p.own.map(x=><tr key={x.id}><td><select className="pp-time-select" aria-label="Select running start time" value={Number(x.start_minute)} disabled={!canEdit} onChange={e=>updateInterval(x.id,"start_minute",Number(e.target.value))}>{TIME_OPTIONS.slice(0,-1).map(n=><option key={n} value={n}>{clock(n)}</option>)}</select></td><td><select className="pp-time-select" aria-label="Select running stop time" value={Number(x.end_minute)} disabled={!canEdit} onChange={e=>updateInterval(x.id,"end_minute",Number(e.target.value))}>{TIME_OPTIONS.filter(n=>n>Number(x.start_minute)).map(n=><option key={n} value={n}>{clock(n)}</option>)}</select></td><td>{fmtH(x.end_minute-x.start_minute)} h</td><td><button className="text-btn" disabled={!canEdit} onClick={()=>removeInterval(x.id)}>Remove</button></td></tr>)}
       {!p.own.length&&<tr><td colSpan="4" className="muted">No running intervals recorded for this unit and date.</td></tr>}</tbody></table></div>
