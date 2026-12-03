@@ -10,13 +10,13 @@ function isoDate(v) {
   };
   if(v instanceof Date&&!Number.isNaN(v.getTime()))return format(v.getFullYear(),v.getMonth()+1,v.getDate());
   if(typeof v==="number"&&v>0){const d=XLSX.SSF.parse_date_code(v);if(d)return format(d.y,d.m,d.d);}
-  const s=String(v??"").trim();let m=s.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);
+  const s=String(v??"").trim();let m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
   if(m)return format(m[3],m[2],m[1]);
-  m=s.match(/^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})$/);
+  m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
   if(m)return format(m[1],m[2],m[3]);
-  m=s.match(/^(\\d{1,2})[-\\s]([A-Za-z]{3,9})[-\\s,](\\d{4})$/);
+  m=s.match(/^(\d{1,2})[-\s]([A-Za-z]{3,9})[-\s,](\d{4})$/);
   if(m){const month=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(m[2].slice(0,3).toLowerCase())+1;if(month)return format(m[3],month,m[1]);}
-  m=s.match(/^([A-Za-z]{3,9})\\s+(\\d{1,2}),?\\s+(\\d{4})$/);
+  m=s.match(/^([A-Za-z]{3,9})\s+(\d{1,2}),?\s+(\d{4})$/);
   if(m){const month=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(m[1].slice(0,3).toLowerCase())+1;if(month)return format(m[3],month,m[2]);}
   return "";
 }
