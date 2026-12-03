@@ -7,6 +7,7 @@ import logoBase64 from "./andhra-cements-logo.txt?raw";
 const REPORTS = [
   { key: "shift_production", label: "Daily Packing Production", note: "Dispatch-derived production and adjusted running hours by business date and packing unit." },
   { key: "daily_stoppage", label: "Daily Stoppage Report", note: "Daily stoppage hours are calculated as 24 hours less recorded running hours. Enter reason-wise stoppage durations by date and packing section; no historical stop or restart times are assumed." },
+  { key: "daily_running_hours", label: "Daily Packer Running Hours Report", note: "Daily OPC/PPC production and running hours by Packer 1, Packer 2, Packer 3 and Bulk Loading, using the same adjusted performance-report source." },
   { key: "packing_plant_performance", label: "Packing Plant Performance Report", note: "Day-wise OPC53/PPC performance, packer and bulk quantities, running/stoppage hours, TPH and cumulative dispatch." },
   { key: "daily_summary", label: "Daily Packing Summary", note: "Dispatch-derived production, running hours and truck-loading quantity." },
   { key: "production_dispatch", label: "Dispatch-derived Production", note: "Daily OPC/PPC bagged and bulk production quantities are sourced directly from dispatch data." },
@@ -119,7 +120,7 @@ export default function PackingPlantReportsConnected({ supabase }) {
   }, [reportKey, rows]);
 
   const performanceDays = useMemo(() => {
-    if (reportKey !== "packing_plant_performance") return [];
+    if (reportKey !== "packing_plant_performance" && reportKey !== "daily_running_hours") return [];
     const grouped = new Map();
     for (const row of rows) {
       const date = row.business_date;
@@ -128,6 +129,32 @@ export default function PackingPlantReportsConnected({ supabase }) {
     }
     return [...grouped.entries()].sort((a,b) => String(a[0]).localeCompare(String(b[0]))).map(([date, grades]) => ({ date, grades }));
   }, [reportKey, rows]);
+
+  const runningHoursGroups = useMemo(() => {
+    if (reportKey !== "daily_running_hours") return [];
+    const assets = [
+      { name: "Packer 1", qty: "p1_qty", run: "p1_running_hours", tph: "p1_tph" },
+      { name: "Packer 2", qty: "p2_qty", run: "p2_running_hours", tph: "p2_tph" },
+      { name: "Packer 3", qty: "p3_qty", run: "p3_running_hours", tph: "p3_tph" },
+      { name: "Bulk Loading", qty: "bulk_qty", run: "bulk_running_hours", tph: "bulk_tph" }
+    ];
+    return assets.map(asset => ({
+      ...asset,
+      rows: performanceDays.map(day => {
+        const opc = day.grades.OPC53 || {};
+        const ppc = day.grades.PPC || {};
+        const total = day.grades.Total || {};
+        const isBulk = asset.name === "Bulk Loading";
+        const opcQty = isBulk ? 0 : Number(opc[asset.qty] || 0);
+        const opcRun = isBulk ? 0 : Number(opc[asset.run] || 0);
+        const ppcQty = isBulk ? 0 : Number(ppc[asset.qty] || 0);
+        const ppcRun = isBulk ? 0 : Number(ppc[asset.run] || 0);
+        const totalQty = Number(total[asset.qty] || 0);
+        const totalRun = Number(total[asset.run] || 0);
+        return { date: day.date, opcQty, opcRun, ppcQty, ppcRun, totalQty, totalRun, tph: Number(total[asset.tph] || 0) };
+      })
+    }));
+  }, [reportKey, performanceDays]);
 
   const performanceStopGroups = useMemo(() => {
     if (reportKey !== "packing_plant_performance") return [];
@@ -266,14 +293,16 @@ export default function PackingPlantReportsConnected({ supabase }) {
     if (fromDate > toDate) { setError("From Date must not be after To Date."); return; }
     setBusy(true); setError("");
     try {
-      if (requestedReportKey === "packing_plant_performance") {
-        const [performance, stoppage] = await Promise.all([
-          supabase.rpc("get_packing_plant_performance_report", { p_date_from: fromDate, p_date_to: toDate }),
-          supabase.rpc("get_packing_plant_daily_stoppage_report", { p_date_from: fromDate, p_date_to: toDate })
-        ]);
+      if (requestedReportKey === "packing_plant_performance" || requestedReportKey === "daily_running_hours") {
+        const performance = await supabase.rpc("get_packing_plant_performance_report", { p_date_from: fromDate, p_date_to: toDate });
         if (performance.error) throw performance.error;
-        if (stoppage.error) throw stoppage.error;
-        setData({ ...(performance.data || { rows: [] }), stoppage_rows: stoppage.data?.rows || [] });
+        if (requestedReportKey === "daily_running_hours") {
+          setData(performance.data || { rows: [] });
+        } else {
+          const stoppage = await supabase.rpc("get_packing_plant_daily_stoppage_report", { p_date_from: fromDate, p_date_to: toDate });
+          if (stoppage.error) throw stoppage.error;
+          setData({ ...(performance.data || { rows: [] }), stoppage_rows: stoppage.data?.rows || [] });
+        }
       } else {
         const rpcName = requestedReportKey === "daily_stoppage" ? "get_packing_plant_daily_stoppage_report" : "get_packing_plant_integrated_report";
         const rpcArgs = requestedReportKey === "daily_stoppage" ? { p_date_from: fromDate, p_date_to: toDate } : { p_report_key: requestedReportKey, p_date_from: fromDate, p_date_to: toDate };
@@ -433,6 +462,107 @@ export default function PackingPlantReportsConnected({ supabase }) {
       document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
       return;
     }
+    if (reportKey === "daily_running_hours") {
+      const workbook = new ExcelJS.Workbook();
+      workbook.creator = "Andhra Cements Limited";
+      workbook.subject = "Daily Packer Running Hours Report";
+      workbook.title = "Andhra Cements Limited - Daily Packer Running Hours Report";
+      const ws = workbook.addWorksheet("Daily Running Hours", {
+        pageSetup: { paperSize: 9, orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, margins: { left: 0.2, right: 0.2, top: 0.25, bottom: 0.25, header: 0.05, footer: 0.05 } }
+      });
+      ws.properties.defaultRowHeight = 18;
+      ws.columns = [
+        { key: "margin", width: 2.5 }, { key: "serial", width: 7 }, { key: "date", width: 11 },
+        { key: "opc_qty", width: 11 }, { key: "opc_run", width: 11 }, { key: "ppc_qty", width: 11 },
+        { key: "ppc_run", width: 11 }, { key: "total_qty", width: 11 }, { key: "total_run", width: 11 }, { key: "tph", width: 9 }
+      ];
+      ws.views = [{ showGridLines: false, zoomScale: 80, zoomScaleNormal: 100 }];
+      ws.mergeCells("B2:B5");
+      ws.mergeCells("C2:J2"); ws.mergeCells("C3:J3"); ws.mergeCells("C4:J4"); ws.mergeCells("C5:J5");
+      ws.getCell("C2").value = "ANDHRA CEMENTS LIMITED";
+      ws.getCell("C3").value = "DACHEPALLI";
+      ws.getCell("C4").value = "DAILY PACKER RUNNING HOURS REPORT";
+      const dateLabel = (value) => new Date(value + "T00:00:00").toLocaleDateString("en-GB").replaceAll("/", ".");
+      ws.getCell("C5").value = fromDate === toDate ? "Date: " + dateLabel(fromDate) : "Period: " + dateLabel(fromDate) + " to " + dateLabel(toDate);
+      [2,3,4,5].forEach(r => {
+        ws.getRow(r).height = 15;
+        const c = ws.getCell("C"+r);
+        c.font = { name: "Calibri", size: r===5?9:10, bold: true, color: { argb: r===4 ? "FFC00000" : "FF000000" } };
+        c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFD2DCEB" } };
+        c.alignment = { horizontal: r===5 ? "right" : "center", vertical: "middle" };
+        c.border = { top:{style:"thin"},bottom:{style:r===5?"medium":"thin"},left:{style:"thin"},right:{style:"thin"} };
+      });
+      const imageId = workbook.addImage({ base64: "data:image/png;base64," + logoBase64.trim(), extension: "png" });
+      ws.addImage(imageId, { tl: { col: 1, row: 1 }, ext: { width: 50, height: 42 } });
+      const headers = ["S.No.","Date","OPC Qty (MT)","OPC Running Hrs","PPC Qty (MT)","PPC Running Hrs","Total Qty (MT)","Running Hrs","TPH"];
+      headers.forEach((label,i) => {
+        const cell = ws.getCell(6,i+2);
+        cell.value = label;
+        cell.font = { name:"Calibri",size:9,bold:true,color:{argb:"FF000000"} };
+        cell.fill = { type:"pattern",pattern:"solid",fgColor:{argb:"FFDCE6F2"} };
+        cell.alignment = { horizontal:"center",vertical:"middle",wrapText:true };
+        cell.border = { top:{style:"medium"},bottom:{style:"medium"},left:{style:"thin"},right:{style:"thin"} };
+      });
+      ws.getRow(6).height = 30;
+      const thinBorder = { top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"} };
+      let rowNo = 7;
+      const totalRefs = [];
+      for (const group of runningHoursGroups) {
+        ws.mergeCells(rowNo,2,rowNo,10);
+        const section = ws.getCell(rowNo,2);
+        section.value = group.name === "Bulk Loading" ? "BULK LOADING" : group.name.toUpperCase().replace("PACKER ","PACKER-");
+        section.font = { name:"Calibri",size:10,bold:true,color:{argb:"FF000000"} };
+        section.fill = { type:"pattern",pattern:"solid",fgColor:{argb:"FFD2DCEB"} };
+        section.alignment = { horizontal:"center",vertical:"middle" };
+        section.border = { top:{style:"medium"},bottom:{style:"thin"},left:{style:"medium"},right:{style:"medium"} };
+        ws.getRow(rowNo).height = 19;
+        rowNo++;
+        const firstDetail = rowNo;
+        group.rows.forEach((item,index) => {
+          const values = [index+1,new Date(item.date+"T00:00:00Z"),item.opcQty,item.opcRun/24,item.ppcQty,item.ppcRun/24,item.totalQty,item.totalRun/24,item.tph];
+          values.forEach((value,i) => {
+            const cell = ws.getCell(rowNo,i+2);
+            cell.value = value;
+            cell.font = { name:"Calibri",size:9,color:{argb:"FF000000"} };
+            cell.alignment = { horizontal:i===1?"center":i===0?"center":"right",vertical:"middle" };
+            cell.border = thinBorder;
+            if (i===1) cell.numFmt = "dd.mm.yyyy";
+            if ([3,5,7].includes(i)) cell.numFmt = "[h]:mm";
+            if ([2,4,6,8].includes(i)) cell.numFmt = "#,##0.00";
+          });
+          ws.getRow(rowNo).height = 18;
+          rowNo++;
+        });
+        const lastDetail = rowNo-1;
+        const totalRow = ws.getRow(rowNo);
+        const totals = group.rows.reduce((acc,item)=>({
+          opcQty:acc.opcQty+item.opcQty,opcRun:acc.opcRun+item.opcRun,
+          ppcQty:acc.ppcQty+item.ppcQty,ppcRun:acc.ppcRun+item.ppcRun,
+          totalQty:acc.totalQty+item.totalQty,totalRun:acc.totalRun+item.totalRun
+        }),{opcQty:0,opcRun:0,ppcQty:0,ppcRun:0,totalQty:0,totalRun:0});
+        const totalValues = ["","SECTION TOTAL",totals.opcQty,totals.opcRun/24,totals.ppcQty,totals.ppcRun/24,totals.totalQty,totals.totalRun/24,totals.totalRun>0?totals.totalQty/totals.totalRun:0];
+        totalValues.forEach((value,i)=>{
+          const cell=totalRow.getCell(i+2);cell.value=value;cell.font={name:"Calibri",size:9,bold:true,color:{argb:"FFC00000"}};
+          cell.alignment={horizontal:i===1?"left":"right",vertical:"middle"};
+          cell.border={top:{style:"medium"},bottom:{style:"medium"},left:{style:"thin"},right:{style:"thin"}};
+          cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFFF2CC"}};
+          if([3,5,7].includes(i))cell.numFmt="[h]:mm";
+          if([2,4,6,8].includes(i))cell.numFmt="#,##0.00";
+        });
+        totalRow.height=19;
+        totalRefs.push("H"+rowNo);
+        rowNo += 2;
+      }
+      ws.pageSetup.printArea = "B2:J"+(rowNo-1);
+      ws.pageSetup.horizontalCentered = true;
+      const buffer = await workbook.xlsx.writeBuffer();
+      const blob = new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url; link.download = "Daily_Packer_Running_Hours_Report_"+fromDate+"_to_"+toDate+".xlsx";
+      document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
+      return;
+    }
     if (reportKey === "packing_plant_performance") {
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "Andhra Cements Limited";
@@ -555,7 +685,31 @@ export default function PackingPlantReportsConnected({ supabase }) {
     {busy && <div className="panel"><p>Loading report from Supabase…</p></div>}
     {!busy && data && <div className="panel">
       <div className="panel-title"><h3>{selected.label}</h3><span className="pill">{rows.length.toLocaleString("en-IN")} rows · MT where applicable</span></div>
-      {rows.length ? reportKey === "daily_stoppage" ? <div className="stoppage-report">
+      {rows.length ? reportKey === "daily_running_hours" ? <div className="stoppage-report running-hours-report">
+        <div className="stoppage-report-heading">
+          <img alt="Andhra Cements" src={"data:image/png;base64," + logoBase64.trim()} />
+          <div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI</span><b>DAILY PACKER RUNNING HOURS REPORT</b><small>{fromDate === toDate ? "Date: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") : "Period: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") + " to " + new Date(toDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</small></div>
+        </div>
+        <div className="table-scroll">
+          <table className="stoppage-master-table running-hours-master-table">
+            <thead><tr>{["S.No.","Date","OPC Qty (MT)","OPC Running Hrs","PPC Qty (MT)","PPC Running Hrs","Total Qty (MT)","Running Hrs","TPH"].map(h=><th key={h}>{h}</th>)}</tr></thead>
+            <tbody>
+              {runningHoursGroups.map((group,gi)=>{
+                const totals=group.rows.reduce((acc,item)=>({
+                  opcQty:acc.opcQty+item.opcQty,opcRun:acc.opcRun+item.opcRun,
+                  ppcQty:acc.ppcQty+item.ppcQty,ppcRun:acc.ppcRun+item.ppcRun,
+                  totalQty:acc.totalQty+item.totalQty,totalRun:acc.totalRun+item.totalRun
+                }),{opcQty:0,opcRun:0,ppcQty:0,ppcRun:0,totalQty:0,totalRun:0});
+                return <React.Fragment key={group.name}>
+                  <tr className="stoppage-asset-title"><td colSpan={9}>{group.name==="Bulk Loading"?"BULK LOADING":group.name.toUpperCase().replace("PACKER ","PACKER-")}</td></tr>
+                  {group.rows.map((item,i)=><tr key={item.date}><td>{i+1}</td><td>{new Date(item.date+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</td><td>{group.name==="Bulk Loading"?"—":reportNumber(item.opcQty)}</td><td>{group.name==="Bulk Loading"?"—":hourClock(item.opcRun)}</td><td>{group.name==="Bulk Loading"?"—":reportNumber(item.ppcQty)}</td><td>{group.name==="Bulk Loading"?"—":hourClock(item.ppcRun)}</td><td>{reportNumber(item.totalQty)}</td><td>{hourClock(item.totalRun)}</td><td>{reportNumber(item.tph)}</td></tr>)}
+                  <tr className="stoppage-grand-total"><td colSpan={2}>SECTION TOTAL</td><td>{group.name==="Bulk Loading"?"—":reportNumber(totals.opcQty)}</td><td>{group.name==="Bulk Loading"?"—":hourClock(totals.opcRun)}</td><td>{group.name==="Bulk Loading"?"—":reportNumber(totals.ppcQty)}</td><td>{group.name==="Bulk Loading"?"—":hourClock(totals.ppcRun)}</td><td>{reportNumber(totals.totalQty)}</td><td>{hourClock(totals.totalRun)}</td><td>{reportNumber(totals.totalRun>0?totals.totalQty/totals.totalRun:0)}</td></tr>
+                </React.Fragment>;
+              })}
+            </tbody>
+          </table>
+        </div>
+      </div>: reportKey === "daily_stoppage" ? <div className="stoppage-report">
         <div className="stoppage-report-heading">
           <img alt="Andhra Cements" src={"data:image/png;base64," + logoBase64.trim()} />
           <div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI</span><b>STOPPAGE ANALYSIS REPORT</b><small>{fromDate === toDate ? "Date: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") : "Period: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") + " to " + new Date(toDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</small></div>
