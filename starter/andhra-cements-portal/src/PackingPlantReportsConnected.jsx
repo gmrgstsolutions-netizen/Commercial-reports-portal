@@ -138,6 +138,12 @@ export default function PackingPlantReportsConnected({ supabase }) {
       { name: "Packer 3", qty: "p3_qty", run: "p3_running_hours", tph: "p3_tph" },
       { name: "Bulk Loading", qty: "bulk_qty", run: "bulk_running_hours", tph: "bulk_tph" }
     ];
+    const intervalMap = new Map();
+    for (const interval of (Array.isArray(data?.running_rows) ? data.running_rows : [])) {
+      const key = [interval.business_date, interval.asset_name].join("|");
+      if (!intervalMap.has(key)) intervalMap.set(key, []);
+      intervalMap.get(key).push(interval);
+    }
     return assets.map(asset => ({
       ...asset,
       rows: performanceDays.map(day => {
@@ -151,10 +157,12 @@ export default function PackingPlantReportsConnected({ supabase }) {
         const ppcRun = isBulk ? 0 : Number(ppc[asset.run] || 0);
         const totalQty = Number(total[asset.qty] || 0);
         const totalRun = Number(total[asset.run] || 0);
-        return { date: day.date, opcQty, opcRun, ppcQty, ppcRun, totalQty, totalRun, tph: Number(total[asset.tph] || 0) };
+        const intervals = (intervalMap.get([day.date, asset.name].join("|")) || [])
+          .slice().sort((a,b) => String(a.start_time || "").localeCompare(String(b.start_time || "")));
+        return { date: day.date, opcQty, opcRun, ppcQty, ppcRun, totalQty, totalRun, tph: Number(total[asset.tph] || 0), intervals };
       })
     }));
-  }, [reportKey, performanceDays]);
+  }, [reportKey, performanceDays, data?.running_rows]);
 
   const performanceStopGroups = useMemo(() => {
     if (reportKey !== "packing_plant_performance") return [];
@@ -297,7 +305,9 @@ export default function PackingPlantReportsConnected({ supabase }) {
         const performance = await supabase.rpc("get_packing_plant_performance_report", { p_date_from: fromDate, p_date_to: toDate });
         if (performance.error) throw performance.error;
         if (requestedReportKey === "daily_running_hours") {
-          setData(performance.data || { rows: [] });
+          const intervals = await supabase.rpc("get_packing_plant_stoppage_report", { p_date_from: fromDate, p_date_to: toDate });
+          if (intervals.error) throw intervals.error;
+          setData({ ...(performance.data || { rows: [] }), running_rows: intervals.data?.running_rows || [] });
         } else {
           const stoppage = await supabase.rpc("get_packing_plant_daily_stoppage_report", { p_date_from: fromDate, p_date_to: toDate });
           if (stoppage.error) throw stoppage.error;
@@ -472,13 +482,14 @@ export default function PackingPlantReportsConnected({ supabase }) {
       });
       ws.properties.defaultRowHeight = 18;
       ws.columns = [
-        { key: "margin", width: 2.5 }, { key: "serial", width: 7 }, { key: "date", width: 11 },
-        { key: "opc_qty", width: 11 }, { key: "opc_run", width: 11 }, { key: "ppc_qty", width: 11 },
-        { key: "ppc_run", width: 11 }, { key: "total_qty", width: 11 }, { key: "total_run", width: 11 }, { key: "tph", width: 9 }
+        { key: "margin", width: 2.5 }, { key: "serial", width: 6 }, { key: "date", width: 11 },
+        { key: "start", width: 8 }, { key: "end", width: 8 }, { key: "duration", width: 9 },
+        { key: "opc_qty", width: 10 }, { key: "opc_run", width: 10 }, { key: "ppc_qty", width: 10 },
+        { key: "ppc_run", width: 10 }, { key: "total_qty", width: 10 }, { key: "total_run", width: 10 }, { key: "tph", width: 8 }
       ];
       ws.views = [{ showGridLines: false, zoomScale: 80, zoomScaleNormal: 100 }];
       ws.mergeCells("B2:B5");
-      ws.mergeCells("C2:J2"); ws.mergeCells("C3:J3"); ws.mergeCells("C4:J4"); ws.mergeCells("C5:J5");
+      ws.mergeCells("C2:N2"); ws.mergeCells("C3:N3"); ws.mergeCells("C4:N4"); ws.mergeCells("C5:N5");
       ws.getCell("C2").value = "ANDHRA CEMENTS LIMITED";
       ws.getCell("C3").value = "DACHEPALLI";
       ws.getCell("C4").value = "DAILY PACKER RUNNING HOURS REPORT";
@@ -494,7 +505,7 @@ export default function PackingPlantReportsConnected({ supabase }) {
       });
       const imageId = workbook.addImage({ base64: "data:image/png;base64," + logoBase64.trim(), extension: "png" });
       ws.addImage(imageId, { tl: { col: 1, row: 1 }, ext: { width: 50, height: 42 } });
-      const headers = ["S.No.","Date","OPC Qty (MT)","OPC Running Hrs","PPC Qty (MT)","PPC Running Hrs","Total Qty (MT)","Running Hrs","TPH"];
+      const headers = ["S.No.","Date","Start Time","End Time","Duration","OPC Qty (MT)","OPC Running Hrs","PPC Qty (MT)","PPC Running Hrs","Total Qty (MT)","Running Hrs","TPH"];
       headers.forEach((label,i) => {
         const cell = ws.getCell(6,i+2);
         cell.value = label;
@@ -506,9 +517,8 @@ export default function PackingPlantReportsConnected({ supabase }) {
       ws.getRow(6).height = 30;
       const thinBorder = { top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"} };
       let rowNo = 7;
-      const totalRefs = [];
       for (const group of runningHoursGroups) {
-        ws.mergeCells(rowNo,2,rowNo,10);
+        ws.mergeCells(rowNo,2,rowNo,14);
         const section = ws.getCell(rowNo,2);
         section.value = group.name === "Bulk Loading" ? "BULK LOADING" : group.name.toUpperCase().replace("PACKER ","PACKER-");
         section.font = { name:"Calibri",size:10,bold:true,color:{argb:"FF000000"} };
@@ -517,43 +527,68 @@ export default function PackingPlantReportsConnected({ supabase }) {
         section.border = { top:{style:"medium"},bottom:{style:"thin"},left:{style:"medium"},right:{style:"medium"} };
         ws.getRow(rowNo).height = 19;
         rowNo++;
-        const firstDetail = rowNo;
-        group.rows.forEach((item,index) => {
-          const values = [index+1,new Date(item.date+"T00:00:00Z"),item.opcQty,item.opcRun/24,item.ppcQty,item.ppcRun/24,item.totalQty,item.totalRun/24,item.tph];
-          values.forEach((value,i) => {
-            const cell = ws.getCell(rowNo,i+2);
-            cell.value = value;
-            cell.font = { name:"Calibri",size:9,color:{argb:"FF000000"} };
-            cell.alignment = { horizontal:i===1?"center":i===0?"center":"right",vertical:"middle" };
-            cell.border = thinBorder;
-            if (i===1) cell.numFmt = "dd.mm.yyyy";
-            if ([3,5,7].includes(i)) cell.numFmt = "[h]:mm";
-            if ([2,4,6,8].includes(i)) cell.numFmt = "#,##0.00";
-          });
-          ws.getRow(rowNo).height = 18;
-          rowNo++;
-        });
-        const lastDetail = rowNo-1;
-        const totalRow = ws.getRow(rowNo);
-        const totals = group.rows.reduce((acc,item)=>({
+        const sectionDaily = group.rows.reduce((acc,item)=>({
           opcQty:acc.opcQty+item.opcQty,opcRun:acc.opcRun+item.opcRun,
           ppcQty:acc.ppcQty+item.ppcQty,ppcRun:acc.ppcRun+item.ppcRun,
           totalQty:acc.totalQty+item.totalQty,totalRun:acc.totalRun+item.totalRun
         }),{opcQty:0,opcRun:0,ppcQty:0,ppcRun:0,totalQty:0,totalRun:0});
-        const totalValues = ["","SECTION TOTAL",totals.opcQty,totals.opcRun/24,totals.ppcQty,totals.ppcRun/24,totals.totalQty,totals.totalRun/24,totals.totalRun>0?totals.totalQty/totals.totalRun:0];
+        let serial = 1;
+        for (const item of group.rows) {
+          const intervals = item.intervals.length ? item.intervals : [null];
+          intervals.forEach((interval,intervalIndex) => {
+            const first = intervalIndex === 0;
+            const duration = interval ? Number(interval.duration_hours || 0) : null;
+            const values = [
+              serial++, new Date(item.date+"T12:00:00Z"),
+              interval?.start_time || "—", interval?.end_time || "—",
+              duration === null ? "—" : duration/24,
+              first ? (group.name==="Bulk Loading" ? "—" : item.opcQty) : "",
+              first ? (group.name==="Bulk Loading" ? "—" : item.opcRun/24) : "",
+              first ? (group.name==="Bulk Loading" ? "—" : item.ppcQty) : "",
+              first ? (group.name==="Bulk Loading" ? "—" : item.ppcRun/24) : "",
+              first ? item.totalQty : "", first ? item.totalRun/24 : "", first ? item.tph : ""
+            ];
+            values.forEach((value,i) => {
+              const cell = ws.getCell(rowNo,i+2);
+              cell.value = value;
+              cell.font = { name:"Calibri",size:9,color:{argb:"FF000000"} };
+              cell.alignment = { horizontal:i===1 || i===0 || i===2 || i===3 ? "center" : "right",vertical:"middle" };
+              cell.border = thinBorder;
+              if (i===1) cell.numFmt = "dd.mm.yyyy";
+              if ([4,6,8,10].includes(i) && typeof value === "number") cell.numFmt = "[h]:mm";
+              if ([5,7,9,11].includes(i) && typeof value === "number") cell.numFmt = "#,##0.00";
+            });
+            ws.getRow(rowNo).height = 18;
+            rowNo++;
+          });
+        }
+        const intervalTotal = group.rows.reduce((sum,item)=>sum+item.intervals.reduce((n,x)=>n+Number(x.duration_hours||0),0),0);
+        const totalRow = ws.getRow(rowNo);
+        ws.mergeCells(rowNo,3,rowNo,4);
+        totalRow.getCell(3).value = "SECTION TOTAL";
+        totalRow.getCell(3).alignment = { horizontal:"left",vertical:"middle" };
+        totalRow.getCell(7).value = intervalTotal/24;
+        const totalValues = [
+          sectionDaily.opcQty,sectionDaily.opcRun/24,sectionDaily.ppcQty,sectionDaily.ppcRun/24,
+          sectionDaily.totalQty,sectionDaily.totalRun/24,sectionDaily.totalRun>0?sectionDaily.totalQty/sectionDaily.totalRun:0
+        ];
         totalValues.forEach((value,i)=>{
-          const cell=totalRow.getCell(i+2);cell.value=value;cell.font={name:"Calibri",size:9,bold:true,color:{argb:"FFC00000"}};
-          cell.alignment={horizontal:i===1?"left":"right",vertical:"middle"};
+          const cell=totalRow.getCell(i+8);
+          cell.value=group.name==="Bulk Loading" && i<4 ? "—" : value;
+          cell.alignment={horizontal:"right",vertical:"middle"};
+        });
+        for(let col=3;col<=14;col++){
+          const cell=totalRow.getCell(col);
+          cell.font={name:"Calibri",size:9,bold:true,color:{argb:"FFC00000"}};
           cell.border={top:{style:"medium"},bottom:{style:"medium"},left:{style:"thin"},right:{style:"thin"}};
           cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFFF2CC"}};
-          if([3,5,7].includes(i))cell.numFmt="[h]:mm";
-          if([2,4,6,8].includes(i))cell.numFmt="#,##0.00";
-        });
+        }
+        [7,9,11,13].forEach(col=>totalRow.getCell(col).numFmt="[h]:mm");
+        [8,10,12,14].forEach(col=>totalRow.getCell(col).numFmt="#,##0.00");
         totalRow.height=19;
-        totalRefs.push("H"+rowNo);
         rowNo += 2;
       }
-      ws.pageSetup.printArea = "B2:J"+(rowNo-1);
+      ws.pageSetup.printArea = "B2:N"+(rowNo-1);
       ws.pageSetup.horizontalCentered = true;
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
@@ -692,18 +727,39 @@ export default function PackingPlantReportsConnected({ supabase }) {
         </div>
         <div className="table-scroll">
           <table className="stoppage-master-table running-hours-master-table">
-            <thead><tr>{["S.No.","Date","OPC Qty (MT)","OPC Running Hrs","PPC Qty (MT)","PPC Running Hrs","Total Qty (MT)","Running Hrs","TPH"].map(h=><th key={h}>{h}</th>)}</tr></thead>
+            <thead><tr>{["S.No.","Date","Start Time","End Time","Duration","OPC Qty (MT)","OPC Running Hrs","PPC Qty (MT)","PPC Running Hrs","Total Qty (MT)","Running Hrs","TPH"].map(h=><th key={h}>{h}</th>)}</tr></thead>
             <tbody>
-              {runningHoursGroups.map((group,gi)=>{
+              {runningHoursGroups.map(group=>{
                 const totals=group.rows.reduce((acc,item)=>({
                   opcQty:acc.opcQty+item.opcQty,opcRun:acc.opcRun+item.opcRun,
                   ppcQty:acc.ppcQty+item.ppcQty,ppcRun:acc.ppcRun+item.ppcRun,
                   totalQty:acc.totalQty+item.totalQty,totalRun:acc.totalRun+item.totalRun
                 }),{opcQty:0,opcRun:0,ppcQty:0,ppcRun:0,totalQty:0,totalRun:0});
+                const intervalTotal=group.rows.reduce((sum,item)=>sum+item.intervals.reduce((n,x)=>n+Number(x.duration_hours||0),0),0);
+                let serial=0;
                 return <React.Fragment key={group.name}>
-                  <tr className="stoppage-asset-title"><td colSpan={9}>{group.name==="Bulk Loading"?"BULK LOADING":group.name.toUpperCase().replace("PACKER ","PACKER-")}</td></tr>
-                  {group.rows.map((item,i)=><tr key={item.date}><td>{i+1}</td><td>{new Date(item.date+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</td><td>{group.name==="Bulk Loading"?"—":reportNumber(item.opcQty)}</td><td>{group.name==="Bulk Loading"?"—":hourClock(item.opcRun)}</td><td>{group.name==="Bulk Loading"?"—":reportNumber(item.ppcQty)}</td><td>{group.name==="Bulk Loading"?"—":hourClock(item.ppcRun)}</td><td>{reportNumber(item.totalQty)}</td><td>{hourClock(item.totalRun)}</td><td>{reportNumber(item.tph)}</td></tr>)}
-                  <tr className="stoppage-grand-total"><td colSpan={2}>SECTION TOTAL</td><td>{group.name==="Bulk Loading"?"—":reportNumber(totals.opcQty)}</td><td>{group.name==="Bulk Loading"?"—":hourClock(totals.opcRun)}</td><td>{group.name==="Bulk Loading"?"—":reportNumber(totals.ppcQty)}</td><td>{group.name==="Bulk Loading"?"—":hourClock(totals.ppcRun)}</td><td>{reportNumber(totals.totalQty)}</td><td>{hourClock(totals.totalRun)}</td><td>{reportNumber(totals.totalRun>0?totals.totalQty/totals.totalRun:0)}</td></tr>
+                  <tr className="stoppage-asset-title"><td colSpan={12}>{group.name==="Bulk Loading"?"BULK LOADING":group.name.toUpperCase().replace("PACKER ","PACKER-")}</td></tr>
+                  {group.rows.flatMap(item=>{
+                    const intervals=item.intervals.length?item.intervals:[null];
+                    return intervals.map((interval,index)=>{
+                      const first=index===0;
+                      return <tr key={item.date+"-"+(interval?.start_time||"no-interval")+"-"+index}>
+                        <td>{++serial}</td>
+                        <td>{new Date(item.date+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</td>
+                        <td>{interval?.start_time||"—"}</td><td>{interval?.end_time||"—"}</td>
+                        <td>{interval?hourClock(interval.duration_hours):"—"}</td>
+                        <td>{first?(group.name==="Bulk Loading"?"—":reportNumber(item.opcQty)):""}</td>
+                        <td>{first?(group.name==="Bulk Loading"?"—":hourClock(item.opcRun)):""}</td>
+                        <td>{first?(group.name==="Bulk Loading"?"—":reportNumber(item.ppcQty)):""}</td>
+                        <td>{first?(group.name==="Bulk Loading"?"—":hourClock(item.ppcRun)):""}</td>
+                        <td>{first?reportNumber(item.totalQty):""}</td><td>{first?hourClock(item.totalRun):""}</td><td>{first?reportNumber(item.tph):""}</td>
+                      </tr>;
+                    });
+                  })}
+                  <tr className="stoppage-grand-total"><td colSpan={2}>SECTION TOTAL</td><td>—</td><td>—</td><td>{hourClock(intervalTotal)}</td>
+                    <td>{group.name==="Bulk Loading"?"—":reportNumber(totals.opcQty)}</td><td>{group.name==="Bulk Loading"?"—":hourClock(totals.opcRun)}</td>
+                    <td>{group.name==="Bulk Loading"?"—":reportNumber(totals.ppcQty)}</td><td>{group.name==="Bulk Loading"?"—":hourClock(totals.ppcRun)}</td>
+                    <td>{reportNumber(totals.totalQty)}</td><td>{hourClock(totals.totalRun)}</td><td>{reportNumber(totals.totalRun>0?totals.totalQty/totals.totalRun:0)}</td></tr>
                 </React.Fragment>;
               })}
             </tbody>
