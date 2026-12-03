@@ -417,3 +417,9 @@ Implementation rules:
 - Section totals must sum daily quantities and daily running-hour values once per business date. The interval-duration subtotal sums only actual returned running intervals and is kept separate from daily running-hour totals, because historical daily summaries may have no interval timestamps.
 - Match the portal and Excel layouts, including the Andhra Cements logo, centered heading, pale-blue section/header bands, visible borders/gridlines, highlighted section totals, DD.MM.YYYY dates, H:MM durations, landscape fit-to-width Excel export, and compact zoom.
 - This is a permanent source implementation using existing stored records and the existing authenticated RPC; no production records or database schema are changed.
+
+
+### Packing Bag Usage upload validation correction (03-Dec-2026)
+- Historical upload date coverage from 01-Apr-2026 through 18-Nov-2026 is valid; the parser must accept Excel serial dates, native Date cells, DD/MM/YYYY, DD-MM-YYYY, YYYY-MM-DD, and textual month dates such as 01-Apr-2026. Validate real calendar dates, not only string shape, and retain the existing allowed window of 01-Apr-2026 through local today.
+- Bag type matching must include all active master bag types. In addition to OPC/PPC Yellow, White, Grey and PPC Laminated Yellow aliases, map PPC_LAMINATED_SUPER to common labels including PPC Super Laminated and PPC Super Laminated Bags.
+- Keep the validation preview row-specific and never relax the financial-year date guard. No historical consumption/damages rows are changed until an administrator confirms upload.
