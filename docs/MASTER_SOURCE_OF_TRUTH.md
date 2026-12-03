@@ -473,3 +473,10 @@ Implementation rules:
 - Provide selectable From/To dates (maximum 371-day displayed range) and an Excel download with all date/bag rows, numeric values, filterable headings, frozen headings, and source label.
 - Database function public.get_packing_bag_ledger(date,date) is authorized only for active signed-in portal roles (admin, viewer, uploader, dispatch_uploader); anonymous execution is revoked. The function derives opening carry-forward from FY start and returns daily ledger rows. Migration: supabase/migrations/20261203114500_add_packing_bag_daily_ledger.sql.
 - Source implementation: starter/andhra-cements-portal/src/main.jsx. The ledger report is a read-only reconciliation aid; it does not update balances or source transactions.
+
+
+### Packing-bag ledger SQL ambiguity correction (03-Dec-2026)
+- Corrected public.get_packing_bag_ledger(date,date) after the portal reported PostgreSQL error `column reference "usage_date" is ambiguous`.
+- All output expressions and date filters in the final SELECT now use fully qualified CTE aliases (for example, `bl.ledger_day`), preventing the PL/pgSQL RETURNS TABLE output variable `usage_date` from shadowing a CTE column.
+- Applied Supabase migration version `20261203111246`; source migration: `supabase/migrations/20261203111246_fix_packing_bag_ledger_usage_date_ambiguity.sql`.
+- Verified the RPC by running it under an active admin JWT subject for 03-Dec-2026: it returned 8 bag rows for that date without ambiguity. This was a read-only test; no stock or transaction data was changed.
