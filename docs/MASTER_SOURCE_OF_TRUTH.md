@@ -423,3 +423,10 @@ Implementation rules:
 - Historical upload date coverage from 01-Apr-2026 through 18-Nov-2026 is valid; the parser must accept Excel serial dates, native Date cells, DD/MM/YYYY, DD-MM-YYYY, YYYY-MM-DD, and textual month dates such as 01-Apr-2026. Validate real calendar dates, not only string shape, and retain the existing allowed window of 01-Apr-2026 through local today.
 - Bag type matching must include all active master bag types. In addition to OPC/PPC Yellow, White, Grey and PPC Laminated Yellow aliases, map PPC_LAMINATED_SUPER to common labels including PPC Super Laminated and PPC Super Laminated Bags.
 - Keep the validation preview row-specific and never relax the financial-year date guard. No historical consumption/damages rows are changed until an administrator confirms upload.
+
+
+### Packing-bag upload parser safeguards (03-Dec-2026)
+- The date-wise upload parser must recognize both the correct **Consumption** header and the common source-workbook misspelling **Consumtion** (one p omitted). A misspelled header must not silently become a zero-consumption column.
+- Excel date cells are calendar dates. Parse SheetJS Date values using UTC year/month/day fields so browser timezone offsets cannot shift an uploaded date to the previous or next day.
+- Required Date, Bag Type, Consumption, and Damages mappings must all be present before an upload can be confirmed. Never silently substitute zero because a required column was not mapped.
+- Historical upload corrections must be reviewed against the source workbook before re-upload. Do not automatically rewrite existing production usage rows or receipts as part of a parser fix.
