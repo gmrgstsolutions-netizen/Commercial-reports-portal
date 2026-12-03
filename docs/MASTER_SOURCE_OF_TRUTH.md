@@ -440,3 +440,12 @@ Implementation rules:
 - Workbook consumption totals for 01-Apr–18-Oct-2026: OPC Yellow 1,559,829; OPC White 1,560,510; PPC Yellow 4,268,151; PPC White 103,940; PPC Laminated Yellow 148,540 NOS. Total: 7,640,970 NOS. Workbook damages totals are retained as existing portal actuals and are not overwritten by this correction.
 - Existing portal actual uploads from 19-Oct–18-Nov-2026 remain unchanged. Dispatch-based calculation applies only to dates without an uploaded actual record. The stock statement must continue to use the opening-balance and receipt ledger, with daily opening/closing continuity.
 - A stored historical baseline discrepancy must not be hidden by changing opening balances or receipts. Reconcile balances from the authoritative opening balances, receipt ledger, actual consumption and damages; report any unexplained variance separately.
+
+
+### Verified packing-bag stock ledger after actuals correction (03-Dec-2026)
+- Independently reconcile the 03-Dec-2026 statement from FY opening balances, receipt transactions, actual usage uploads through 18-Nov, and dispatch-derived usage only for uncovered dates from 19-Nov onward.
+- Verified statement totals for 03-Dec-2026: opening balance 1,375,230 NOS; receipts OD 51,107, MTD 51,107, YTD 10,520,607; consumption OD 16,640, MTD 79,440, YTD 9,140,190; damages OD 8, MTD 34, YTD 3,757; closing balance 1,409,689 NOS.
+- Verified closing balances on 03-Dec-2026: OPC Yellow 410,273; OPC White 79,090; PPC Yellow 415,337; PPC White 44,325; PPC Laminated Yellow 41,557; OPC Grey 343,000; PPC Grey 25,000; PPC Super Laminated 51,107 NOS.
+- Grey-bag consumption remains zero while the corresponding white-bag closing stocks are positive (OPC White 79,090; PPC White 44,325). Do not consume grey bags prematurely.
+- The stored 18-Nov historical baseline closing for OPC Yellow is 541,227 NOS, while the ledger recomputed from the approved 01-Apr opening balance, recorded receipts, authoritative actual consumption and damages is 461,227 NOS. The 80,000 NOS variance remains unexplained; do not insert an unsupported adjustment or change the opening balance/receipts to force agreement. Other standard bag-type historical closes reconcile to the stored baseline.
+- The above figures are independently verified from database ledger rows. The authenticated `get_packing_bag_stock_statement` RPC/report-screen runtime still requires verification through an authorized portal session; do not describe the UI report as runtime-tested until that check is completed.
