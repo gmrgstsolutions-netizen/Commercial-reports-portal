@@ -526,3 +526,9 @@ Implementation rules:
 - Added an optional Employee Name selector to the Attendance Report. The default **All Employees** selection preserves the full employee-wise date-range ledger; choosing one employee filters the ledger, summary cards, TOTAL row, and Excel export to that employee.
 - Employee selection composes with the existing date range, shift filter, and text search. Clear Filters restores All Employees.
 - This is a report-only filter; it does not alter attendance source records.
+
+### Attendance report employee filter placement
+- The optional Employee Name selector is displayed in the Attendance Report filter area alongside From Date, To Date and Shift, before Generate Report.
+- `All Employees` remains the default. Choosing an employee filters the date-wise ledger, summary totals and Excel export using the same report filter state.
+- The selector is populated from active Employee Master records and sorted by employee name.
+- This is a permanent source-code change; no attendance data or database records are modified.
