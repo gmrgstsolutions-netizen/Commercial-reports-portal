@@ -430,3 +430,13 @@ Implementation rules:
 - Excel date cells are calendar dates. Parse SheetJS Date values using UTC year/month/day fields so browser timezone offsets cannot shift an uploaded date to the previous or next day.
 - Required Date, Bag Type, Consumption, and Damages mappings must all be present before an upload can be confirmed. Never silently substitute zero because a required column was not mapped.
 - Historical upload corrections must be reviewed against the source workbook before re-upload. Do not automatically rewrite existing production usage rows or receipts as part of a parser fix.
+
+
+### Authoritative packing-bag actual consumption correction (03-Dec-2026)
+- Treat the administrator-confirmed workbook `PP Bags(1).xlsx` as the authoritative actual-consumption source for OPC Yellow, OPC White, PPC Yellow, PPC White, and PPC Laminated Yellow Bags.
+- The workbook contains 201 dated rows per bag type, covering 01-Apr-2026 through 18-Oct-2026 (1,005 rows total), with no duplicate bag-type/date keys or blank required fields. Preserve source quantities exactly, including fractional NOS values where present; do not multiply uploaded actuals by 20 again.
+- Correct only `consumption_qty` for the existing 1,005 matching rows. Preserve their existing `damages_qty`, all records dated 19-Oct-2026 onward, receipts, opening balances, and other production data.
+- The committed data migration `supabase/migrations/202612030001_correct_packing_bag_actual_consumption.sql` is guarded by the expected row count and aborts unless exactly 1,005 rows are updated. It resolves bag IDs by active master names and maps each daily quantity from the workbook calendar sequence.
+- Workbook consumption totals for 01-Apr–18-Oct-2026: OPC Yellow 1,559,829; OPC White 1,560,510; PPC Yellow 4,268,151; PPC White 103,940; PPC Laminated Yellow 148,540 NOS. Total: 7,640,970 NOS. Workbook damages totals are retained as existing portal actuals and are not overwritten by this correction.
+- Existing portal actual uploads from 19-Oct–18-Nov-2026 remain unchanged. Dispatch-based calculation applies only to dates without an uploaded actual record. The stock statement must continue to use the opening-balance and receipt ledger, with daily opening/closing continuity.
+- A stored historical baseline discrepancy must not be hidden by changing opening balances or receipts. Reconcile balances from the authoritative opening balances, receipt ledger, actual consumption and damages; report any unexplained variance separately.
