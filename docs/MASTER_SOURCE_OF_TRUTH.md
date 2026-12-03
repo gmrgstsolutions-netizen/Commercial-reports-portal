@@ -480,3 +480,9 @@ Implementation rules:
 - All output expressions and date filters in the final SELECT now use fully qualified CTE aliases (for example, `bl.ledger_day`), preventing the PL/pgSQL RETURNS TABLE output variable `usage_date` from shadowing a CTE column.
 - Applied Supabase migration version `20261203111246`; source migration: `supabase/migrations/20261203111246_fix_packing_bag_ledger_usage_date_ambiguity.sql`.
 - Verified the RPC by running it under an active admin JWT subject for 03-Dec-2026: it returned 8 bag rows for that date without ambiguity. This was a read-only test; no stock or transaction data was changed.
+
+
+### Optional bag-type filter in the daily ledger (03-Dec-2026)
+- Added a **Bag Type (Optional)** selector to the Packing Bags Daily Stock Ledger. Default **All Bag Types** preserves the full date-wise ledger; selecting a bag type filters the displayed rows and the Excel export to that bag type.
+- The date range and underlying ledger RPC are unchanged. Filtering is presentation-only and does not modify stock, receipt, consumption, or damage records.
+- Implementation: `starter/andhra-cements-portal/src/main.jsx`; committed as `83ad3e60a5803892de82e95a373f9ff660b20dd1`.
