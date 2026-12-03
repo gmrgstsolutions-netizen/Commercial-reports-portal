@@ -33,7 +33,7 @@ function App() {
   const [bagTypes, setBagTypes] = useState([]);
   const [stockStatement, setStockStatement] = useState(null);
   const [bagLedgerRows, setBagLedgerRows] = useState([]);
-  const [bagLedgerFrom, setBagLedgerFrom] = useState("2026-04-01");
+  const [bagLedgerFrom, setBagLedgerFrom] = useState(()=>{const d=new Date();return new Date(d.getFullYear()-(d.getMonth()<3?1:0),3,1).toLocaleDateString("en-CA");});
   const [bagLedgerTo, setBagLedgerTo] = useState(new Date().toLocaleDateString("en-CA"));
   const [bagLedgerBusy, setBagLedgerBusy] = useState(false);
   const [bagLedgerError, setBagLedgerError] = useState("");
