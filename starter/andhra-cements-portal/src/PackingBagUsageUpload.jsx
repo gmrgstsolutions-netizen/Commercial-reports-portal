@@ -3,12 +3,22 @@ import * as XLSX from "xlsx";
 import { FileSpreadsheet, UploadCloud, RefreshCw } from "lucide-react";
 
 function isoDate(v) {
-  if (v instanceof Date && !Number.isNaN(v.getTime())) return [v.getFullYear(),String(v.getMonth()+1).padStart(2,"0"),String(v.getDate()).padStart(2,"0")].join("-");
-  if (typeof v === "number" && v > 0) { const d=XLSX.SSF.parse_date_code(v); if(d) return [d.y,String(d.m).padStart(2,"0"),String(d.d).padStart(2,"0")].join("-"); }
-  const s=String(v??"").trim(); let m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
-  if(m) return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");
-  m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-  return m?m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0"):"";
+  const format=(y,m,d)=>{
+    const yy=Number(y),mm=Number(m),dd=Number(d),date=new Date(Date.UTC(yy,mm-1,dd));
+    if(date.getUTCFullYear()!==yy||date.getUTCMonth()!==mm-1||date.getUTCDate()!==dd)return "";
+    return [String(yy),String(mm).padStart(2,"0"),String(dd).padStart(2,"0")].join("-");
+  };
+  if(v instanceof Date&&!Number.isNaN(v.getTime()))return format(v.getFullYear(),v.getMonth()+1,v.getDate());
+  if(typeof v==="number"&&v>0){const d=XLSX.SSF.parse_date_code(v);if(d)return format(d.y,d.m,d.d);}
+  const s=String(v??"").trim();let m=s.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);
+  if(m)return format(m[3],m[2],m[1]);
+  m=s.match(/^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})$/);
+  if(m)return format(m[1],m[2],m[3]);
+  m=s.match(/^(\\d{1,2})[-\\s]([A-Za-z]{3,9})[-\\s,](\\d{4})$/);
+  if(m){const month=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(m[2].slice(0,3).toLowerCase())+1;if(month)return format(m[3],month,m[1]);}
+  m=s.match(/^([A-Za-z]{3,9})\\s+(\\d{1,2}),?\\s+(\\d{4})$/);
+  if(m){const month=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(m[1].slice(0,3).toLowerCase())+1;if(month)return format(m[3],month,m[2]);}
+  return "";
 }
 const norm=s=>String(s??"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const bagNorm=s=>norm(s).replace(/bags?$/,"").replace(/packingmaterial$/,"");
