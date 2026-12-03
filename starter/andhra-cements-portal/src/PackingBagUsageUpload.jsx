@@ -19,6 +19,7 @@ const bagAliases={
   PPC_YELLOW:["ppcyellow","ppcyellowbag","ppcyellowbags"],
   PPC_WHITE:["ppcwhite","ppcwhitebag","ppcwhitebags"],
   PPC_LAMINATED_YELLOW:["ppclaminatedyellow","ppclaminatedyellowbag","ppclaminatedyellowbags","ppclmnyellow","ppclmn"],
+  PPC_LAMINATED_SUPER:["ppcsuperlaminated","ppcsuperlaminatedbag","ppcsuperlaminatedbags","ppcsuperlam","ppcsuperlaminatedyellow"],
   OPC_GREY:["opcgrey","opcgray","opcgreybags","opcgraybags"],
   PPC_GREY:["ppcgrey","ppcgray","ppcgreybags","ppcgraybags"]
 };
