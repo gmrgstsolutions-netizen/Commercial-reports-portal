@@ -32,6 +32,12 @@ function App() {
   const [entryTab, setEntryTab] = useState("Dispatch Upload");
   const [bagTypes, setBagTypes] = useState([]);
   const [stockStatement, setStockStatement] = useState(null);
+  const [bagLedgerRows, setBagLedgerRows] = useState([]);
+  const [bagLedgerFrom, setBagLedgerFrom] = useState("2026-04-01");
+  const [bagLedgerTo, setBagLedgerTo] = useState(new Date().toLocaleDateString("en-CA"));
+  const [bagLedgerBusy, setBagLedgerBusy] = useState(false);
+  const [bagLedgerError, setBagLedgerError] = useState("");
+  const [bagReportView, setBagReportView] = useState("statement");
   const [receipts, setReceipts] = useState([]);
   const [receiptDraft, setReceiptDraft] = useState({bagTypeId:"",receiptDate:new Date().toLocaleDateString("en-CA"),quantity:"",sourceRef:"",remarks:""});
   const [receiptSaving, setReceiptSaving] = useState(false);
@@ -132,6 +138,17 @@ function App() {
   useEffect(() => {
     if (session?.user && reportType==="Scrap Reports") loadScrap();
   }, [session, reportDate, reportType, scrapReportKey, scrapFromDate, scrapToDate]);
+
+  async function loadPackingBagLedger() {
+    if (!supabase || !session?.user) return;
+    setBagLedgerBusy(true); setBagLedgerError("");
+    try {
+      const {data,error:ledgerError}=await supabase.rpc("get_packing_bag_ledger",{p_from:bagLedgerFrom,p_to:bagLedgerTo});
+      if(ledgerError) throw ledgerError;
+      setBagLedgerRows(data||[]);
+    } catch(e) { setBagLedgerRows([]); setBagLedgerError(e.message||"Unable to load packing bag ledger."); }
+    finally { setBagLedgerBusy(false); }
+  }
 
   async function loadData() {
     setBusy(true); setError("");
@@ -326,6 +343,23 @@ function App() {
   const canUploadDispatch = isAdmin || ["dispatch_uploader","uploader"].includes(profile?.role);
   const stockRows = stockStatement?.rows ?? [];
   const totals = stockStatement?.totals ?? {};
+
+  async function downloadPackingBagLedgerExcel() {
+    if (!bagLedgerRows.length) return;
+    const wb=new ExcelJS.Workbook(); wb.creator="Andhra Cements Commercial Operations";
+    wb.subject="Packing Bags Daily Stock Ledger"; wb.title="Packing Bags Daily Stock Ledger";
+    const ws=wb.addWorksheet("Daily Stock Ledger",{views:[{state:"frozen",xSplit:3,ySplit:4}],pageSetup:{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9,margins:{left:0.2,right:0.2,top:0.35,bottom:0.35,header:0.15,footer:0.15}}});
+    ws.columns=[{width:14},{width:20},{width:30},{width:8},{width:17},{width:15},{width:17},{width:14},{width:17},{width:22}];
+    ws.mergeCells("A1:J1"); ws.getCell("A1").value="ANDHRA CEMENTS LIMITED · PACKING BAGS DAILY STOCK LEDGER";
+    ws.getCell("A1").font={name:"Aptos Display",size:14,bold:true,color:{argb:"FFFFFFFF"}}; ws.getCell("A1").fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF17365D"}}; ws.getCell("A1").alignment={vertical:"middle",horizontal:"center"}; ws.getRow(1).height=26;
+    ws.mergeCells("A2:J2"); ws.getCell("A2").value="Period: "+bagLedgerFrom.split("-").reverse().join("-")+" to "+bagLedgerTo.split("-").reverse().join("-")+" | All quantities in NOS"; ws.getCell("A2").font={name:"Aptos",size:9,color:{argb:"FF475569"}};
+    ws.addRow([]); const header=ws.addRow(["Date","Item Code","Bag Type","UOM","Opening Balance","Receipts","Consumption","Damages","Closing Balance","Consumption Source"]);
+    const border={top:{style:"thin",color:{argb:"FFD6DEE8"}},bottom:{style:"thin",color:{argb:"FFD6DEE8"}},left:{style:"thin",color:{argb:"FFD6DEE8"}},right:{style:"thin",color:{argb:"FFD6DEE8"}}};
+    header.eachCell(cell=>{cell.font={name:"Aptos",size:9,bold:true,color:{argb:"FFFFFFFF"}};cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF24527A"}};cell.alignment={horizontal:"center",vertical:"middle",wrapText:true};cell.border=border;}); header.height=30;
+    bagLedgerRows.forEach(r=>{const row=ws.addRow([r.usage_date,r.item_code||"",r.bag_name,r.uom||"NOS",Number(r.opening_balance||0),Number(r.receipts_qty||0),Number(r.consumption_qty||0),Number(r.damages_qty||0),Number(r.closing_balance||0),r.consumption_source]);row.eachCell((cell,col)=>{cell.font={name:"Aptos",size:9,color:{argb:"FF243447"}};cell.alignment={vertical:"middle",horizontal:col>=5&&col<=9?"right":"left"};cell.border=border;if(col>=5&&col<=9)cell.numFmt="#,##0.##;[Red](#,##0.##);-";});});
+    ws.autoFilter={from:{row:4,column:1},to:{row:4+bagLedgerRows.length,column:10}}; ws.pageSetup.printArea="A1:J"+(4+bagLedgerRows.length);
+    const buffer=await wb.xlsx.writeBuffer(); const blob=new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}); const url=URL.createObjectURL(blob); const a=document.createElement("a"); a.href=url; a.download="Packing-Bags-Daily-Ledger-"+bagLedgerFrom+"-to-"+bagLedgerTo+".xlsx"; a.click(); URL.revokeObjectURL(url);
+  }
 
   async function buildPackingBagWorkbook() {
     const workbook = new ExcelJS.Workbook();
@@ -571,6 +605,8 @@ function App() {
           {isAdmin&&<div className="table-scroll"><table><thead><tr><th>Date</th><th>Bag type</th><th>Quantity (NOS)</th><th>Reference</th><th>Remarks</th><th>Actions</th></tr></thead><tbody>{receipts.map(r=><tr key={r.id}><td>{r.receipt_date}</td><td>{bagTypes.find(b=>b.id===r.bag_type_id)?.name||"—"}</td><td className="num">{fmt(r.quantity)}</td><td>{r.source_ref||"—"}</td><td>{r.remarks||"—"}</td><td><button className="text-btn" onClick={()=>editPackingBagReceipt(r)}>Edit</button><button className="text-btn" onClick={()=>deletePackingBagReceipt(r)}>Delete</button></td></tr>)}{!receipts.length&&<tr><td colSpan="6" className="muted">No receipts are recorded.</td></tr>}</tbody></table></div>}</section>}
         </>}
         {mainSection==="Reports" && tab==="Reports" && <section>
+          <div className="panel"><div className="button-row"><button className={bagReportView==="statement"?"primary":"secondary"} onClick={()=>setBagReportView("statement")}>Stock Statement</button><button className={bagReportView==="ledger"?"primary":"secondary"} onClick={()=>{setBagReportView("ledger");loadPackingBagLedger();}}>Daily Stock Ledger</button></div></div>
+          {bagReportView==="statement" && <>
           <div className="section-head"><div><span className="eyebrow">PACKING PLANT · FINANCIAL YEAR REPORT</span><h1>Packing Bags Stock Statement</h1><p className="muted">Opening balance, receipts, consumption, damages and closing balance. Uploaded date-wise consumption and damages take priority; the historical baseline is replaced only after complete daily coverage is uploaded for each bag type from 01-Apr through 18-Nov-2026.</p></div><div className="date-tools"><label>Report date<input type="date" value={reportDate} onChange={e=>setReportDate(e.target.value)}/></label><button className="secondary" onClick={loadData}><RefreshCw size={16}/>Refresh</button><button className="secondary" onClick={downloadPackingBagExcel} disabled={!stockRows.length}><Download size={16}/>Download Excel</button><button className="secondary" onClick={sharePackingBagExcel} disabled={!stockRows.length}><Share2 size={16}/>Share Excel</button></div></div>
           <div className="stats"><div className="stat"><span>Bag categories</span><b>{stockRows.length}</b></div><div className="stat"><span>Consumption YTD</span><b>{fmt(totals.consumption_ytd)} NOS</b></div><div className="stat"><span>Closing balance</span><b>{totals.closing_balance == null ? "Not Set" : `${fmt(totals.closing_balance)} NOS`}</b></div></div>
           <div className="packing-bag-statement performance-report cr-panel">
@@ -583,7 +619,14 @@ function App() {
               <tr className="bag-stock-grand-total"><td colSpan={4}>GRAND TOTAL</td><td className="num">{totals.opening_balance==null?"Not Set":fmt(totals.opening_balance)}</td><td className="num">{fmt(totals.receipts_od)}</td><td className="num">{fmt(totals.receipts_mtd)}</td><td className="num">{fmt(totals.receipts_ytd)}</td><td className="num">{fmt(totals.consumption_od)}</td><td className="num">{fmt(totals.consumption_mtd)}</td><td className="num">{fmt(totals.consumption_ytd)}</td><td className="num">{fmt(totals.damages_od)}</td><td className="num">{fmt(totals.damages_mtd)}</td><td className="num">{fmt(totals.damages_ytd)}</td><td className="num">{totals.closing_balance==null?"Not Set":fmt(totals.closing_balance)}</td></tr>
             </tbody></table></div>
             <p className="footnote">All quantities are in NOS. Consumption and damages use uploaded date-wise records where available; otherwise the existing dispatch/product/channel calculation is used. For dates through 18-Nov-2026, a bag type switches from the saved historical baseline to uploaded FY totals only when all dates from 01-Apr through 18-Nov are present (include zero-quantity days). Receipts and opening balances remain unchanged.</p>
-          </div></section>}
+          </div>
+          </>}
+          {bagReportView==="ledger" && <section className="panel">
+            <div className="section-head"><div><h3>Packing Bags Daily Stock Ledger</h3><p className="muted">Date-wise opening, receipts, actual or dispatch-derived consumption, damages and closing stock. Each day's closing becomes the next day's opening.</p></div><div className="date-tools"><label>From date<input type="date" value={bagLedgerFrom} onChange={e=>setBagLedgerFrom(e.target.value)}/></label><label>To date<input type="date" value={bagLedgerTo} onChange={e=>setBagLedgerTo(e.target.value)}/></label><button className="secondary" onClick={loadPackingBagLedger} disabled={bagLedgerBusy}><RefreshCw size={16}/>Load Ledger</button><button className="secondary" onClick={downloadPackingBagLedgerExcel} disabled={!bagLedgerRows.length}><Download size={16}/>Download Excel</button></div></div>
+            {bagLedgerError&&<div className="alert error">{bagLedgerError}</div>}{bagLedgerBusy&&<p className="muted">Loading daily ledger…</p>}
+            {!bagLedgerBusy&&!bagLedgerError&&<><div className="pill">{bagLedgerRows.length.toLocaleString("en-IN")} date-wise bag entries</div><div className="table-scroll"><table><thead><tr><th>Date</th><th>Item Code</th><th>Bag Type</th><th>UOM</th><th className="num">Opening</th><th className="num">Receipts</th><th className="num">Consumption</th><th className="num">Damages</th><th className="num">Closing</th><th>Consumption Source</th></tr></thead><tbody>{bagLedgerRows.map(r=><tr key={r.usage_date+"-"+r.bag_type_id}><td>{r.usage_date.split("-").reverse().join("-")}</td><td>{r.item_code||"—"}</td><td>{r.bag_name}</td><td>{r.uom||"NOS"}</td><td className="num">{fmt(r.opening_balance)}</td><td className="num">{fmt(r.receipts_qty)}</td><td className="num">{fmt(r.consumption_qty)}</td><td className="num">{fmt(r.damages_qty)}</td><td className="num"><b>{fmt(r.closing_balance)}</b></td><td>{r.consumption_source}</td></tr>)}</tbody></table></div></>}
+          </section>}
+        </section>}
       </>}
       <footer>Commercial Reports Andhra Cements <span>Secure portal · {busy?"Refreshing…":"Connected"}</span></footer>
     </main>
