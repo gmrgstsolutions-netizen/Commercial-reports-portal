@@ -486,3 +486,13 @@ Implementation rules:
 - Added a **Bag Type (Optional)** selector to the Packing Bags Daily Stock Ledger. Default **All Bag Types** preserves the full date-wise ledger; selecting a bag type filters the displayed rows and the Excel export to that bag type.
 - The date range and underlying ledger RPC are unchanged. Filtering is presentation-only and does not modify stock, receipt, consumption, or damage records.
 - Implementation: `starter/andhra-cements-portal/src/main.jsx`; committed as `83ad3e60a5803892de82e95a373f9ff660b20dd1`.
+
+
+### Actual-upload-only packing-bag usage cutoff (03-Dec-2026)
+- For every active bag type and every date from **01-Apr-2026 through 18-Nov-2026 inclusive**, consumption and damages must come only from the actual upload table. Dispatch/production-derived quantities must never be used as a fallback during this historical period.
+- An uploaded zero is an authoritative zero. For a bag type/date with no actual upload row, consumption and damages are zero and the source label is **No actual upload (production excluded)**; do not substitute production-derived values.
+- From **19-Nov-2026 onward**, preserve the existing precedence: an actual upload wins when present; otherwise use the existing dispatch-derived calculation.
+- This is enforced centrally in `private.packing_bag_usage_daily(date,date)`, which is shared by the Daily Stock Ledger and `get_packing_bag_stock_statement(date)`. The Daily Stock Ledger source label distinguishes actual uploads, missing historical uploads where production is excluded, and dispatch-derived rows after the cutoff.
+- Verified under an authenticated admin context: 01-Apr–18-Nov returned 1,856 date/type rows, comprising 1,160 actual-upload rows (five uploaded bag types × 232 days) and 696 rows with no historical actual upload (three additional bag types × 232 days); the latter have zero consumption and zero damages. Total actual-upload consumption in that period is 8,662,960 NOS and actual-upload damages are 3,564 NOS. No dispatch-derived quantities were included in this period.
+- Verified 19-Nov–03-Dec: dispatch-derived fallback remains active where there is no actual upload (120 rows, 478,780 NOS consumption and 194 NOS damages). The authenticated ledger returned zero opening/closing formula mismatches across the historical 1,856 rows.
+- Applied Supabase migrations `20261203111924_packing_bag_actual_only_through_20261118` and `20261203111944_label_actual_only_packing_bag_ledger_period`. These migrations change calculation logic only; no uploaded actuals, receipts, opening balances, or stored production records were modified.
