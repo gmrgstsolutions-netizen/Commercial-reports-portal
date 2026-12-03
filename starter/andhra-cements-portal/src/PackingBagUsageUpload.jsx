@@ -8,7 +8,7 @@ function isoDate(v) {
     if(date.getUTCFullYear()!==yy||date.getUTCMonth()!==mm-1||date.getUTCDate()!==dd)return "";
     return [String(yy),String(mm).padStart(2,"0"),String(dd).padStart(2,"0")].join("-");
   };
-  if(v instanceof Date&&!Number.isNaN(v.getTime()))return format(v.getFullYear(),v.getMonth()+1,v.getDate());
+  if(v instanceof Date&&!Number.isNaN(v.getTime()))return format(v.getUTCFullYear(),v.getUTCMonth()+1,v.getUTCDate());
   if(typeof v==="number"&&v>0){const d=XLSX.SSF.parse_date_code(v);if(d)return format(d.y,d.m,d.d);}
   const s=String(v??"").trim();let m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
   if(m)return format(m[3],m[2],m[1]);
@@ -70,7 +70,7 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
     setMap({
       date:wide?"Date":findMapped(["usagedate","consumptiondate","date","postingdate"]),
       bag:wide?"Bag Type":findMapped(["bagtype","bagname","packingmaterial","material"]),
-      consumption:wide?"Consumption":findMapped(["consumptionqty","consumption","consumedqty","consumed","qtyconsumed"]),
+      consumption:wide?"Consumption":findMapped(["consumptionqty","consumption","consumedqty","consumed","qtyconsumed","consumtionqty","consumtion"]),
       damages:wide?"Damages":findMapped(["damagesqty","damageqty","damages","damage"]),
       remarks:findMapped(["remarks","narration","description"])
     });
@@ -89,8 +89,12 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
     const number=k=>{const raw=String(map[k]?r[map[k]]??"":"").replace(/,/g,"").trim();return raw===""?0:Number(raw);};
     const consumption=number("consumption"),damages=number("damages");
     const errors=[];
+    if(!map.date) errors.push("Date column not mapped");
     if(!date||date<"2026-04-01"||date>localIsoToday()) errors.push("Date must be between 01-Apr-2026 and today");
+    if(!map.bag) errors.push("Bag Type column not mapped");
     if(!bag) errors.push("Bag type not matched");
+    if(!map.consumption) errors.push("Consumption column not mapped");
+    if(!map.damages) errors.push("Damages column not mapped");
     if(!Number.isFinite(consumption)||consumption<0) errors.push("Invalid consumption");
     if(!Number.isFinite(damages)||damages<0) errors.push("Invalid damages");
     return {row:i+2,date,bagText,bag,consumption,damages,remarks:map.remarks?String(r[map.remarks]??"").trim():"",errors};
