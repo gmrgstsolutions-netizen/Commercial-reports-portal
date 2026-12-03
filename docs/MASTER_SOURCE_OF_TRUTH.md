@@ -397,3 +397,13 @@ Implementation rules:
 - Export the Daily Stoppage Analysis workbook in landscape orientation, fitted to one page wide, with compact margins and practical column widths.
 - Use compact 9–10 pt body/header typography, reduced row heights, and a sensible initial worksheet zoom (80%).
 - Retain the logo, four-line heading, all report columns, borders/grid lines, section grouping, duration formats, and totals; do not change calculations or records.
+
+
+### Daily Packer Running Hours Report (03-Dec-2026)
+- Add a separate **Daily Packer Running Hours Report** to the Packing Plant Reports selector, using the existing authenticated `get_packing_plant_performance_report` RPC as the single source of truth. Do not create a second running-hour calculation or modify stored running-hour records.
+- Show the Andhra Cements logo at the left and center the company name, Dachepalli location, report title, and selected date/period in the same compact heading treatment as the Daily Stoppage Analysis Report.
+- Display four sections in this order: Packer 1, Packer 2, Packer 3, Bulk Loading. Each section contains one row per business date in the selected range and a bordered section total.
+- Use these columns in order: S.No., Date, OPC Qty (MT), OPC Running Hrs, PPC Qty (MT), PPC Running Hrs, Total Qty (MT), Running Hrs, TPH. For Bulk Loading, the OPC/PPC columns are not applicable and display a dash; total quantity, running hours, and TPH are the Bulk Loading values.
+- OPC/PPC production and running-hour splits must come from the existing grade-wise performance rows; section daily total quantity, running hours, and TPH must come from the corresponding Total grade row. Quantities remain numeric MT values; running hours display as elapsed HH:MM and are not added across assets.
+- Portal and Excel download must use the same data, date range, grouping, column order, compact presentation, logo, visible cell borders/gridlines, pale-blue headings/section bands, and clearly highlighted section totals. Excel is landscape, fitted to one page wide, with compact margins and 80% initial worksheet zoom.
+- Do not add invented stop/restart times, alter the Daily Stoppage Report, change TPH adjustment rules, or modify source records.
