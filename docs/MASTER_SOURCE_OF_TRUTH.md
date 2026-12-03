@@ -504,3 +504,11 @@ Implementation rules:
 - The post-18-Nov period continues to use the shared usage function, which applies actual-upload precedence and dispatch-derived fallback only from 19-Nov-2026 onward.
 - Authenticated admin RPC verification passed for both 18-Nov and 03-Dec. On 18-Nov the statement returned actual-upload YTD consumption 8,662,960 NOS and damages 3,564 NOS; OPC Grey, PPC Grey, and PPC Super Laminated historical consumption/damages were all zero. The 03-Dec statement also returned the expected post-cutoff calculations, including the 51,107 NOS PPC Super Laminated receipt and zero consumption for the new bag types where no dispatch fallback was applicable.
 - Migration: `supabase/migrations/20261203112309_packing_bag_stock_statement_actual_only_history.sql`. No stock, receipt, upload, opening-balance, or dispatch source rows were edited.
+
+
+### PPC Super Laminated zero FY opening balance (03-Dec-2026)
+- The 31-Oct-2026 Stock Statement showed **Not Set** for PPC Super Laminated (`BG-LM-PPC-SUPER`) because the bag type had no FY 2026–27 opening-balance row. This caused both the bag's opening/closing balances and the aggregate opening/closing totals to become null.
+- Added an explicit FY opening balance of **0 NOS** effective 01-Apr-2026. This is consistent with the absence of any receipts or usage for this bag type through 31-Oct; its first receipt is 51,107 NOS on 03-Dec-2026.
+- Verified the authenticated Stock Statement for 31-Oct-2026: PPC Super Laminated opening = 0, closing = 0, and the grand totals now calculate as opening **916,055 NOS** and closing **845,836 NOS**. All other quantities remain unchanged.
+- Migration: `supabase/migrations/20261203112640_set_zero_fy_opening_for_ppc_super_laminated.sql`. This inserts only the missing zero opening-balance row; no receipts, actual consumption, damages, or other opening balances were changed.
+- Updated the Stock Statement explanatory text to accurately describe the actual-upload-only period (01-Apr–18-Nov) and dispatch-derived fallback from 19-Nov onward.
