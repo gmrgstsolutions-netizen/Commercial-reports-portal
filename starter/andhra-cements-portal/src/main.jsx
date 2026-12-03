@@ -91,6 +91,7 @@ function App() {
     {key:"invoice_wise",label:"Invoice-wise",rpc:"get_invoice_wise_report_v2"}
   ];
   const scrapReports = [{key:"summary",label:"Scrap Sales",rpc:"get_scrap_sales_report"},{key:"invoice_wise",label:"Scrap Sales - Invoice Wise",rpc:"get_scrap_invoice_wise_report_v2"}];
+  // Packing bag ledger is a read-only reconciliation view; the Excel export mirrors these daily rows.
 
 
   useEffect(() => {
