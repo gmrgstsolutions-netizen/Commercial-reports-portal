@@ -512,3 +512,11 @@ Implementation rules:
 - Verified the authenticated Stock Statement for 31-Oct-2026: PPC Super Laminated opening = 0, closing = 0, and the grand totals now calculate as opening **916,055 NOS** and closing **845,836 NOS**. All other quantities remain unchanged.
 - Migration: `supabase/migrations/20261203112640_set_zero_fy_opening_for_ppc_super_laminated.sql`. This inserts only the missing zero opening-balance row; no receipts, actual consumption, damages, or other opening balances were changed.
 - Updated the Stock Statement explanatory text to accurately describe the actual-upload-only period (01-Apr–18-Nov) and dispatch-derived fallback from 19-Nov onward.
+
+
+### Attendance date-range ledger summary (03-Dec-2026)
+- Attendance Report is an employee-wise ledger for a selected From Date / To Date range. It retains one employee per row, one date column per calendar date, and displays shift codes A/B/C/G in each date cell; multiple shifts on one date remain visible together (for example, `A + B`). Employees with no attendance remain in the register.
+- The Shift selector now filters both date-wise ledger cells and all summary calculations; previously it was displayed but did not affect the calculated register.
+- Period summary columns now include Actual Duty Days, Extra Duty Days, Total Attended Days, and Total Duties. Total Attended Days counts distinct attended dates; Total Duties counts individual shift entries, so double duty is retained without inflating the number of attended dates.
+- Excel download mirrors the selected date range, shift filter, date-wise ledger and summary columns, including the TOTAL row.
+- Existing attendance classifications and source rows are read-only in this report; no attendance records were changed.
