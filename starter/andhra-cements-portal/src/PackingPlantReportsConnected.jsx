@@ -7,7 +7,7 @@ import logoBase64 from "./andhra-cements-logo.txt?raw";
 const REPORTS = [
   { key: "shift_production", label: "Daily Packing Production", note: "Dispatch-derived production and adjusted running hours by business date and packing unit." },
   { key: "daily_stoppage", label: "Daily Stoppage Report", note: "Daily stoppage hours are calculated as 24 hours less recorded running hours. Enter reason-wise stoppage durations by date and packing section; no historical stop or restart times are assumed." },
-  { key: "daily_running_hours", label: "Daily Packer Running Hours Report", note: "Daily OPC/PPC production and running hours by Packer 1, Packer 2, Packer 3 and Bulk Loading, using the same adjusted performance-report source." },
+  { key: "daily_running_hours", label: "Daily Packer Running Hours Report", note: "Recorded running intervals with start/end times and duration, alongside daily OPC/PPC quantities, running-hour totals and TPH. Historical days without saved interval times remain without invented times." },
   { key: "packing_plant_performance", label: "Packing Plant Performance Report", note: "Day-wise OPC53/PPC performance, packer and bulk quantities, running/stoppage hours, TPH and cumulative dispatch." },
   { key: "daily_summary", label: "Daily Packing Summary", note: "Dispatch-derived production, running hours and truck-loading quantity." },
   { key: "production_dispatch", label: "Dispatch-derived Production", note: "Daily OPC/PPC bagged and bulk production quantities are sourced directly from dispatch data." },
@@ -489,7 +489,7 @@ export default function PackingPlantReportsConnected({ supabase }) {
       ];
       ws.views = [{ showGridLines: false, zoomScale: 80, zoomScaleNormal: 100 }];
       ws.mergeCells("B2:B5");
-      ws.mergeCells("C2:N2"); ws.mergeCells("C3:N3"); ws.mergeCells("C4:N4"); ws.mergeCells("C5:N5");
+      ws.mergeCells("C2:M2"); ws.mergeCells("C3:M3"); ws.mergeCells("C4:M4"); ws.mergeCells("C5:M5");
       ws.getCell("C2").value = "ANDHRA CEMENTS LIMITED";
       ws.getCell("C3").value = "DACHEPALLI";
       ws.getCell("C4").value = "DAILY PACKER RUNNING HOURS REPORT";
@@ -518,7 +518,7 @@ export default function PackingPlantReportsConnected({ supabase }) {
       const thinBorder = { top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"} };
       let rowNo = 7;
       for (const group of runningHoursGroups) {
-        ws.mergeCells(rowNo,2,rowNo,14);
+        ws.mergeCells(rowNo,2,rowNo,13);
         const section = ws.getCell(rowNo,2);
         section.value = group.name === "Bulk Loading" ? "BULK LOADING" : group.name.toUpperCase().replace("PACKER ","PACKER-");
         section.font = { name:"Calibri",size:10,bold:true,color:{argb:"FF000000"} };
@@ -564,31 +564,31 @@ export default function PackingPlantReportsConnected({ supabase }) {
         }
         const intervalTotal = group.rows.reduce((sum,item)=>sum+item.intervals.reduce((n,x)=>n+Number(x.duration_hours||0),0),0);
         const totalRow = ws.getRow(rowNo);
-        ws.mergeCells(rowNo,3,rowNo,4);
-        totalRow.getCell(3).value = "SECTION TOTAL";
-        totalRow.getCell(3).alignment = { horizontal:"left",vertical:"middle" };
-        totalRow.getCell(7).value = intervalTotal/24;
+        ws.mergeCells(rowNo,2,rowNo,3);
+        totalRow.getCell(2).value = "SECTION TOTAL";
+        totalRow.getCell(2).alignment = { horizontal:"left",vertical:"middle" };
+        totalRow.getCell(6).value = intervalTotal/24;
         const totalValues = [
           sectionDaily.opcQty,sectionDaily.opcRun/24,sectionDaily.ppcQty,sectionDaily.ppcRun/24,
           sectionDaily.totalQty,sectionDaily.totalRun/24,sectionDaily.totalRun>0?sectionDaily.totalQty/sectionDaily.totalRun:0
         ];
         totalValues.forEach((value,i)=>{
-          const cell=totalRow.getCell(i+8);
+          const cell=totalRow.getCell(i+7);
           cell.value=group.name==="Bulk Loading" && i<4 ? "—" : value;
           cell.alignment={horizontal:"right",vertical:"middle"};
         });
-        for(let col=3;col<=14;col++){
+        for(let col=2;col<=13;col++){
           const cell=totalRow.getCell(col);
           cell.font={name:"Calibri",size:9,bold:true,color:{argb:"FFC00000"}};
           cell.border={top:{style:"medium"},bottom:{style:"medium"},left:{style:"thin"},right:{style:"thin"}};
           cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFFF2CC"}};
         }
-        [7,9,11,13].forEach(col=>totalRow.getCell(col).numFmt="[h]:mm");
-        [8,10,12,14].forEach(col=>totalRow.getCell(col).numFmt="#,##0.00");
+        [6,8,10,12].forEach(col=>totalRow.getCell(col).numFmt="[h]:mm");
+        [7,9,11,13].forEach(col=>totalRow.getCell(col).numFmt="#,##0.00");
         totalRow.height=19;
         rowNo += 2;
       }
-      ws.pageSetup.printArea = "B2:N"+(rowNo-1);
+      ws.pageSetup.printArea = "B2:M"+(rowNo-1);
       ws.pageSetup.horizontalCentered = true;
       const buffer = await workbook.xlsx.writeBuffer();
       const blob = new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
