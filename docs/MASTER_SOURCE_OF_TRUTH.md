@@ -520,3 +520,9 @@ Implementation rules:
 - Period summary columns now include Actual Duty Days, Extra Duty Days, Total Attended Days, and Total Duties. Total Attended Days counts distinct attended dates; Total Duties counts individual shift entries, so double duty is retained without inflating the number of attended dates.
 - Excel download mirrors the selected date range, shift filter, date-wise ledger and summary columns, including the TOTAL row.
 - Existing attendance classifications and source rows are read-only in this report; no attendance records were changed.
+
+
+### Optional employee selection in Attendance Report (03-Dec-2026)
+- Added an optional Employee Name selector to the Attendance Report. The default **All Employees** selection preserves the full employee-wise date-range ledger; choosing one employee filters the ledger, summary cards, TOTAL row, and Excel export to that employee.
+- Employee selection composes with the existing date range, shift filter, and text search. Clear Filters restores All Employees.
+- This is a report-only filter; it does not alter attendance source records.
