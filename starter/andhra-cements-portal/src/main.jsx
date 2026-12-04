@@ -588,7 +588,7 @@ function App() {
             <button className={tab==="Reports"?"primary":"secondary"} onClick={()=>setTab("Reports")}>Packing Bags Stock Statement</button>
             <button className={tab==="Plant Registers Reports"?"primary":"secondary"} onClick={()=>setTab("Plant Registers Reports")}>Packer &amp; Attendance Reports</button>
           </div></div>
-          {tab==="Integrated Reports" && <PackingPlantReportsConnected supabase={supabase}/>}
+          {tab==="Integrated Reports" && <PackingPlantReportsConnected supabase={supabase} isAdmin={isAdmin}/>}
           {tab==="Plant Registers Reports" && <PackingPlantRegistersConnected supabase={supabase} session={session} profile={profile} initialSection="Packer Reports" mode="reports"/>}
         </>}
         {mainSection==="Master Data" && <PackingPlantRegistersConnected supabase={supabase} session={session} profile={profile} initialSection="Employee Master" mode="master"/>}

@@ -8,7 +8,7 @@ const REPORTS = [
   { key: "shift_production", label: "Daily Packing Production", note: "Dispatch-derived production and adjusted running hours by business date and packing unit." },
   { key: "daily_stoppage", label: "Daily Stoppage Report", note: "Daily stoppage hours are calculated as 24 hours less recorded running hours. Enter reason-wise stoppage durations by date and packing section; no historical stop or restart times are assumed." },
   { key: "daily_running_hours", label: "Daily Packer Running Hours Report", note: "Recorded running intervals with start/end times and duration, alongside daily OPC/PPC quantities, running-hour totals and TPH. Historical days without saved interval times remain without invented times." },
-  { key: "packing_plant_performance", label: "Packing Plant Performance Report", note: "Day-wise OPC53/PPC performance, packer and bulk quantities, running/stoppage hours, TPH and cumulative dispatch." },
+  { key: "packing_plant_performance", label: "Packing Plant Performance Report", note: "Day-wise OPC53/PPC actual production, packer and bulk quantities, running/stoppage hours, TPH and cumulative dispatch. Historical actuals are used through 03/12/2026; new entries from 04/12/2026 use the TPH adjustment rules." },
   { key: "daily_summary", label: "Daily Packing Summary", note: "Dispatch-derived production, running hours and truck-loading quantity." },
   { key: "production_dispatch", label: "Dispatch-derived Production", note: "Daily OPC/PPC bagged and bulk production quantities are sourced directly from dispatch data." },
   { key: "day_dispatches", label: "Day Dispatches", note: "Invoice-wise daily cement and clinker dispatches sourced only from uploaded dispatch records. No truck, bag-counting, weighbridge or packslip reconciliation is applied." },
@@ -62,12 +62,12 @@ function parseHistoricalDate(value) {
   m=raw.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
   return m ? m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0") : "";
 }
-function parseHistoricalHours(value) {
+function parseHistoricalHours(value, numberFormat = "") {
   if (value===null || value===undefined || value==="") return null;
   if (value instanceof Date && !Number.isNaN(value.getTime())) {
-    // Excel time-only cells are returned as Date objects. Read local clock components: UTC shifts these 1899-based values by the historical India offset (e.g. 02:00 becomes 20:39).\n    return value.getHours()+value.getMinutes()/60+value.getSeconds()/3600;
+    // Excel time-only Date objects are based on the 1899 epoch; use UTC components to avoid local-timezone shifts.\n    return value.getUTCHours()+value.getUTCMinutes()/60+value.getUTCSeconds()/3600;
   }
-  if (typeof value==="number") return value>=0 && value<1 ? value*24 : value;
+  if (typeof value==="number") return value>=0 && value<=1 && /h/i.test(String(numberFormat)) ? value*24 : value>=0 && value<1 ? value*24 : value;
   const m=String(value).trim().match(/^(\d{1,3}):(\d{1,2})(?::(\d{1,2}))?$/);
   if(m) return Number(m[1])+Number(m[2])/60+Number(m[3]||0)/3600;
   const n=Number(String(value).replace(/,/g,"").trim());
@@ -80,7 +80,7 @@ function parseHistoricalQty(value) {
   return Number.isFinite(n)&&n>=0?n:null;
 }
 
-export default function PackingPlantReportsConnected({ supabase }) {
+export default function PackingPlantReportsConnected({ supabase, isAdmin = false }) {
   const [reportKey, setReportKey] = useState("shift_production");
   const [fromDate, setFromDate] = useState(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toLocaleDateString("en-CA"));
   const [toDate, setToDate] = useState(new Date().toLocaleDateString("en-CA"));
@@ -179,42 +179,83 @@ export default function PackingPlantReportsConnected({ supabase }) {
     return [...map.values()].sort((a,b) => String(a.date).localeCompare(String(b.date)) || (order[a.asset]||9)-(order[b.asset]||9));
   }, [reportKey, data]);
 
+  const historyDailyPreview = useMemo(() => {
+    const grouped=new Map();
+    for(const row of historyPreview){
+      const key=[row.business_date,row.asset_name].join("|");
+      if(!grouped.has(key))grouped.set(key,{business_date:row.business_date,asset_name:row.asset_name,production_mt:0,running_hours:0});
+      const item=grouped.get(key);item.production_mt+=Number(row.production_mt)||0;item.running_hours+=Number(row.running_hours)||0;
+    }
+    return [...grouped.values()].sort((a,b)=>String(a.business_date).localeCompare(String(b.business_date))||String(a.asset_name).localeCompare(String(b.asset_name))).map(x=>({...x,stoppage_hours:Math.max(0,24-x.running_hours)}));
+  },[historyPreview]);
+
   const columns = useMemo(() => {
     const preferred = Object.keys(rows[0] || {});
     return preferred;
   }, [rows]);
+
+  function downloadHistoricalTemplate() {
+    const group=["Date","Packer 1","","","","Packer 2","","","","Packer 3","","","","Bulk Loading","","","","TOTAL","","",""];
+    const headers=["Date","OPC Qty","R/H","PPC Qty","R/H","OPC Qty","R/H","PPC Qty","R/H","OPC Qty","R/H","PPC Qty","R/H","OPC Qty","R/H","PPC Qty","R/H","OPC Qty","R/H","PPC Qty","R/H"];
+    const ws=XLSX.utils.aoa_to_sheet([group,headers]);
+    ws["!merges"]=[{s:{r:0,c:0},e:{r:1,c:0}},{s:{r:0,c:1},e:{r:0,c:4}},{s:{r:0,c:5},e:{r:0,c:8}},{s:{r:0,c:9},e:{r:0,c:12}},{s:{r:0,c:13},e:{r:0,c:16}},{s:{r:0,c:17},e:{r:0,c:20}}];
+    ws["!cols"]=[{wch:14},...Array.from({length:20},()=>({wch:11}))];
+    const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,"Grade-wise Actuals");
+    XLSX.writeFile(wb,"Packing_Plant_Gradewise_Running_Hours_Template.xlsx");
+  }
 
   async function previewHistoricalFile(file) {
     setHistoryFile(file); setHistoryPreview([]); setHistoryMessage("");
     if (!file) return;
     try {
       const buffer=await file.arrayBuffer();
-      const workbook=XLSX.read(buffer,{type:"array",cellDates:true});
+      const workbook=XLSX.read(buffer,{type:"array",cellDates:false});
       const sheet=workbook.Sheets[workbook.SheetNames[0]];
       const grid=XLSX.utils.sheet_to_json(sheet,{header:1,raw:true,defval:null});
       const assets=["Packer 1","Packer 2","Packer 3","Bulk Loading"];
-      const parsed=[];
-      for(let r=2;r<grid.length;r++){
-        const line=grid[r]||[];
-        const business_date=parseHistoricalDate(line[0]);
+      const parsed=[],seenDates=new Set(),warnings=[];
+      for(let r=0;r<grid.length;r++){
+        const line=grid[r]||[],business_date=parseHistoricalDate(line[0]);
         if(!business_date) continue;
-        for(let a=0;a<4;a++) for(let g=0;g<2;g++){
-          const offset=1+(a*4)+(g*2);
-          const qty=parseHistoricalQty(line[offset]);
-          const hours=parseHistoricalHours(line[offset+1]);
-          if(qty===null && hours===null) continue;
-          parsed.push({business_date,asset_name:assets[a],grade:g===0?"OPC53":"PPC",production_mt:qty??0,running_hours:hours??0});
+        if(business_date>"2026-12-03") throw new Error("Historical actual upload accepts dates only through 03/12/2026. Fresh entries from 04/12/2026 follow the separate TPH adjustment rules.");
+        if(seenDates.has(business_date)) throw new Error("Duplicate business date in the file: "+reportDate(business_date)+". Keep one row per date.");
+        seenDates.add(business_date);
+        const dayRows=[];
+        for(let a=0;a<4;a++){
+          let sectionHours=0;
+          for(let g=0;g<2;g++){
+            const offset=1+(a*4)+(g*2),qty=parseHistoricalQty(line[offset])??0;
+            const cell=sheet[XLSX.utils.encode_cell({r,c:offset+1})];
+            const hours=parseHistoricalHours(line[offset+1],cell?.z)??0;
+            if(hours>24.0001) throw new Error(reportDate(business_date)+" · "+assets[a]+": running hours for one grade cannot exceed 24:00.");
+            if(qty>0&&hours<=0) throw new Error(reportDate(business_date)+" · "+assets[a]+" · "+(g===0?"OPC":"PPC")+": production is entered but running hours are blank/zero.");
+            sectionHours+=hours;
+            dayRows.push({business_date,asset_name:assets[a],grade:g===0?"OPC53":"PPC",production_mt:qty,running_hours:hours});
+          }
+          if(sectionHours>24.0001) throw new Error(reportDate(business_date)+" · "+assets[a]+": OPC + PPC running hours total "+hourClock(sectionHours)+", which exceeds the 24:00 day.");
         }
+        if(line.length>=21){
+          for(let g=0;g<2;g++){
+            const off=17+g*2,qty=parseHistoricalQty(line[off]),hcell=sheet[XLSX.utils.encode_cell({r,c:off+1})],hrs=parseHistoricalHours(line[off+1],hcell?.z);
+            const sectionQty=dayRows.filter(x=>x.grade===(g===0?"OPC53":"PPC")).reduce((a,x)=>a+x.production_mt,0);
+            const sectionRun=dayRows.filter(x=>x.grade===(g===0?"OPC53":"PPC")).reduce((a,x)=>a+x.running_hours,0);
+            if(qty!==null&&Math.abs(qty-sectionQty)>0.05)warnings.push(reportDate(business_date)+" "+(g===0?"OPC":"PPC")+" total quantity differs from section sum");
+            if(hrs!==null&&Math.abs(hrs-sectionRun)>0.02)warnings.push(reportDate(business_date)+" "+(g===0?"OPC":"PPC")+" total running hours differs from section sum");
+          }
+        }
+        parsed.push(...dayRows);
       }
-      if(!parsed.length) throw new Error("No dated production rows found. Check that the first column contains dates and the data starts below the three header rows.");
-      const seen=new Set();
-      for(const row of parsed){const k=[row.business_date,row.asset_name,row.grade].join("|");if(seen.has(k))throw new Error("Duplicate date / section / grade entry: "+k);seen.add(k);}
+      if(!parsed.length) throw new Error("No dated rows found. The first column must contain dates; the two header rows are detected automatically.");
       setHistoryPreview(parsed);
-      setHistoryMessage("Preview ready: "+parsed.length.toLocaleString("en-IN")+" date/section/grade records across "+new Set(parsed.map(x=>x.business_date)).size+" dates.");
-    } catch(e){setHistoryPreview([]);setHistoryMessage(e.message||"Unable to read this file.");}
+      const warningText=warnings.length?" TOTAL-block check: "+warnings.length+" mismatch(es); verify the TOTAL columns before uploading.":" TOTAL block reconciles with the four sections.";
+      setHistoryMessage("Preview ready: "+parsed.length.toLocaleString("en-IN")+" records across "+seenDates.size.toLocaleString("en-IN")+" dates. Blank grade cells are treated as zero; every date includes all 8 section/grade combinations. Combined OPC + PPC running hours are validated against 24:00."+warningText);
+    }catch(e){setHistoryPreview([]);setHistoryMessage(e.message||"Unable to read this file.");}
   }
   async function uploadHistoricalFile() {
-    if(!historyPreview.length||!supabase)return;
+    if(!historyPreview.length||!supabase||!isAdmin)return;
+    const dates=[...new Set(historyPreview.map(x=>x.business_date))].sort();
+    const confirmText="Upload "+historyPreview.length.toLocaleString("en-IN")+" grade-wise records for "+reportDate(dates[0])+" to "+reportDate(dates[dates.length-1])+"?\n\nExisting rows for the same date, section and grade will be replaced. Other dates and source records will remain unchanged.";
+    if(!window.confirm(confirmText))return;
     setHistoryBusy(true);setHistoryMessage("");
     try{
       const payload=historyPreview.map(x=>({...x,source_file:historyFile?.name||null}));
@@ -686,18 +727,18 @@ export default function PackingPlantReportsConnected({ supabase }) {
       <p className="footnote">{selected.note}</p>
     </div>
     {error && <div className="alert error">{error}</div>}
-    {reportKey === "packing_plant_performance" && <div className="panel history-upload-panel">
+    {reportKey === "packing_plant_performance" && isAdmin && <div className="panel history-upload-panel">
       <div className="panel-title"><h3>Historical Grade-wise Production & Running Hours Upload</h3><span className="pill">Administrator upload</span></div>
-      <p className="footnote">Upload the three-year Excel/CSV sheet using the supplied layout: Date, then Packer 1, Packer 2, Packer 3 and Bulk Loading, each with OPC Qty, R/H, PPC Qty and R/H. Time values such as 07:30 are converted to hours.</p>
-      <div className="mapping-grid"><label>Select historical file<input type="file" accept=".xlsx,.xls,.csv" onChange={e=>void previewHistoricalFile(e.target.files?.[0]||null)}/></label></div>
+      <p className="footnote">Upload historical actuals dated 01/04/2023 through 03/12/2026. The sheet has two header rows: Date, then Packer 1, Packer 2, Packer 3, Bulk Loading and TOTAL; each block has OPC Qty, R/H, PPC Qty and R/H. Enter actual production and running hours only. Blank grade cells are treated as zero. For each section, the portal calculates daily stoppage as 24:00 minus combined OPC + PPC running hours. The TOTAL block is checked but not stored. New entries from 04/12/2026 use the separate TPH adjustment rules.</p>
+      <div className="button-row"><button className="secondary" type="button" onClick={downloadHistoricalTemplate}>Download Excel Template</button><label>Select historical file<input type="file" accept=".xlsx,.xls,.csv" onChange={e=>void previewHistoricalFile(e.target.files?.[0]||null)}/></label></div>
       {historyMessage && <p className={historyPreview.length?"validation-ok":"footnote"}>{historyMessage}</p>}
-      {historyPreview.length>0 && <><div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Section","Grade","Production (MT)","Running Hours"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{historyPreview.slice(0,12).map((x,i)=><tr key={i}><td>{reportDate(x.business_date)}</td><td>{x.asset_name}</td><td>{x.grade}</td><td>{reportNumber(x.production_mt)}</td><td>{hourClock(x.running_hours)}</td></tr>)}</tbody></table></div><p className="footnote">Showing first 12 records of {historyPreview.length.toLocaleString("en-IN")}.</p><button className="primary" onClick={uploadHistoricalFile} disabled={historyBusy}>{historyBusy?"Uploading…":"Confirm & Upload Historical Data"}</button></>}
+      {historyPreview.length>0 && <><div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Section","Production (MT)","Running Hours","Calculated Stoppage"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{historyDailyPreview.slice(0,16).map((x,i)=><tr key={i}><td>{reportDate(x.business_date)}</td><td>{x.asset_name}</td><td>{reportNumber(x.production_mt)}</td><td>{hourClock(x.running_hours)}</td><td>{hourClock(x.stoppage_hours)}</td></tr>)}</tbody></table></div><p className="footnote">Showing first 16 date/section summaries. {historyPreview.length.toLocaleString("en-IN")} grade-wise records are ready. Matching saved date/section/grade entries will be replaced only after you confirm; all other dates remain unchanged.</p><button className="primary" onClick={uploadHistoricalFile} disabled={historyBusy}>{historyBusy?"Uploading…":"Confirm & Upload Historical Data"}</button></>}
     </div>}
 
 
     {reportKey === "daily_stoppage" && <div className="panel history-upload-panel">
       <div className="panel-title"><h3>Daily Stoppage Reason Entry</h3><span className="pill">Day-wise entry</span></div>
-      <p className="footnote">Daily stoppage hours are calculated as 24:00 less recorded running hours. If OPC and PPC both have running-hour rows for the same section and date, the higher value is used as the section's daily running time rather than adding the two rows (which can exceed 24 hours). If no running-hour record exists, daily running/stoppage totals remain blank. Enter reason-wise durations below; enter Stop Time and Restart Time when known; duration is calculated automatically from the interval. If no interval is available, enter Stoppage Hours only.</p>
+      <p className="footnote">Daily stoppage hours are calculated as 24:00 less recorded running hours. For complete historical grade-wise uploads, OPC and PPC running hours are added for each section and stoppage is 24:00 minus that combined running time. If no running-hour record exists, daily running/stoppage totals remain blank. Enter reason-wise durations below; enter Stop Time and Restart Time when known; duration is calculated automatically from the interval. If no interval is available, enter Stoppage Hours only.</p>
       <form onSubmit={saveDailyStoppageReason}>
         <div className="mapping-grid">
           <label>Business Date<input type="date" value={reasonDate} onChange={e=>setReasonDate(e.target.value)} required /></label>
