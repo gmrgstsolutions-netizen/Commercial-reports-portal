@@ -533,15 +533,10 @@ Implementation rules:
 - The selector is populated from active Employee Master records and sorted by employee name.
 - This is a permanent source-code change; no attendance data or database records are modified.
 
-### Under Loading report date isolation (04-Dec-2026)
-- Fixed `public.get_under_loading_report(p_date)` so its allocated-line aggregation is restricted to `report_date = p_date`. The previous live function filtered only `kind = 'allocated'` and therefore combined allocated lines from multiple report dates into the selected day's output, inflating displayed product quantities and detail rows.
-- Preserved the existing date-access check, active viewer/admin authorization, state/district/order/customer grouping, product-code mapping, JSON response shape, and all source records. No dispatch, upload, allocation, or historical rows were edited or deleted.
-- Read-only source audit found no duplicate `line_key` values in the sampled daily partitions; daily allocated quantities are separate by report date. The function now reads only the selected date's partition.
-- Applied live Supabase migration `202612040001_fix_under_loading_report_date_filter.sql` and stored the same migration in the permanent portal source repository.
-
-### APK Under Loading report: current date and all trucks (04-Dec-2026)
-- The Android Under Loading report always requests the current India-local date (Asia/Kolkata) and hides its date picker; the user cannot select a historical date in this report. Other report date controls are unchanged.
-- public.get_under_loading_report(p_date) remains date-scoped and returns every allocated record for the requested date. It now groups by truck number as well as state, district, order, and customer, so each truck appears as a separate report row and product quantities remain combined correctly for that truck/group.
-- The APK displays a dedicated TRUCK NO column and includes it in CSV export. All current-day allocated trucks are included; no row limit is applied.
-- Live verification for 04-Dec-2026: 8 distinct source trucks, 8 returned truck rows, no missing truck numbers, source quantity 275.00 MT and report quantity 275.00 MT. No source records were changed.
-- The live Supabase function definition is versioned in supabase/migrations/202612040002_under_loading_current_day_truck_details.sql.
+### Under Loading report: current-status view includes back-dated allocations (04-Dec-2026)
+- The Under Loading report is a current-status view, not a historical date-wise report. The APK always requests today's India-local date (Asia/Kolkata), displays today's date as the report date, and hides the date picker.
+- The backend authorizes the requested/current report date using `private.assert_viewer_date_access(p_date)` and retains active viewer/admin authorization. However, the source query intentionally reads **all** rows with `kind = 'allocated'`, regardless of their original `report_date`, because a truck entered on an earlier date may still be under loading today.
+- Results are grouped by state, district, order, customer, and truck number, with product quantities combined per truck/group. The APK displays TRUCK NO and includes it in CSV export. No date-range selector or row limit applies.
+- Live source audit before applying this change found 185 allocated source lines, 155 distinct truck identifiers, and 161 grouped report rows, dated 23-Nov-2026 through 04-Dec-2026, totaling 6,554.42 MT. The report keeps the current date in its heading; these source-date records are not presented as separate historical reports.
+- Applied migration `202612040003_under_loading_current_status_includes_backdated_allocations.sql`. The change is read-only and changes no upload, allocation, dispatch, or historical source rows.
+- Database verification confirmed the same 185 allocated source lines, 155 distinct truck identifiers, 161 grouped rows, and 6,554.42 MT after migration. Authenticated APK runtime verification is still required to confirm the complete response and displayed rows in the installed app.
