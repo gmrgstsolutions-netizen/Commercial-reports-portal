@@ -562,3 +562,31 @@ Implementation rules:
 - Historical grade-wise actuals are complete only when all 8 OPC/PPC rows across the 4 packing assets are present for a date and each asset's combined running hours do not exceed 24:00.
 - In the Packing Plant Performance report, the historical **Total** grade row must display each asset's daily stoppage as `max(0, 24 - total OPC/PPC running hours)` for dates before 04-Dec-2026. Individual OPC53/PPC grade rows must not duplicate this day-level stoppage.
 - This is a presentation safeguard for the historical Total row; it does not write to or alter saved historical actuals. New dates from 04-Dec-2026 continue to use the forward-only TPH adjustment/reporting logic.
+
+### Historical Packing Plant quantity reconciliation to cement dispatch (04-Dec-2026)
+- One-time historical reconciliation covers Packing Plant grade-wise actual dates **01-Apr-2023 through 23-Nov-2026**, using only cement dispatch records dated on the same business date. Dispatch records after 23-Nov-2026 are outside the uploaded Packing Plant history and are not used.
+- Product mapping is by operating section and grade:
+  - **Bulk Loading:** OPC53B + PPCB.
+  - **Bag packers (Packer 1/2/3 combined):** OPC53H for OPC53; PPCH + PPCL + PPCSUPERL for PPC.
+  - Cancelled invoices are excluded from the dispatch target.
+- For each date/section/grade with positive saved production, the dispatch target is distributed proportionally across the existing unit-level production quantities. Packer 1/2/3 retain their existing relative production shares; Bulk Loading is a single unit. Quantities are rounded to 0.01 MT and the final positive unit absorbs the rounding residue so the combined quantity equals dispatch exactly.
+- Where the date has cement dispatch records but a section/grade has zero dispatch, its saved production quantity is set to zero. Where the date has no cement dispatch records at all, existing production quantities are left untouched. The 15 no-dispatch dates in this source range all had zero Packing Plant production quantity.
+- Where dispatch is positive but the corresponding section/grade has zero source production and zero running hours, the system does **not** invent a packer/unit allocation. Those source quantities remain unchanged and are flagged for manual review.
+- Live reconciliation batch c5a86b6e-3a77-4a82-bc1c-202612041100 updated **397** source quantity rows (including six rows set to zero) and wrote **423** audit rows: 397 adjusted rows plus 26 manual-review rows covering 12 date/section/grade exceptions. Net production quantity change across adjusted rows: **-1,654.78 MT**.
+- After adjustment, **4,254** date/section/grade groups match their non-cancelled dispatch target exactly. The only remaining 12 mismatched groups are the manual-review exceptions:
+  - 10-Jun-2023 Bag OPC53: 20.00 MT dispatch, no production/running-hour basis.
+  - 19-Jun-2023 Bulk PPC: 158.43 MT dispatch, no production/running-hour basis.
+  - 28-Jun-2023 Bulk OPC53: 30.26 MT dispatch, no production/running-hour basis.
+  - 29-Jun-2023 Bulk OPC53: 30.02 MT dispatch, no production/running-hour basis.
+  - 07-Nov-2023 Bag PPC: 139.00 MT dispatch, no production/running-hour basis.
+  - 07-May-2024 Bag PPC: 608.00 MT dispatch, no production/running-hour basis.
+  - 13-May-2024 Bag PPC: 71.00 MT dispatch, no production/running-hour basis.
+  - 16-Jun-2024 Bag PPC: 574.00 MT dispatch, no production/running-hour basis.
+  - 14-Aug-2024 Bag OPC53: 497.25 MT dispatch, no production/running-hour basis.
+  - 14-Aug-2024 Bag PPC: 701.50 MT dispatch, no production/running-hour basis.
+  - 14-Aug-2024 Bulk OPC53: 476.50 MT dispatch, no production/running-hour basis.
+  - 23-Sep-2025 Bulk PPC: 34.56 MT dispatch, no production/running-hour basis.
+- **Only production_mt was changed.** No running_hours, stoppage data, source dispatch rows, cancelled-invoice rows, or uploaded source files were changed. Verified running-hour totals remain Packer 1 6,392.30 h, Packer 2 6,751.80 h, Packer 3 5,151.73 h, and Bulk Loading 8,342.55 h.
+- Audit is stored in private.packing_plant_quantity_reconciliation_audit with RLS enabled and no direct access granted to anon/authenticated roles. Applied migrations: 20261204094423_packing_plant_dispatch_quantity_reconciliation_audit and 20261204094606_include_ppc_super_laminated_in_packing_plant_dispatch_totals; committed source migrations: supabase/migrations/20261204110000_packing_plant_dispatch_quantity_reconciliation_audit.sql and supabase/migrations/20261204111000_include_ppc_super_laminated_in_packing_plant_dispatch_totals.sql.
+- PPC Super Laminated (PPCSUPERL) is included as PPC bagged dispatch in both Packing Plant Performance dispatch totals and the stoppage report's bagged dispatch calculation so report dispatch totals use the same product mapping as the reconciliation.
+- Database source rows and report-function product-code mappings were verified directly. Authenticated portal RPC rendering has not been runtime-tested in this session; refresh and verify the Packing Plant Performance report in the portal before treating the screen itself as runtime-verified.
