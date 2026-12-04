@@ -557,3 +557,8 @@ Implementation rules:
 ### Historical upload save-button visibility correction (04-Dec-2026)
 - The Save / Upload control is always visible in the administrator historical grade-wise upload panel. It remains disabled until a workbook has been selected and the parser has produced a valid preview, then becomes enabled for explicit confirmation.
 - When parsing or validation fails, the validation message remains visible and explains why saving is unavailable; the panel no longer makes the save control disappear.
+
+### Historical stoppage display in Packing Plant Performance (04-Dec-2026)
+- Historical grade-wise actuals are complete only when all 8 OPC/PPC rows across the 4 packing assets are present for a date and each asset's combined running hours do not exceed 24:00.
+- In the Packing Plant Performance report, the historical **Total** grade row must display each asset's daily stoppage as `max(0, 24 - total OPC/PPC running hours)` for dates before 04-Dec-2026. Individual OPC53/PPC grade rows must not duplicate this day-level stoppage.
+- This is a presentation safeguard for the historical Total row; it does not write to or alter saved historical actuals. New dates from 04-Dec-2026 continue to use the forward-only TPH adjustment/reporting logic.
