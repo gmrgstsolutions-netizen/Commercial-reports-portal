@@ -224,9 +224,12 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         for(let a=0;a<4;a++){
           let sectionHours=0;
           for(let g=0;g<2;g++){
-            const offset=1+(a*4)+(g*2),qty=parseHistoricalQty(line[offset])??0;
-            const cell=sheet[XLSX.utils.encode_cell({r,c:offset+1})];
-            const hours=parseHistoricalHours(line[offset+1],cell?.z)??0;
+            const offset=1+(a*4)+(g*2),rawQty=line[offset],parsedQty=parseHistoricalQty(rawQty);
+            if(rawQty!==null&&rawQty!==undefined&&String(rawQty).trim()!==""&&parsedQty===null) throw new Error(reportDate(business_date)+" · "+assets[a]+": invalid "+(g===0?"OPC":"PPC")+" quantity.");
+            const qty=parsedQty??0;
+            const cell=sheet[XLSX.utils.encode_cell({r,c:offset+1})],rawHours=line[offset+1],parsedHours=parseHistoricalHours(rawHours,cell?.z);
+            if(rawHours!==null&&rawHours!==undefined&&String(rawHours).trim()!==""&&(parsedHours===null||parsedHours<0)) throw new Error(reportDate(business_date)+" · "+assets[a]+": invalid "+(g===0?"OPC":"PPC")+" running hours.");
+            const hours=parsedHours??0;
             if(hours>24.0001) throw new Error(reportDate(business_date)+" · "+assets[a]+": running hours for one grade cannot exceed 24:00.");
             if(qty>0&&hours<=0) throw new Error(reportDate(business_date)+" · "+assets[a]+" · "+(g===0?"OPC":"PPC")+": production is entered but running hours are blank/zero.");
             sectionHours+=hours;
@@ -729,7 +732,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     {error && <div className="alert error">{error}</div>}
     {reportKey === "packing_plant_performance" && isAdmin && <div className="panel history-upload-panel">
       <div className="panel-title"><h3>Historical Grade-wise Production & Running Hours Upload</h3><span className="pill">Administrator upload</span></div>
-      <p className="footnote">Upload historical actuals dated 01/04/2023 through 03/12/2026. The sheet has two header rows: Date, then Packer 1, Packer 2, Packer 3, Bulk Loading and TOTAL; each block has OPC Qty, R/H, PPC Qty and R/H. Enter actual production and running hours only. Blank grade cells are treated as zero. For each section, the portal calculates daily stoppage as 24:00 minus combined OPC + PPC running hours. The TOTAL block is checked but not stored. New entries from 04/12/2026 use the separate TPH adjustment rules.</p>
+      <p className="footnote">Upload historical actuals dated from 2023 onward through 03/12/2026. The sheet has two header rows: Date, then Packer 1, Packer 2, Packer 3, Bulk Loading and TOTAL; each block has OPC Qty, R/H, PPC Qty and R/H. Enter actual production and running hours only. Blank grade cells are treated as zero. For each section, the portal calculates daily stoppage as 24:00 minus combined OPC + PPC running hours. The TOTAL block is checked but not stored. New entries from 04/12/2026 use the separate TPH adjustment rules.</p>
       <div className="button-row"><button className="secondary" type="button" onClick={downloadHistoricalTemplate}>Download Excel Template</button><label>Select historical file<input type="file" accept=".xlsx,.xls,.csv" onChange={e=>void previewHistoricalFile(e.target.files?.[0]||null)}/></label></div>
       {historyMessage && <p className={historyPreview.length?"validation-ok":"footnote"}>{historyMessage}</p>}
       {historyPreview.length>0 && <><div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Section","Production (MT)","Running Hours","Calculated Stoppage"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{historyDailyPreview.slice(0,16).map((x,i)=><tr key={i}><td>{reportDate(x.business_date)}</td><td>{x.asset_name}</td><td>{reportNumber(x.production_mt)}</td><td>{hourClock(x.running_hours)}</td><td>{hourClock(x.stoppage_hours)}</td></tr>)}</tbody></table></div><p className="footnote">Showing first 16 date/section summaries. {historyPreview.length.toLocaleString("en-IN")} grade-wise records are ready. Matching saved date/section/grade entries will be replaced only after you confirm; all other dates remain unchanged.</p><button className="primary" onClick={uploadHistoricalFile} disabled={historyBusy}>{historyBusy?"Uploading…":"Confirm & Upload Historical Data"}</button></>}
