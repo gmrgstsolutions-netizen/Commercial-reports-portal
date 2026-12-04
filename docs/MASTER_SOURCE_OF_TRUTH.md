@@ -552,3 +552,8 @@ Implementation rules:
 - The Daily Stoppage Report uses the same calculated daily running/stoppage totals for complete historical upload dates; where no reason/time detail exists, it displays a calculated summary without inventing stop/restart times. Existing reason entries are retained as report details and proportionally reconciled to the calculated daily stoppage total; source reason records are not modified.
 - Historical upload is restricted to dates through 03/12/2026. Fresh entries from 04/12/2026 onward continue under the separate forward-only TPH adjustment rules. No historical rows are changed merely by deploying this feature; matching rows are replaced only when an administrator uploads and confirms a file.
 - Existing saved history audit before re-upload: 1,031 rows across 214 dates from 01/04/2026 through 31/10/2026. A known time-conversion defect in the earlier browser upload shifted Excel time-only cells; the corrected parser is designed so the administrator can preview and explicitly re-upload the source actuals. No existing records are modified by this migration.
+
+
+### Historical upload save-button visibility correction (04-Dec-2026)
+- The Save / Upload control is always visible in the administrator historical grade-wise upload panel. It remains disabled until a workbook has been selected and the parser has produced a valid preview, then becomes enabled for explicit confirmation.
+- When parsing or validation fails, the validation message remains visible and explains why saving is unavailable; the panel no longer makes the save control disappear.
