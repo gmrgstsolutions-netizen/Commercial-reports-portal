@@ -538,3 +538,10 @@ Implementation rules:
 - Preserved the existing date-access check, active viewer/admin authorization, state/district/order/customer grouping, product-code mapping, JSON response shape, and all source records. No dispatch, upload, allocation, or historical rows were edited or deleted.
 - Read-only source audit found no duplicate `line_key` values in the sampled daily partitions; daily allocated quantities are separate by report date. The function now reads only the selected date's partition.
 - Applied live Supabase migration `202612040001_fix_under_loading_report_date_filter.sql` and stored the same migration in the permanent portal source repository.
+
+### APK Under Loading report: current date and all trucks (04-Dec-2026)
+- The Android Under Loading report always requests the current India-local date (Asia/Kolkata) and hides its date picker; the user cannot select a historical date in this report. Other report date controls are unchanged.
+- public.get_under_loading_report(p_date) remains date-scoped and returns every allocated record for the requested date. It now groups by truck number as well as state, district, order, and customer, so each truck appears as a separate report row and product quantities remain combined correctly for that truck/group.
+- The APK displays a dedicated TRUCK NO column and includes it in CSV export. All current-day allocated trucks are included; no row limit is applied.
+- Live verification for 04-Dec-2026: 8 distinct source trucks, 8 returned truck rows, no missing truck numbers, source quantity 275.00 MT and report quantity 275.00 MT. No source records were changed.
+- The live Supabase function definition is versioned in supabase/migrations/202612040002_under_loading_current_day_truck_details.sql.
