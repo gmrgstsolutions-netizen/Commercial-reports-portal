@@ -532,3 +532,9 @@ Implementation rules:
 - `All Employees` remains the default. Choosing an employee filters the date-wise ledger, summary totals and Excel export using the same report filter state.
 - The selector is populated from active Employee Master records and sorted by employee name.
 - This is a permanent source-code change; no attendance data or database records are modified.
+
+### Under Loading report date isolation (04-Dec-2026)
+- Fixed `public.get_under_loading_report(p_date)` so its allocated-line aggregation is restricted to `report_date = p_date`. The previous live function filtered only `kind = 'allocated'` and therefore combined allocated lines from multiple report dates into the selected day's output, inflating displayed product quantities and detail rows.
+- Preserved the existing date-access check, active viewer/admin authorization, state/district/order/customer grouping, product-code mapping, JSON response shape, and all source records. No dispatch, upload, allocation, or historical rows were edited or deleted.
+- Read-only source audit found no duplicate `line_key` values in the sampled daily partitions; daily allocated quantities are separate by report date. The function now reads only the selected date's partition.
+- Applied live Supabase migration `202612040001_fix_under_loading_report_date_filter.sql` and stored the same migration in the permanent portal source repository.
