@@ -430,7 +430,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       if(userError) throw userError;
       const userId=userData?.user?.id;
       if(!userId) throw new Error("Please sign in again before saving.");
-      const editingRow=editingReasonId?allReasons.find(x=>x.id===editingReasonId):null;
+      const editingRow=editingReasonId?(editingReasonSource==="daily"?(dailyReasons.find(x=>x.id===editingReasonId)||allReasons.find(x=>x.id===editingReasonId)):allReasons.find(x=>x.id===editingReasonId)):null;
       let summary=null,available=null;
       if(!editingReasonId||editingReasonSource==="daily") {
         const {data:dayReport,error:dayError}=await supabase.rpc("get_packing_plant_daily_stoppage_report",{
@@ -452,9 +452,6 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       };
       let result;
       if(editingReasonId && editingReasonSource==="shift") {
-        const toMinute=(value)=>{const [h,m]=String(value||"").split(":").map(Number);return h*60+m;};
-        const start=hasStart?toMinute(reasonStartTime):Number(editingRow.start_minute);
-        const end=hasEnd?toMinute(reasonEndTime):Number(editingRow.end_minute);
         result=await supabase.from("pp_stoppages").update({category:reasonCategory,reason_snapshot:reasonText.trim()}).eq("id",editingReasonId);
       } else if(editingReasonId && editingReasonSource==="historical") {
         result=await supabase.from("packing_plant_historical_stoppage_reason_daily").update({stoppage_reason:reasonText.trim(),stoppage_hours:hours}).eq("id",editingReasonId);
@@ -934,7 +931,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       {reasonMessage&&<p className="footnote">{reasonMessage}</p>}
       <div className="cr-section"><h4>Saved Day-wise Stoppage Reasons</h4>
         {dailyReasons.length?<div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Section","Category","Stop Time","Restart Time","Reason","Hours","Action"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>
-          {dailyReasons.map(item=><tr key={item.id}><td>{reportDate(item.business_date)}</td><td>{item.asset_name}</td><td>{item.category}</td><td>{item.start_time||"—"}</td><td>{item.end_time||"—"}</td><td>{item.reason}</td><td>{reportNumber(item.stoppage_hours)}</td><td><button type="button" className="secondary" title={reasonAdminAccess?"Edit this saved stoppage reason":"Administrator access required to edit"} disabled={!reasonAdminAccess||reasonBusy} onClick={()=>{setEditingReasonId(item.id);setReasonDate(item.business_date);setReasonAsset(item.asset_name);setReasonCategory(item.category);setReasonText(item.reason);setReasonHours(String(item.stoppage_hours));setReasonStartTime(item.start_time||"");setReasonEndTime(item.end_time||"");setReasonMessage("Editing a saved stoppage entry. Only an administrator can save changes.");}}>Edit</button><button type="button" className="secondary" onClick={()=>void deleteDailyStoppageReason(item.id)} disabled={!reasonAdminAccess||reasonBusy} title={reasonAdminAccess?"Remove this saved stoppage reason":"Administrator access required to remove"}>Delete</button></td></tr>)}
+          {dailyReasons.map(item=><tr key={item.id}><td>{reportDate(item.business_date)}</td><td>{item.asset_name}</td><td>{item.category}</td><td>{item.start_time||"—"}</td><td>{item.end_time||"—"}</td><td>{item.reason}</td><td>{reportNumber(item.stoppage_hours)}</td><td><button type="button" className="secondary" title={reasonAdminAccess?"Edit this saved stoppage reason":"Administrator access required to edit"} disabled={!reasonAdminAccess||reasonBusy} onClick={()=>{setEditingReasonId(item.id);setEditingReasonSource("daily");setReasonDate(item.business_date);setReasonAsset(item.asset_name);setReasonCategory(item.category);setReasonText(item.reason);setReasonHours(String(item.stoppage_hours));setReasonStartTime(item.start_time||"");setReasonEndTime(item.end_time||"");setReasonMessage("Editing a saved stoppage entry. Only an administrator can save changes.");}}>Edit</button><button type="button" className="secondary" onClick={()=>void deleteDailyStoppageReason(item.id)} disabled={!reasonAdminAccess||reasonBusy} title={reasonAdminAccess?"Remove this saved stoppage reason":"Administrator access required to remove"}>Delete</button></td></tr>)}
         </tbody></table></div>:<p className="muted">No day-wise reason entries found for the selected report dates.</p>}
       </div>
     </div>}
