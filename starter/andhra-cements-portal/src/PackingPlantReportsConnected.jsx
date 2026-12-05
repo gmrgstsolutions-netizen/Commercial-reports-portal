@@ -144,6 +144,24 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
   const [reasonBusy, setReasonBusy] = useState(false);
   const [reasonMessage, setReasonMessage] = useState("");
   const [editingReasonId, setEditingReasonId] = useState(null);
+  const [reasonAdminAccess, setReasonAdminAccess] = useState(Boolean(isAdmin));
+
+  useEffect(() => {
+    let active = true;
+    async function verifyReasonAdminAccess() {
+      if (isAdmin) { if (active) setReasonAdminAccess(true); return; }
+      if (!supabase) { if (active) setReasonAdminAccess(false); return; }
+      try {
+        const { data: authData } = await supabase.auth.getUser();
+        const userId = authData?.user?.id;
+        if (!userId) { if (active) setReasonAdminAccess(false); return; }
+        const { data: account, error } = await supabase.from("profiles").select("role,is_active").eq("id", userId).maybeSingle();
+        if (active) setReasonAdminAccess(!error && account?.is_active === true && account?.role === "admin");
+      } catch { if (active) setReasonAdminAccess(false); }
+    }
+    void verifyReasonAdminAccess();
+    return () => { active = false; };
+  }, [supabase, isAdmin]);
 
   const selected = REPORTS.find(r => r.key === reportKey) || REPORTS[0];
   const rows = Array.isArray(data?.rows) ? data.rows : Array.isArray(data) ? data : Array.isArray(data?.data?.rows) ? data.data.rows : [];
@@ -809,7 +827,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       {reasonMessage&&<p className="footnote">{reasonMessage}</p>}
       <div className="cr-section"><h4>Saved Day-wise Stoppage Reasons</h4>
         {dailyReasons.length?<div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Section","Category","Stop Time","Restart Time","Reason","Hours","Action"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>
-          {dailyReasons.map(item=><tr key={item.id}><td>{reportDate(item.business_date)}</td><td>{item.asset_name}</td><td>{item.category}</td><td>{item.start_time||"—"}</td><td>{item.end_time||"—"}</td><td>{item.reason}</td><td>{reportNumber(item.stoppage_hours)}</td><td>{isAdmin&&<button type="button" className="secondary" onClick={()=>{setEditingReasonId(item.id);setReasonDate(item.business_date);setReasonAsset(item.asset_name);setReasonCategory(item.category);setReasonText(item.reason);setReasonHours(String(item.stoppage_hours));setReasonStartTime(item.start_time||"");setReasonEndTime(item.end_time||"");setReasonMessage("Editing a saved stoppage entry. Only an administrator can save changes.");}}>Edit</button>}<button type="button" className="secondary" onClick={()=>void deleteDailyStoppageReason(item.id)} disabled={reasonBusy}>Delete</button></td></tr>)}
+          {dailyReasons.map(item=><tr key={item.id}><td>{reportDate(item.business_date)}</td><td>{item.asset_name}</td><td>{item.category}</td><td>{item.start_time||"—"}</td><td>{item.end_time||"—"}</td><td>{item.reason}</td><td>{reportNumber(item.stoppage_hours)}</td><td><button type="button" className="secondary" title={reasonAdminAccess?"Edit this saved stoppage reason":"Administrator access required to edit"} disabled={!reasonAdminAccess||reasonBusy} onClick={()=>{setEditingReasonId(item.id);setReasonDate(item.business_date);setReasonAsset(item.asset_name);setReasonCategory(item.category);setReasonText(item.reason);setReasonHours(String(item.stoppage_hours));setReasonStartTime(item.start_time||"");setReasonEndTime(item.end_time||"");setReasonMessage("Editing a saved stoppage entry. Only an administrator can save changes.");}}>Edit</button><button type="button" className="secondary" onClick={()=>void deleteDailyStoppageReason(item.id)} disabled={reasonBusy}>Delete</button></td></tr>)}
         </tbody></table></div>:<p className="muted">No day-wise reason entries found for the selected report dates.</p>}
       </div>
     </div>}
