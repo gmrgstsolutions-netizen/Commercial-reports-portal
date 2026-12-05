@@ -181,9 +181,33 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       if (!map.has(key)) map.set(key, { date, asset, rows: [] });
       map.get(key).rows.push(row);
     }
+    // The daily reason-entry form writes to pp_daily_stoppage_reasons. Those
+    // source rows are loaded separately from the report RPC, so append them as
+    // report detail rows while leaving the RPC's daily summary totals intact.
+    for (const reason of dailyReasons) {
+      const date = reason.business_date;
+      const asset = reason.asset_name || "Unassigned";
+      const key = [date, asset].join("|");
+      if (!map.has(key)) map.set(key, { date, asset, rows: [] });
+      const group = map.get(key);
+      const nextStopNumber = group.rows.reduce((max, row) =>
+        Math.max(max, Number(row.stop_number) || 0), 0) + 1;
+      group.rows.push({
+        id: reason.id,
+        source_type: "daily_reason_entry",
+        business_date: date,
+        asset_name: asset,
+        stop_number: nextStopNumber,
+        stop_time: reason.start_time,
+        start_time: reason.end_time,
+        duration_hours: reason.stoppage_hours == null ? null : Number(reason.stoppage_hours),
+        reason: reason.reason,
+        category: reason.category
+      });
+    }
     const order = {"Packer 1":1,"Bulk Loading":2,"Packer 2":3,"Packer 3":4};
     return [...map.values()].sort((a,b) => String(a.date).localeCompare(String(b.date)) || (order[a.asset]||9)-(order[b.asset]||9));
-  }, [reportKey, rows]);
+  }, [reportKey, rows, dailyReasons]);
 
   const performanceDays = useMemo(() => {
     if (reportKey !== "packing_plant_performance" && reportKey !== "daily_running_hours") return [];
