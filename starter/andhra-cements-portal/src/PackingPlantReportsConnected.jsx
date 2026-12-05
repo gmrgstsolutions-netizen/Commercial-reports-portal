@@ -573,7 +573,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       const dates=[...new Set(parsed.map(x=>x.business_date))].sort();
       const existing=[];
       let query=supabase.from("packing_plant_historical_stoppage_reason_daily")
-        .select("id,business_date,asset_name,stoppage_reason,stoppage_hours,reason_description")
+        .select("id,business_date,asset_name,stoppage_reason,stoppage_hours,reason_description,source_file")
         .gte("business_date",dates[0]).lte("business_date",dates[dates.length-1])
         .in("asset_name",["Packer 1","Packer 2","Packer 3"]);
       for(let offset=0;;offset+=1000){
@@ -596,7 +596,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         for(const row of matches){
           if(!(Number(row.stoppage_hours)>0))continue;
           if(String(row.reason_description||"").trim()){
-            skipped.push({...item,asset_name:row.asset_name,stoppage_hours:normalizeHistoricalStoppageHours(row.stoppage_hours,LEGACY_EXCEL_TIME_SOURCE),existing_description:row.reason_description});
+            skipped.push({...item,asset_name:row.asset_name,stoppage_hours:normalizeHistoricalStoppageHours(row.stoppage_hours,row.source_file),existing_description:row.reason_description});
             continue;
           }
           updates.push({...item,id:row.id,asset_name:row.asset_name,stoppage_hours:normalizeHistoricalStoppageHours(row.stoppage_hours,LEGACY_EXCEL_TIME_SOURCE)});
