@@ -153,7 +153,7 @@ function normalizeHistoricalStoppageHours(value, sourceFile) {
   // Earlier imports from the original blank template stored Excel's day-fraction
   // serial as hours. Preserve the database value but correct it for report,
   // register and edit presentation; the 20-hour entry remains an actual 20 hours.
-  return sourceFile===LEGACY_EXCEL_TIME_SOURCE && hours>0 && hours<=1
+  return sourceFile===LEGACY_EXCEL_TIME_SOURCE && hours>0 && hours<1
     ? Number((hours*24).toFixed(4))
     : hours;
 }
@@ -167,7 +167,7 @@ function parseHistoricalStoppageHours(value, numberFormat="") {
     // Excel stores a time/duration as a fraction of one day. The supplied
     // historical workbook template used General formatting, so recognize
     // those fractional serials as well as explicitly time-formatted cells.
-    return value>=0 && value<=1 && (isExcelTime||isGeneralFormat) ? value*24 : value;
+    return value>=0 && value<1 && (isExcelTime||isGeneralFormat) ? value*24 : value;
   }
   const raw=String(value).trim();
   const clock=raw.match(/^(\d{1,3}):(\d{1,2})(?::(\d{1,2}))?$/);
