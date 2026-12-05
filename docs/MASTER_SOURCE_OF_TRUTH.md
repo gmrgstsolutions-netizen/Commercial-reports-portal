@@ -604,3 +604,13 @@ Implementation rules:
 - The invoice preview now displays the parsed Vehicle No and warns with the exact count of rows where the vehicle number is blank before confirmation. A blank vehicle number remains permitted because some source rows may genuinely have no vehicle assigned; the warning asks the uploader to inspect the workbook rather than silently treating a missing/unrecognized column as valid data.
 - This is an import-parser and preview-only safeguard. It does not backfill, alter, or overwrite existing dispatch records and does not prove whether earlier missing values came from blank source cells or a previously unsupported header.
 - Source committed in `starter/andhra-cements-portal/src/CementDispatchUpload.jsx` as commit `6cf23b775369d76df347f0ecdbe5ec641fb1ea87`. Deployment and authenticated portal verification remain pending.
+
+
+### PPC Super Laminated bag consumption mapping (05-Dec-2026)
+- PPC Super Laminated bag item code is `BG-LM-PPC-SUPER`; its dispatch product code is `PPCSUPERL`.
+- Consumption is calculated at **20 NOS per MT** of non-cancelled `PPCSUPERL` dispatch, with no sales-channel restriction (all sales channels).
+- Damage rate is **0.1%** of daily calculated consumption, rounded to whole NOS using the existing shared daily usage calculation.
+- The bag type already had the 20-bags-per-MT factor and 0.1% damage rate, but its `product_codes` array was empty. The migration maps `PPCSUPERL` to `PPC_LAMINATED_SUPER`; no other bag type is mapped to this product code.
+- The shared `private.packing_bag_usage_daily` function remains the sole calculation path. Actual uploaded consumption/damages remain authoritative through 18-Nov-2026; from 19-Nov-2026 onward dispatch-derived consumption/damages are used only when no actual upload exists. Cancelled invoices continue to be excluded.
+- Verification after migration: the 04-Dec-2026 `PPCSUPERL` dispatch total produced **300 NOS** consumption (15.00 MT × 20). Daily damages calculate to **0 NOS** because 0.1% of 300 is 0.30 NOS and the established whole-bag rounding is applied. There are currently no actual-upload rows for PPC Super Laminated; no historical upload rows were created or altered.
+- Applied live migration and committed source migration: `supabase/migrations/20261205082000_map_ppcsuperl_to_super_laminated_bags.sql`. This changes only bag-type mapping/configuration; it does not alter opening balances, receipts, uploads, or stored dispatch data.
