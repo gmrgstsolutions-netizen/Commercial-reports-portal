@@ -45,7 +45,7 @@ function hourClock(value) {
 // Daily Stoppage Report presentation: round recorded clock times to 5-minute
 // increments without changing the saved source intervals.
 function clockMinutes(value) {
-  const match = String(value ?? "").trim().match(/^(\\d{1,2}):(\\d{2})(?::\\d{2})?$/);
+  const match = String(value ?? "").trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
   if (!match) return null;
   const hours = Number(match[1]), minutes = Number(match[2]);
   if (minutes > 59 || hours > 24 || (hours === 24 && minutes !== 0)) return null;
