@@ -681,3 +681,14 @@ Implementation rules:
 - Corrected the tab panel's render condition: the dedicated **Daily Stoppage Reason Entry** tab must render independently of the selected report in the Reports tab. Previously, the moved panel still had the old `reportKey === "daily_stoppage"` guard, which hid the form whenever another report was selected.
 - Removed only that obsolete report-selection guard. The form fields, validation, save/update handler, and database path are unchanged. The entry form now displays whenever its own tab is selected.
 - Source commit: `790a05c9921626e2a35a56aa5cb60decb48dc9d8`. Build/deployment and runtime verification pending.
+
+### Historical packer-wise stoppage reason workbook upload (05-Dec-2026)
+- Added a dedicated **Historical Reason Upload** tab within Packing Plant Integrated Reports, alongside Reports, Daily Stoppage Reason Entry and All Stoppage Reasons.
+- The administrator upload accepts one Excel workbook with three worksheets mapped by sheet name to Packer 1, Packer 2 and Packer 3 (Packer 1/2/3, Packer-1/2/3 and P1/P2/P3 sheet naming variants are recognized).
+- Each worksheet is parsed by its Date and reason headers. Supported reasons: Mechanical Problems, Instrumentation Problems, Electrical Problems, No of Spouts not working, Bag Discharge Problems, Bag Jams, Bag Damages (including the source typo “Dammages”), Truck Loaders, Packing Bag changing, Packer Cleaning, Bucket Elevator (including “Elivator”), Feed Extraction Problem, Maintenance, Cement No Stock and Others. The Total column is checked against the sum of reason-wise hours when supplied.
+- Blank/zero reason cells are not stored. Each non-zero reason/date/packer becomes a separate row in the existing `public.packing_plant_historical_stoppage_reason_daily` source table with original workbook and worksheet metadata. No new table or migration is required; existing admin-only write RLS and the unique (business_date, asset_name, stoppage_reason) constraint are reused.
+- Re-upload behavior is insert-only: matching date/packer/reason records are skipped using conflict-ignore semantics; existing records and values are not overwritten. The preview shows the mapped packer, reason, hours and source worksheet before the administrator confirms.
+- The All Stoppage Reasons register defaults to 01-Apr-2024 and includes historical imported reasons across the selected range while keeping Shift Incharge and daily-entry sources limited to their active period. Administrator edit/remove actions continue to operate on the original historical source rows.
+- The Daily Stoppage Report appends uploaded historical reason details to the matching date/packer group without changing the authoritative daily running/stoppage totals or production values.
+- Source commits: `3e0842a83bbfe778285e7a911c6b9a3210edfc44` and `f660f053567a089477e33d12a2e48d531320bd6b`. Build, deployment and authenticated runtime verification are pending.
+
