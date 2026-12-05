@@ -828,3 +828,6 @@ A production portal build/deployment and authenticated browser verification are 
 - Production is sourced from the existing daily stoppage summary for the relevant packer/date and shown only on the first stoppage row for that packer/date. Bulk Loading is not included in this packer-wise report.
 - Existing saved daily reason entries and historical uploaded stoppage reasons are included, together with the calculated Planned residual where applicable. The report supports Excel export.
 - Source commits: report and Excel layout `aeb8bc57353bb457d62da2d7b7a493f1ae765734`; Excel download visibility `c3e7179ed0c32d1373194f464ca577f6e81e1c5f`. Build and authenticated UI verification pending.
+
+- **STOPs in a Day** is the count of recorded occurrences of the same stoppage reason for the same packer and date (case-insensitive reason match), not a sequential stop number. The same count is used in the on-screen report and Excel export.
+- Historical reason uploads store aggregated duration by reason/date/packer and do not contain a separate incident-count field. For those aggregate-only rows, the report can count matching stored records but cannot reconstruct multiple individual incidents that were combined into one uploaded reason row; no occurrence count is invented.
