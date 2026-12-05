@@ -7,6 +7,7 @@ import logoBase64 from "./andhra-cements-logo.txt?raw";
 const REPORTS = [
   { key: "shift_production", label: "Daily Packing Production", note: "Dispatch-derived production and adjusted running hours by business date and packing unit." },
   { key: "daily_stoppage", label: "Daily Stoppage Report", note: "Daily stoppage hours are calculated as 24 hours less recorded running hours. Enter reason-wise stoppage durations by date and packing section; no historical stop or restart times are assumed." },
+  { key: "packer_stoppage", label: "Packer-wise Stoppage Report", note: "Packer-wise stoppage detail in Month / Date / STOPs in a Day / Stop / Start / Duration / Reason / Category / Production format. Production is shown once per packer and date." },
   { key: "daily_running_hours", label: "Daily Packer Running Hours Report", note: "Recorded running intervals with start/end times and duration, alongside daily OPC/PPC quantities, running-hour totals and TPH. Historical days without saved interval times remain without invented times." },
   { key: "packing_plant_performance", label: "Packing Plant Performance Report", note: "Day-wise OPC53/PPC actual production, packer and bulk quantities, running/stoppage hours, TPH and cumulative dispatch. Historical actuals are used through 03/12/2026; new entries from 04/12/2026 use the TPH adjustment rules." },
   { key: "daily_summary", label: "Daily Packing Summary", note: "Dispatch-derived production, running hours and truck-loading quantity." },
@@ -251,7 +252,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
   const rows = Array.isArray(data?.rows) ? data.rows : Array.isArray(data) ? data : Array.isArray(data?.data?.rows) ? data.data.rows : [];
   const runningRows = Array.isArray(data?.running_rows) ? data.running_rows : [];
   const stoppageGroups = useMemo(() => {
-    if (reportKey !== "daily_stoppage") return [];
+    if (reportKey !== "daily_stoppage" && reportKey !== "packer_stoppage") return [];
     const map = new Map();
     for (const row of rows) {
       const date = row.business_date || row.date || row.report_date;
@@ -856,12 +857,13 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           setData({ ...(performance.data || { rows: [] }), stoppage_rows: stoppage.data?.rows || [] });
         }
       } else {
-        const rpcName = requestedReportKey === "daily_stoppage" ? "get_packing_plant_daily_stoppage_report" : "get_packing_plant_integrated_report";
-        const rpcArgs = requestedReportKey === "daily_stoppage" ? { p_date_from: fromDate, p_date_to: toDate } : { p_report_key: requestedReportKey, p_date_from: fromDate, p_date_to: toDate };
+        const isStoppageReport = requestedReportKey === "daily_stoppage" || requestedReportKey === "packer_stoppage";
+        const rpcName = isStoppageReport ? "get_packing_plant_daily_stoppage_report" : "get_packing_plant_integrated_report";
+        const rpcArgs = isStoppageReport ? { p_date_from: fromDate, p_date_to: toDate } : { p_report_key: requestedReportKey, p_date_from: fromDate, p_date_to: toDate };
         const { data: result, error: rpcError } = await supabase.rpc(rpcName, rpcArgs);
         if (rpcError) throw rpcError;
         setData(result || { rows: [] });
-        if(requestedReportKey==="daily_stoppage") {
+        if(requestedReportKey==="daily_stoppage" || requestedReportKey==="packer_stoppage") {
           await loadDailyStoppageReasons(fromDate,toDate);
           await loadAllStoppageReasons(fromDate,toDate);
         }
@@ -873,7 +875,23 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
   }
 
   async function downloadExcel() {
-    if (!rows.length) return;
+    if (!rows.length && !(reportKey === "packer_stoppage" && stoppageGroups.length)) return;
+    if (reportKey === "packer_stoppage") {
+      const workbook=new ExcelJS.Workbook(); workbook.creator="Andhra Cements Limited"; workbook.subject="Packer-wise Stoppage Report"; workbook.title="Packer-wise Stoppage Report";
+      const ws=workbook.addWorksheet("Packer-wise Stoppage",{pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:0.2,right:0.2,top:0.25,bottom:0.25,header:0.05,footer:0.05}}});
+      ws.columns=[{width:2.5},{width:11},{width:12},{width:12},{width:9},{width:9},{width:10},{width:38},{width:18},{width:13}];ws.views=[{showGridLines:false,zoomScale:85}];
+      ws.mergeCells("B2:B5");["C2:J2","C3:J3","C4:J4","C5:J5"].forEach(x=>ws.mergeCells(x));ws.getCell("C2").value="ANDHRA CEMENTS LIMITED";ws.getCell("C3").value="DACHEPALLI";ws.getCell("C4").value="PACKER-WISE STOPPAGE REPORT";
+      const dateLabel=v=>new Date(v+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".");ws.getCell("C5").value=fromDate===toDate?"Date: "+dateLabel(fromDate):"Period: "+dateLabel(fromDate)+" to "+dateLabel(toDate);
+      [2,3,4,5].forEach(r=>{const c=ws.getCell("C"+r);c.font={name:"Calibri",size:r===5?9:10,bold:true,color:{argb:r===4?"FFC00000":"FF000000"}};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFD2DCEB"}};c.alignment={horizontal:r===5?"right":"center",vertical:"middle"};c.border={top:{style:"thin"},bottom:{style:r===5?"medium":"thin"},left:{style:"thin"},right:{style:"thin"}};});
+      const logo=workbook.addImage({base64:"data:image/png;base64,"+logoBase64.trim(),extension:"png"});ws.addImage(logo,{tl:{col:1,row:1},ext:{width:50,height:42}});
+      ["Month","Date","STOPs in a Day","Stop","Start","Duration","Reason for Stoppage","Stoppage Category","Production"].forEach((h,i)=>{const c=ws.getCell(7,i+2);c.value=h;c.font={name:"Calibri",size:9,bold:true};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFDCE6F2"}};c.alignment={horizontal:"center",vertical:"middle",wrapText:true};c.border={top:{style:"medium"},bottom:{style:"medium"},left:{style:"thin"},right:{style:"thin"}};});
+      const clockText=v=>{const x=roundClockToFive(v);if(!x)return "";const m=String(x).match(/(\\d{1,2}):(\\d{2})/);return m?String(Number(m[1]))+"."+m[2]:String(x);};const durationText=v=>{const h=Number(v);if(!Number.isFinite(h))return "";const m=Math.max(0,Math.round(h*60));return String(Math.floor(m/60))+"."+String(m%60).padStart(2,"0");};const border={top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}};
+      let rn=8;const order={"Packer 1":1,"Packer 2":2,"Packer 3":3};const groups=stoppageGroups.filter(g=>order[g.asset]).sort((a,b)=>String(a.date).localeCompare(String(b.date))||order[a.asset]-order[b.asset]);
+      for(const g of groups){const section=ws.getRow(rn);ws.mergeCells(rn,2,rn,10);section.getCell(2).value=g.asset.toUpperCase().replace("PACKER ","PACKER-");section.getCell(2).font={name:"Calibri",size:10,bold:true};section.getCell(2).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFD2DCEB"}};section.getCell(2).alignment={horizontal:"center"};section.getCell(2).border=border;rn++;
+        const ds=g.rows.filter(x=>x.stop_number!==null&&x.stop_number!==undefined).sort((a,b)=>Number(a.stop_number)-Number(b.stop_number));const summary=g.rows.find(x=>x.day_production_mt!==null&&x.day_production_mt!==undefined)||g.rows[0]||{};const items=ds.length?ds:[null];
+        items.forEach((item,i)=>{const r=ws.getRow(rn);const dt=new Date(g.date+"T00:00:00");r.getCell(2).value=dt.toLocaleDateString("en-GB",{month:"short",year:"2-digit"}).replace(" ","-");r.getCell(3).value=dt;r.getCell(3).numFmt="dd.mm.yyyy";r.getCell(4).value=item?.stop_number??"";r.getCell(5).value=clockText(item?.stop_time);r.getCell(6).value=clockText(item?.start_time);r.getCell(7).value=durationText(item?.duration_hours);r.getCell(8).value=item?.reason??(Number(summary.day_stoppage_hours)>0?"Reason not yet entered":"No stoppage recorded");r.getCell(9).value=item?.category??item?.stoppage_classification??"";r.getCell(10).value=i===0?(Number(summary.day_production_mt)||0):"";for(let c=2;c<=10;c++){const x=r.getCell(c);x.font={name:"Calibri",size:9};x.alignment={horizontal:c===8?"left":"center",vertical:"middle",wrapText:true};x.border=border;}r.height=20;rn++;});}
+      ws.pageSetup.printArea="B2:J"+(rn-1);ws.pageSetup.horizontalCentered=true;ws.pageSetup.printTitlesRow="2:7";const buf=await workbook.xlsx.writeBuffer();const blob=new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="Packer_Wise_Stoppage_Report_"+fromDate+"_to_"+toDate+".xlsx";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);return;
+    }
     if (reportKey === "daily_stoppage") {
       const workbook = new ExcelJS.Workbook();
       workbook.creator = "Andhra Cements Limited";
@@ -1254,7 +1272,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     {busy && <div className="panel"><p>Loading report from Supabase…</p></div>}
     {!busy && data && <div className="panel">
       <div className="panel-title"><h3>{selected.label}</h3><span className="pill">{rows.length.toLocaleString("en-IN")} rows · MT where applicable</span></div>
-      {(rows.length || (reportKey === "daily_stoppage" && stoppageGroups.length)) ? reportKey === "daily_running_hours" ? <div className="stoppage-report running-hours-report">
+      {(rows.length || (["daily_stoppage","packer_stoppage"].includes(reportKey) && stoppageGroups.length)) ? reportKey === "packer_stoppage" ? <div className="stoppage-report"><div className="stoppage-report-heading"><img alt="Andhra Cements" src={"data:image/png;base64," + logoBase64.trim()} /><div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI</span><b>PACKER-WISE STOPPAGE REPORT</b><small>{fromDate===toDate?"Date: "+reportDate(fromDate):"Period: "+reportDate(fromDate)+" to "+reportDate(toDate)}</small></div></div><div className="table-scroll"><table className="stoppage-master-table"><colgroup>{["10%","12%","11%","8%","8%","9%","25%","10%","7%"].map((w,i)=><col key={i} style={{width:w}} />)}</colgroup><thead><tr>{["Month","Date","STOPs in a Day","Stop","Start","Duration","Reason for Stoppage","Stoppage Category","Production"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{["Packer 1","Packer 2","Packer 3"].map(asset=><React.Fragment key={asset}><tr className="stoppage-asset-title"><td colSpan={9}>{asset.toUpperCase().replace("PACKER ","PACKER-")}</td></tr>{stoppageGroups.filter(g=>g.asset===asset).map((g,gi)=>{const ds=g.rows.filter(x=>x.stop_number!==null&&x.stop_number!==undefined).sort((a,b)=>Number(a.stop_number)-Number(b.stop_number));const summary=g.rows.find(x=>x.day_production_mt!==null&&x.day_production_mt!==undefined)||g.rows[0]||{};const items=ds.length?ds:[null];return items.map((item,i)=>{const dt=new Date(g.date+"T00:00:00");const month=dt.toLocaleDateString("en-GB",{month:"short",year:"2-digit"}).replace(" ","-");const clockText=v=>{const x=roundClockToFive(v);if(!x)return "";const m=String(x).match(/(\\d{1,2}):(\\d{2})/);return m?String(Number(m[1]))+"."+m[2]:String(x);};const durationText=v=>{const h=Number(v);if(!Number.isFinite(h))return "";const m=Math.max(0,Math.round(h*60));return String(Math.floor(m/60))+"."+String(m%60).padStart(2,"0");};return <tr key={g.date+"-"+gi+"-"+i}><td>{month}</td><td>{reportDate(g.date).replaceAll("-",".")}</td><td>{item?.stop_number??""}</td><td>{clockText(item?.stop_time)}</td><td>{clockText(item?.start_time)}</td><td>{durationText(item?.duration_hours)}</td><td>{item?.reason??(Number(summary.day_stoppage_hours)>0?"Reason not yet entered":"No stoppage recorded")}</td><td>{item?.category??item?.stoppage_classification??""}</td><td>{i===0?reportNumber(summary.day_production_mt||0):""}</td></tr>;});})}</React.Fragment>)}</tbody></table></div></div>: reportKey === "daily_running_hours" ? <div className="stoppage-report running-hours-report">
         <div className="stoppage-report-heading">
           <img alt="Andhra Cements" src={"data:image/png;base64," + logoBase64.trim()} />
           <div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI</span><b>DAILY PACKER RUNNING HOURS REPORT</b><small>{fromDate === toDate ? "Date: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") : "Period: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") + " to " + new Date(toDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</small></div>
