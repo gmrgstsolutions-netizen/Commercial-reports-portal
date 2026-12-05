@@ -41,6 +41,36 @@ function hourClock(value) {
   const minutes = Math.max(0, Math.round((Number(value) || 0) * 60));
   return Math.floor(minutes / 60) + ":" + String(minutes % 60).padStart(2, "0");
 }
+
+// Daily Stoppage Report presentation: round recorded clock times to 5-minute
+// increments without changing the saved source intervals.
+function clockMinutes(value) {
+  const match = String(value ?? "").trim().match(/^(\\d{1,2}):(\\d{2})(?::\\d{2})?$/);
+  if (!match) return null;
+  const hours = Number(match[1]), minutes = Number(match[2]);
+  if (minutes > 59 || hours > 24 || (hours === 24 && minutes !== 0)) return null;
+  return hours * 60 + minutes;
+}
+function roundClockToFive(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const minutes = clockMinutes(value);
+  if (minutes === null) return String(value);
+  const rounded = Math.round(minutes / 5) * 5;
+  if (rounded >= 1440) return "24:00";
+  return String(Math.floor(rounded / 60)).padStart(2, "0") + ":" + String(rounded % 60).padStart(2, "0");
+}
+function reportDurationHours(item) {
+  const stop = clockMinutes(roundClockToFive(item?.stop_time));
+  const start = clockMinutes(roundClockToFive(item?.start_time));
+  if (stop !== null && start !== null) {
+    let minutes = start - stop;
+    if (minutes < 0) minutes += 1440;
+    return minutes / 60;
+  }
+  return item?.duration_hours === null || item?.duration_hours === undefined
+    ? null
+    : Number(item.duration_hours);
+}
 function reportDate(value) {
   if (!value) return "";
   const [y,m,d] = String(value).slice(0,10).split("-");
@@ -458,9 +488,12 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           row.getCell(2).value = item ? (item.stop_number??index+1) : "";
           row.getCell(3).value = group.date ? new Date(group.date+"T00:00:00Z") : "";
           row.getCell(4).value = details[0]?.category==="Historical Aggregate" ? "Historical" : details.length;
-          row.getCell(5).value = item ? timeValue(item.stop_time) : "";
-          row.getCell(6).value = item ? timeValue(item.start_time) : "";
-          row.getCell(7).value = item && Number.isFinite(Number(item.duration_hours)) ? Number(item.duration_hours)/24 : "";
+          const roundedStopTime = item ? roundClockToFive(item.stop_time) : null;
+          const roundedStartTime = item ? roundClockToFive(item.start_time) : null;
+          const durationHours = item ? reportDurationHours(item) : null;
+          row.getCell(5).value = item ? timeValue(roundedStopTime) : "";
+          row.getCell(6).value = item ? timeValue(roundedStartTime) : "";
+          row.getCell(7).value = durationHours !== null && Number.isFinite(durationHours) ? durationHours/24 : "";
           row.getCell(8).value = item ? (item.reason??"") : "No stoppage recorded";
           row.getCell(9).value = item ? (item.stoppage_classification??"") : "";
           for(let col=2;col<=12;col++){
@@ -470,16 +503,16 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
             cell.border=thinBorder;
           }
           row.getCell(3).numFmt="dd.mm.yyyy";
-          row.getCell(5).numFmt="hh:mm"; row.getCell(6).numFmt="hh:mm"; row.getCell(7).numFmt="[h]:mm";
+          row.getCell(5).numFmt="[h]:mm"; row.getCell(6).numFmt="[h]:mm"; row.getCell(7).numFmt="[h]:mm";
           row.height=18;
           rowNo++;
         });
         const last = rowNo-1;
         for(const col of [10,11,12]) ws.mergeCells(first,col,last,col);
-        ws.getCell(first,10).value=(Number(summary.day_stoppage_hours)||0)/24;
-        ws.getCell(first,11).value=(Number(summary.day_running_hours)||0)/24;
+        ws.getCell(first,10).value=summary.day_stoppage_hours==null?null:Number(summary.day_stoppage_hours);
+        ws.getCell(first,11).value=summary.day_running_hours==null?null:Number(summary.day_running_hours);
         ws.getCell(first,12).value=Number(summary.day_production_mt)||0;
-        ws.getCell(first,10).numFmt="[h]:mm"; ws.getCell(first,11).numFmt="[h]:mm"; ws.getCell(first,12).numFmt="0.00";
+        ws.getCell(first,10).numFmt="0.00"; ws.getCell(first,11).numFmt="0.00"; ws.getCell(first,12).numFmt="0.00";
         for(const col of [10,11,12]){
           const cell=ws.getCell(first,col);
           cell.font={name:"Calibri",size:9,bold:false,color:{argb:"FF000000"}};
@@ -832,12 +865,12 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
                     <td>{item?.stop_number??""}</td>
                     <td>{new Date(group.date+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</td>
                     <td>{details[0]?.category==="Historical Aggregate"?"Historical":details.length}</td>
-                    <td>{item?.stop_time??""}</td>
-                    <td>{item?.start_time??""}</td>
-                    <td>{item?.duration_hours==null?"":hourClock(item.duration_hours)}</td>
+                    <td>{item?.stop_time ? roundClockToFive(item.stop_time) : ""}</td>
+                    <td>{item?.start_time ? roundClockToFive(item.start_time) : ""}</td>
+                    <td>{item?.duration_hours==null?"":hourClock(reportDurationHours(item))}</td>
                     <td>{item?.reason??(Number(summary.day_stoppage_hours)>0?"Reason not yet entered":"No stoppage recorded")}</td>
                     <td>{item?.category??item?.stoppage_classification??""}</td>
-                    {i===0&&<><td rowSpan={items.length}>{summary.day_stoppage_hours==null?"—":hourClock(summary.day_stoppage_hours)}</td><td rowSpan={items.length}>{summary.day_running_hours==null?"—":hourClock(summary.day_running_hours)}</td><td rowSpan={items.length}>{Number(summary.day_production_mt||0).toFixed(2)}</td></>}
+                    {i===0&&<><td rowSpan={items.length}>{summary.day_stoppage_hours==null?"—":reportNumber(summary.day_stoppage_hours)}</td><td rowSpan={items.length}>{summary.day_running_hours==null?"—":reportNumber(summary.day_running_hours)}</td><td rowSpan={items.length}>{Number(summary.day_production_mt||0).toFixed(2)}</td></>}
                   </tr>)}
                 </React.Fragment>;
               })}
