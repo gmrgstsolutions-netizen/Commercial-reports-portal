@@ -909,7 +909,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
 
   return <section>
     <div className="section-head">
-      <div><span className="eyebrow">PACKING PLANT · INTEGRATED REPORTS</span><h1>{activeTab==="all_reasons"?"All Stoppage Reasons":selected.label}</h1><p className="muted">Connected to Packing Plant, Dispatch and Weighbridge data. Source records are read-only.</p></div>
+      <div><span className="eyebrow">PACKING PLANT · INTEGRATED REPORTS</span><h1>{activeTab==="all_reasons"?"All Stoppage Reasons":activeTab==="daily_reason"?"Daily Stoppage Reason Entry":selected.label}</h1><p className="muted">Connected to Packing Plant, Dispatch and Weighbridge data. Source records are read-only.</p></div>
       {activeTab==="reports" && <div className="date-tools">
         <label>From Date<input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} /></label>
         <label>To Date<input type="date" value={toDate} onChange={e => setToDate(e.target.value)} /></label>
@@ -918,6 +918,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     </div>
     <div className="button-row" style={{marginBottom:12}}>
       <button type="button" className={activeTab==="reports"?"primary":"secondary"} onClick={()=>setActiveTab("reports")}>Reports</button>
+      <button type="button" className={activeTab==="daily_reason"?"primary":"secondary"} onClick={()=>setActiveTab("daily_reason")}>Daily Stoppage Reason Entry</button>
       <button type="button" className={activeTab==="all_reasons"?"primary":"secondary"} onClick={()=>setActiveTab("all_reasons")}>All Stoppage Reasons</button>
     </div>
     {activeTab==="reports" && <>
@@ -937,23 +938,6 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     </div>}
 
 
-    {reportKey === "daily_stoppage" && <div className="panel history-upload-panel">
-      <div className="panel-title"><h3>Daily Stoppage Reason Entry</h3><span className="pill">Day-wise entry</span></div>
-      <p className="footnote">Daily stoppage hours are calculated as 24:00 less recorded running hours. For complete historical grade-wise uploads, OPC and PPC running hours are added for each section and stoppage is 24:00 minus that combined running time. If no running-hour record exists, daily running/stoppage totals remain blank. Enter reason-wise durations below; enter Stop Time and Restart Time when known; duration is calculated automatically from the interval. If no interval is available, enter Stoppage Hours only.</p>
-      <form onSubmit={saveDailyStoppageReason}>
-        <div className="mapping-grid">
-          <label>Business Date<input type="date" value={reasonDate} onChange={e=>setReasonDate(e.target.value)} required /></label>
-          <label>Packing Section<select value={reasonAsset} onChange={e=>setReasonAsset(e.target.value)}><option>Packer 1</option><option>Packer 2</option><option>Packer 3</option><option>Bulk Loading</option></select></label>
-          <label>Category<select value={reasonCategory} onChange={e=>setReasonCategory(e.target.value)}><option>Mechanical</option><option>Electrical</option><option>Instrumentation</option><option>Operational</option><option>Planned</option></select></label>
-          <label>Stop Time<input type="time" value={reasonStartTime} onChange={e=>setReasonStartTime(e.target.value)} /></label>
-          <label>Restart Time<input type="time" value={reasonEndTime} onChange={e=>setReasonEndTime(e.target.value)} /></label>
-          <label>Stoppage Hours<input type="number" min="0.01" max="24" step="0.01" value={reasonHours} onChange={e=>setReasonHours(e.target.value)} placeholder="Optional when times are entered" required={!reasonStartTime&&!reasonEndTime} /></label>
-          <label style={{gridColumn:"1 / -1"}}>Reason<textarea value={reasonText} onChange={e=>setReasonText(e.target.value)} rows={2} placeholder="Enter the reason for stoppage" required /></label>
-        </div>
-        <div className="button-row"><button className="primary" type="submit" disabled={reasonBusy}>{reasonBusy?"Saving…":editingReasonId?"Update Daily Stoppage Reason":"Save Daily Stoppage Reason"}</button>{editingReasonId&&<button className="secondary" type="button" disabled={reasonBusy} onClick={()=>{setEditingReasonId(null);setReasonText("");setReasonHours("");setReasonStartTime("");setReasonEndTime("");setReasonMessage("Edit cancelled.");}}>Cancel Edit</button>}</div>
-      </form>
-      {reasonMessage&&<p className="footnote">{reasonMessage}</p>}
-    </div>}
     {busy && <div className="panel"><p>Loading report from Supabase…</p></div>}
     {!busy && data && <div className="panel">
       <div className="panel-title"><h3>{selected.label}</h3><span className="pill">{rows.length.toLocaleString("en-IN")} rows · MT where applicable</span></div>
@@ -1057,6 +1041,25 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       </tbody></table></div> : <p className="muted">No records found for the selected dates. Enter running intervals and classify stoppage periods for the full business date, then save daily records. Production is sourced from dispatch records and intervals are adjusted to the agreed TPH targets.</p>}
     </div>}
     {reportKey === "raw_material_receipts" && <div className="alert warning">Raw Material Receipts includes only External-type inward movements; Cement/CLN weighments and outgoing scrap are excluded.</div>}
+    </>}
+    {activeTab==="daily_reason" && <>
+    {reportKey === "daily_stoppage" && <div className="panel history-upload-panel">
+      <div className="panel-title"><h3>Daily Stoppage Reason Entry</h3><span className="pill">Day-wise entry</span></div>
+      <p className="footnote">Daily stoppage hours are calculated as 24:00 less recorded running hours. For complete historical grade-wise uploads, OPC and PPC running hours are added for each section and stoppage is 24:00 minus that combined running time. If no running-hour record exists, daily running/stoppage totals remain blank. Enter reason-wise durations below; enter Stop Time and Restart Time when known; duration is calculated automatically from the interval. If no interval is available, enter Stoppage Hours only.</p>
+      <form onSubmit={saveDailyStoppageReason}>
+        <div className="mapping-grid">
+          <label>Business Date<input type="date" value={reasonDate} onChange={e=>setReasonDate(e.target.value)} required /></label>
+          <label>Packing Section<select value={reasonAsset} onChange={e=>setReasonAsset(e.target.value)}><option>Packer 1</option><option>Packer 2</option><option>Packer 3</option><option>Bulk Loading</option></select></label>
+          <label>Category<select value={reasonCategory} onChange={e=>setReasonCategory(e.target.value)}><option>Mechanical</option><option>Electrical</option><option>Instrumentation</option><option>Operational</option><option>Planned</option></select></label>
+          <label>Stop Time<input type="time" value={reasonStartTime} onChange={e=>setReasonStartTime(e.target.value)} /></label>
+          <label>Restart Time<input type="time" value={reasonEndTime} onChange={e=>setReasonEndTime(e.target.value)} /></label>
+          <label>Stoppage Hours<input type="number" min="0.01" max="24" step="0.01" value={reasonHours} onChange={e=>setReasonHours(e.target.value)} placeholder="Optional when times are entered" required={!reasonStartTime&&!reasonEndTime} /></label>
+          <label style={{gridColumn:"1 / -1"}}>Reason<textarea value={reasonText} onChange={e=>setReasonText(e.target.value)} rows={2} placeholder="Enter the reason for stoppage" required /></label>
+        </div>
+        <div className="button-row"><button className="primary" type="submit" disabled={reasonBusy}>{reasonBusy?"Saving…":editingReasonId?"Update Daily Stoppage Reason":"Save Daily Stoppage Reason"}</button>{editingReasonId&&<button className="secondary" type="button" disabled={reasonBusy} onClick={()=>{setEditingReasonId(null);setReasonText("");setReasonHours("");setReasonStartTime("");setReasonEndTime("");setReasonMessage("Edit cancelled.");}}>Cancel Edit</button>}</div>
+      </form>
+      {reasonMessage&&<p className="footnote">{reasonMessage}</p>}
+    </div>}
     </>}
     {activeTab==="all_reasons" && <div className="panel history-upload-panel">
       <div className="panel-title"><h3>All Saved Stoppage Reasons</h3><span className="pill">{allReasons.length.toLocaleString("en-IN")} entries</span></div>
