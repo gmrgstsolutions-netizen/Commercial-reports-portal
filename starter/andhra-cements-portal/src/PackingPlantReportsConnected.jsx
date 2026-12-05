@@ -962,7 +962,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     {busy && <div className="panel"><p>Loading report from Supabase…</p></div>}
     {!busy && data && <div className="panel">
       <div className="panel-title"><h3>{selected.label}</h3><span className="pill">{rows.length.toLocaleString("en-IN")} rows · MT where applicable</span></div>
-      {rows.length ? reportKey === "daily_running_hours" ? <div className="stoppage-report running-hours-report">
+      {(rows.length || (reportKey === "daily_stoppage" && stoppageGroups.length)) ? reportKey === "daily_running_hours" ? <div className="stoppage-report running-hours-report">
         <div className="stoppage-report-heading">
           <img alt="Andhra Cements" src={"data:image/png;base64," + logoBase64.trim()} />
           <div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI</span><b>DAILY PACKER RUNNING HOURS REPORT</b><small>{fromDate === toDate ? "Date: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") : "Period: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") + " to " + new Date(toDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</small></div>
