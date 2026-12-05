@@ -162,7 +162,7 @@ function parseHistoricalStoppageHours(value, numberFormat="") {
   if(value instanceof Date && !Number.isNaN(value.getTime())) return value.getUTCHours()+value.getUTCMinutes()/60+value.getUTCSeconds()/3600;
   if(typeof value==="number") {
     const format=String(numberFormat||"").trim().toLowerCase();
-    const isExcelTime=/\\[hms\\]|h+:mm|mm:ss/i.test(format);
+    const isExcelTime=/\[hms\]|h+:mm|mm:ss/i.test(format);
     const isGeneralFormat=!format||format==="general";
     // Excel stores a time/duration as a fraction of one day. The supplied
     // historical workbook template used General formatting, so recognize
@@ -170,7 +170,7 @@ function parseHistoricalStoppageHours(value, numberFormat="") {
     return value>=0 && value<=1 && (isExcelTime||isGeneralFormat) ? value*24 : value;
   }
   const raw=String(value).trim();
-  const clock=raw.match(/^(\\d{1,3}):(\\d{1,2})(?::(\\d{1,2}))?$/);
+  const clock=raw.match(/^(\d{1,3}):(\d{1,2})(?::(\d{1,2}))?$/);
   if(clock) return Number(clock[1])+Number(clock[2])/60+Number(clock[3]||0)/3600;
   const n=Number(raw.replace(/,/g,""));
   return Number.isFinite(n)&&n>=0?n:null;
