@@ -465,9 +465,11 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           if(totalIndex>=0) {
             const totalCell=sheet[XLSX.utils.encode_cell({r,c:totalIndex})];
             const totalRaw=line[totalIndex];
-            const supplied=totalRaw===null||totalRaw===undefined||String(totalRaw).trim()===""?null:parseHistoricalStoppageHours(totalRaw,totalCell?.z);
-            if(supplied!==null&&(supplied===null||Math.abs(supplied-sum)>0.02)) {
-              throw new Error(sheetInfo.name+" · "+reportDate(business_date)+": supplied Total "+Number(supplied).toFixed(2)+" does not match reason-wise sum "+sum.toFixed(2)+".");
+            if(totalRaw!==null&&totalRaw!==undefined&&String(totalRaw).trim()!=="") {
+              const supplied=parseHistoricalStoppageHours(totalRaw,totalCell?.z);
+              if(supplied===null||supplied<0||supplied>24||Math.abs(supplied-sum)>0.02) {
+                throw new Error(sheetInfo.name+" · "+reportDate(business_date)+": supplied Total "+(supplied===null?"is invalid":supplied.toFixed(2))+" does not match reason-wise sum "+sum.toFixed(2)+".");
+              }
             }
           }
         }
