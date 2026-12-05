@@ -599,7 +599,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
             skipped.push({...item,asset_name:row.asset_name,stoppage_hours:normalizeHistoricalStoppageHours(row.stoppage_hours,row.source_file),existing_description:row.reason_description});
             continue;
           }
-          updates.push({...item,id:row.id,asset_name:row.asset_name,stoppage_hours:normalizeHistoricalStoppageHours(row.stoppage_hours,LEGACY_EXCEL_TIME_SOURCE)});
+          updates.push({...item,id:row.id,asset_name:row.asset_name,stoppage_hours:normalizeHistoricalStoppageHours(row.stoppage_hours,row.source_file)});
         }
       }
       setCommonReasonPreview(updates);setCommonReasonUnmatched(unmatched);setCommonReasonSkipped(skipped);
