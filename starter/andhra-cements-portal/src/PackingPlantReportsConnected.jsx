@@ -146,15 +146,31 @@ const HISTORICAL_STOPPAGE_HEADER_ALIASES = new Map([
   ["feedextractionproblem","Feed Extraction Problem"],["feedextractionproblems","Feed Extraction Problem"],
   ["maintenance","Maintenance"],["cementnostock","Cement No Stock"],["others","Others"],["other","Others"]
 ]);
+const LEGACY_EXCEL_TIME_SOURCE = "Andhra_Cements_Packer_Stoppage_Reasons_Upload_Template.xlsx";
+function normalizeHistoricalStoppageHours(value, sourceFile) {
+  const hours=Number(value);
+  if(!Number.isFinite(hours))return 0;
+  // Earlier imports from the original blank template stored Excel's day-fraction
+  // serial as hours. Preserve the database value but correct it for report,
+  // register and edit presentation; the 20-hour entry remains an actual 20 hours.
+  return sourceFile===LEGACY_EXCEL_TIME_SOURCE && hours>0 && hours<=1
+    ? Number((hours*24).toFixed(4))
+    : hours;
+}
 function parseHistoricalStoppageHours(value, numberFormat="") {
   if(value===null||value===undefined||String(value).trim()==="") return 0;
   if(value instanceof Date && !Number.isNaN(value.getTime())) return value.getUTCHours()+value.getUTCMinutes()/60+value.getUTCSeconds()/3600;
   if(typeof value==="number") {
-    const isExcelTime=/\[hms\]|h+:mm|mm:ss/i.test(String(numberFormat));
-    return value>=0 && value<=1 && isExcelTime ? value*24 : value;
+    const format=String(numberFormat||"").trim().toLowerCase();
+    const isExcelTime=/\\[hms\\]|h+:mm|mm:ss/i.test(format);
+    const isGeneralFormat=!format||format==="general";
+    // Excel stores a time/duration as a fraction of one day. The supplied
+    // historical workbook template used General formatting, so recognize
+    // those fractional serials as well as explicitly time-formatted cells.
+    return value>=0 && value<=1 && (isExcelTime||isGeneralFormat) ? value*24 : value;
   }
   const raw=String(value).trim();
-  const clock=raw.match(/^(\d{1,3}):(\d{1,2})(?::(\d{1,2}))?$/);
+  const clock=raw.match(/^(\\d{1,3}):(\\d{1,2})(?::(\\d{1,2}))?$/);
   if(clock) return Number(clock[1])+Number(clock[2])/60+Number(clock[3]||0)/3600;
   const n=Number(raw.replace(/,/g,""));
   return Number.isFinite(n)&&n>=0?n:null;
@@ -274,7 +290,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       const group=map.get(key);
       const nextStopNumber=group.rows.reduce((max,row)=>Math.max(max,Number(row.stop_number)||0),0)+1;
       group.rows.push({id:reason.id,source_type:"historical_upload",business_date:date,asset_name:asset,
-        stop_number:nextStopNumber,stop_time:null,start_time:null,duration_hours:Number(reason.stoppage_hours||0),
+        stop_number:nextStopNumber,stop_time:null,start_time:null,duration_hours:normalizeHistoricalStoppageHours(reason.stoppage_hours,reason.source_file),
         reason:reason.reason,category:reason.category||"Historical"});
     }
     const order = {"Packer 1":1,"Bulk Loading":2,"Packer 2":3,"Packer 3":4};
@@ -580,10 +596,10 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         for(const row of matches){
           if(!(Number(row.stoppage_hours)>0))continue;
           if(String(row.reason_description||"").trim()){
-            skipped.push({...item,asset_name:row.asset_name,stoppage_hours:Number(row.stoppage_hours),existing_description:row.reason_description});
+            skipped.push({...item,asset_name:row.asset_name,stoppage_hours:normalizeHistoricalStoppageHours(row.stoppage_hours,LEGACY_EXCEL_TIME_SOURCE),existing_description:row.reason_description});
             continue;
           }
-          updates.push({...item,id:row.id,asset_name:row.asset_name,stoppage_hours:Number(row.stoppage_hours)});
+          updates.push({...item,id:row.id,asset_name:row.asset_name,stoppage_hours:normalizeHistoricalStoppageHours(row.stoppage_hours,LEGACY_EXCEL_TIME_SOURCE)});
         }
       }
       setCommonReasonPreview(updates);setCommonReasonUnmatched(unmatched);setCommonReasonSkipped(skipped);
@@ -681,7 +697,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     const daily=await pageAll("pp_daily_stoppage_reasons","id,business_date,asset_name,category,reason,stoppage_hours,start_time,end_time,created_at",currentSourceFrom);
     const historical=await pageAll("packing_plant_historical_stoppage_reason_daily","id,business_date,asset_name,stoppage_reason,stoppage_hours,reason_description,source_file,source_sheet",dateFrom);
     const normalized=[...shiftItems,...daily.map(x=>({...x,source_type:"daily"})),
-      ...historical.map(x=>({...x,source_type:"historical",category:x.stoppage_reason,reason:x.reason_description||x.stoppage_reason,start_time:null,end_time:null}))]
+      ...historical.map(x=>({...x,stoppage_hours:normalizeHistoricalStoppageHours(x.stoppage_hours,x.source_file),source_type:"historical",category:x.stoppage_reason,reason:x.reason_description||x.stoppage_reason,start_time:null,end_time:null}))]
       .sort((a,b)=>String(b.business_date).localeCompare(String(a.business_date))||
         String(a.asset_name).localeCompare(String(b.asset_name))||
         String(a.start_time||"").localeCompare(String(b.start_time||"")));
