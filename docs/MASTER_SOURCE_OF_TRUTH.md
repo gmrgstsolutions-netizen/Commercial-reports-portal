@@ -819,3 +819,12 @@ A production portal build/deployment and authenticated browser verification are 
 - Source commits: initial payroll calculation `95730b4ad36cb2ffd037aa9e8c940e96339228ce`; attendance table correction `c362bc39fd81a041915ab6634c112c3ee720c84c`; final Date-wise / Wage Month table correction `a9a61ce8faebf321f1079cf569581edfb3c79a6a`. Build and live authenticated UI verification pending.
 
 - **Housekeeping Helper wage exception (05-Dec-2026):** Pay is strictly ₹594 per distinct calendar date with a present attendance record in the wage period. Formula: distinct dates present × ₹594. This rate is all-inclusive; no salary-component proration, PF, ESI, PT, employee deductions, employer contributions, or separate overtime payment/calculation is applied to Housekeeping Helpers in the Wage Month Summary. Multiple shifts on one date still count as one paid day for this daily-rate category. Other staff continue under the 26-duty wage and excess-duty overtime rules.
+
+
+### Packer-wise Stoppage Report (05-Dec-2026)
+- Added a separate **Packer-wise Stoppage Report** alongside the existing Daily Stoppage Report; the existing daily report layout and calculations remain unchanged.
+- The new report is grouped under Packer 1, Packer 2 and Packer 3 and follows the requested columns: Month, Date, STOPs in a Day, Stop, Start, Duration, Reason for Stoppage, Stoppage Category and Production.
+- Month is displayed as MMM-YY; date as DD.MM.YYYY; clock values and duration use HH.MM display (minutes remain two digits). Historical rows without exact stop/restart times keep those cells blank; no times are inferred.
+- Production is sourced from the existing daily stoppage summary for the relevant packer/date and shown only on the first stoppage row for that packer/date. Bulk Loading is not included in this packer-wise report.
+- Existing saved daily reason entries and historical uploaded stoppage reasons are included, together with the calculated Planned residual where applicable. The report supports Excel export.
+- Source commits: report and Excel layout `aeb8bc57353bb457d62da2d7b7a493f1ae765734`; Excel download visibility `c3e7179ed0c32d1373194f464ca577f6e81e1c5f`. Build and authenticated UI verification pending.
