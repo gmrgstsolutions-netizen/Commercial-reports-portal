@@ -146,8 +146,10 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
   const [editingReasonId, setEditingReasonId] = useState(null);
   const [reasonAdminAccess, setReasonAdminAccess] = useState(Boolean(isAdmin));
   const [activeTab, setActiveTab] = useState("reports");
-  const [reasonListFromDate, setReasonListFromDate] = useState("2026-04-01");
+  const [reasonListFromDate, setReasonListFromDate] = useState("2026-11-24");
   const [reasonListToDate, setReasonListToDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [allReasons, setAllReasons] = useState([]);
+  const [editingReasonSource, setEditingReasonSource] = useState("daily");
 
   useEffect(() => {
     let active = true;
@@ -355,6 +357,60 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     return items;
   }
 
+  function stoppageClockFromMinute(value) {
+    if (value === null || value === undefined) return "";
+    const minutes = Math.max(0, Math.min(1440, Number(value)));
+    if (minutes === 1440) return "23:59";
+    return String(Math.floor(minutes / 60)).padStart(2,"0") + ":" + String(minutes % 60).padStart(2,"0");
+  }
+  async function loadAllStoppageReasons(dateFrom=reasonListFromDate,dateTo=reasonListToDate) {
+    if (!supabase) return [];
+    const pageAll = async (table, columns) => {
+      let q=supabase.from(table).select(columns).order("business_date",{ascending:false});
+      if(dateFrom) q=q.gte("business_date",dateFrom);
+      if(dateTo) q=q.lte("business_date",dateTo);
+      const result=[];
+      for(let offset=0;;offset+=1000) {
+        const {data:page,error:e}=await q.range(offset,offset+999);
+        if(e) throw e;
+        result.push(...(page||[]));
+        if(!page||page.length<1000) break;
+      }
+      return result;
+    };
+    const shifts=await pageAll("pp_shifts","id,business_date,shift_code");
+    const shiftIds=shifts.map(x=>x.id);
+    let shiftRows=[];
+    if(shiftIds.length) {
+      for(let offset=0;;offset+=1000) {
+        const {data:page,error:e}=await supabase.from("pp_stoppages")
+          .select("id,shift_id,packer_code,start_minute,end_minute,category,reason_snapshot")
+          .in("shift_id",shiftIds).order("start_minute",{ascending:true}).range(offset,offset+999);
+        if(e) throw e;
+        shiftRows.push(...(page||[]));
+        if(!page||page.length<1000) break;
+      }
+    }
+    const shiftById=new Map(shifts.map(x=>[x.id,x]));
+    const shiftItems=shiftRows.map(x=>{
+      const s=shiftById.get(x.shift_id)||{};
+      const asset=({P1:"Packer 1",P2:"Packer 2",P3:"Packer 3",BULK:"Bulk Loading"})[String(x.packer_code||"").toUpperCase()]||x.packer_code||"Unassigned";
+      return {...x,source_type:"shift",business_date:s.business_date,shift_code:s.shift_code,asset_name:asset,
+        reason:x.reason_snapshot,stoppage_hours:Math.max(0,Number(x.end_minute||0)-Number(x.start_minute||0))/60,
+        start_time:stoppageClockFromMinute(x.start_minute),end_time:stoppageClockFromMinute(x.end_minute)};
+    });
+    const daily=await pageAll("pp_daily_stoppage_reasons","id,business_date,asset_name,category,reason,stoppage_hours,start_time,end_time,created_at");
+    const historical=await pageAll("packing_plant_historical_stoppage_reason_daily","id,business_date,asset_name,stoppage_reason,stoppage_hours,source_file,source_sheet");
+    const normalized=[...shiftItems,...daily.map(x=>({...x,source_type:"daily"})),
+      ...historical.map(x=>({...x,source_type:"historical",category:"Historical",reason:x.stoppage_reason,start_time:null,end_time:null}))]
+      .filter(x=>x.business_date>="2026-11-24")
+      .sort((a,b)=>String(b.business_date).localeCompare(String(a.business_date))||
+        String(a.asset_name).localeCompare(String(b.asset_name))||
+        String(a.start_time||"").localeCompare(String(b.start_time||"")));
+    setAllReasons(normalized);
+    return normalized;
+  }
+
   async function saveDailyStoppageReason(event) {
     event?.preventDefault?.();
     const hasStart=Boolean(reasonStartTime), hasEnd=Boolean(reasonEndTime);
@@ -381,38 +437,65 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       const dayRows=Array.isArray(dayReport?.rows)?dayReport.rows:[];
       const summary=dayRows.find(x=>x.business_date===reasonDate&&x.asset_name===reasonAsset);
       const available=summary?.day_stoppage_hours==null?null:Number(summary.day_stoppage_hours);
-      const editingRow=editingReasonId?dailyReasons.find(x=>x.id===editingReasonId):null;
-      const priorHours=editingRow&&editingRow.business_date===reasonDate&&editingRow.asset_name===reasonAsset?Number(editingRow.stoppage_hours||0):0;
+      const editingRow=editingReasonId?allReasons.find(x=>x.id===editingReasonId):null;
+      const priorHours=editingRow&&editingReasonSource==="daily"&&editingRow.business_date===reasonDate&&editingRow.asset_name===reasonAsset?Number(editingRow.stoppage_hours||0):0;
       const alreadyEntered=Math.max(0,Number(summary?.reason_hours_entered??0)-priorHours);
-      if(available!==null && alreadyEntered+hours>available+0.01) {
+      if((!editingReasonId||editingReasonSource==="daily") && available!==null && alreadyEntered+hours>available+0.01) {
         throw new Error("Reason hours ("+(alreadyEntered+hours).toFixed(2)+") cannot exceed the calculated daily stoppage of "+available.toFixed(2)+" hours for "+reasonAsset+".");
       }
       const values={
         business_date:reasonDate,asset_name:reasonAsset,category:reasonCategory,
         reason:reasonText.trim(),stoppage_hours:hours,start_time:hasStart?reasonStartTime:null,end_time:hasEnd?reasonEndTime:null
       };
-      const result=editingReasonId
-        ? await supabase.from("pp_daily_stoppage_reasons").update(values).eq("id",editingReasonId)
-        : await supabase.from("pp_daily_stoppage_reasons").insert({...values,created_by:userId});
+      let result;
+      if(editingReasonId && editingReasonSource==="shift") {
+        const toMinute=(value)=>{const [h,m]=String(value||"").split(":").map(Number);return h*60+m;};
+        const start=hasStart?toMinute(reasonStartTime):Number(editingRow.start_minute);
+        const end=hasEnd?toMinute(reasonEndTime):Number(editingRow.end_minute);
+        result=await supabase.from("pp_stoppages").update({category:reasonCategory,reason_snapshot:reasonText.trim(),start_minute:start,end_minute:end}).eq("id",editingReasonId);
+      } else if(editingReasonId && editingReasonSource==="historical") {
+        result=await supabase.from("packing_plant_historical_stoppage_reason_daily").update({stoppage_reason:reasonText.trim(),stoppage_hours:hours}).eq("id",editingReasonId);
+      } else if(editingReasonId) {
+        result=await supabase.from("pp_daily_stoppage_reasons").update(values).eq("id",editingReasonId);
+      } else {
+        result=await supabase.from("pp_daily_stoppage_reasons").insert({...values,created_by:userId});
+      }
       if(result.error) throw result.error;
-      setEditingReasonId(null);setReasonText("");setReasonHours("");setReasonStartTime("");setReasonEndTime("");
-      await loadDailyStoppageReasons(activeTab==="all_reasons"?reasonListFromDate:fromDate,activeTab==="all_reasons"?reasonListToDate:toDate);
+      setEditingReasonId(null);setEditingReasonSource("daily");setReasonText("");setReasonHours("");setReasonStartTime("");setReasonEndTime("");
+      await loadDailyStoppageReasons(fromDate,toDate);
+      await loadAllStoppageReasons(reasonListFromDate,reasonListToDate);
       if(activeTab==="reports" && reportKey==="daily_stoppage") await loadReport("daily_stoppage");
-      setReasonMessage(editingRow?"Daily stoppage reason updated by administrator.":"Daily stoppage reason saved.");
+      setReasonMessage(editingRow?"Stoppage reason updated in its original source record.":"Daily stoppage reason saved.");
     } catch(e) { setReasonMessage(e.message||"Unable to save the stoppage reason."); }
     finally { setReasonBusy(false); }
   }
 
   async function deleteDailyStoppageReason(id) {
-    if(!id||!window.confirm("Delete this daily stoppage reason entry?")) return;
+    const item=dailyReasons.find(x=>x.id===id);
+    if(!item||!window.confirm("Delete this daily stoppage reason entry?")) return;
     setReasonBusy(true);setReasonMessage("");
     try {
       const {error:deleteError}=await supabase.from("pp_daily_stoppage_reasons").delete().eq("id",id);
       if(deleteError) throw deleteError;
-      await loadDailyStoppageReasons(activeTab==="all_reasons"?reasonListFromDate:fromDate,activeTab==="all_reasons"?reasonListToDate:toDate);
+      await loadDailyStoppageReasons(fromDate,toDate);
+      await loadAllStoppageReasons(reasonListFromDate,reasonListToDate);
       if(reportKey==="daily_stoppage") await loadReport("daily_stoppage");
       setReasonMessage("Stoppage reason entry deleted.");
     } catch(e) { setReasonMessage(e.message||"Unable to delete the stoppage reason."); }
+    finally { setReasonBusy(false); }
+  }
+  async function deleteAllStoppageReason(item) {
+    if(!item?.id||!reasonAdminAccess||!window.confirm("Permanently remove this stoppage reason from its original source record?")) return;
+    setReasonBusy(true);setReasonMessage("");
+    try {
+      const table=item.source_type==="shift"?"pp_stoppages":item.source_type==="historical"?"packing_plant_historical_stoppage_reason_daily":"pp_daily_stoppage_reasons";
+      const {error:e}=await supabase.from(table).delete().eq("id",item.id);
+      if(e) throw e;
+      await loadAllStoppageReasons(reasonListFromDate,reasonListToDate);
+      await loadDailyStoppageReasons(fromDate,toDate);
+      if(reportKey==="daily_stoppage") await loadReport("daily_stoppage");
+      setReasonMessage("Stoppage reason removed from its original source record.");
+    } catch(e) { setReasonMessage(e.message||"Unable to remove the stoppage reason."); }
     finally { setReasonBusy(false); }
   }
 
@@ -791,7 +874,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
   useEffect(() => { if(activeTab==="reports") loadReport(); }, [reportKey,activeTab]);
   useEffect(() => {
     if(activeTab==="all_reasons") {
-      loadDailyStoppageReasons(reasonListFromDate,reasonListToDate).catch(e=>setReasonMessage(e.message||"Unable to load stoppage reasons."));
+      loadAllStoppageReasons(reasonListFromDate,reasonListToDate).catch(e=>setReasonMessage(e.message||"Unable to load stoppage reasons."));
     }
   }, [activeTab]);
 
@@ -957,12 +1040,12 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     {reportKey === "raw_material_receipts" && <div className="alert warning">Raw Material Receipts includes only External-type inward movements; Cement/CLN weighments and outgoing scrap are excluded.</div>}
     </>}
     {activeTab==="all_reasons" && <div className="panel history-upload-panel">
-      <div className="panel-title"><h3>All Saved Stoppage Reasons</h3><span className="pill">{dailyReasons.length.toLocaleString("en-IN")} entries</span></div>
+      <div className="panel-title"><h3>All Saved Stoppage Reasons</h3><span className="pill">{allReasons.length.toLocaleString("en-IN")} entries</span></div>
       <p className="footnote">This register lists saved stoppage reasons across packing sections for the selected period. Administrators can edit or permanently remove an entry. Shift Incharge and uploader accounts can view the register but cannot change or remove entries.</p>
       <div className="date-tools">
         <label>From Date<input type="date" value={reasonListFromDate} onChange={e=>setReasonListFromDate(e.target.value)} /></label>
         <label>To Date<input type="date" value={reasonListToDate} onChange={e=>setReasonListToDate(e.target.value)} /></label>
-        <button type="button" className="secondary" onClick={()=>loadDailyStoppageReasons(reasonListFromDate,reasonListToDate).catch(e=>setReasonMessage(e.message||"Unable to load stoppage reasons."))} disabled={reasonBusy}>Load Reasons</button>
+        <button type="button" className="secondary" onClick={()=>loadAllStoppageReasons(reasonListFromDate,reasonListToDate).catch(e=>setReasonMessage(e.message||"Unable to load stoppage reasons."))} disabled={reasonBusy}>Load Reasons</button>
       </div>
       {editingReasonId && <form onSubmit={saveDailyStoppageReason} className="cr-section">
         <h4>Edit Stoppage Reason</h4>
@@ -978,8 +1061,8 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         <div className="button-row"><button className="primary" type="submit" disabled={reasonBusy||!reasonAdminAccess}>{reasonBusy?"Saving…":"Update Reason"}</button><button className="secondary" type="button" disabled={reasonBusy} onClick={()=>{setEditingReasonId(null);setReasonMessage("Edit cancelled.");}}>Cancel</button></div>
       </form>}
       {reasonMessage&&<p className="footnote">{reasonMessage}</p>}
-      {dailyReasons.length?<div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Section","Category","Stop Time","Restart Time","Reason","Hours","Action"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>
-        {dailyReasons.map(item=><tr key={item.id}><td>{reportDate(item.business_date)}</td><td>{item.asset_name}</td><td>{item.category}</td><td>{item.start_time||"—"}</td><td>{item.end_time||"—"}</td><td>{item.reason}</td><td>{reportNumber(item.stoppage_hours)}</td><td><button type="button" className="secondary" title={reasonAdminAccess?"Edit this saved stoppage reason":"Administrator access required to edit"} disabled={!reasonAdminAccess||reasonBusy} onClick={()=>{setEditingReasonId(item.id);setReasonDate(item.business_date);setReasonAsset(item.asset_name);setReasonCategory(item.category);setReasonText(item.reason);setReasonHours(String(item.stoppage_hours));setReasonStartTime(item.start_time||"");setReasonEndTime(item.end_time||"");setReasonMessage("Editing selected saved stoppage reason.");}}>Edit</button><button type="button" className="secondary" title={reasonAdminAccess?"Remove this saved stoppage reason":"Administrator access required to remove"} disabled={!reasonAdminAccess||reasonBusy} onClick={()=>void deleteDailyStoppageReason(item.id)}>Remove</button></td></tr>)}
+      {allReasons.length?<div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Section","Shift","Category","Stop Time","Restart Time","Reason","Hours","Source","Action"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>
+        {allReasons.map(item=><tr key={item.source_type+":"+item.id}><td>{reportDate(item.business_date)}</td><td>{item.asset_name}</td><td>{item.shift_code||"—"}</td><td>{item.category||"—"}</td><td>{item.start_time||"—"}</td><td>{item.end_time||"—"}</td><td>{item.reason||"—"}</td><td>{reportNumber(item.stoppage_hours)}</td><td>{item.source_type==="shift"?"Shift entry":item.source_type==="daily"?"Daily entry":"Historical upload"}</td><td><button type="button" className="secondary" title={reasonAdminAccess?"Edit this saved stoppage reason":"Administrator access required to edit"} disabled={!reasonAdminAccess||reasonBusy} onClick={()=>{setEditingReasonId(item.id);setEditingReasonSource(item.source_type);setReasonDate(item.business_date);setReasonAsset(item.asset_name);setReasonCategory(item.category||"Planned");setReasonText(item.reason||"");setReasonHours(String(item.stoppage_hours??""));setReasonStartTime(item.start_time||"");setReasonEndTime(item.end_time||"");setReasonMessage("Editing selected original stoppage record.");}}>Edit</button><button type="button" className="secondary" title={reasonAdminAccess?"Remove this saved stoppage reason":"Administrator access required to remove"} disabled={!reasonAdminAccess||reasonBusy} onClick={()=>void deleteAllStoppageReason(item)}>Remove</button></td></tr>)}
       </tbody></table></div>:<p className="muted">No stoppage reasons found for the selected period.</p>}
     </div>}
   </section>;
