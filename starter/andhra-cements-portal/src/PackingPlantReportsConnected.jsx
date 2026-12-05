@@ -142,7 +142,7 @@ const HISTORICAL_STOPPAGE_HEADER_ALIASES = new Map([
   ["truckloaders","Truck Loaders"],["truckloader","Truck Loaders"],
   ["packingbagchanging","Packing Bag changing"],["packingbagchange","Packing Bag changing"],
   ["packercleaning","Packer Cleaning"],
-  ["bucketelevator","Bucket Elevator"],["bucketelevatorproblems","Bucket Elevator"],
+  ["bucketelevator","Bucket Elevator"],["bucketelivator","Bucket Elevator"],["bucketelevatorproblems","Bucket Elevator"],
   ["feedextractionproblem","Feed Extraction Problem"],["feedextractionproblems","Feed Extraction Problem"],
   ["maintenance","Maintenance"],["cementnostock","Cement No Stock"],["others","Others"],["other","Others"]
 ]);
