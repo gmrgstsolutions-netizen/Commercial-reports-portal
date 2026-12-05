@@ -768,3 +768,11 @@ A production portal build/deployment and authenticated browser verification are 
 - The same category is accepted by the employee Excel import validation, so new or updated employee records can use Housekeeping Helper through either the manual form or the existing import workflow.
 - The category continues to be stored in the existing `pp_employees.staff_category` text field. No new database column or migration is required, and existing employee records/attendance are unchanged.
 - Source commit: pending. Build/deployment and authenticated Employee Master verification are pending.
+
+
+### Employee Master: Housekeeping Helper database constraint fix (05-Dec-2026)
+- Fixed the production database rejection of the newly added **Housekeeping Helper** staff category.
+- Updated the existing `public.pp_employees_staff_category_check` constraint to allow Housekeeping Helper while retaining all seven existing allowed staff categories.
+- No employee rows, attendance records, or other employee fields were modified. The existing `staff_category` column and frontend dropdown/import validation are retained.
+- Supabase migration applied: `20261205103000_allow_housekeeping_helper_staff_category`; matching SQL is committed at `supabase/migrations/20261205103000_allow_housekeeping_helper_staff_category.sql`.
+- Verification: migration application succeeded. The live constraint definition must be re-read after application to confirm the complete allowed-value list. A new employee save through the authenticated portal still requires user-side confirmation.
