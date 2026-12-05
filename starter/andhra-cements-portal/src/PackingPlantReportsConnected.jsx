@@ -164,6 +164,16 @@ function historicalPackerFromSheet(sheetName) {
   const match=key.match(/^(?:packer)?([123])$/);
   return match ? "Packer "+match[1] : null;
 }
+function downloadCommonReasonAnnexureTemplate() {
+  const headers=["Date",...HISTORICAL_STOPPAGE_REASONS];
+  const ws=XLSX.utils.aoa_to_sheet([headers]);
+  ws["!cols"]=[{wch:14},...HISTORICAL_STOPPAGE_REASONS.map(()=>({wch:30}))];
+  ws["!freeze"]={xSplit:1,ySplit:1};
+  ws["!autofilter"]={ref:"A1:P1"};
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,"Common Reasons");
+  XLSX.writeFile(wb,"Andhra_Cements_Common_Stoppage_Reasons_Annexure.xlsx");
+}
 
 export default function PackingPlantReportsConnected({ supabase, isAdmin = false }) {
   const [reportKey, setReportKey] = useState("shift_production");
@@ -197,6 +207,12 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
   const [historicalReasonPreview, setHistoricalReasonPreview] = useState([]);
   const [historicalReasonMessage, setHistoricalReasonMessage] = useState("");
   const [historicalReasonBusy, setHistoricalReasonBusy] = useState(false);
+  const [commonReasonFile, setCommonReasonFile] = useState(null);
+  const [commonReasonPreview, setCommonReasonPreview] = useState([]);
+  const [commonReasonUnmatched, setCommonReasonUnmatched] = useState([]);
+  const [commonReasonSkipped, setCommonReasonSkipped] = useState([]);
+  const [commonReasonMessage, setCommonReasonMessage] = useState("");
+  const [commonReasonBusy, setCommonReasonBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -506,6 +522,101 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     finally {setHistoricalReasonBusy(false);}
   }
 
+  async function previewCommonReasonAnnexure(file) {
+    setCommonReasonFile(file);setCommonReasonPreview([]);setCommonReasonUnmatched([]);setCommonReasonSkipped([]);setCommonReasonMessage("");
+    if(!file)return;
+    try {
+      const workbook=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:false});
+      const sheetName=workbook.SheetNames[0];
+      if(!sheetName)throw new Error("The workbook has no worksheet.");
+      const sheet=workbook.Sheets[sheetName];
+      const grid=XLSX.utils.sheet_to_json(sheet,{header:1,raw:true,defval:null});
+      let headerIndex=-1,dateIndex=-1,reasonColumns=[];
+      for(let r=0;r<Math.min(grid.length,30);r++){
+        const normalized=(grid[r]||[]).map(normalizeStoppageHeader);
+        const d=normalized.findIndex(x=>["date","businessdate","stoppagedate"].includes(x));
+        const cols=normalized.map((key,index)=>({key,index,category:HISTORICAL_STOPPAGE_HEADER_ALIASES.get(key)})).filter(x=>x.category);
+        if(d>=0&&cols.length>=8){headerIndex=r;dateIndex=d;reasonColumns=cols;break;}
+      }
+      if(headerIndex<0)throw new Error("Could not find a Date header and at least eight recognized stoppage-category columns.");
+      const parsed=[],seen=new Set();
+      for(let r=headerIndex+1;r<grid.length;r++){
+        const line=grid[r]||[],business_date=parseHistoricalDate(line[dateIndex]);
+        if(!business_date)continue;
+        if(business_date>new Date().toLocaleDateString("en-CA"))throw new Error(reportDate(business_date)+": future dates cannot be uploaded.");
+        if(seen.has(business_date))throw new Error("Duplicate date in annexure: "+reportDate(business_date));
+        seen.add(business_date);
+        for(const col of reasonColumns){
+          const description=String(line[col.index]??"").trim();
+          if(!description)continue;
+          if(description.length>2000)throw new Error(reportDate(business_date)+" · "+col.category+": description exceeds 2,000 characters.");
+          parsed.push({business_date,stoppage_category:col.category,reason_description:description});
+        }
+      }
+      if(!parsed.length)throw new Error("No nonblank category descriptions were found in the annexure.");
+      const dates=[...new Set(parsed.map(x=>x.business_date))].sort();
+      const existing=[];
+      let query=supabase.from("packing_plant_historical_stoppage_reason_daily")
+        .select("id,business_date,asset_name,stoppage_reason,stoppage_hours,reason_description")
+        .gte("business_date",dates[0]).lte("business_date",dates[dates.length-1])
+        .in("asset_name",["Packer 1","Packer 2","Packer 3"]);
+      for(let offset=0;;offset+=1000){
+        const {data:page,error}=await query.range(offset,offset+999);
+        if(error)throw error;
+        existing.push(...(page||[]));
+        if(!page||page.length<1000)break;
+      }
+      const keyFor=(date,category)=>date+"|"+normalizeStoppageHeader(category);
+      const existingByKey=new Map();
+      for(const row of existing){
+        const key=keyFor(row.business_date,row.stoppage_reason);
+        if(!existingByKey.has(key))existingByKey.set(key,[]);
+        existingByKey.get(key).push(row);
+      }
+      const updates=[],unmatched=[],skipped=[];
+      for(const item of parsed){
+        const matches=existingByKey.get(keyFor(item.business_date,item.stoppage_category))||[];
+        if(!matches.length){unmatched.push(item);continue;}
+        for(const row of matches){
+          if(!(Number(row.stoppage_hours)>0))continue;
+          if(String(row.reason_description||"").trim()){
+            skipped.push({...item,asset_name:row.asset_name,stoppage_hours:Number(row.stoppage_hours),existing_description:row.reason_description});
+            continue;
+          }
+          updates.push({...item,id:row.id,asset_name:row.asset_name,stoppage_hours:Number(row.stoppage_hours)});
+        }
+      }
+      setCommonReasonPreview(updates);setCommonReasonUnmatched(unmatched);setCommonReasonSkipped(skipped);
+      setCommonReasonMessage("Preview ready: "+updates.length.toLocaleString("en-IN")+" packer/category records can receive descriptions; "+unmatched.length.toLocaleString("en-IN")+" date/category descriptions have no existing stoppage-hour record; "+skipped.length.toLocaleString("en-IN")+" existing descriptions will be left unchanged.");
+    }catch(e){setCommonReasonPreview([]);setCommonReasonUnmatched([]);setCommonReasonSkipped([]);setCommonReasonMessage(e.message||"Unable to read the common reason annexure.");}
+  }
+
+  async function uploadCommonReasonAnnexure(){
+    if(!commonReasonPreview.length||!supabase||!reasonAdminAccess)return;
+    if(!window.confirm("Attach "+commonReasonPreview.length.toLocaleString("en-IN")+" common reason descriptions to existing Packer 1/2/3 stoppage-hour records? Existing descriptions and all stoppage hours will remain unchanged."))return;
+    setCommonReasonBusy(true);setCommonReasonMessage("");
+    try{
+      const {data:userResult,error:userError}=await supabase.auth.getUser();
+      if(userError)throw userError;
+      if(!userResult?.user?.id)throw new Error("Please sign in again before uploading.");
+      let updated=0,alreadyChanged=0;
+      for(const item of commonReasonPreview){
+        const {data,error}=await supabase.from("packing_plant_historical_stoppage_reason_daily")
+          .update({reason_description:item.reason_description})
+          .eq("id",item.id)
+          .is("reason_description",null)
+          .select("id");
+        if(error)throw error;
+        if(data?.length)updated+=1;else alreadyChanged+=1;
+      }
+      setCommonReasonMessage("Upload complete: "+updated.toLocaleString("en-IN")+" descriptions attached. "+alreadyChanged.toLocaleString("en-IN")+" rows were left unchanged because a description was already saved. No stoppage-hour values were changed.");
+      setCommonReasonPreview([]);setCommonReasonFile(null);
+      await loadAllStoppageReasons(reasonListFromDate,reasonListToDate);
+      if(activeTab==="reports"&&reportKey==="daily_stoppage")await loadReport("daily_stoppage");
+    }catch(e){setCommonReasonMessage(e.message||"Common reason annexure upload failed.");}
+    finally{setCommonReasonBusy(false);}
+  }
+
   async function loadDailyStoppageReasons(dateFrom=fromDate,dateTo=toDate) {
     if(!supabase) return;
     let query=supabase.from("pp_daily_stoppage_reasons")
@@ -568,9 +679,9 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         start_time:stoppageClockFromMinute(x.start_minute),end_time:stoppageClockFromMinute(x.end_minute)};
     });
     const daily=await pageAll("pp_daily_stoppage_reasons","id,business_date,asset_name,category,reason,stoppage_hours,start_time,end_time,created_at",currentSourceFrom);
-    const historical=await pageAll("packing_plant_historical_stoppage_reason_daily","id,business_date,asset_name,stoppage_reason,stoppage_hours,source_file,source_sheet",dateFrom);
+    const historical=await pageAll("packing_plant_historical_stoppage_reason_daily","id,business_date,asset_name,stoppage_reason,stoppage_hours,reason_description,source_file,source_sheet",dateFrom);
     const normalized=[...shiftItems,...daily.map(x=>({...x,source_type:"daily"})),
-      ...historical.map(x=>({...x,source_type:"historical",category:"Historical",reason:x.stoppage_reason,start_time:null,end_time:null}))]
+      ...historical.map(x=>({...x,source_type:"historical",category:x.stoppage_reason,reason:x.reason_description||x.stoppage_reason,start_time:null,end_time:null}))]
       .sort((a,b)=>String(b.business_date).localeCompare(String(a.business_date))||
         String(a.asset_name).localeCompare(String(b.asset_name))||
         String(a.start_time||"").localeCompare(String(b.start_time||"")));
@@ -1043,7 +1154,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
 
   useEffect(() => { if(activeTab==="reports") loadReport(); }, [reportKey,activeTab]);
   useEffect(() => {
-    if(activeTab==="all_reasons" || activeTab==="historical_upload") {
+    if(activeTab==="all_reasons" || activeTab==="historical_upload" || activeTab==="common_reason_upload") {
       loadAllStoppageReasons(reasonListFromDate,reasonListToDate).catch(e=>setReasonMessage(e.message||"Unable to load stoppage reasons."));
     }
   }, [activeTab]);
@@ -1055,7 +1166,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
 
   return <section>
     <div className="section-head">
-      <div><span className="eyebrow">PACKING PLANT · INTEGRATED REPORTS</span><h1>{activeTab==="all_reasons"?"All Stoppage Reasons":activeTab==="daily_reason"?"Daily Stoppage Reason Entry":activeTab==="historical_upload"?"Historical Packer-wise Stoppage Reasons Upload":selected.label}</h1><p className="muted">Connected to Packing Plant, Dispatch and Weighbridge data. Source records are read-only.</p></div>
+      <div><span className="eyebrow">PACKING PLANT · INTEGRATED REPORTS</span><h1>{activeTab==="all_reasons"?"All Stoppage Reasons":activeTab==="daily_reason"?"Daily Stoppage Reason Entry":activeTab==="historical_upload"?"Historical Packer-wise Stoppage Reasons Upload":activeTab==="common_reason_upload"?"Common Stoppage Reasons – Annexure Upload":selected.label}</h1><p className="muted">Connected to Packing Plant, Dispatch and Weighbridge data. Source records are read-only.</p></div>
       {activeTab==="reports" && <div className="date-tools">
         <label>From Date<input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} /></label>
         <label>To Date<input type="date" value={toDate} onChange={e => setToDate(e.target.value)} /></label>
@@ -1066,6 +1177,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       <button type="button" className={activeTab==="reports"?"primary":"secondary"} onClick={()=>setActiveTab("reports")}>Reports</button>
       <button type="button" className={activeTab==="daily_reason"?"primary":"secondary"} onClick={()=>setActiveTab("daily_reason")}>Daily Stoppage Reason Entry</button>
       <button type="button" className={activeTab==="historical_upload"?"primary":"secondary"} onClick={()=>setActiveTab("historical_upload")}>Historical Reason Upload</button>
+      <button type="button" className={activeTab==="common_reason_upload"?"primary":"secondary"} onClick={()=>setActiveTab("common_reason_upload")}>Common Reason Annexure Upload</button>
       <button type="button" className={activeTab==="all_reasons"?"primary":"secondary"} onClick={()=>setActiveTab("all_reasons")}>All Stoppage Reasons</button>
     </div>
     {activeTab==="reports" && <>
@@ -1215,6 +1327,18 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       {historicalReasonMessage&&<p className={historicalReasonPreview.length||historicalReasonMessage.startsWith("Upload complete")?"validation-ok":"footnote"}>{historicalReasonMessage}</p>}
       {historicalReasonPreview.length>0&&<><div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Packer","Stoppage Reason","Hours","Source Sheet"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{historicalReasonPreview.slice(0,20).map((x,i)=><tr key={i}><td>{reportDate(x.business_date)}</td><td>{x.asset_name}</td><td>{x.stoppage_reason}</td><td>{reportNumber(x.stoppage_hours)}</td><td>{x.source_sheet}</td></tr>)}</tbody></table></div><p className="footnote">Showing first 20 reason rows. {historicalReasonPreview.length.toLocaleString("en-IN")} records are ready for import. Zero/blank reason cells are not stored.</p></>}
       <div className="button-row upload-actions"><button className="primary" type="button" onClick={uploadHistoricalReasonFile} disabled={historicalReasonBusy||!historicalReasonPreview.length||!supabase||!reasonAdminAccess}>{historicalReasonBusy?"Uploading…":historicalReasonPreview.length?"Confirm & Upload Historical Reasons":"Confirm & Upload (available after validation)"}</button><span className="footnote">{reasonAdminAccess?"Only new date/packer/reason combinations will be inserted.":"Administrator access is required to upload historical stoppage reasons."}</span></div>
+    </div>}
+    {activeTab==="common_reason_upload" && <div className="panel history-upload-panel">
+      <div className="panel-title"><h3>Common Stoppage Reasons – Annexure Upload</h3><span className="pill">Administrator upload</span></div>
+      <p className="footnote">Use one worksheet with one row per date and one column for each stoppage category. Enter the common description in the relevant category cell; do not enter Packer numbers. The portal attaches the same description to Packer 1, 2 and/or 3 only where the existing category-wise record has stoppage hours for that date. Hours and category labels are preserved. No new stoppage-hour rows are created.</p>
+      <div className="button-row">
+        <button className="secondary" type="button" onClick={downloadCommonReasonAnnexureTemplate}>Download Annexure Template</button>
+        <label>Select Common Reason Annexure<input type="file" accept=".xlsx,.xls" onChange={e=>void previewCommonReasonAnnexure(e.target.files?.[0]||null)} /></label>
+      </div>
+      {commonReasonMessage&&<p className={commonReasonMessage.startsWith("Upload complete")||commonReasonPreview.length?"validation-ok":"footnote"}>{commonReasonMessage}</p>}
+      {commonReasonPreview.length>0&&<><div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Category","Packer","Existing Hours","Common Description"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{commonReasonPreview.slice(0,25).map((x,i)=><tr key={x.id}><td>{reportDate(x.business_date)}</td><td>{x.stoppage_category}</td><td>{x.asset_name}</td><td>{reportNumber(x.stoppage_hours)}</td><td>{x.reason_description}</td></tr>)}</tbody></table></div><p className="footnote">Showing first 25 of {commonReasonPreview.length.toLocaleString("en-IN")} matched packer records. {commonReasonUnmatched.length.toLocaleString("en-IN")} unmatched date/category descriptions and {commonReasonSkipped.length.toLocaleString("en-IN")} already-described records are excluded from update.</p></>}
+      {commonReasonUnmatched.length>0&&<details><summary>View unmatched descriptions ({commonReasonUnmatched.length})</summary><div className="cr-scroll"><table className="cr-table cr-small"><thead><tr><th>Date</th><th>Category</th><th>Description</th></tr></thead><tbody>{commonReasonUnmatched.map((x,i)=><tr key={i}><td>{reportDate(x.business_date)}</td><td>{x.stoppage_category}</td><td>{x.reason_description}</td></tr>)}</tbody></table></div></details>}
+      <div className="button-row upload-actions"><button className="primary" type="button" onClick={uploadCommonReasonAnnexure} disabled={commonReasonBusy||!commonReasonPreview.length||!supabase||!reasonAdminAccess}>{commonReasonBusy?"Uploading…":commonReasonPreview.length?"Confirm & Attach Reasons":"Confirm & Upload (available after validation)"}</button><span className="footnote">{reasonAdminAccess?"Only blank descriptions on existing Packer 1/2/3 category-hour records will be filled. Existing descriptions and all hours are protected.":"Administrator access is required to upload the common reason annexure."}</span></div>
     </div>}
     {activeTab==="all_reasons" && <div className="panel history-upload-panel">
       <div className="panel-title"><h3>All Saved Stoppage Reasons</h3><span className="pill">{allReasons.length.toLocaleString("en-IN")} entries</span></div>
