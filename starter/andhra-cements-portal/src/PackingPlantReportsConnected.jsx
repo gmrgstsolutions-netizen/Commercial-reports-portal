@@ -143,6 +143,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
   const [dailyReasons, setDailyReasons] = useState([]);
   const [reasonBusy, setReasonBusy] = useState(false);
   const [reasonMessage, setReasonMessage] = useState("");
+  const [editingReasonId, setEditingReasonId] = useState(null);
 
   const selected = REPORTS.find(r => r.key === reportKey) || REPORTS[0];
   const rows = Array.isArray(data?.rows) ? data.rows : Array.isArray(data) ? data : Array.isArray(data?.data?.rows) ? data.data.rows : [];
@@ -318,7 +319,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
   async function loadDailyStoppageReasons(dateFrom=fromDate,dateTo=toDate) {
     if(!supabase) return;
     const {data:items,error:loadError}=await supabase.from("pp_daily_stoppage_reasons")
-      .select("id,business_date,asset_name,category,reason,stoppage_hours,start_time,end_time,created_at")
+      .select("id,business_date,asset_name,category,reason,stoppage_hours,start_time,end_time,created_at,updated_at,updated_by")
       .gte("business_date",dateFrom).lte("business_date",dateTo)
       .order("business_date",{ascending:true}).order("asset_name",{ascending:true}).order("created_at",{ascending:true});
     if(loadError) throw loadError;
@@ -351,19 +352,24 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       const dayRows=Array.isArray(dayReport?.rows)?dayReport.rows:[];
       const summary=dayRows.find(x=>x.business_date===reasonDate&&x.asset_name===reasonAsset);
       const available=summary?.day_stoppage_hours==null?null:Number(summary.day_stoppage_hours);
-      const alreadyEntered=Number(summary?.reason_hours_entered??0);
+      const editingRow=editingReasonId?dailyReasons.find(x=>x.id===editingReasonId):null;
+      const priorHours=editingRow&&editingRow.business_date===reasonDate&&editingRow.asset_name===reasonAsset?Number(editingRow.stoppage_hours||0):0;
+      const alreadyEntered=Math.max(0,Number(summary?.reason_hours_entered??0)-priorHours);
       if(available!==null && alreadyEntered+hours>available+0.01) {
         throw new Error("Reason hours ("+(alreadyEntered+hours).toFixed(2)+") cannot exceed the calculated daily stoppage of "+available.toFixed(2)+" hours for "+reasonAsset+".");
       }
-      const {error:saveError}=await supabase.from("pp_daily_stoppage_reasons").insert({
+      const values={
         business_date:reasonDate,asset_name:reasonAsset,category:reasonCategory,
-        reason:reasonText.trim(),stoppage_hours:hours,start_time:hasStart?reasonStartTime:null,end_time:hasEnd?reasonEndTime:null,created_by:userId
-      });
-      if(saveError) throw saveError;
-      setReasonText("");setReasonHours("");setReasonStartTime("");setReasonEndTime("");
+        reason:reasonText.trim(),stoppage_hours:hours,start_time:hasStart?reasonStartTime:null,end_time:hasEnd?reasonEndTime:null
+      };
+      const result=editingReasonId
+        ? await supabase.from("pp_daily_stoppage_reasons").update(values).eq("id",editingReasonId)
+        : await supabase.from("pp_daily_stoppage_reasons").insert({...values,created_by:userId});
+      if(result.error) throw result.error;
+      setEditingReasonId(null);setReasonText("");setReasonHours("");setReasonStartTime("");setReasonEndTime("");
       await loadDailyStoppageReasons(fromDate,toDate);
       if(reportKey==="daily_stoppage") await loadReport("daily_stoppage");
-      setReasonMessage("Daily stoppage reason saved.");
+      setReasonMessage(editingRow?"Daily stoppage reason updated by administrator.":"Daily stoppage reason saved.");
     } catch(e) { setReasonMessage(e.message||"Unable to save the stoppage reason."); }
     finally { setReasonBusy(false); }
   }
@@ -798,12 +804,12 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           <label>Stoppage Hours<input type="number" min="0.01" max="24" step="0.01" value={reasonHours} onChange={e=>setReasonHours(e.target.value)} placeholder="Optional when times are entered" required={!reasonStartTime&&!reasonEndTime} /></label>
           <label style={{gridColumn:"1 / -1"}}>Reason<textarea value={reasonText} onChange={e=>setReasonText(e.target.value)} rows={2} placeholder="Enter the reason for stoppage" required /></label>
         </div>
-        <button className="primary" type="submit" disabled={reasonBusy}>{reasonBusy?"Saving…":"Save Daily Stoppage Reason"}</button>
+        <div className="button-row"><button className="primary" type="submit" disabled={reasonBusy}>{reasonBusy?"Saving…":editingReasonId?"Update Daily Stoppage Reason":"Save Daily Stoppage Reason"}</button>{editingReasonId&&<button className="secondary" type="button" disabled={reasonBusy} onClick={()=>{setEditingReasonId(null);setReasonText("");setReasonHours("");setReasonStartTime("");setReasonEndTime("");setReasonMessage("Edit cancelled.");}}>Cancel Edit</button>}</div>
       </form>
       {reasonMessage&&<p className="footnote">{reasonMessage}</p>}
       <div className="cr-section"><h4>Saved Day-wise Stoppage Reasons</h4>
         {dailyReasons.length?<div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Section","Category","Stop Time","Restart Time","Reason","Hours","Action"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>
-          {dailyReasons.map(item=><tr key={item.id}><td>{reportDate(item.business_date)}</td><td>{item.asset_name}</td><td>{item.category}</td><td>{item.start_time||"—"}</td><td>{item.end_time||"—"}</td><td>{item.reason}</td><td>{reportNumber(item.stoppage_hours)}</td><td><button type="button" className="secondary" onClick={()=>void deleteDailyStoppageReason(item.id)} disabled={reasonBusy}>Delete</button></td></tr>)}
+          {dailyReasons.map(item=><tr key={item.id}><td>{reportDate(item.business_date)}</td><td>{item.asset_name}</td><td>{item.category}</td><td>{item.start_time||"—"}</td><td>{item.end_time||"—"}</td><td>{item.reason}</td><td>{reportNumber(item.stoppage_hours)}</td><td>{isAdmin&&<button type="button" className="secondary" onClick={()=>{setEditingReasonId(item.id);setReasonDate(item.business_date);setReasonAsset(item.asset_name);setReasonCategory(item.category);setReasonText(item.reason);setReasonHours(String(item.stoppage_hours));setReasonStartTime(item.start_time||"");setReasonEndTime(item.end_time||"");setReasonMessage("Editing a saved stoppage entry. Only an administrator can save changes.");}}>Edit</button>}<button type="button" className="secondary" onClick={()=>void deleteDailyStoppageReason(item.id)} disabled={reasonBusy}>Delete</button></td></tr>)}
         </tbody></table></div>:<p className="muted">No day-wise reason entries found for the selected report dates.</p>}
       </div>
     </div>}
