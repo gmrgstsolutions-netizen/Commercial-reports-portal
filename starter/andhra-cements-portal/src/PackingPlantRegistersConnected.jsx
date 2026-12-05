@@ -36,7 +36,7 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
  const [attendanceFile,setAttendanceFile]=useState(""),[attendanceImportRows,setAttendanceImportRows]=useState([]),[attendanceImportBusy,setAttendanceImportBusy]=useState(false),[holiday,setHoliday]=useState(null),[holidayDate,setHolidayDate]=useState(""),[holidayText,setHolidayText]=useState("");
  const [reasons,setReasons]=useState([]),[reasonCategory,setReasonCategory]=useState(CATS[0]),[reason,setReason]=useState(""),[editReason,setEditReason]=useState(null);
  const [loading,setLoading]=useState(false),[saving,setSaving]=useState(false),[notice,setNotice]=useState("");
- const [reportFrom,setReportFrom]=useState(today().slice(0,7)+"-01"),[reportTo,setReportTo]=useState(today()),[reportShift,setReportShift]=useState("ALL"),[reportEmployeeId,setReportEmployeeId]=useState("ALL"),[reportSearch,setReportSearch]=useState(""),[attendanceReportRows,setAttendanceReportRows]=useState([]),[reportBusy,setReportBusy]=useState(false),[reportLoaded,setReportLoaded]=useState(false);
+ const [reportFrom,setReportFrom]=useState(today().slice(0,7)+"-01"),[reportTo,setReportTo]=useState(today()),[reportShift,setReportShift]=useState("ALL"),[reportEmployeeId,setReportEmployeeId]=useState("ALL"),[reportSearch,setReportSearch]=useState(""),[attendanceReportRows,setAttendanceReportRows]=useState([]),[reportBusy,setReportBusy]=useState(false),[reportLoaded,setReportLoaded]=useState(false),[attendanceReportTab,setAttendanceReportTab]=useState("Date-wise Register"),[wageMonth,setWageMonth]=useState(today().slice(0,7)),[wageAttendanceRows,setWageAttendanceRows]=useState([]),[wageOvertimeRows,setWageOvertimeRows]=useState([]),[wageReportBusy,setWageReportBusy]=useState(false),[wageReportLoaded,setWageReportLoaded]=useState(false);
  const [bagReportFrom,setBagReportFrom]=useState(today().slice(0,7)+"-01"),[bagReportTo,setBagReportTo]=useState(today()),[bagFile,setBagFile]=useState(null),[bagFileName,setBagFileName]=useState(""),[bagPreview,setBagPreview]=useState([]),[bagSessions,setBagSessions]=useState([]),[bagMatches,setBagMatches]=useState([]),[bagBusy,setBagBusy]=useState(false);
  const [packslipFile,setPackslipFile]=useState(null),[packslipFileName,setPackslipFileName]=useState(""),[packslipPreview,setPackslipPreview]=useState([]),[packslipBusy,setPackslipBusy]=useState(false),[packslipImported,setPackslipImported]=useState(0);
  const [packerFrom,setPackerFrom]=useState(today().slice(0,7)+"-01"),[packerTo,setPackerTo]=useState(today()),[packerShift,setPackerShift]=useState("ALL"),[packerFilter,setPackerFilter]=useState("ALL"),[packerReportRows,setPackerReportRows]=useState([]),[packerBulkRows,setPackerBulkRows]=useState([]),[packerUnmatchedDispatch,setPackerUnmatchedDispatch]=useState([]),[packerUnmatchedPackslips,setPackerUnmatchedPackslips]=useState([]),[packerReportLoaded,setPackerReportLoaded]=useState(false),[packerReportBusy,setPackerReportBusy]=useState(false),[packerSearch,setPackerSearch]=useState("");
@@ -283,7 +283,33 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
   }catch(err){setNotice("Overtime entry not saved: "+(err.code==="23505"?"An overtime entry already exists for this employee on this date. An administrator can edit the existing entry.":err.message));}finally{setOvertimeSaving(false);}
  }
  async function deleteOvertimeEntry(id){if(!admin)return; if(!confirm("Remove this overtime entry?"))return;const {error}=await supabase.from("pp_overtime_entries").delete().eq("id",id);if(error){setNotice("Unable to remove overtime entry: "+error.message);return;}setNotice("Overtime entry removed.");await loadOvertimeEntries();}
- async function loadAttendanceReport(){
+   const wagePeriod=(()=>{const [y,m]=wageMonth.split("-").map(Number);if(!y||!m)return {from:"",to:""};return {from:isoLocalDate(new Date(y,m-1,21)),to:isoLocalDate(new Date(y,m,20))};})();
+  async function loadWageMonthReport(){
+   if(!wagePeriod.from||!wagePeriod.to){setNotice("Select a valid wage month.");return;}
+   setWageReportBusy(true);setNotice("");
+   try{
+    const {data:staff,error:se}=await supabase.from("pp_employees").select("id,employee_code,full_name,staff_category").eq("is_active",true).order("full_name",{ascending:true});if(se)throw se;
+    const pageSize=1000,att=[];let offset=0;
+    while(true){const {data,error}=await supabase.from("pp_attendance").select("id,employee_id,business_date,shift_code,attendance_status,overtime_hours").gte("business_date",wagePeriod.from).lte("business_date",wagePeriod.to).eq("attendance_status","present").order("business_date",{ascending:true}).order("shift_code",{ascending:true}).range(offset,offset+pageSize-1);if(error)throw error;const page=data||[];att.push(...page);if(page.length<pageSize)break;offset+=pageSize;}
+    const overtime=[];let otOffset=0;while(true){const {data,error}=await supabase.from("pp_overtime_entries").select("employee_id,overtime_minutes").gte("business_date",wagePeriod.from).lte("business_date",wagePeriod.to).range(otOffset,otOffset+pageSize-1);if(error)throw error;const page=data||[];overtime.push(...page);if(page.length<pageSize)break;otOffset+=pageSize;}
+    setEmployees(staff||[]);setWageAttendanceRows(att);setWageOvertimeRows(overtime);setWageReportLoaded(true);setNotice("Wage month report generated for "+wagePeriod.from+" to "+wagePeriod.to+". Each present shift counts as one duty.");
+   }catch(err){setNotice("Unable to load wage month report: "+err.message);}finally{setWageReportBusy(false);}
+  }
+  const wageMonthRegister=employees.filter(e=>{const q=reportSearch.trim().toLowerCase();return (reportEmployeeId==="ALL"||e.id===reportEmployeeId)&&(!q||[e.employee_code,e.full_name,e.staff_category].some(v=>String(v||"").toLowerCase().includes(q)));}).map(e=>{
+   const duties=wageAttendanceRows.filter(x=>x.employee_id===e.id).sort((a,b)=>a.business_date.localeCompare(b.business_date)||["A","B","C","G"].indexOf(a.shift_code)-["A","B","C","G"].indexOf(b.shift_code));
+   const totalDuties=duties.length,regularDuties=Math.min(26,totalDuties),excessDuties=Math.max(0,totalDuties-26);
+   const legacyHours=e.staff_category==="Housekeeping Helper"?duties.reduce((n,x)=>n+Number(x.overtime_hours||0),0):0;
+   const enteredMinutes=e.staff_category==="Housekeeping Helper"?wageOvertimeRows.filter(x=>x.employee_id===e.id).reduce((n,x)=>n+Number(x.overtime_minutes||0),0):0;
+   const overtimeHours=legacyHours+enteredMinutes/60;
+   return {...e,totalDuties,regularDuties,excessDuties,overtimeHours,overtimeDays:Number((overtimeHours/8).toFixed(2)),dutyDates:[...new Set(duties.map(x=>x.business_date))].length};
+  });
+  const wageMonthTotals={totalDuties:wageMonthRegister.reduce((n,e)=>n+e.totalDuties,0),regularDuties:wageMonthRegister.reduce((n,e)=>n+e.regularDuties,0),excessDuties:wageMonthRegister.reduce((n,e)=>n+e.excessDuties,0),overtimeHours:wageMonthRegister.reduce((n,e)=>n+e.overtimeHours,0)};
+  function downloadWageMonthReport(){
+   if(!wageMonthRegister.length){setNotice("No employee records to download.");return;}
+   const rows=wageMonthRegister.map((e,i)=>({"S.No.":i+1,"Employee Code":e.employee_code||"","Employee Name":e.full_name||"","Designation":e.staff_category||"","Calendar Dates Present":e.dutyDates,"Regular Duty Days (Max 26)":e.regularDuties,"Excess Duty Days":e.excessDuties,"Total Duty Shifts":e.totalDuties,"Housekeeping Overtime Hours":e.overtimeHours,"Housekeeping Overtime Days":e.overtimeDays}));
+   const ws=XLSX.utils.json_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Wage Month Attendance");XLSX.writeFile(wb,"Wage-Month-Attendance-"+wagePeriod.from+"-to-"+wagePeriod.to+".xlsx");
+  }
+  async function loadAttendanceReport(){
   if(!reportFrom||!reportTo||reportFrom>reportTo){setNotice("Select a valid From Date and To Date.");return;}
   setReportBusy(true);setNotice("");
   try{
