@@ -620,3 +620,9 @@ Implementation rules:
 - Confirmed display rule: recorded Stop and Start times are rounded to the nearest 5 minutes for the report; each displayed interval duration is recalculated from those rounded times, including intervals that cross midnight. Historical aggregate rows that have no recorded Stop/Start times remain duration-only; the report does not fabricate times.
 - Day Stoppage Hrs and Day Run.Hrs display as decimal hours with exactly two decimal places in the portal and Excel export. The underlying daily totals remain sourced from the existing authoritative stoppage report calculation; they are not recalculated from individually rounded display intervals. This preserves the existing per-asset daily running/stoppage reconciliation (24 hours where a complete day source exists).
 - This is presentation-only. No saved running intervals, stoppage records, historical uploads, daily totals, or database functions are modified.
+
+
+### Daily Stoppage Report 24-hour reconciliation correction (04-Dec-2026 review)
+- For shift-based daily report dates from 24-Nov-2026 onward, displayed Day Stoppage Hrs is derived as 24.00 minus displayed Day Run.Hrs. This prevents independently rounded daily totals from failing the 24-hour business-day reconciliation.
+- For 04-Dec-2026, the source shift records contain exactly 1,440 minutes per asset before TPH adjustment. Displayed running hours remain P1 3.87, Bulk 8.88, P2 7.66, P3 3.44; therefore displayed stoppage hours are P1 20.13, Bulk 15.12, P2 16.34, P3 20.56.
+- No source running intervals, stoppage entries, production quantities, or database rows are edited. The correction applies consistently to the portal report and Excel export.
