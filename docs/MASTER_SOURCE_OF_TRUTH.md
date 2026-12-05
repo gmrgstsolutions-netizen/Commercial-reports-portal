@@ -642,3 +642,14 @@ Implementation rules:
 - The edit form uses the same validated save path as Daily Stoppage Reason Entry, preserving the original record and creator and refreshing the active register after save. No source stoppage rows are changed merely by deploying the tab.
 - Removal is restricted in both the interface and database: the prior operator/uploader DELETE policy was replaced with an authenticated private.is_admin() DELETE policy. Existing active-user read access and authorized uploader/admin insert access remain unchanged. Applied migration 20261205100000_admin_only_daily_stoppage_reason_deletes; committed source migration supabase/migrations/20261205100000_admin_only_daily_stoppage_reason_deletes.sql.
 - Source changes are committed. Portal build/deployment and authenticated runtime behavior must be verified before treating the new tab as live.
+
+
+### Unified All Saved Stoppage Reasons register (05-Dec-2026)
+- The All Saved Stoppage Reasons tab now reads from all three original sources: Shift Incharge interval records in `pp_stoppages` joined to `pp_shifts`, separately entered daily reasons in `pp_daily_stoppage_reasons`, and historical imported reason summaries in `packing_plant_historical_stoppage_reason_daily`.
+- Default date range begins 24-Nov-2026 and ends on the current date. The register is paginated and combines the source rows without deduplication or rewriting. It shows source type and shift code so the origin of each entry is identifiable.
+- Live source audit before this change: 176 shift-wise records dated 24-Nov-2026 through 04-Dec-2026, 1 separately saved daily reason dated 02-Dec-2026, and 0 historical imported reason records in the selected date range. Thus the current expected register count is 177.
+- Administrator Edit and Remove actions operate on the original source row. Shift interval editing is limited to category and reason snapshot; the original interval start/end minutes, shift, asset and date are preserved. Daily reason editing continues through its validated daily-reason update path. Historical reason editing updates the original historical reason and hours fields.
+- RLS now permits active authenticated users to read historical stoppage reason rows. Shift stoppage INSERT remains available to active admin/uploader roles, while UPDATE and DELETE are restricted to administrators. The existing daily-reason and historical admin-only mutation protections remain in force.
+- No source rows were modified, merged, or deleted as part of deployment. The register only reads and normalizes source rows for display.
+- Applied migrations: `20261205103000_admin_only_shift_stoppage_edits` and `20261205104500_active_user_read_historical_stoppage_reasons`; both SQL files are committed under `supabase/migrations/`.
+- Authenticated portal runtime verification remains pending; verify administrator and uploader views after the portal build succeeds.
