@@ -122,6 +122,49 @@ function parseHistoricalQty(value) {
   return Number.isFinite(n)&&n>=0?n:null;
 }
 
+const HISTORICAL_STOPPAGE_REASONS = [
+  "Mechanical Problems","Instrumentation Problems","Electrical Problems",
+  "No of Spouts not working","Bag Discharge Problems","Bag Jams","Bag Damages",
+  "Truck Loaders","Packing Bag changing","Packer Cleaning","Bucket Elevator",
+  "Feed Extraction Problem","Maintenance","Cement No Stock","Others"
+];
+function normalizeStoppageHeader(value) {
+  return String(value??"").toLowerCase().replace(/[^a-z0-9]/g,"");
+}
+const HISTORICAL_STOPPAGE_HEADER_ALIASES = new Map([
+  ["mechanicalproblems","Mechanical Problems"],["mechanicalproblem","Mechanical Problems"],
+  ["instrumentationproblems","Instrumentation Problems"],["instrumentationproblem","Instrumentation Problems"],
+  ["electricalproblems","Electrical Problems"],["electricalproblem","Electrical Problems"],
+  ["noofspoutsnotworking","No of Spouts not working"],["noofspoutnotworking","No of Spouts not working"],["spoutsnotworking","No of Spouts not working"],
+  ["bagdischargeproblems","Bag Discharge Problems"],["bagdischargeproblem","Bag Discharge Problems"],
+  ["bagjams","Bag Jams"],["bagjam","Bag Jams"],
+  ["bagdamages","Bag Damages"],["bagdammages","Bag Damages"],["bagdamage","Bag Damages"],["bagdammage","Bag Damages"],
+  ["truckloaders","Truck Loaders"],["truckloader","Truck Loaders"],
+  ["packingbagchanging","Packing Bag changing"],["packingbagchange","Packing Bag changing"],
+  ["packercleaning","Packer Cleaning"],
+  ["bucketelevator","Bucket Elevator"],["bucketelevatorproblems","Bucket Elevator"],
+  ["feedextractionproblem","Feed Extraction Problem"],["feedextractionproblems","Feed Extraction Problem"],
+  ["maintenance","Maintenance"],["cementnostock","Cement No Stock"],["others","Others"],["other","Others"]
+]);
+function parseHistoricalStoppageHours(value, numberFormat="") {
+  if(value===null||value===undefined||String(value).trim()==="") return 0;
+  if(value instanceof Date && !Number.isNaN(value.getTime())) return value.getUTCHours()+value.getUTCMinutes()/60+value.getUTCSeconds()/3600;
+  if(typeof value==="number") {
+    const isExcelTime=/\[hms\]|h+:mm|mm:ss/i.test(String(numberFormat));
+    return value>=0 && value<=1 && isExcelTime ? value*24 : value;
+  }
+  const raw=String(value).trim();
+  const clock=raw.match(/^(\d{1,3}):(\d{1,2})(?::(\d{1,2}))?$/);
+  if(clock) return Number(clock[1])+Number(clock[2])/60+Number(clock[3]||0)/3600;
+  const n=Number(raw.replace(/,/g,""));
+  return Number.isFinite(n)&&n>=0?n:null;
+}
+function historicalPackerFromSheet(sheetName) {
+  const key=normalizeStoppageHeader(sheetName);
+  const match=key.match(/^(?:packer)?([123])$/);
+  return match ? "Packer "+match[1] : null;
+}
+
 export default function PackingPlantReportsConnected({ supabase, isAdmin = false }) {
   const [reportKey, setReportKey] = useState("shift_production");
   const [fromDate, setFromDate] = useState(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toLocaleDateString("en-CA"));
@@ -146,10 +189,14 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
   const [editingReasonId, setEditingReasonId] = useState(null);
   const [reasonAdminAccess, setReasonAdminAccess] = useState(Boolean(isAdmin));
   const [activeTab, setActiveTab] = useState("reports");
-  const [reasonListFromDate, setReasonListFromDate] = useState("2026-11-24");
+  const [reasonListFromDate, setReasonListFromDate] = useState("2024-04-01");
   const [reasonListToDate, setReasonListToDate] = useState(new Date().toLocaleDateString("en-CA"));
   const [allReasons, setAllReasons] = useState([]);
   const [editingReasonSource, setEditingReasonSource] = useState("daily");
+  const [historicalReasonFile, setHistoricalReasonFile] = useState(null);
+  const [historicalReasonPreview, setHistoricalReasonPreview] = useState([]);
+  const [historicalReasonMessage, setHistoricalReasonMessage] = useState("");
+  const [historicalReasonBusy, setHistoricalReasonBusy] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -205,9 +252,18 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         category: reason.category
       });
     }
+    for (const reason of allReasons.filter(x=>x.source_type==="historical")) {
+      const date=reason.business_date,asset=reason.asset_name||"Unassigned",key=[date,asset].join("|");
+      if(!map.has(key)) map.set(key,{date,asset,rows:[]});
+      const group=map.get(key);
+      const nextStopNumber=group.rows.reduce((max,row)=>Math.max(max,Number(row.stop_number)||0),0)+1;
+      group.rows.push({id:reason.id,source_type:"historical_upload",business_date:date,asset_name:asset,
+        stop_number:nextStopNumber,stop_time:null,start_time:null,duration_hours:Number(reason.stoppage_hours||0),
+        reason:reason.reason,category:"Historical"});
+    }
     const order = {"Packer 1":1,"Bulk Loading":2,"Packer 2":3,"Packer 3":4};
     return [...map.values()].sort((a,b) => String(a.date).localeCompare(String(b.date)) || (order[a.asset]||9)-(order[b.asset]||9));
-  }, [reportKey, rows, dailyReasons]);
+  }, [reportKey, rows, dailyReasons, allReasons]);
 
   const performanceDays = useMemo(() => {
     if (reportKey !== "packing_plant_performance" && reportKey !== "daily_running_hours") return [];
@@ -363,6 +419,90 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
   }
 
 
+
+  async function previewHistoricalReasonFile(file) {
+    setHistoricalReasonFile(file);setHistoricalReasonPreview([]);setHistoricalReasonMessage("");
+    if(!file)return;
+    try {
+      const workbook=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:false});
+      const packerSheets=workbook.SheetNames.map(name=>({name,asset:historicalPackerFromSheet(name)})).filter(x=>x.asset);
+      if(packerSheets.length!==3||new Set(packerSheets.map(x=>x.asset)).size!==3) {
+        throw new Error("Workbook must contain three worksheets named Packer 1, Packer 2 and Packer 3 (Packer-1/P1 naming is also accepted).");
+      }
+      const parsed=[],seen=new Set(),warnings=[];
+      for(const sheetInfo of packerSheets) {
+        const sheet=workbook.Sheets[sheetInfo.name];
+        const grid=XLSX.utils.sheet_to_json(sheet,{header:1,raw:true,defval:null});
+        let headerIndex=-1,dateIndex=-1,reasonColumns=[],totalIndex=-1;
+        for(let r=0;r<Math.min(grid.length,30);r++) {
+          const line=grid[r]||[];
+          const normalized=line.map(normalizeStoppageHeader);
+          const d=normalized.findIndex(x=>["date","businessdate","stoppagedate"].includes(x));
+          const cols=normalized.map((key,index)=>({key,index,reason:HISTORICAL_STOPPAGE_HEADER_ALIASES.get(key)})).filter(x=>x.reason);
+          if(d>=0&&cols.length>=8) {
+            headerIndex=r;dateIndex=d;reasonColumns=cols;totalIndex=normalized.findIndex(x=>x==="total"||x==="totalhours"||x==="totalstoppagehours");break;
+          }
+        }
+        if(headerIndex<0) throw new Error(sheetInfo.name+": could not find a Date header and the stoppage-reason columns.");
+        const sheetRecords=[];
+        for(let r=headerIndex+1;r<grid.length;r++) {
+          const line=grid[r]||[],business_date=parseHistoricalDate(line[dateIndex]);
+          if(!business_date)continue;
+          if(business_date>new Date().toLocaleDateString("en-CA")) throw new Error(sheetInfo.name+" · "+reportDate(business_date)+": future dates cannot be uploaded.");
+          let sum=0;
+          for(const col of reasonColumns) {
+            const cell=sheet[XLSX.utils.encode_cell({r,c:col.index})];
+            const hours=parseHistoricalStoppageHours(line[col.index],cell?.z);
+            if(hours===null||hours<0||hours>24) throw new Error(sheetInfo.name+" · "+reportDate(business_date)+" · "+col.reason+": invalid hours value.");
+            if(hours>0) {
+              const key=[business_date,sheetInfo.asset,col.reason].join("|");
+              if(seen.has(key)) throw new Error("Duplicate date/reason in workbook: "+reportDate(business_date)+" · "+sheetInfo.asset+" · "+col.reason);
+              seen.add(key);sum+=hours;
+              sheetRecords.push({business_date,asset_name:sheetInfo.asset,stoppage_reason:col.reason,stoppage_hours:Number(hours.toFixed(4)),source_file:file.name,source_sheet:sheetInfo.name});
+            }
+          }
+          if(sum>24.02) throw new Error(sheetInfo.name+" · "+reportDate(business_date)+": reason-wise stoppage total "+sum.toFixed(2)+" hours exceeds 24:00.");
+          if(totalIndex>=0) {
+            const totalCell=sheet[XLSX.utils.encode_cell({r,c:totalIndex})];
+            const supplied=parseHistoricalStoppageHours(line[totalIndex],totalCell?.z);
+            if(supplied!==null&&Math.abs(supplied-sum)>0.02) {
+              throw new Error(sheetInfo.name+" · "+reportDate(business_date)+": supplied Total "+supplied.toFixed(2)+" does not match reason-wise sum "+sum.toFixed(2)+".");
+            }
+          }
+        }
+        parsed.push(...sheetRecords);
+      }
+      if(!parsed.length) throw new Error("No non-zero date-wise stoppage reason hours were found in the three packer sheets.");
+      setHistoricalReasonPreview(parsed);
+      const byAsset=new Map();
+      for(const x of parsed)byAsset.set(x.asset_name,(byAsset.get(x.asset_name)||0)+1);
+      setHistoricalReasonMessage("Preview ready: "+parsed.length.toLocaleString("en-IN")+" reason records across "+byAsset.size+" packers. All supplied daily Total values reconcile with the sum of reason columns.");
+    } catch(e) {setHistoricalReasonPreview([]);setHistoricalReasonMessage(e.message||"Unable to read the historical stoppage workbook.");}
+  }
+
+  async function uploadHistoricalReasonFile() {
+    if(!historicalReasonPreview.length||!supabase||!reasonAdminAccess)return;
+    const dates=[...new Set(historicalReasonPreview.map(x=>x.business_date))].sort();
+    if(!window.confirm("Import "+historicalReasonPreview.length.toLocaleString("en-IN")+" historical reason rows for Packer 1, Packer 2 and Packer 3 from "+reportDate(dates[0])+" to "+reportDate(dates[dates.length-1])+"?\n\nExisting records with the same date, packer and reason will be skipped; existing data will not be overwritten."))return;
+    setHistoricalReasonBusy(true);setHistoricalReasonMessage("");
+    try {
+      const {data:userResult,error:userError}=await supabase.auth.getUser();
+      if(userError)throw userError;
+      const userId=userResult?.user?.id;
+      if(!userId)throw new Error("Please sign in again before uploading.");
+      const payload=historicalReasonPreview.map(x=>({...x,uploaded_by:userId}));
+      const {data:saved,error:saveError}=await supabase.from("packing_plant_historical_stoppage_reason_daily")
+        .upsert(payload,{onConflict:"business_date,asset_name,stoppage_reason",ignoreDuplicates:true}).select("id");
+      if(saveError)throw saveError;
+      const inserted=saved?.length||0,skipped=payload.length-inserted;
+      setHistoricalReasonMessage("Upload complete: "+inserted.toLocaleString("en-IN")+" new reason rows saved; "+skipped.toLocaleString("en-IN")+" existing matching rows skipped without changes.");
+      setHistoricalReasonPreview([]);setHistoricalReasonFile(null);
+      await loadAllStoppageReasons(reasonListFromDate,reasonListToDate);
+      if(activeTab==="reports"&&reportKey==="daily_stoppage")await loadReport("daily_stoppage");
+    } catch(e) {setHistoricalReasonMessage(e.message||"Historical reason upload failed.");}
+    finally {setHistoricalReasonBusy(false);}
+  }
+
   async function loadDailyStoppageReasons(dateFrom=fromDate,dateTo=toDate) {
     if(!supabase) return;
     let query=supabase.from("pp_daily_stoppage_reasons")
@@ -389,9 +529,9 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
   }
   async function loadAllStoppageReasons(dateFrom=reasonListFromDate,dateTo=reasonListToDate) {
     if (!supabase) return [];
-    const pageAll = async (table, columns) => {
+    const pageAll = async (table, columns, fromOverride=dateFrom) => {
       let q=supabase.from(table).select(columns).order("business_date",{ascending:false});
-      if(dateFrom) q=q.gte("business_date",dateFrom);
+      if(fromOverride) q=q.gte("business_date",fromOverride);
       if(dateTo) q=q.lte("business_date",dateTo);
       const result=[];
       for(let offset=0;;offset+=1000) {
@@ -402,7 +542,8 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       }
       return result;
     };
-    const shifts=await pageAll("pp_shifts","id,business_date,shift_code");
+    const currentSourceFrom=dateFrom && dateFrom<"2026-11-24" ? "2026-11-24" : dateFrom;
+    const shifts=await pageAll("pp_shifts","id,business_date,shift_code",currentSourceFrom);
     const shiftIds=shifts.map(x=>x.id);
     let shiftRows=[];
     if(shiftIds.length) {
@@ -423,11 +564,10 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         reason:x.reason_snapshot,stoppage_hours:Math.max(0,Number(x.end_minute||0)-Number(x.start_minute||0))/60,
         start_time:stoppageClockFromMinute(x.start_minute),end_time:stoppageClockFromMinute(x.end_minute)};
     });
-    const daily=await pageAll("pp_daily_stoppage_reasons","id,business_date,asset_name,category,reason,stoppage_hours,start_time,end_time,created_at");
-    const historical=await pageAll("packing_plant_historical_stoppage_reason_daily","id,business_date,asset_name,stoppage_reason,stoppage_hours,source_file,source_sheet");
+    const daily=await pageAll("pp_daily_stoppage_reasons","id,business_date,asset_name,category,reason,stoppage_hours,start_time,end_time,created_at",currentSourceFrom);
+    const historical=await pageAll("packing_plant_historical_stoppage_reason_daily","id,business_date,asset_name,stoppage_reason,stoppage_hours,source_file,source_sheet",dateFrom);
     const normalized=[...shiftItems,...daily.map(x=>({...x,source_type:"daily"})),
       ...historical.map(x=>({...x,source_type:"historical",category:"Historical",reason:x.stoppage_reason,start_time:null,end_time:null}))]
-      .filter(x=>x.business_date>="2026-11-24")
       .sort((a,b)=>String(b.business_date).localeCompare(String(a.business_date))||
         String(a.asset_name).localeCompare(String(b.asset_name))||
         String(a.start_time||"").localeCompare(String(b.start_time||"")));
@@ -547,7 +687,10 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         const { data: result, error: rpcError } = await supabase.rpc(rpcName, rpcArgs);
         if (rpcError) throw rpcError;
         setData(result || { rows: [] });
-        if(requestedReportKey==="daily_stoppage") await loadDailyStoppageReasons(fromDate,toDate);
+        if(requestedReportKey==="daily_stoppage") {
+          await loadDailyStoppageReasons(fromDate,toDate);
+          await loadAllStoppageReasons(fromDate,toDate);
+        }
       }
     } catch (e) {
       setData(null);
@@ -897,7 +1040,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
 
   useEffect(() => { if(activeTab==="reports") loadReport(); }, [reportKey,activeTab]);
   useEffect(() => {
-    if(activeTab==="all_reasons") {
+    if(activeTab==="all_reasons" || activeTab==="historical_upload") {
       loadAllStoppageReasons(reasonListFromDate,reasonListToDate).catch(e=>setReasonMessage(e.message||"Unable to load stoppage reasons."));
     }
   }, [activeTab]);
@@ -909,7 +1052,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
 
   return <section>
     <div className="section-head">
-      <div><span className="eyebrow">PACKING PLANT · INTEGRATED REPORTS</span><h1>{activeTab==="all_reasons"?"All Stoppage Reasons":activeTab==="daily_reason"?"Daily Stoppage Reason Entry":selected.label}</h1><p className="muted">Connected to Packing Plant, Dispatch and Weighbridge data. Source records are read-only.</p></div>
+      <div><span className="eyebrow">PACKING PLANT · INTEGRATED REPORTS</span><h1>{activeTab==="all_reasons"?"All Stoppage Reasons":activeTab==="daily_reason"?"Daily Stoppage Reason Entry":activeTab==="historical_upload"?"Historical Packer-wise Stoppage Reasons Upload":selected.label}</h1><p className="muted">Connected to Packing Plant, Dispatch and Weighbridge data. Source records are read-only.</p></div>
       {activeTab==="reports" && <div className="date-tools">
         <label>From Date<input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} /></label>
         <label>To Date<input type="date" value={toDate} onChange={e => setToDate(e.target.value)} /></label>
@@ -919,6 +1062,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     <div className="button-row" style={{marginBottom:12}}>
       <button type="button" className={activeTab==="reports"?"primary":"secondary"} onClick={()=>setActiveTab("reports")}>Reports</button>
       <button type="button" className={activeTab==="daily_reason"?"primary":"secondary"} onClick={()=>setActiveTab("daily_reason")}>Daily Stoppage Reason Entry</button>
+      <button type="button" className={activeTab==="historical_upload"?"primary":"secondary"} onClick={()=>setActiveTab("historical_upload")}>Historical Reason Upload</button>
       <button type="button" className={activeTab==="all_reasons"?"primary":"secondary"} onClick={()=>setActiveTab("all_reasons")}>All Stoppage Reasons</button>
     </div>
     {activeTab==="reports" && <>
@@ -1061,6 +1205,14 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       {reasonMessage&&<p className="footnote">{reasonMessage}</p>}
     </div>
     </>}
+    {activeTab==="historical_upload" && <div className="panel history-upload-panel">
+      <div className="panel-title"><h3>Historical Packer-wise Stoppage Reasons Upload</h3><span className="pill">Administrator upload</span></div>
+      <p className="footnote">Upload one Excel workbook containing three worksheets for Packer 1, Packer 2 and Packer 3. Each sheet must contain Date, the reason-wise hour columns and Total. The portal imports each non-zero reason as a separate historical record, maps the worksheet to its packer, checks the supplied daily Total against the reason-wise sum, and retains the original workbook and sheet names. Matching date/packer/reason records are skipped on re-upload; existing records are never overwritten.</p>
+      <div className="button-row"><label>Select historical stoppage workbook<input type="file" accept=".xlsx,.xls" onChange={e=>void previewHistoricalReasonFile(e.target.files?.[0]||null)} /></label></div>
+      {historicalReasonMessage&&<p className={historicalReasonPreview.length||historicalReasonMessage.startsWith("Upload complete")?"validation-ok":"footnote"}>{historicalReasonMessage}</p>}
+      {historicalReasonPreview.length>0&&<><div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Packer","Stoppage Reason","Hours","Source Sheet"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{historicalReasonPreview.slice(0,20).map((x,i)=><tr key={i}><td>{reportDate(x.business_date)}</td><td>{x.asset_name}</td><td>{x.stoppage_reason}</td><td>{reportNumber(x.stoppage_hours)}</td><td>{x.source_sheet}</td></tr>)}</tbody></table></div><p className="footnote">Showing first 20 reason rows. {historicalReasonPreview.length.toLocaleString("en-IN")} records are ready for import. Zero/blank reason cells are not stored.</p></>}
+      <div className="button-row upload-actions"><button className="primary" type="button" onClick={uploadHistoricalReasonFile} disabled={historicalReasonBusy||!historicalReasonPreview.length||!supabase||!reasonAdminAccess}>{historicalReasonBusy?"Uploading…":historicalReasonPreview.length?"Confirm & Upload Historical Reasons":"Confirm & Upload (available after validation)"}</button><span className="footnote">{reasonAdminAccess?"Only new date/packer/reason combinations will be inserted.":"Administrator access is required to upload historical stoppage reasons."}</span></div>
+    </div>}
     {activeTab==="all_reasons" && <div className="panel history-upload-panel">
       <div className="panel-title"><h3>All Saved Stoppage Reasons</h3><span className="pill">{allReasons.length.toLocaleString("en-IN")} entries</span></div>
       <p className="footnote">This register lists saved stoppage reasons across packing sections for the selected period. Administrators can edit or permanently remove an entry. Shift Incharge and uploader accounts can view the register but cannot change or remove entries.</p>
