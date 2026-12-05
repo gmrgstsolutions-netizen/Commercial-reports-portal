@@ -1,7 +1,7 @@
 import React,{useEffect,useMemo,useRef,useState} from "react";
 import * as XLSX from "xlsx";
 const CATS=["Mechanical","Electrical","Instrumentation","Operational","Planned"];
-const STAFF=["Packer Operator","Loading Operator","Bulk Loading Operator","Belt Helper","Packing PLC Operator","Truck Loading Supervisor","Shift Incharge"];
+const STAFF=["Packer Operator","Loading Operator","Bulk Loading Operator","Belt Helper","Packing PLC Operator","Truck Loading Supervisor","Shift Incharge","Housekeeping Helper"];
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
 const money=n=>Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
 const normHeader=v=>String(v??"").toLowerCase().replace(/[^a-z0-9]/g,"");
