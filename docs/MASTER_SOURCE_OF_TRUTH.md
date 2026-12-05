@@ -753,3 +753,11 @@ A production portal build/deployment and authenticated browser verification are 
 - The 05-Dec-2026 read-only check found dispatch records but no recorded running intervals for the packers. Therefore the allocation correctly returns zero packer production until running-hour data is entered; it does not invent running hours or allocate production without a running-hour basis.
 - Supabase migration applied: `20261205180000_packing_plant_grade_allocation_rules`. Matching SQL is committed under `supabase/migrations/20261205180000_packing_plant_grade_allocation_rules.sql`.
 - Verification: migration application succeeded; both live function definitions contain the new Packer 1 OPC-only, Packer 3 PPC-first and Packer 3 OPC-fallback allocation clauses. A read-only allocation calculation against 04-Dec-2026 source dispatch and running intervals confirmed the amounts above. The authenticated RPC/portal UI has not been runtime-tested in this pass.
+
+
+### Dedicated Historical Grade-wise Production & Running Hours Upload tab (05-Dec-2026)
+- Moved **Historical Grade-wise Production & Running Hours Upload** out of the Packing Plant Performance report panel into its own **Historical Grade-wise Upload** tab in Packing Plant Integrated Reports.
+- The tab is visible to administrators only and retains the existing two-header-row workbook template download, historical file selection, validation preview, calculated daily stoppage preview, and Confirm & Upload workflow. The tab is no longer dependent on selecting Packing Plant Performance in Reports.
+- Historical date eligibility remains 2023 onward through 03-Dec-2026. Blank grade cells remain zero; daily stoppage remains calculated as 24:00 less combined OPC/PPC running hours; the TOTAL block is validated but not stored. Fresh entries from 04-Dec-2026 continue to use the separate TPH adjustment rules.
+- This is a navigation/presentation-only change. The existing parser, validation, upload/upsert behavior, historical records, and database permissions are unchanged.
+- Source commit: pending. Build/deployment and authenticated administrator/uploader visibility verification are pending.
