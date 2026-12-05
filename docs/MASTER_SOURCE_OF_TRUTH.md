@@ -634,3 +634,11 @@ Implementation rules:
 - Backend RLS now permits UPDATE only when `private.is_admin()` is true. This is enforced in Supabase, not only by hiding the Edit control in the portal. A database trigger refreshes `updated_at` and records the administrator's user ID in `updated_by` for each edit.
 - No existing stoppage reason rows were rewritten by this change. Existing add/read/delete policies remain otherwise unchanged.
 - Applied migration: `20261205090000_admin_only_daily_stoppage_reason_edits`; committed source migration: `supabase/migrations/20261205090000_admin_only_daily_stoppage_reason_edits.sql`.
+
+
+### Dedicated All Stoppage Reasons register (05-Dec-2026)
+- Added a separate **All Stoppage Reasons** tab within Packing Plant Integrated Reports, independent of the report selector. The register loads saved daily stoppage reasons across the selected period (default 01-Apr-2026 through the current date), with date filters and paginated reads so the Supabase 1,000-row response limit does not truncate the register.
+- The register shows business date, packing section, category, stop/restart times, reason, duration and administrator actions. Administrators can edit a saved row in the tab itself or remove it after confirmation. The existing Daily Stoppage Report saved-reasons list remains available; its Delete action is now also disabled for non-administrators.
+- The edit form uses the same validated save path as Daily Stoppage Reason Entry, preserving the original record and creator and refreshing the active register after save. No source stoppage rows are changed merely by deploying the tab.
+- Removal is restricted in both the interface and database: the prior operator/uploader DELETE policy was replaced with an authenticated private.is_admin() DELETE policy. Existing active-user read access and authorized uploader/admin insert access remain unchanged. Applied migration 20261205100000_admin_only_daily_stoppage_reason_deletes; committed source migration supabase/migrations/20261205100000_admin_only_daily_stoppage_reason_deletes.sql.
+- Source changes are committed. Portal build/deployment and authenticated runtime behavior must be verified before treating the new tab as live.
