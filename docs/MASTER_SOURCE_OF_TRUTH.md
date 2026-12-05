@@ -667,3 +667,11 @@ Implementation rules:
 - The day-wise reason entry form and Save/Update workflow remain available. The separate **All Saved Stoppage Reasons** register remains the central place to view and administer saved reason records.
 - This is a presentation-only change; no database records, report calculations, permissions, or saved reason data were changed.
 - Source commit: `8f889c7a2ee4744ac053fb0262d6cf6d6beefd18`. Build/deployment pending.
+
+
+### Dedicated Daily Stoppage Reason Entry tab (05-Dec-2026)
+- Moved the complete **Daily Stoppage Reason Entry** panel out of the Reports view into its own tab, positioned between **Reports** and **All Stoppage Reasons**.
+- The separate tab retains the existing day-wise instructions, Business Date, Packing Section, Category, Stop Time, Restart Time, Stoppage Hours, Reason fields, and Save/Update workflow. Existing validation, interval-duration calculation, database write path, and report integration are unchanged.
+- The Reports tab no longer embeds the entry form. The All Stoppage Reasons register remains a separate tab after the entry tab; its administrator edit/remove workflow continues to use the same saved-record sources.
+- This is a navigation/presentation change only. No database records, calculations, permissions, or saved stoppage reasons are modified.
+- Source commit: `96ac01c479661485bd40aac07110bf2537659b94`. Build/deployment and authenticated portal runtime verification pending.
