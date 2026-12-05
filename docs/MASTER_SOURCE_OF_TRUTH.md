@@ -804,3 +804,16 @@ A production portal build/deployment and authenticated browser verification are 
 - Added a separate Wage Month Summary tab within Attendance Report. It selects the wage-month starting month, calculates the inclusive 21st–20th range, and reports employee-wise calendar dates present, regular duties (maximum 26), excess duties and total duty shifts. It supports employee filtering and Excel export.
 - Existing Housekeeping Helper time-based overtime remains separate and is displayed in its own hours/days columns. Salary-based overtime amount and salary calculations are intentionally pending review of the user's employee-wise salary workbook; no salary rate or formula has been assumed.
 - Portal source commits: wage calculation logic b3117c8125dfa00da4da902812edbe038cdf5284; Wage Month Summary UI cafabfdabc095c744f4f147f124a6d6605d5caae; report tab nesting correction 8ff83720f6e6966d19b2bd3054d2c4c90703f0b1. Build/deployment and authenticated portal verification are pending.
+
+
+### Wage Month Payroll and automatic excess-duty overtime (05-Dec-2026)
+- Wage period: 21st of the selected starting month through the 20th of the next month, inclusive. Each present shift is one duty; two shifts on the same date count as two duties.
+- First 26 duty shifts are regular. Every duty shift beyond 26 is an excess duty and automatically contributes **8 overtime hours**.
+- The monthly payroll workbook is uploaded in Attendance Report → Wage Month Summary and must contain **Regular Duties** and **Overtime** sheets. Rows are matched to portal employees by Employee Code / workbook ID No.; names are not used as the key.
+- Overtime hours are combined as: Overtime-sheet OT HRS + (excess duties × 8) + Housekeeping Helper hours from the separate Overtime Entry workflow. The components are shown separately in the wage report to make the calculation auditable.
+- Regular wages use a maximum of 26 duty days. Basic = 90% of monthly Salary; HRA = 5%; W.A. = 5%. Each component and Other Allowance is prorated by regular duty days / 26. Gross wages = prorated Salary + prorated Other Allowance.
+- Employee PF = 12% of prorated Basic; Employee ESI = ROUNDUP(0.75% of prorated Salary, 0); PT is taken from the uploaded Regular Duties sheet. Net wages = gross wages less employee PF, ESI and PT.
+- OT amount = total overtime hours × ((monthly Salary + Other Allowance) / 26 / 8), following the uploaded Overtime sheet formula. Total payable = net wages + OT amount.
+- Employer PF = 13% of prorated Basic; Employer ESI = ROUNDUP(3.25% of prorated Salary, 0). These are displayed/exported separately as employer contributions and are not added to employee net pay.
+- The wage report and Excel export include regular wages, employee deductions, net wages, workbook OT hours, automatic excess-duty OT hours, Housekeeping Helper OT hours, total OT hours, OT amount, total payable and employer contributions.
+- Source commits: initial payroll calculation `95730b4ad36cb2ffd037aa9e8c940e96339228ce`; attendance table correction `c362bc39fd81a041915ab6634c112c3ee720c84c`; final Date-wise / Wage Month table correction `a9a61ce8faebf321f1079cf569581edfb3c79a6a`. Build and live authenticated UI verification pending.
