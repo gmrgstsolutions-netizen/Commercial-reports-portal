@@ -653,3 +653,11 @@ Implementation rules:
 - No source rows were modified, merged, or deleted as part of deployment. The register only reads and normalizes source rows for display.
 - Applied migrations: `20261205103000_admin_only_shift_stoppage_edits` and `20261205104500_active_user_read_historical_stoppage_reasons`; both SQL files are committed under `supabase/migrations/`.
 - Authenticated portal runtime verification remains pending; verify administrator and uploader views after the portal build succeeds.
+
+### Daily Stoppage Report includes day-wise reason-entry records (05-Dec-2026)
+- The **Daily Stoppage Reason Entry** form saves reason rows in `pp_daily_stoppage_reasons`, separately from the daily stoppage report RPC's running/stoppage summary and shift/historical interval details.
+- The Daily Stoppage Report presentation now appends the selected-date-range rows from `pp_daily_stoppage_reasons` to the matching business-date and packing-section group. It displays the saved category, reason, stop/restart times when supplied, and entered duration in the report's existing detail columns.
+- Separately entered reason rows are appended as detail lines only. They do not alter or add to the authoritative daily running hours, daily stoppage hours, or production totals returned by the report function.
+- If a selected date/section has a saved day-wise reason but no running-summary row, the report still renders that reason detail rather than hiding it behind the no-report-rows state. The daily summary fields remain blank when the source has no running-hour record.
+- The report refreshes the day-wise reason source after loading the Daily Stoppage Report and after a reason is saved, edited, or removed. No existing source records are rewritten by this display integration.
+- Portal source commits: `edcb6d35a1512c93dd55294acdd77cf93732c3ee` and `5990b262173706daee11ccc7cdf816b704251bd4`. Build/deployment and authenticated portal runtime verification are pending.
