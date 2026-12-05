@@ -430,14 +430,17 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       if(userError) throw userError;
       const userId=userData?.user?.id;
       if(!userId) throw new Error("Please sign in again before saving.");
-      const {data:dayReport,error:dayError}=await supabase.rpc("get_packing_plant_daily_stoppage_report",{
-        p_date_from:reasonDate,p_date_to:reasonDate
-      });
-      if(dayError) throw dayError;
-      const dayRows=Array.isArray(dayReport?.rows)?dayReport.rows:[];
-      const summary=dayRows.find(x=>x.business_date===reasonDate&&x.asset_name===reasonAsset);
-      const available=summary?.day_stoppage_hours==null?null:Number(summary.day_stoppage_hours);
       const editingRow=editingReasonId?allReasons.find(x=>x.id===editingReasonId):null;
+      let summary=null,available=null;
+      if(!editingReasonId||editingReasonSource==="daily") {
+        const {data:dayReport,error:dayError}=await supabase.rpc("get_packing_plant_daily_stoppage_report",{
+          p_date_from:reasonDate,p_date_to:reasonDate
+        });
+        if(dayError) throw dayError;
+        const dayRows=Array.isArray(dayReport?.rows)?dayReport.rows:[];
+        summary=dayRows.find(x=>x.business_date===reasonDate&&x.asset_name===reasonAsset);
+        available=summary?.day_stoppage_hours==null?null:Number(summary.day_stoppage_hours);
+      }
       const priorHours=editingRow&&editingReasonSource==="daily"&&editingRow.business_date===reasonDate&&editingRow.asset_name===reasonAsset?Number(editingRow.stoppage_hours||0):0;
       const alreadyEntered=Math.max(0,Number(summary?.reason_hours_entered??0)-priorHours);
       if((!editingReasonId||editingReasonSource==="daily") && available!==null && alreadyEntered+hours>available+0.01) {
@@ -452,7 +455,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         const toMinute=(value)=>{const [h,m]=String(value||"").split(":").map(Number);return h*60+m;};
         const start=hasStart?toMinute(reasonStartTime):Number(editingRow.start_minute);
         const end=hasEnd?toMinute(reasonEndTime):Number(editingRow.end_minute);
-        result=await supabase.from("pp_stoppages").update({category:reasonCategory,reason_snapshot:reasonText.trim(),start_minute:start,end_minute:end}).eq("id",editingReasonId);
+        result=await supabase.from("pp_stoppages").update({category:reasonCategory,reason_snapshot:reasonText.trim()}).eq("id",editingReasonId);
       } else if(editingReasonId && editingReasonSource==="historical") {
         result=await supabase.from("packing_plant_historical_stoppage_reason_daily").update({stoppage_reason:reasonText.trim(),stoppage_hours:hours}).eq("id",editingReasonId);
       } else if(editingReasonId) {
