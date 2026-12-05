@@ -1043,7 +1043,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     {reportKey === "raw_material_receipts" && <div className="alert warning">Raw Material Receipts includes only External-type inward movements; Cement/CLN weighments and outgoing scrap are excluded.</div>}
     </>}
     {activeTab==="daily_reason" && <>
-    {reportKey === "daily_stoppage" && <div className="panel history-upload-panel">
+    <div className="panel history-upload-panel">
       <div className="panel-title"><h3>Daily Stoppage Reason Entry</h3><span className="pill">Day-wise entry</span></div>
       <p className="footnote">Daily stoppage hours are calculated as 24:00 less recorded running hours. For complete historical grade-wise uploads, OPC and PPC running hours are added for each section and stoppage is 24:00 minus that combined running time. If no running-hour record exists, daily running/stoppage totals remain blank. Enter reason-wise durations below; enter Stop Time and Restart Time when known; duration is calculated automatically from the interval. If no interval is available, enter Stoppage Hours only.</p>
       <form onSubmit={saveDailyStoppageReason}>
@@ -1059,7 +1059,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         <div className="button-row"><button className="primary" type="submit" disabled={reasonBusy}>{reasonBusy?"Saving…":editingReasonId?"Update Daily Stoppage Reason":"Save Daily Stoppage Reason"}</button>{editingReasonId&&<button className="secondary" type="button" disabled={reasonBusy} onClick={()=>{setEditingReasonId(null);setReasonText("");setReasonHours("");setReasonStartTime("");setReasonEndTime("");setReasonMessage("Edit cancelled.");}}>Cancel Edit</button>}</div>
       </form>
       {reasonMessage&&<p className="footnote">{reasonMessage}</p>}
-    </div>}
+    </div>
     </>}
     {activeTab==="all_reasons" && <div className="panel history-upload-panel">
       <div className="panel-title"><h3>All Saved Stoppage Reasons</h3><span className="pill">{allReasons.length.toLocaleString("en-IN")} entries</span></div>
