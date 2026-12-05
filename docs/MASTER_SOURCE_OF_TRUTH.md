@@ -761,3 +761,10 @@ A production portal build/deployment and authenticated browser verification are 
 - Historical date eligibility remains 2023 onward through 03-Dec-2026. Blank grade cells remain zero; daily stoppage remains calculated as 24:00 less combined OPC/PPC running hours; the TOTAL block is validated but not stored. Fresh entries from 04-Dec-2026 continue to use the separate TPH adjustment rules.
 - This is a navigation/presentation-only change. The existing parser, validation, upload/upsert behavior, historical records, and database permissions are unchanged.
 - Source commit: pending. Build/deployment and authenticated administrator/uploader visibility verification are pending.
+
+
+### Employee Master: Housekeeping Helper staff category (05-Dec-2026)
+- Added **Housekeeping Helper** as an additional selectable value in the Employee Master **Staff category** dropdown. Existing categories remain available and unchanged.
+- The same category is accepted by the employee Excel import validation, so new or updated employee records can use Housekeeping Helper through either the manual form or the existing import workflow.
+- The category continues to be stored in the existing `pp_employees.staff_category` text field. No new database column or migration is required, and existing employee records/attendance are unchanged.
+- Source commit: pending. Build/deployment and authenticated Employee Master verification are pending.
