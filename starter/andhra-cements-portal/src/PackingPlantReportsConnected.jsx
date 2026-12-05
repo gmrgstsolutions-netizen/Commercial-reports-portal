@@ -732,7 +732,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       if(editingReasonId && editingReasonSource==="shift") {
         result=await supabase.from("pp_stoppages").update({category:reasonCategory,reason_snapshot:reasonText.trim()}).eq("id",editingReasonId);
       } else if(editingReasonId && editingReasonSource==="historical") {
-        result=await supabase.from("packing_plant_historical_stoppage_reason_daily").update({stoppage_reason:reasonText.trim(),stoppage_hours:hours}).eq("id",editingReasonId);
+        result=await supabase.from("packing_plant_historical_stoppage_reason_daily").update({reason_description:reasonText.trim(),stoppage_hours:hours,reason_description_source_file:"Administrator edit",reason_description_uploaded_by:userId,reason_description_uploaded_at:new Date().toISOString()}).eq("id",editingReasonId);
       } else if(editingReasonId) {
         result=await supabase.from("pp_daily_stoppage_reasons").update(values).eq("id",editingReasonId);
       } else {
@@ -1309,7 +1309,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         <div className="mapping-grid">
           <label>Business Date<input type="date" value={reasonDate} onChange={e=>setReasonDate(e.target.value)} required /></label>
           <label>Packing Section<select value={reasonAsset} onChange={e=>setReasonAsset(e.target.value)}><option>Packer 1</option><option>Packer 2</option><option>Packer 3</option><option>Bulk Loading</option></select></label>
-          <label>Category<select value={reasonCategory} onChange={e=>setReasonCategory(e.target.value)}><option>Mechanical</option><option>Electrical</option><option>Instrumentation</option><option>Operational</option><option>Planned</option></select></label>
+          <label>Category<select value={reasonCategory} onChange={e=>setReasonCategory(e.target.value)}>{editingReasonSource==="historical"&&!["Mechanical","Electrical","Instrumentation","Operational","Planned"].includes(reasonCategory)&&<option>{reasonCategory}</option>}<option>Mechanical</option><option>Electrical</option><option>Instrumentation</option><option>Operational</option><option>Planned</option></select></label>
           <label>Stop Time<input type="time" value={reasonStartTime} onChange={e=>setReasonStartTime(e.target.value)} /></label>
           <label>Restart Time<input type="time" value={reasonEndTime} onChange={e=>setReasonEndTime(e.target.value)} /></label>
           <label>Stoppage Hours<input type="number" min="0.01" max="24" step="0.01" value={reasonHours} onChange={e=>setReasonHours(e.target.value)} placeholder="Optional when times are entered" required={!reasonStartTime&&!reasonEndTime} /></label>
