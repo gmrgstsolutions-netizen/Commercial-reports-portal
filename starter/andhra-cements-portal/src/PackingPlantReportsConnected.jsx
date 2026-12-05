@@ -1226,7 +1226,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
 
   return <section>
     <div className="section-head">
-      <div><span className="eyebrow">PACKING PLANT · INTEGRATED REPORTS</span><h1>{activeTab==="all_reasons"?"All Stoppage Reasons":activeTab==="daily_reason"?"Daily Stoppage Reason Entry":activeTab==="historical_upload"?"Historical Packer-wise Stoppage Reasons Upload":activeTab==="common_reason_upload"?"Common Stoppage Reasons – Annexure Upload":selected.label}</h1><p className="muted">Connected to Packing Plant, Dispatch and Weighbridge data. Source records are read-only.</p></div>
+      <div><span className="eyebrow">PACKING PLANT · INTEGRATED REPORTS</span><h1>{activeTab==="all_reasons"?"All Stoppage Reasons":activeTab==="daily_reason"?"Daily Stoppage Reason Entry":activeTab==="historical_upload"?"Historical Packer-wise Stoppage Reasons Upload":activeTab==="historical_grade_upload"?"Historical Grade-wise Production & Running Hours Upload":activeTab==="common_reason_upload"?"Common Stoppage Reasons – Annexure Upload":selected.label}</h1><p className="muted">Connected to Packing Plant, Dispatch and Weighbridge data. Source records are read-only.</p></div>
       {activeTab==="reports" && <div className="date-tools">
         <label>From Date<input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} /></label>
         <label>To Date<input type="date" value={toDate} onChange={e => setToDate(e.target.value)} /></label>
@@ -1236,6 +1236,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     <div className="button-row" style={{marginBottom:12}}>
       <button type="button" className={activeTab==="reports"?"primary":"secondary"} onClick={()=>setActiveTab("reports")}>Reports</button>
       <button type="button" className={activeTab==="daily_reason"?"primary":"secondary"} onClick={()=>setActiveTab("daily_reason")}>Daily Stoppage Reason Entry</button>
+      {isAdmin && <button type="button" className={activeTab==="historical_grade_upload"?"primary":"secondary"} onClick={()=>setActiveTab("historical_grade_upload")}>Historical Grade-wise Upload</button>}
       <button type="button" className={activeTab==="historical_upload"?"primary":"secondary"} onClick={()=>setActiveTab("historical_upload")}>Historical Reason Upload</button>
       <button type="button" className={activeTab==="common_reason_upload"?"primary":"secondary"} onClick={()=>setActiveTab("common_reason_upload")}>Common Reason Annexure Upload</button>
       <button type="button" className={activeTab==="all_reasons"?"primary":"secondary"} onClick={()=>setActiveTab("all_reasons")}>All Stoppage Reasons</button>
@@ -1247,14 +1248,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       <p className="footnote">{selected.note}</p>
     </div>
     {error && <div className="alert error">{error}</div>}
-    {reportKey === "packing_plant_performance" && isAdmin && <div className="panel history-upload-panel">
-      <div className="panel-title"><h3>Historical Grade-wise Production & Running Hours Upload</h3><span className="pill">Administrator upload</span></div>
-      <p className="footnote">Upload historical actuals dated from 2023 onward through 03/12/2026. The sheet has two header rows: Date, then Packer 1, Packer 2, Packer 3, Bulk Loading and TOTAL; each block has OPC Qty, R/H, PPC Qty and R/H. Enter actual production and running hours only. Blank grade cells are treated as zero. For each section, the portal calculates daily stoppage as 24:00 minus combined OPC + PPC running hours. The TOTAL block is checked but not stored. New entries from 04/12/2026 use the separate TPH adjustment rules.</p>
-      <div className="button-row"><button className="secondary" type="button" onClick={downloadHistoricalTemplate}>Download Excel Template</button><label>Select historical file<input type="file" accept=".xlsx,.xls,.csv" onChange={e=>void previewHistoricalFile(e.target.files?.[0]||null)}/></label></div>
-      {historyMessage && <p className={historyPreview.length?"validation-ok":"footnote"}>{historyMessage}</p>}
-      {historyPreview.length>0 && <><div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Section","Production (MT)","Running Hours","Calculated Stoppage"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{historyDailyPreview.slice(0,16).map((x,i)=><tr key={i}><td>{reportDate(x.business_date)}</td><td>{x.asset_name}</td><td>{reportNumber(x.production_mt)}</td><td>{hourClock(x.running_hours)}</td><td>{hourClock(x.stoppage_hours)}</td></tr>)}</tbody></table></div><p className="footnote">Showing first 16 date/section summaries. {historyPreview.length.toLocaleString("en-IN")} grade-wise records are ready. Matching saved date/section/grade entries will be replaced only after you confirm; all other dates remain unchanged.</p></>}
-      <div className="button-row upload-actions"><button className="primary" type="button" onClick={uploadHistoricalFile} disabled={historyBusy||historyPreview.length===0||!supabase||!isAdmin}>{historyBusy?"Saving…":historyPreview.length>0?"Confirm & Upload Historical Data":"Save / Upload (available after file validation)"}</button><span className="footnote">{historyPreview.length>0?"Ready to save the validated preview.":historyFile?"The selected file has not produced a valid preview. Read the validation message above and correct the workbook before saving.":"Select a workbook first; the save button will become active after successful validation."}</span></div>
-    </div>}
+    
 
 
     {busy && <div className="panel"><p>Loading report from Supabase…</p></div>}
@@ -1361,6 +1355,15 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     </div>}
     {reportKey === "raw_material_receipts" && <div className="alert warning">Raw Material Receipts includes only External-type inward movements; Cement/CLN weighments and outgoing scrap are excluded.</div>}
     </>}
+{activeTab==="historical_grade_upload" && isAdmin && <div className="panel history-upload-panel">
+      <div className="panel-title"><h3>Historical Grade-wise Production & Running Hours Upload</h3><span className="pill">Administrator upload</span></div>
+      <p className="footnote">Upload historical actuals dated from 2023 onward through 03/12/2026. The sheet has two header rows: Date, then Packer 1, Packer 2, Packer 3, Bulk Loading and TOTAL; each block has OPC Qty, R/H, PPC Qty and R/H. Enter actual production and running hours only. Blank grade cells are treated as zero. For each section, the portal calculates daily stoppage as 24:00 minus combined OPC + PPC running hours. The TOTAL block is checked but not stored. New entries from 04/12/2026 use the separate TPH adjustment rules.</p>
+      <div className="button-row"><button className="secondary" type="button" onClick={downloadHistoricalTemplate}>Download Excel Template</button><label>Select historical file<input type="file" accept=".xlsx,.xls,.csv" onChange={e=>void previewHistoricalFile(e.target.files?.[0]||null)}/></label></div>
+      {historyMessage && <p className={historyPreview.length?"validation-ok":"footnote"}>{historyMessage}</p>}
+      {historyPreview.length>0 && <><div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Section","Production (MT)","Running Hours","Calculated Stoppage"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{historyDailyPreview.slice(0,16).map((x,i)=><tr key={i}><td>{reportDate(x.business_date)}</td><td>{x.asset_name}</td><td>{reportNumber(x.production_mt)}</td><td>{hourClock(x.running_hours)}</td><td>{hourClock(x.stoppage_hours)}</td></tr>)}</tbody></table></div><p className="footnote">Showing first 16 date/section summaries. {historyPreview.length.toLocaleString("en-IN")} grade-wise records are ready. Matching saved date/section/grade entries will be replaced only after you confirm; all other dates remain unchanged.</p></>}
+      <div className="button-row upload-actions"><button className="primary" type="button" onClick={uploadHistoricalFile} disabled={historyBusy||historyPreview.length===0||!supabase||!isAdmin}>{historyBusy?"Saving…":historyPreview.length>0?"Confirm & Upload Historical Data":"Save / Upload (available after file validation)"}</button><span className="footnote">{historyPreview.length>0?"Ready to save the validated preview.":historyFile?"The selected file has not produced a valid preview. Read the validation message above and correct the workbook before saving.":"Select a workbook first; the save button will become active after successful validation."}</span></div>
+    </div>}
+
     {activeTab==="daily_reason" && <>
     <div className="panel history-upload-panel">
       <div className="panel-title"><h3>Daily Stoppage Reason Entry</h3><span className="pill">Day-wise entry</span></div>
