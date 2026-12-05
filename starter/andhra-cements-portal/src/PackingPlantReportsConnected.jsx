@@ -1255,7 +1255,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       {activeTab==="reports" && <div className="date-tools">
         <label>From Date<input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} /></label>
         <label>To Date<input type="date" value={toDate} onChange={e => setToDate(e.target.value)} /></label>
-        <button className="secondary" onClick={() => loadReport()} disabled={busy}><RefreshCw size={16}/>Refresh</button>{!busy && (rows.length > 0 || (reportKey === "packer_stoppage" && stoppageGroups.length > 0)) && <button className="secondary" onClick={downloadExcel}>Download Excel</button>}
+        <button className="primary" onClick={() => loadReport()} disabled={busy}><RefreshCw size={16}/>{busy ? "Generating…" : "Generate Report"}</button>{!busy && (rows.length > 0 || (reportKey === "packer_stoppage" && stoppageGroups.length > 0)) && <button className="secondary" onClick={downloadExcel}>Download Excel</button>}
       </div>}
     </div>
     <div className="button-row" style={{marginBottom:12}}>
@@ -1269,7 +1269,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     {activeTab==="reports" && <>
     <div className="panel">
       <div className="panel-title"><h3>Select report</h3><span className="pill">{fromDate} to {toDate}</span></div>
-      <div className="mapping-grid"><label>Report<select value={reportKey} onChange={e => { const nextKey = e.target.value; setReportKey(nextKey); setData(null); setError(""); void loadReport(nextKey); }}>{REPORTS.map(r => <option key={r.key} value={r.key}>{r.label}</option>)}</select></label></div>
+      <div className="mapping-grid"><label>Report<select value={reportKey} onChange={e => { const nextKey = e.target.value; setReportKey(nextKey); setData(null); setError(""); }}>{REPORTS.map(r => <option key={r.key} value={r.key}>{r.label}</option>)}</select></label></div>
       <p className="footnote">{selected.note}</p>
       {reportKey === "packer_stoppage" && <label style={{display:"inline-flex",alignItems:"center",gap:8,marginTop:8}}>Select Packer<select value={selectedPacker} onChange={e=>setSelectedPacker(e.target.value)}><option>All Packers</option><option>Packer 1</option><option>Packer 2</option><option>Packer 3</option></select></label>}
     </div>
