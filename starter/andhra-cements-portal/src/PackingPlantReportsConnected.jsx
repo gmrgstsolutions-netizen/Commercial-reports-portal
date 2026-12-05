@@ -344,10 +344,10 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     }
     const order = {"Packer 1":1,"Bulk Loading":2,"Packer 2":3,"Packer 3":4};
     return [...map.values()].sort((a,b) => String(a.date).localeCompare(String(b.date)) || (order[a.asset]||9)-(order[b.asset]||9));
-  },
+  }, [reportKey, rows, dailyReasons, allReasons]);
   const visiblePackerStoppageGroups = useMemo(() => selectedPacker === "All Packers"
     ? stoppageGroups.filter(g => ["Packer 1","Packer 2","Packer 3"].includes(g.asset))
-    : stoppageGroups.filter(g => g.asset === selectedPacker), [stoppageGroups, selectedPacker]); [reportKey, rows, dailyReasons, allReasons]);
+    : stoppageGroups.filter(g => g.asset === selectedPacker), [stoppageGroups, selectedPacker]);
 
   const performanceDays = useMemo(() => {
     if (reportKey !== "packing_plant_performance" && reportKey !== "daily_running_hours") return [];
