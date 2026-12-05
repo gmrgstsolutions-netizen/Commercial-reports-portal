@@ -289,8 +289,12 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       if(!map.has(key)) map.set(key,{date,asset,rows:[]});
       const group=map.get(key);
       const nextStopNumber=group.rows.reduce((max,row)=>Math.max(max,Number(row.stop_number)||0),0)+1;
+      // allReasons is normalized once when loaded from Supabase. Do not
+      // apply the legacy Excel day-fraction conversion again here: doing so
+      // turns 00:30 into 11:59 and 00:15 into 05:59.
       group.rows.push({id:reason.id,source_type:"historical_upload",business_date:date,asset_name:asset,
-        stop_number:nextStopNumber,stop_time:null,start_time:null,duration_hours:normalizeHistoricalStoppageHours(reason.stoppage_hours,reason.source_file),
+        stop_number:nextStopNumber,stop_time:null,start_time:null,
+        duration_hours:reason.stoppage_hours == null ? null : Number(reason.stoppage_hours),
         reason:reason.reason,category:reason.category||"Historical"});
     }
     // Reconcile each asset/date independently. The report RPC supplies the
