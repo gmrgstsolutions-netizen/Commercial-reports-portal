@@ -734,3 +734,22 @@ A production portal build/deployment and authenticated browser verification are 
 - Supabase migration file and applied migration: `20261205160000_daily_stoppage_historical_reason_deduplication.sql`, commit `ee2d88d58ff072904c0ff60faa0207c78815d90c`.
 - This fix preserves the existing Planned residual rule: 24 hours less running hours and all distinct reason-wise stoppage durations. No reason rows, uploaded workbooks, or historical stored durations were changed.
 - Verification still required: complete GitHub Actions build/deployment and authenticated browser check of 01-Apr-2024 and a sample date in the 214 historical summary groups. Do not treat source/database verification alone as proof that the live portal UI has refreshed.
+
+
+### Packing Plant grade-wise production allocation priority (05-Dec-2026)
+- Applied the revised grade eligibility and allocation priority to fresh Packing Plant performance calculations from 04-Dec-2026 onward. Complete historical grade-wise actual uploads through 03-Dec-2026 remain authoritative and are not rewritten or reallocated.
+- Grade eligibility:
+  - Packer 1: OPC only.
+  - Packer 2: OPC and PPC; allocate remaining OPC after Packer 1 first, then use remaining capacity for PPC.
+  - Packer 3: PPC first; only after PPC allocation, use any remaining capacity for OPC that is still unadjusted after Packers 1 and 2.
+  - Bulk Loading: OPC and PPC bulk dispatch.
+- Fresh bagged dispatch allocation uses the recorded running minutes and existing minimum TPH capacity basis: Packer 1/2 = 95 MT/hour; Packer 3 = 130 MT/hour. The existing daily adjustment then reconciles running and stoppage hours within each unit's available day. Bulk Loading continues to use the existing 115–120 TPH adjustment logic and its OPC/PPC bulk dispatch totals.
+- The grade-wise performance report now uses the same unit totals and priority allocation. It no longer redistributes PPC onto Packer 1 or assigns OPC to Packer 3 before Packer 3's PPC requirement is met. Grade-wise running/stoppage hours are split from the allocated production totals so the grade rows reconcile to each unit's daily total.
+- Live read-only allocation check for 04-Dec-2026, using uploaded dispatch and running-interval data:
+  - Bagged OPC 524.00 MT: Packer 1 435.42 MT; Packer 2 88.58 MT; Packer 3 0.00 MT.
+  - Bagged PPC 1,019.00 MT: Packer 2 774.33 MT; Packer 3 244.67 MT.
+  - Unadjusted bagged OPC/PPC after the above allocation: 0.00 MT / 0.00 MT. No Packer 3 OPC fallback was needed on this date.
+  - Bulk OPC/PPC dispatch combined: 1,065.58 MT, assigned to Bulk Loading separately.
+- The 05-Dec-2026 read-only check found dispatch records but no recorded running intervals for the packers. Therefore the allocation correctly returns zero packer production until running-hour data is entered; it does not invent running hours or allocate production without a running-hour basis.
+- Supabase migration applied: `20261205180000_packing_plant_grade_allocation_rules`. Matching SQL is committed under `supabase/migrations/20261205180000_packing_plant_grade_allocation_rules.sql`.
+- Verification: migration application succeeded; both live function definitions contain the new Packer 1 OPC-only, Packer 3 PPC-first and Packer 3 OPC-fallback allocation clauses. A read-only allocation calculation against 04-Dec-2026 source dispatch and running intervals confirmed the amounts above. The authenticated RPC/portal UI has not been runtime-tested in this pass.
