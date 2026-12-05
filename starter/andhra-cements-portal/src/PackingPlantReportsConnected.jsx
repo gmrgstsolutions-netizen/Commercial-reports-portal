@@ -93,7 +93,7 @@ function reportNumber(value) {
   return Number(value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 function displayStoppageCategory(value) {
-  return String(value ?? "").replace(/\\s*problems?\\b/ig, "").replace(/\\s+/g, " ").trim();
+  return String(value ?? "").replace(/\s*problems?\b/ig, "").replace(/\s+/g, " ").trim();
 }
 
 function parseHistoricalDate(value) {
