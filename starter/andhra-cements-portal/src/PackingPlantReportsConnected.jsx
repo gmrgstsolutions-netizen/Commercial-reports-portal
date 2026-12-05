@@ -71,6 +71,18 @@ function reportDurationHours(item) {
     ? null
     : Number(item.duration_hours);
 }
+
+// Shift-based daily records (24-Nov-2026 onward) must reconcile to a
+// 24-hour business day. Derive displayed stoppage from the adjusted run hours
+// so two separately rounded source totals cannot drift apart.
+function reportDayStoppageHours(summary, businessDate) {
+  if (businessDate >= "2026-11-24" && summary?.day_running_hours !== null && summary?.day_running_hours !== undefined) {
+    return Math.max(0, 24 - Number(summary.day_running_hours));
+  }
+  return summary?.day_stoppage_hours === null || summary?.day_stoppage_hours === undefined
+    ? null
+    : Number(summary.day_stoppage_hours);
+}
 function reportDate(value) {
   if (!value) return "";
   const [y,m,d] = String(value).slice(0,10).split("-");
@@ -509,7 +521,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         });
         const last = rowNo-1;
         for(const col of [10,11,12]) ws.mergeCells(first,col,last,col);
-        ws.getCell(first,10).value=summary.day_stoppage_hours==null?null:Number(summary.day_stoppage_hours);
+        ws.getCell(first,10).value=reportDayStoppageHours(summary,group.date);
         ws.getCell(first,11).value=summary.day_running_hours==null?null:Number(summary.day_running_hours);
         ws.getCell(first,12).value=Number(summary.day_production_mt)||0;
         ws.getCell(first,10).numFmt="0.00"; ws.getCell(first,11).numFmt="0.00"; ws.getCell(first,12).numFmt="0.00";
@@ -870,7 +882,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
                     <td>{item?.duration_hours==null?"":hourClock(reportDurationHours(item))}</td>
                     <td>{item?.reason??(Number(summary.day_stoppage_hours)>0?"Reason not yet entered":"No stoppage recorded")}</td>
                     <td>{item?.category??item?.stoppage_classification??""}</td>
-                    {i===0&&<><td rowSpan={items.length}>{summary.day_stoppage_hours==null?"—":reportNumber(summary.day_stoppage_hours)}</td><td rowSpan={items.length}>{summary.day_running_hours==null?"—":reportNumber(summary.day_running_hours)}</td><td rowSpan={items.length}>{Number(summary.day_production_mt||0).toFixed(2)}</td></>}
+                    {i===0&&<><td rowSpan={items.length}>{reportDayStoppageHours(summary,group.date)==null?"—":reportNumber(reportDayStoppageHours(summary,group.date))}</td><td rowSpan={items.length}>{summary.day_running_hours==null?"—":reportNumber(summary.day_running_hours)}</td><td rowSpan={items.length}>{Number(summary.day_production_mt||0).toFixed(2)}</td></>}
                   </tr>)}
                 </React.Fragment>;
               })}
