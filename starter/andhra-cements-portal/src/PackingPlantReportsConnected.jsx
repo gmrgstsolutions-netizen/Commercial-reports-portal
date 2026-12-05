@@ -293,6 +293,46 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         stop_number:nextStopNumber,stop_time:null,start_time:null,duration_hours:normalizeHistoricalStoppageHours(reason.stoppage_hours,reason.source_file),
         reason:reason.reason,category:reason.category||"Historical"});
     }
+    // Reconcile each asset/date independently. The report RPC supplies the
+    // authoritative daily stoppage balance (24h less running hours); source
+    // reason rows retain their own durations. Only the unclassified remainder
+    // becomes Planned / No trucks for loading.
+    for (const group of map.values()) {
+      const summary = group.rows.find(row =>
+        row.day_stoppage_hours !== null && row.day_stoppage_hours !== undefined
+      ) || group.rows.find(row =>
+        row.day_running_hours !== null && row.day_running_hours !== undefined
+      ) || {};
+      const running = summary.day_running_hours == null ? null : Number(summary.day_running_hours);
+      const dayStoppage = summary.day_stoppage_hours == null
+        ? (running == null ? null : Math.max(0, 24 - running))
+        : Number(summary.day_stoppage_hours);
+      if (dayStoppage == null || !Number.isFinite(dayStoppage)) continue;
+
+      // Ignore zero-duration summary placeholders; include all actual shift,
+      // daily-entry and historical reason durations exactly once as loaded.
+      const enteredReasonHours = group.rows.reduce((total, row) => {
+        const hours = Number(row.duration_hours);
+        return total + (Number.isFinite(hours) && hours > 0 ? hours : 0);
+      }, 0);
+      const plannedHours = Math.max(0, Number((dayStoppage - enteredReasonHours).toFixed(4)));
+      if (plannedHours > 0.0001) {
+        const nextStopNumber = group.rows.reduce((max, row) =>
+          Math.max(max, Number(row.stop_number) || 0), 0) + 1;
+        group.rows.push({
+          source_type: "planned_residual",
+          business_date: group.date,
+          asset_name: group.asset,
+          stop_number: nextStopNumber,
+          stop_time: null,
+          start_time: null,
+          duration_hours: Number(plannedHours.toFixed(2)),
+          reason: "No trucks for loading",
+          category: "Planned",
+          stoppage_classification: "Planned"
+        });
+      }
+    }
     const order = {"Packer 1":1,"Bulk Loading":2,"Packer 2":3,"Packer 3":4};
     return [...map.values()].sort((a,b) => String(a.date).localeCompare(String(b.date)) || (order[a.asset]||9)-(order[b.asset]||9));
   }, [reportKey, rows, dailyReasons, allReasons]);
