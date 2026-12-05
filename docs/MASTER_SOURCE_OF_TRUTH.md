@@ -675,3 +675,9 @@ Implementation rules:
 - The Reports tab no longer embeds the entry form. The All Stoppage Reasons register remains a separate tab after the entry tab; its administrator edit/remove workflow continues to use the same saved-record sources.
 - This is a navigation/presentation change only. No database records, calculations, permissions, or saved stoppage reasons are modified.
 - Source commit: `96ac01c479661485bd40aac07110bf2537659b94`. Build/deployment and authenticated portal runtime verification pending.
+
+
+### Fix Daily Stoppage Reason Entry tab rendering (05-Dec-2026)
+- Corrected the tab panel's render condition: the dedicated **Daily Stoppage Reason Entry** tab must render independently of the selected report in the Reports tab. Previously, the moved panel still had the old `reportKey === "daily_stoppage"` guard, which hid the form whenever another report was selected.
+- Removed only that obsolete report-selection guard. The form fields, validation, save/update handler, and database path are unchanged. The entry form now displays whenever its own tab is selected.
+- Source commit: `790a05c9921626e2a35a56aa5cb60decb48dc9d8`. Build/deployment and runtime verification pending.
