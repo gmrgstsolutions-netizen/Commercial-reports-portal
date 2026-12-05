@@ -275,7 +275,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       const nextStopNumber=group.rows.reduce((max,row)=>Math.max(max,Number(row.stop_number)||0),0)+1;
       group.rows.push({id:reason.id,source_type:"historical_upload",business_date:date,asset_name:asset,
         stop_number:nextStopNumber,stop_time:null,start_time:null,duration_hours:Number(reason.stoppage_hours||0),
-        reason:reason.reason,category:"Historical"});
+        reason:reason.reason,category:reason.category||"Historical"});
     }
     const order = {"Packer 1":1,"Bulk Loading":2,"Packer 2":3,"Packer 3":4};
     return [...map.values()].sort((a,b) => String(a.date).localeCompare(String(b.date)) || (order[a.asset]||9)-(order[b.asset]||9));
@@ -602,7 +602,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       let updated=0,alreadyChanged=0;
       for(const item of commonReasonPreview){
         const {data,error}=await supabase.from("packing_plant_historical_stoppage_reason_daily")
-          .update({reason_description:item.reason_description})
+          .update({reason_description:item.reason_description,reason_description_source_file:commonReasonFile?.name||"Common Stoppage Reasons Annexure.xlsx",reason_description_uploaded_by:userResult.user.id,reason_description_uploaded_at:new Date().toISOString()})
           .eq("id",item.id)
           .is("reason_description",null)
           .select("id");
