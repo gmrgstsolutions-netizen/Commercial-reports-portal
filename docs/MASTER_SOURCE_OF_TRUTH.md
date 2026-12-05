@@ -661,3 +661,9 @@ Implementation rules:
 - If a selected date/section has a saved day-wise reason but no running-summary row, the report still renders that reason detail rather than hiding it behind the no-report-rows state. The daily summary fields remain blank when the source has no running-hour record.
 - The report refreshes the day-wise reason source after loading the Daily Stoppage Report and after a reason is saved, edited, or removed. No existing source records are rewritten by this display integration.
 - Portal source commits: `edcb6d35a1512c93dd55294acdd77cf93732c3ee` and `5990b262173706daee11ccc7cdf816b704251bd4`. Build/deployment and authenticated portal runtime verification are pending.
+
+### Remove duplicate saved-reasons table from Day-wise Stoppage Reason Entry (05-Dec-2026)
+- Removed the embedded **Saved Day-wise Stoppage Reasons** listing (Date, Section, Category, Stop Time, Restart Time, Reason, Hours, Edit/Delete actions) from the Day-wise Stoppage Reason Entry panel at the user's request.
+- The day-wise reason entry form and Save/Update workflow remain available. The separate **All Saved Stoppage Reasons** register remains the central place to view and administer saved reason records.
+- This is a presentation-only change; no database records, report calculations, permissions, or saved reason data were changed.
+- Source commit: `8f889c7a2ee4744ac053fb0262d6cf6d6beefd18`. Build/deployment pending.
