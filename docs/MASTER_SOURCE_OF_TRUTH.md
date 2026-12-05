@@ -626,3 +626,10 @@ Implementation rules:
 - For shift-based daily report dates from 24-Nov-2026 onward, displayed Day Stoppage Hrs is derived as 24.00 minus displayed Day Run.Hrs. This prevents independently rounded daily totals from failing the 24-hour business-day reconciliation.
 - For 04-Dec-2026, the source shift records contain exactly 1,440 minutes per asset before TPH adjustment. Displayed running hours remain P1 3.87, Bulk 8.88, P2 7.66, P3 3.44; therefore displayed stoppage hours are P1 20.13, Bulk 15.12, P2 16.34, P3 20.56.
 - No source running intervals, stoppage entries, production quantities, or database rows are edited. The correction applies consistently to the portal report and Excel export.
+
+### Administrator correction of Shift Incharge stoppage reasons (05-Dec-2026)
+- Daily Stoppage Reason Entry continues to allow authorized Shift Incharge/uploader users to submit new reason entries. Saved entries are now editable from the saved-reasons register by administrators only; the Edit action preloads the saved category, reason, interval times and hours into the entry form, and the administrator must explicitly save the update.
+- The update preserves the original row and creator, recalculates/validates the edited duration using the entered interval when both times are supplied, and rechecks the selected asset/date against its available daily stoppage hours while excluding the row being edited from the existing entered-hours total.
+- Backend RLS now permits UPDATE only when `private.is_admin()` is true. This is enforced in Supabase, not only by hiding the Edit control in the portal. A database trigger refreshes `updated_at` and records the administrator's user ID in `updated_by` for each edit.
+- No existing stoppage reason rows were rewritten by this change. Existing add/read/delete policies remain otherwise unchanged.
+- Applied migration: `20261205090000_admin_only_daily_stoppage_reason_edits`; committed source migration: `supabase/migrations/20261205090000_admin_only_daily_stoppage_reason_edits.sql`.
