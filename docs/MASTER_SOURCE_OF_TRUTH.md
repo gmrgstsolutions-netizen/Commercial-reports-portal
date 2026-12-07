@@ -845,3 +845,15 @@ A production portal build/deployment and authenticated browser verification are 
 - The rule is idempotent and recalculates when day-based running intervals, day shift records, or stoppage/reason entries are inserted, updated or deleted. It applies to day-based records from 24-Nov-2026 onward. No automatic cleaning is created for Bulk Loading.
 - Supabase migrations: `20261207120000_auto_packer_cleaning_by_shift_window.sql`, `20261207123000_reconcile_auto_packer_cleaning_with_no_trucks.sql`, `20261207124500_fix_auto_packer_cleaning_residual_split.sql`, `20261207130000_auto_packer_cleaning_recompute_triggers.sql`, `20261207133000_refine_auto_packer_cleaning_time_overlap.sql`.
 - Frontend loads Shift C auto-cleaning entries through the following calendar date while filtering by the originating shift date. The All Stoppage Reasons register labels automatic entries and disables manual edit/remove because their time is recalculated from running intervals. Source commits: report-range handling `2d910e242317fc5a8d61cabebd32e7a631ad5efe`; automatic-entry protection `e30ed68144f13677e312ac753dc865db33494779`.
+
+
+### 06-Dec-2026 grade allocation correction (07-Dec-2026)
+- Confirmed the live SQL was allocating PPC to Packer 2 before considering Packer 3, contrary to the agreed rule.
+- Correct priority for new dates from 04-Dec-2026:
+  1. Packer 1 receives OPC first (only).
+  2. Packer 3 receives PPC first, then any remaining OPC if capacity remains.
+  3. Packer 2 receives remaining OPC first, then remaining PPC.
+  4. Bulk Loading receives OPC/PPC bulk dispatch.
+- Both `get_packing_plant_stoppage_report(date,date)` and `get_packing_plant_performance_report(date,date)` have been patched with this same priority order. Existing min/max TPH adjustment logic remains: P1/P2 95–102, P3 130–140, Bulk 115–120. Dispatch is not fabricated; each packer's allocated grade quantity is limited by the dispatch available and its recorded-running-hour capacity.
+- Live 06-Dec source data: P1 505 running minutes, P2 890, P3 155; bagged OPC 682.50 MT and PPC 1,119.00 MT. With P3 PPC-first, expected allocation is P1 OPC 682.50 MT; P3 PPC approximately 335.83 MT (155 min × 130 TPH); P2 remaining PPC approximately 783.17 MT. This leaves P3 with non-zero booked production and preserves dispatch totals.
+- Database migration: `20261207143000_prioritize_packer3_ppc_before_packer2`, committed on repository main at `e7f2bc2ab5e04a9dbb54bec11711955f229890a6`. The matching migration file is on main; this source-branch note records the production rule.
