@@ -278,7 +278,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     // The daily reason-entry form writes to pp_daily_stoppage_reasons. Those
     // source rows are loaded separately from the report RPC, so append them as
     // report detail rows while leaving the RPC's daily summary totals intact.
-    for (const reason of dailyReasons) {
+    for (const reason of dailyReasons.filter(item => !(item.auto_generated && String(item.reason||"").trim().toLowerCase()==="packer cleaning"))) {
       const date = reason.business_date;
       const asset = reason.asset_name || "Unassigned";
       const key = [date, asset].join("|");
