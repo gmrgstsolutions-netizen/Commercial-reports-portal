@@ -402,13 +402,18 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         const h = Number(match[1]), m = Number(match[2]);
         return h >= 0 && h <= 24 && m >= 0 && m < 60 ? h * 60 + m : null;
       };
-      const runIntervals = intervalRows.map(row => {
-        let start = row.start_minute != null && row.start_minute !== "" && Number.isFinite(Number(row.start_minute)) ? Number(row.start_minute) : toMinute(row.start_time);
-        let end = row.end_minute != null && row.end_minute !== "" && Number.isFinite(Number(row.end_minute)) ? Number(row.end_minute) : toMinute(row.end_time);
-        if (start == null || end == null) return null;
-        if (end <= start && end < 1440) end += 1440;
-        return { start: Math.max(0, start), end: Math.min(1440, end) };
-      }).filter(x => x && x.end > x.start);
+      const runIntervals = intervalRows.flatMap(row => {
+        const start = row.start_minute != null && row.start_minute !== "" && Number.isFinite(Number(row.start_minute)) ? Number(row.start_minute) : toMinute(row.start_time);
+        const end = row.end_minute != null && row.end_minute !== "" && Number.isFinite(Number(row.end_minute)) ? Number(row.end_minute) : toMinute(row.end_time);
+        if (start == null || end == null || start === end) return [];
+        // C-shift intervals are assigned to the shift's starting business date.
+        // Split midnight-crossing intervals into two pieces on that business date.
+        if (end < start) return [
+          {start:Math.max(0,start),end:1440},
+          ...(end > 0 ? [{start:0,end:Math.min(1440,end)}] : [])
+        ];
+        return [{start:Math.max(0,start),end:Math.min(1440,end)}].filter(x=>x.end>x.start);
+      });
       const hasTimedRunning = runIntervals.length > 0;
       const plannedExisting = group.rows.filter(row =>
         String(row.reason || "").trim().toLowerCase() === "no trucks for loading"
@@ -428,11 +433,13 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           cursor = Math.max(cursor, run.end);
         }
         if (cursor < 1440) gaps.push({start:cursor,end:1440});
-        const occupied = group.rows.map(row => {
+        const occupied = group.rows.flatMap(row => {
           const start = toMinute(row.stop_time), end = toMinute(row.start_time);
-          if (start == null || end == null) return null;
-          return {start, end: end <= start ? end + 1440 : end};
-        }).filter(x => x && x.end > x.start);
+          if (start == null || end == null || start === end) return [];
+          return end < start
+            ? [{start,end:1440}, ...(end>0?[{start:0,end}]:[])]
+            : [{start,end}];
+        }).filter(x => x.end > x.start);
         for (const block of occupied) {
           gaps = gaps.flatMap(gap => {
             if (block.end <= gap.start || block.start >= gap.end) return [gap];
