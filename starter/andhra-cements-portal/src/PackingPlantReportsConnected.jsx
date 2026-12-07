@@ -757,10 +757,10 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         reason:x.reason_snapshot,stoppage_hours:Math.max(0,Number(x.end_minute||0)-Number(x.start_minute||0))/60,
         start_time:stoppageClockFromMinute(x.start_minute),end_time:stoppageClockFromMinute(x.end_minute)};
     });
-    const daily=await pageAll("pp_daily_stoppage_reasons","id,business_date,asset_name,category,reason,stoppage_hours,start_time,end_time,created_at",currentSourceFrom);
+    const daily=await pageAll("pp_daily_stoppage_reasons","id,business_date,asset_name,category,stoppage_classification,reason,stoppage_hours,start_time,end_time,created_at",currentSourceFrom);
     const historical=await pageAll("packing_plant_historical_stoppage_reason_daily","id,business_date,asset_name,stoppage_reason,stoppage_hours,reason_description,source_file,source_sheet",dateFrom);
-    const normalized=[...shiftItems,...daily.map(x=>({...x,source_type:"daily"})),
-      ...historical.map(x=>({...x,stoppage_hours:normalizeHistoricalStoppageHours(x.stoppage_hours,x.source_file),source_type:"historical",category:x.stoppage_reason,reason:x.reason_description||x.stoppage_reason,start_time:null,end_time:null}))]
+    const normalized=[...shiftItems,...daily.map(x=>({...x,stoppage_classification:x.stoppage_classification||(x.category==="Planned"?"Planned":"Unplanned"),source_type:"daily"})),
+      ...historical.map(x=>({...x,stoppage_hours:normalizeHistoricalStoppageHours(x.stoppage_hours,x.source_file),source_type:"historical",category:x.stoppage_reason,stoppage_classification:x.stoppage_reason==="Planned"?"Planned":"Unplanned",reason:x.reason_description||x.stoppage_reason,start_time:null,end_time:null}))]
       .sort((a,b)=>String(b.business_date).localeCompare(String(a.business_date))||
         String(a.asset_name).localeCompare(String(b.asset_name))||
         String(a.start_time||"").localeCompare(String(b.start_time||"")));
@@ -818,7 +818,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         result=await supabase.from("pp_daily_stoppage_reasons").insert({...values,created_by:userId});
       }
       if(result.error) throw result.error;
-      setEditingReasonId(null);setEditingReasonSource("daily");setReasonText("");setReasonHours("");setReasonStartTime("");setReasonEndTime("");
+      setEditingReasonId(null);setEditingReasonSource("daily");setReasonCategory("Mechanical");setReasonClassification("Unplanned");setReasonText("");setReasonHours("");setReasonStartTime("");setReasonEndTime("");
       await loadDailyStoppageReasons(fromDate,toDate);
       await loadAllStoppageReasons(reasonListFromDate,reasonListToDate);
       if(activeTab==="reports" && reportKey==="daily_stoppage") await loadReport("daily_stoppage");
@@ -1411,7 +1411,6 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           <label>Packing Section<select value={reasonAsset} onChange={e=>setReasonAsset(e.target.value)}><option>Packer 1</option><option>Packer 2</option><option>Packer 3</option><option>Bulk Loading</option></select></label>
           <label>Category<select value={reasonCategory} onChange={e=>{setReasonCategory(e.target.value);setReasonClassification(e.target.value==="Planned"?"Planned":"Unplanned");}}>{editingReasonSource==="historical"&&!["Mechanical","Electrical","Instrumentation","Operational","Planned"].includes(reasonCategory)&&<option>{reasonCategory}</option>}<option>Mechanical</option><option>Electrical</option><option>Instrumentation</option><option>Operational</option><option>Planned</option></select></label>
           <label>Planned / Unplanned<select value={reasonClassification} onChange={e=>setReasonClassification(e.target.value)}><option value="Planned">Planned</option><option value="Unplanned">Unplanned</option></select></label>
-          <label>Planned / Unplanned<select value={reasonClassification} onChange={e=>setReasonClassification(e.target.value)}><option value="Planned">Planned</option><option value="Unplanned">Unplanned</option></select></label>
           <label>Stop Time<select value={reasonStartTime} onChange={e=>{const value=e.target.value;setReasonStartTime(value);if(value&&reasonEndTime)setReasonHours(stoppageHoursFromTimes(value,reasonEndTime));}}><option value="">Select Stop Time</option>{FIVE_MINUTE_TIMES.map(time=><option key={time} value={time}>{time}</option>)}</select></label>
           <label>Restart Time<select value={reasonEndTime} onChange={e=>{const value=e.target.value;setReasonEndTime(value);if(reasonStartTime&&value)setReasonHours(stoppageHoursFromTimes(reasonStartTime,value));}}><option value="">Select Restart Time</option>{FIVE_MINUTE_TIMES.map(time=><option key={time} value={time}>{time}</option>)}</select></label>
           <label>Stoppage Hours<input type="number" min="0.01" max="24" step="0.01" value={reasonStartTime&&reasonEndTime?stoppageHoursFromTimes(reasonStartTime,reasonEndTime):reasonHours} onChange={e=>setReasonHours(e.target.value)} placeholder="Enter hours when times are unavailable" readOnly={Boolean(reasonStartTime&&reasonEndTime)} required={!reasonStartTime&&!reasonEndTime} /></label>
@@ -1456,6 +1455,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           <label>Business Date<input type="date" value={reasonDate} onChange={e=>setReasonDate(e.target.value)} required /></label>
           <label>Packing Section<select value={reasonAsset} onChange={e=>setReasonAsset(e.target.value)}><option>Packer 1</option><option>Packer 2</option><option>Packer 3</option><option>Bulk Loading</option></select></label>
           <label>Category<select value={reasonCategory} onChange={e=>{setReasonCategory(e.target.value);setReasonClassification(e.target.value==="Planned"?"Planned":"Unplanned");}}><option>Mechanical</option><option>Electrical</option><option>Instrumentation</option><option>Operational</option><option>Planned</option></select></label>
+          <label>Planned / Unplanned<select value={reasonClassification} onChange={e=>setReasonClassification(e.target.value)}><option value="Planned">Planned</option><option value="Unplanned">Unplanned</option></select></label>
           <label>Stop Time<select value={reasonStartTime} onChange={e=>{const value=e.target.value;setReasonStartTime(value);if(value&&reasonEndTime)setReasonHours(stoppageHoursFromTimes(value,reasonEndTime));}}><option value="">Select Stop Time</option>{FIVE_MINUTE_TIMES.map(time=><option key={time} value={time}>{time}</option>)}</select></label>
           <label>Restart Time<select value={reasonEndTime} onChange={e=>{const value=e.target.value;setReasonEndTime(value);if(reasonStartTime&&value)setReasonHours(stoppageHoursFromTimes(reasonStartTime,value));}}><option value="">Select Restart Time</option>{FIVE_MINUTE_TIMES.map(time=><option key={time} value={time}>{time}</option>)}</select></label>
           <label>Stoppage Hours<input type="number" min="0.01" max="24" step="0.01" value={reasonStartTime&&reasonEndTime?stoppageHoursFromTimes(reasonStartTime,reasonEndTime):reasonHours} onChange={e=>setReasonHours(e.target.value)} readOnly={Boolean(reasonStartTime&&reasonEndTime)} required={!reasonStartTime&&!reasonEndTime} /></label>
