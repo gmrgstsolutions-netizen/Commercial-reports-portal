@@ -417,6 +417,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           source_type: "reconciliation_error",
           business_date: group.date,
           asset_name: group.asset,
+          stop_number: group.rows.reduce((max, row) => Math.max(max, Number(row.stop_number) || 0), 0) + 1,
           stop_time: null,
           start_time: null,
           duration_hours: null,
