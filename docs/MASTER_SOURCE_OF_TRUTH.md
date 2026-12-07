@@ -831,3 +831,17 @@ A production portal build/deployment and authenticated browser verification are 
 
 - **STOPs in a Day** is the count of recorded occurrences of the same stoppage reason for the same packer and date (case-insensitive reason match), not a sequential stop number. The same count is used in the on-screen report and Excel export.
 - Historical reason uploads store aggregated duration by reason/date/packer and do not contain a separate incident-count field. For those aggregate-only rows, the report can count matching stored records but cannot reconstruct multiple individual incidents that were combined into one uploaded reason row; no occurrence count is invented.
+
+
+### Automatic Packer Cleaning by A/B/C shift windows (07-Dec-2026)
+- Running-hour entry remains day-based (00:00–24:00). Automatic cleaning derives the shift windows from those recorded intervals without changing the entry mode:
+  - Shift A: 06:00–14:00
+  - Shift B: 14:00–22:00
+  - Shift C: 22:00–06:00 next day
+- For each Packer 1, Packer 2 and Packer 3 independently, find the last running interval that ends within that shift window. If an interval continues beyond the shift boundary, do not insert cleaning at the boundary; the actual end is considered in the following shift.
+- Create one automatic **Packer Cleaning** entry for 00:30 immediately after the packer's last running interval in an eligible shift. Category = **Process** and classification = **Planned**. If that packer has no running interval in a shift, skip the cleaning entry.
+- Shift C checks both the start date and the following calendar date. If cleaning begins after midnight, the stoppage row is dated on the actual calendar date and is still associated with the prior date's Shift C.
+- Automatic cleaning must not overlap another running interval or a manually entered stoppage. The corresponding residual **No trucks for loading** segment is split so the 30-minute cleaning period is not double-counted. Original residual rows are retained for safe recalculation when running intervals or stoppage records change.
+- The rule is idempotent and recalculates when day-based running intervals, day shift records, or stoppage/reason entries are inserted, updated or deleted. It applies to day-based records from 24-Nov-2026 onward. No automatic cleaning is created for Bulk Loading.
+- Supabase migrations: `20261207120000_auto_packer_cleaning_by_shift_window.sql`, `20261207123000_reconcile_auto_packer_cleaning_with_no_trucks.sql`, `20261207124500_fix_auto_packer_cleaning_residual_split.sql`, `20261207130000_auto_packer_cleaning_recompute_triggers.sql`.
+- Frontend loads Shift C auto-cleaning entries through the following calendar date while filtering by the originating shift date. Source commit for this report-range handling: `2d910e242317fc5a8d61cabebd32e7a631ad5efe`.
