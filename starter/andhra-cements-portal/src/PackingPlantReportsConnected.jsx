@@ -333,10 +333,26 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         duration_hours:reason.stoppage_hours == null ? null : Number(reason.stoppage_hours),
         reason:reason.reason,category:reason.category||"Historical",stoppage_classification:reason.category==="Planned"?"Planned":"Unplanned"});
     }
+    // When actual reason-wise entries exist, the shift screen's Planned /
+    // No trucks for loading rows are only a provisional balance. Remove those
+    // provisional rows and calculate the residual from the daily total after
+    // deducting the actual reason entries, so the same hours are never counted twice.
+    for (const group of map.values()) {
+      const hasReasonEntries = group.rows.some(row =>
+        row.source_type === "daily_reason_entry" || row.source_type === "historical_upload"
+      );
+      if (hasReasonEntries) {
+        group.rows = group.rows.filter(row =>
+          !( !row.source_type &&
+             String(row.reason || "").trim().toLowerCase() === "no trucks for loading" &&
+             String(row.category || "").trim().toLowerCase() === "planned" )
+        );
+      }
+    }
     // Reconcile each asset/date independently. The report RPC supplies the
-    // authoritative daily stoppage balance (24h less running hours); source
-    // reason rows retain their own durations. Only the unclassified remainder
-    // becomes Planned / No trucks for loading.
+    // authoritative daily stoppage balance (24h less recorded running hours);
+    // all actual reason-wise entries are deducted and only the remainder is
+    // shown as Planned / No trucks for loading.
     for (const group of map.values()) {
       const summary = group.rows.find(row =>
         row.day_stoppage_hours !== null && row.day_stoppage_hours !== undefined
@@ -858,6 +874,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         if(candidateEnd<=candidateStart)candidateEnd+=86400000;
         const overlap=(existingRows||[]).find(item=>{
           if(item.asset_name!==reasonAsset) return false;
+          if(item.source_type==="shift" && String(item.reason||item.reason_snapshot||"").trim().toLowerCase()==="no trucks for loading") return false;
           if(editingReasonId && editingReasonSource==="daily" && item.source_type==="daily" && item.id===editingReasonId) return false;
           const interval=stoppageIntervalEpoch(item);
           return interval && candidateStart<interval.end && interval.start<candidateEnd;
