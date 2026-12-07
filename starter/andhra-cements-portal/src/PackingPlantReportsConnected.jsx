@@ -1063,7 +1063,22 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         const rpcArgs = isStoppageReport ? { p_date_from: fromDate, p_date_to: toDate } : { p_report_key: requestedReportKey, p_date_from: fromDate, p_date_to: toDate };
         const { data: result, error: rpcError } = await supabase.rpc(rpcName, rpcArgs);
         if (rpcError) throw rpcError;
-        setData(result || { rows: [] });
+        let reportResult = result || { rows: [] };
+        if (isStoppageReport) {
+          // The daily stoppage RPC intentionally returns an empty running_rows
+          // array. Fetch the adjusted running timeline from its source RPC so
+          // the frontend can calculate timed No-trucks gaps for every asset.
+          const { data: timeline, error: timelineError } = await supabase.rpc(
+            "get_packing_plant_stoppage_report",
+            { p_date_from: fromDate, p_date_to: toDate }
+          );
+          if (timelineError) throw timelineError;
+          reportResult = {
+            ...reportResult,
+            running_rows: Array.isArray(timeline?.running_rows) ? timeline.running_rows : []
+          };
+        }
+        setData(reportResult);
         if(requestedReportKey==="daily_stoppage" || requestedReportKey==="packer_stoppage") {
           await loadDailyStoppageReasons(fromDate,toDate);
           await loadAllStoppageReasons(fromDate,toDate);
