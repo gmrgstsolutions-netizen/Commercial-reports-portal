@@ -346,7 +346,12 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           String(row.category || "").trim().toLowerCase() === "planned")
       );
     }
-    // Reconcile the complete 24-hour day:
+    // Use the RPC's actual running-interval rows as the authoritative
+    // evidence that a packer ran. Some daily summary rows can incorrectly
+    // report 0.00 hours while interval rows exist; derive the total from those
+    // intervals before reconciling cleaning and the No trucks residual.
+    // If neither interval rows nor a positive historical running summary exists,
+    // leave all daily totals blank and do not reconcile cleaning against 24h.
     // Running + actual reason entries (including Packer Cleaning) + No trucks = 24h.
     for (const group of map.values()) {
       const summary = group.rows.find(row =>
@@ -354,10 +359,27 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       ) || group.rows.find(row =>
         row.day_running_hours !== null && row.day_running_hours !== undefined
       ) || {};
-      const running = summary.day_running_hours == null ? null : Number(summary.day_running_hours);
-      const dayStoppage = summary.day_stoppage_hours == null
-        ? (running == null ? null : Math.max(0, 24 - running))
-        : Number(summary.day_stoppage_hours);
+      const intervalRows = runningRows.filter(row =>
+        (row.business_date || row.date || row.report_date) === group.date &&
+        (row.asset_name || row.asset || row.packer_name || row.packer_code) === group.asset
+      );
+      const intervalRunning = intervalRows.reduce((total, row) => {
+        const hours = Number(row.duration_hours);
+        return total + (Number.isFinite(hours) && hours > 0 ? hours : 0);
+      }, 0);
+      const summaryRunning = summary.day_running_hours == null ? 0 : Number(summary.day_running_hours);
+      const hasRunningRecord = intervalRunning > 0 || summaryRunning > 0;
+      group.hasRunningRecord = hasRunningRecord;
+      group.dayRunningHours = intervalRunning > 0 ? intervalRunning : (hasRunningRecord ? summaryRunning : null);
+      group.dayStoppageHours = hasRunningRecord
+        ? Math.max(0, 24 - group.dayRunningHours)
+        : null;
+      group.dayProductionMt = hasRunningRecord && summary.day_production_mt != null
+        ? Number(summary.day_production_mt)
+        : null;
+      if (!hasRunningRecord) continue;
+      const running = group.dayRunningHours;
+      const dayStoppage = group.dayStoppageHours;
       if (dayStoppage == null || !Number.isFinite(dayStoppage)) continue;
 
       const enteredReasonHours = group.rows.reduce((total, row) => {
@@ -426,7 +448,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     }
     const order = {"Packer 1":1,"Bulk Loading":2,"Packer 2":3,"Packer 3":4};
     return [...map.values()].sort((a,b) => String(a.date).localeCompare(String(b.date)) || (order[a.asset]||9)-(order[b.asset]||9));
-  }, [reportKey, rows, dailyReasons, allReasons]);
+  }, [reportKey, rows, runningRows, dailyReasons, allReasons]);
   const visiblePackerStoppageGroups = useMemo(() => selectedPacker === "All Packers"
     ? stoppageGroups.filter(g => ["Packer 1","Packer 2","Packer 3"].includes(g.asset))
     : stoppageGroups.filter(g => g.asset === selectedPacker), [stoppageGroups, selectedPacker]);
@@ -1123,9 +1145,9 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         });
         const last = rowNo-1;
         for(const col of [10,11,12]) ws.mergeCells(first,col,last,col);
-        ws.getCell(first,10).value=reportDayStoppageHours(summary,group.date);
-        ws.getCell(first,11).value=summary.day_running_hours==null?null:Number(summary.day_running_hours);
-        ws.getCell(first,12).value=Number(summary.day_production_mt)||0;
+        ws.getCell(first,10).value=group.dayStoppageHours==null?null:Number(group.dayStoppageHours);
+        ws.getCell(first,11).value=group.dayRunningHours==null?null:Number(group.dayRunningHours);
+        ws.getCell(first,12).value=group.dayProductionMt==null?null:Number(group.dayProductionMt);
         ws.getCell(first,10).numFmt="0.00"; ws.getCell(first,11).numFmt="0.00"; ws.getCell(first,12).numFmt="0.00";
         for(const col of [10,11,12]){
           const cell=ws.getCell(first,col);
@@ -1470,7 +1492,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
                     <td>{item?.duration_hours==null?"":hourClock(reportDurationHours(item))}</td>
                     <td>{item?.reason??(Number(summary.day_stoppage_hours)>0?"Reason not yet entered":"No stoppage recorded")}</td>
                     <td>{displayStoppageCategory(item?.category??item?.stoppage_classification??"")}</td>
-                    {i===0&&<><td rowSpan={items.length}>{reportDayStoppageHours(summary,group.date)==null?"—":reportNumber(reportDayStoppageHours(summary,group.date))}</td><td rowSpan={items.length}>{summary.day_running_hours==null?"—":reportNumber(summary.day_running_hours)}</td><td rowSpan={items.length}>{Number(summary.day_production_mt||0).toFixed(2)}</td></>}
+                    {i===0&&<><td rowSpan={items.length}>{group.dayStoppageHours==null?"—":reportNumber(group.dayStoppageHours)}</td><td rowSpan={items.length}>{group.dayRunningHours==null?"—":reportNumber(group.dayRunningHours)}</td><td rowSpan={items.length}>{group.dayProductionMt==null?"—":Number(group.dayProductionMt).toFixed(2)}</td></>}
                   </tr>)}
                 </React.Fragment>;
               })}
