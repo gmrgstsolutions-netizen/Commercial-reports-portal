@@ -403,8 +403,8 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         return h >= 0 && h <= 24 && m >= 0 && m < 60 ? h * 60 + m : null;
       };
       const runIntervals = intervalRows.map(row => {
-        let start = Number.isFinite(Number(row.start_minute)) ? Number(row.start_minute) : toMinute(row.start_time);
-        let end = Number.isFinite(Number(row.end_minute)) ? Number(row.end_minute) : toMinute(row.end_time);
+        let start = row.start_minute != null && row.start_minute !== "" && Number.isFinite(Number(row.start_minute)) ? Number(row.start_minute) : toMinute(row.start_time);
+        let end = row.end_minute != null && row.end_minute !== "" && Number.isFinite(Number(row.end_minute)) ? Number(row.end_minute) : toMinute(row.end_time);
         if (start == null || end == null) return null;
         if (end <= start && end < 1440) end += 1440;
         return { start: Math.max(0, start), end: Math.min(1440, end) };
