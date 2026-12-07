@@ -698,11 +698,12 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
 
   async function loadDailyStoppageReasons(dateFrom=fromDate,dateTo=toDate) {
     if(!supabase) return;
+    const dailyDateTo=dateTo?(()=>{const d=new Date(dateTo+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10);})():dateTo;
     let query=supabase.from("pp_daily_stoppage_reasons")
-      .select("id,business_date,asset_name,category,stoppage_classification,reason,stoppage_hours,start_time,end_time,created_at,updated_at,updated_by")
+      .select("id,business_date,asset_name,category,stoppage_classification,reason,stoppage_hours,start_time,end_time,created_at,updated_at,updated_by,auto_generated,auto_shift_date,auto_shift_code")
       .order("business_date",{ascending:false}).order("asset_name",{ascending:true}).order("created_at",{ascending:false});
     if(dateFrom) query=query.gte("business_date",dateFrom);
-    if(dateTo) query=query.lte("business_date",dateTo);
+    if(dailyDateTo) query=query.lte("business_date",dailyDateTo);
     const items=[];
     for(let offset=0;;offset+=1000){
       const {data:page,error:loadError}=await query.range(offset,offset+999);
@@ -710,8 +711,11 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       items.push(...(page||[]));
       if(!page||page.length<1000) break;
     }
-    setDailyReasons(items);
-    return items;
+    const visible=items.filter(x=>x.auto_generated&&x.auto_shift_date
+      ? (!dateFrom||x.auto_shift_date>=dateFrom)&&(!dateTo||x.auto_shift_date<=dateTo)
+      : (!dateFrom||x.business_date>=dateFrom)&&(!dateTo||x.business_date<=dateTo));
+    setDailyReasons(visible);
+    return visible;
   }
 
   function stoppageClockFromMinute(value) {
@@ -722,10 +726,10 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
   }
   async function loadAllStoppageReasons(dateFrom=reasonListFromDate,dateTo=reasonListToDate) {
     if (!supabase) return [];
-    const pageAll = async (table, columns, fromOverride=dateFrom) => {
+    const pageAll = async (table, columns, fromOverride=dateFrom, toOverride=dateTo) => {
       let q=supabase.from(table).select(columns).order("business_date",{ascending:false});
       if(fromOverride) q=q.gte("business_date",fromOverride);
-      if(dateTo) q=q.lte("business_date",dateTo);
+      if(toOverride) q=q.lte("business_date",toOverride);
       const result=[];
       for(let offset=0;;offset+=1000) {
         const {data:page,error:e}=await q.range(offset,offset+999);
@@ -757,9 +761,13 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         reason:x.reason_snapshot,stoppage_classification:x.stoppage_classification||(x.category==="Planned"?"Planned":"Unplanned"),stoppage_hours:Math.max(0,Number(x.end_minute||0)-Number(x.start_minute||0))/60,
         start_time:stoppageClockFromMinute(x.start_minute),end_time:stoppageClockFromMinute(x.end_minute)};
     });
-    const daily=await pageAll("pp_daily_stoppage_reasons","id,business_date,asset_name,category,stoppage_classification,reason,stoppage_hours,start_time,end_time,created_at",currentSourceFrom);
+    const dailyDateTo=dateTo?(()=>{const d=new Date(dateTo+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10);})():dateTo;
+    const dailyRaw=await pageAll("pp_daily_stoppage_reasons","id,business_date,asset_name,category,stoppage_classification,reason,stoppage_hours,start_time,end_time,created_at,auto_generated,auto_shift_date,auto_shift_code",currentSourceFrom,dailyDateTo);
+    const daily=dailyRaw.filter(x=>x.auto_generated&&x.auto_shift_date
+      ? (!dateFrom||x.auto_shift_date>=dateFrom)&&(!dateTo||x.auto_shift_date<=dateTo)
+      : (!dateFrom||x.business_date>=dateFrom)&&(!dateTo||x.business_date<=dateTo));
     const historical=await pageAll("packing_plant_historical_stoppage_reason_daily","id,business_date,asset_name,stoppage_reason,stoppage_hours,reason_description,source_file,source_sheet",dateFrom);
-    const normalized=[...shiftItems,...daily.map(x=>({...x,stoppage_classification:x.stoppage_classification||(x.category==="Planned"?"Planned":"Unplanned"),source_type:"daily"})),
+    const normalized=[...shiftItems,...daily.map(x=>({...x,shift_code:x.auto_shift_code||null,shift_date:x.auto_shift_date||null,stoppage_classification:x.stoppage_classification||(x.category==="Planned"?"Planned":"Unplanned"),source_type:"daily"})),
       ...historical.map(x=>({...x,stoppage_hours:normalizeHistoricalStoppageHours(x.stoppage_hours,x.source_file),source_type:"historical",category:x.stoppage_reason,stoppage_classification:x.stoppage_reason==="Planned"?"Planned":"Unplanned",reason:x.reason_description||x.stoppage_reason,start_time:null,end_time:null}))]
       .sort((a,b)=>String(b.business_date).localeCompare(String(a.business_date))||
         String(a.asset_name).localeCompare(String(b.asset_name))||
