@@ -374,8 +374,25 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       group.dayStoppageHours = hasRunningRecord
         ? Math.max(0, 24 - group.dayRunningHours)
         : null;
-      group.dayProductionMt = hasRunningRecord && summary.day_production_mt != null
-        ? Number(summary.day_production_mt)
+      // Production must come from the grade-wise performance report's
+      // Total row, not the first stoppage interval. The stoppage RPC can carry
+      // zero/partial shift production on its first STOP row (notably Packer-1),
+      // which caused the daily report and grand total to understate production.
+      const performanceTotal = (Array.isArray(data?.performance_rows) ? data.performance_rows : [])
+        .find(row => row.business_date === group.date && String(row.grade || "").trim().toLowerCase() === "total");
+      const productionField = ({
+        "Packer 1":"p1_qty",
+        "Packer 2":"p2_qty",
+        "Packer 3":"p3_qty",
+        "Bulk Loading":"bulk_qty"
+      })[group.asset];
+      const performanceProduction = performanceTotal && productionField
+        ? performanceTotal[productionField]
+        : null;
+      group.dayProductionMt = hasRunningRecord
+        ? (performanceProduction != null && Number.isFinite(Number(performanceProduction))
+            ? Number(performanceProduction)
+            : summary.day_production_mt != null ? Number(summary.day_production_mt) : null)
         : null;
       if (!hasRunningRecord) continue;
       const running = group.dayRunningHours;
@@ -1065,17 +1082,19 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         if (rpcError) throw rpcError;
         let reportResult = result || { rows: [] };
         if (isStoppageReport) {
-          // The daily stoppage RPC intentionally returns an empty running_rows
-          // array. Fetch the adjusted running timeline from its source RPC so
-          // the frontend can calculate timed No-trucks gaps for every asset.
-          const { data: timeline, error: timelineError } = await supabase.rpc(
-            "get_packing_plant_stoppage_report",
-            { p_date_from: fromDate, p_date_to: toDate }
-          );
-          if (timelineError) throw timelineError;
+          // Fetch both the adjusted running timeline and the grade-wise
+          // performance totals. The latter is the authoritative production
+          // source for each packer and Bulk in the stoppage analysis.
+          const [timelineResult, performanceResult] = await Promise.all([
+            supabase.rpc("get_packing_plant_stoppage_report", { p_date_from: fromDate, p_date_to: toDate }),
+            supabase.rpc("get_packing_plant_performance_report", { p_date_from: fromDate, p_date_to: toDate })
+          ]);
+          if (timelineResult.error) throw timelineResult.error;
+          if (performanceResult.error) throw performanceResult.error;
           reportResult = {
             ...reportResult,
-            running_rows: Array.isArray(timeline?.running_rows) ? timeline.running_rows : []
+            running_rows: Array.isArray(timelineResult.data?.running_rows) ? timelineResult.data.running_rows : [],
+            performance_rows: Array.isArray(performanceResult.data?.rows) ? performanceResult.data.rows : []
           };
         }
         setData(reportResult);
