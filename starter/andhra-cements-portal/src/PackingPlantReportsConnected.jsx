@@ -70,8 +70,11 @@ function roundClockToFive(value) {
   return String(Math.floor(rounded / 60)).padStart(2, "0") + ":" + String(rounded % 60).padStart(2, "0");
 }
 function reportDurationHours(item) {
-  const stop = clockMinutes(roundClockToFive(item?.stop_time));
-  const start = clockMinutes(roundClockToFive(item?.start_time));
+  // Use the exact adjusted report clock times. Rounding both endpoints to
+  // five-minute marks independently can change durations and create apparent
+  // overlaps or make the sum disagree with Day Stoppage Hrs.
+  const stop = clockMinutes(item?.stop_time);
+  const start = clockMinutes(item?.start_time);
   if (stop !== null && start !== null) {
     let minutes = start - stop;
     if (minutes < 0) minutes += 1440;
@@ -372,7 +375,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         return total + (Number.isFinite(hours) && hours > 0 ? hours : 0);
       }, 0);
       const plannedHours = Math.max(0, Number((dayStoppage - enteredReasonHours).toFixed(4)));
-      if (plannedHours > 0.0001) {
+      if (plannedHours > 0.01) {
         const nextStopNumber = group.rows.reduce((max, row) =>
           Math.max(max, Number(row.stop_number) || 0), 0) + 1;
         group.rows.push({
@@ -1087,11 +1090,11 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           row.getCell(2).value = item ? (item.stop_number??index+1) : "";
           row.getCell(3).value = group.date ? new Date(group.date+"T00:00:00Z") : "";
           row.getCell(4).value = details[0]?.category==="Historical Aggregate" ? "Historical" : details.length;
-          const roundedStopTime = item ? roundClockToFive(item.stop_time) : null;
-          const roundedStartTime = item ? roundClockToFive(item.start_time) : null;
+          const exactStopTime = item?.stop_time || null;
+          const exactStartTime = item?.start_time || null;
           const durationHours = item ? reportDurationHours(item) : null;
-          row.getCell(5).value = item ? timeValue(roundedStopTime) : "";
-          row.getCell(6).value = item ? timeValue(roundedStartTime) : "";
+          row.getCell(5).value = item ? timeValue(exactStopTime) : "";
+          row.getCell(6).value = item ? timeValue(exactStartTime) : "";
           row.getCell(7).value = durationHours !== null && Number.isFinite(durationHours) ? durationHours/24 : "";
           row.getCell(8).value = item ? (item.reason??"") : "No stoppage recorded";
           row.getCell(9).value = item ? (item.stoppage_classification??"") : "";
@@ -1450,8 +1453,8 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
                     <td>{item?.stop_number??""}</td>
                     <td>{new Date(group.date+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</td>
                     <td>{details[0]?.category==="Historical Aggregate"?"Historical":details.length}</td>
-                    <td>{item?.stop_time ? roundClockToFive(item.stop_time) : ""}</td>
-                    <td>{item?.start_time ? roundClockToFive(item.start_time) : ""}</td>
+                    <td>{item?.stop_time || ""}</td>
+                    <td>{item?.start_time || ""}</td>
                     <td>{item?.duration_hours==null?"":hourClock(reportDurationHours(item))}</td>
                     <td>{item?.reason??(Number(summary.day_stoppage_hours)>0?"Reason not yet entered":"No stoppage recorded")}</td>
                     <td>{displayStoppageCategory(item?.category??item?.stoppage_classification??"")}</td>
