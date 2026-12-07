@@ -863,11 +863,16 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         summary=dayRows.find(x=>x.business_date===reasonDate&&x.asset_name===reasonAsset);
         available=summary?.day_stoppage_hours==null?null:Number(summary.day_stoppage_hours);
       }
-      const priorHours=editingRow&&editingReasonSource==="daily"&&editingRow.business_date===reasonDate&&editingRow.asset_name===reasonAsset?Number(editingRow.stoppage_hours||0):0;
-      const alreadyEntered=Math.max(0,Number(summary?.reason_hours_entered??0)-priorHours);
+      const dateOffset=(value,days)=>{const d=new Date(value+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
+      const existingRows=await loadAllStoppageReasons(dateOffset(reasonDate,-1),dateOffset(reasonDate,1));
+      const alreadyEntered=(existingRows||[]).reduce((total,item)=>{
+        if(item.business_date!==reasonDate||item.asset_name!==reasonAsset) return total;
+        if(item.source_type==="shift" && String(item.reason||item.reason_snapshot||"").trim().toLowerCase()==="no trucks for loading") return total;
+        if(editingReasonId && editingReasonSource==="daily" && item.source_type==="daily" && item.id===editingReasonId) return total;
+        const value=Number(item.stoppage_hours);
+        return total+(Number.isFinite(value)&&value>0?value:0);
+      },0);
       if(hasStart&&hasEnd && (!editingReasonId || editingReasonSource==="daily")) {
-        const dateOffset=(value,days)=>{const d=new Date(value+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
-        const existingRows=await loadAllStoppageReasons(dateOffset(reasonDate,-1),dateOffset(reasonDate,1));
         const [sh,sm]=reasonStartTime.split(":").map(Number),[eh,em]=reasonEndTime.split(":").map(Number);
         const candidateStart=Date.parse(reasonDate+"T"+String(sh).padStart(2,"0")+":"+String(sm).padStart(2,"0")+":00Z");
         let candidateEnd=Date.parse(reasonDate+"T"+String(eh).padStart(2,"0")+":"+String(em).padStart(2,"0")+":00Z");
