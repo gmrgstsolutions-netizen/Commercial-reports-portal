@@ -82,6 +82,26 @@ function reportDurationHours(item) {
     : Number(item.duration_hours);
 }
 
+function stoppageIntervalEpoch(item) {
+  const date = item?.shift_date || item?.business_date;
+  if (!date) return null;
+  const dayStart = Date.parse(String(date).slice(0,10) + "T00:00:00Z");
+  if (!Number.isFinite(dayStart)) return null;
+  let start, end;
+  if (item?.source_type === "shift" && Number.isFinite(Number(item.start_minute)) && Number.isFinite(Number(item.end_minute))) {
+    start = dayStart + Number(item.start_minute) * 60000;
+    end = dayStart + Number(item.end_minute) * 60000;
+  } else {
+    const startMinute = clockMinutes(item?.start_time);
+    const endMinute = clockMinutes(item?.end_time);
+    if (startMinute === null || endMinute === null) return null;
+    start = dayStart + startMinute * 60000;
+    end = dayStart + endMinute * 60000;
+    if (end <= start) end += 86400000;
+  }
+  return end > start ? { start, end } : null;
+}
+
 // Shift-based daily records (24-Nov-2026 onward) must reconcile to a
 // 24-hour business day. Derive displayed stoppage from the adjusted run hours
 // so two separately rounded source totals cannot drift apart.
@@ -829,6 +849,26 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       }
       const priorHours=editingRow&&editingReasonSource==="daily"&&editingRow.business_date===reasonDate&&editingRow.asset_name===reasonAsset?Number(editingRow.stoppage_hours||0):0;
       const alreadyEntered=Math.max(0,Number(summary?.reason_hours_entered??0)-priorHours);
+      if(hasStart&&hasEnd && (!editingReasonId || editingReasonSource==="daily")) {
+        const dateOffset=(value,days)=>{const d=new Date(value+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
+        const existingRows=await loadAllStoppageReasons(dateOffset(reasonDate,-1),dateOffset(reasonDate,1));
+        const [sh,sm]=reasonStartTime.split(":").map(Number),[eh,em]=reasonEndTime.split(":").map(Number);
+        const candidateStart=Date.parse(reasonDate+"T"+String(sh).padStart(2,"0")+":"+String(sm).padStart(2,"0")+":00Z");
+        let candidateEnd=Date.parse(reasonDate+"T"+String(eh).padStart(2,"0")+":"+String(em).padStart(2,"0")+":00Z");
+        if(candidateEnd<=candidateStart)candidateEnd+=86400000;
+        const overlap=(existingRows||[]).find(item=>{
+          if(item.asset_name!==reasonAsset) return false;
+          if(editingReasonId && editingReasonSource==="daily" && item.source_type==="daily" && item.id===editingReasonId) return false;
+          const interval=stoppageIntervalEpoch(item);
+          return interval && candidateStart<interval.end && interval.start<candidateEnd;
+        });
+        if(overlap) {
+          const interval=stoppageIntervalEpoch(overlap);
+          const fmt=ms=>new Date(ms).toISOString().slice(11,16);
+          const overlapDate=new Date(interval.start).toISOString().slice(0,10);
+          throw new Error("This stoppage overlaps an existing "+(overlap.reason||overlap.category||"stoppage")+" for "+reasonAsset+" on "+reportDate(overlapDate)+" ("+fmt(interval.start)+"–"+fmt(interval.end)+"). Please enter a non-overlapping Stop Time and Restart Time.");
+        }
+      }
       if((!editingReasonId||editingReasonSource==="daily") && available!==null && alreadyEntered+hours>available+0.01) {
         throw new Error("Reason hours ("+(alreadyEntered+hours).toFixed(2)+") cannot exceed the calculated daily stoppage of "+available.toFixed(2)+" hours for "+reasonAsset+".");
       }
@@ -1434,7 +1474,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     {activeTab==="daily_reason" && <>
     <div className="panel history-upload-panel">
       <div className="panel-title"><h3>Daily Stoppage Reason Entry</h3><span className="pill">Day-wise entry</span></div>
-      <p className="footnote">Daily stoppage hours are calculated as 24:00 less recorded running hours. For complete historical grade-wise uploads, OPC and PPC running hours are added for each section. After all saved reason-wise stoppage hours are deducted, any remaining balance is automatically shown in the Daily Stoppage Report as Planned – No trucks for loading. If no running-hour record exists, daily running/stoppage totals remain blank. Enter reason-wise durations below; enter Stop Time and Restart Time when known; duration is calculated automatically from the interval. If no interval is available, enter Stoppage Hours only.</p>
+      <p className="footnote">Daily stoppage hours are calculated as 24:00 less recorded running hours. For complete historical grade-wise uploads, OPC and PPC running hours are added for each section. After all saved reason-wise stoppage hours are deducted, any remaining balance is automatically shown in the Daily Stoppage Report as Planned – No trucks for loading. If no running-hour record exists, daily running/stoppage totals remain blank. Enter reason-wise durations below; enter Stop Time and Restart Time when known; duration is calculated automatically from the interval. Timed entries are checked against existing daily and shift stoppages for the same packing section and cannot overlap. If no interval is available, enter Stoppage Hours only; these duration-only entries are checked against the remaining daily stoppage balance.</p>
       <form onSubmit={saveDailyStoppageReason}>
         <div className="mapping-grid">
           <label>Business Date<input type="date" value={reasonDate} onChange={e=>setReasonDate(e.target.value)} required /></label>
