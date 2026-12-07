@@ -6,7 +6,7 @@ import logoBase64 from "./andhra-cements-logo.txt?raw";
 
 const REPORTS = [
   { key: "shift_production", label: "Daily Packing Production", note: "Dispatch-derived production and adjusted running hours by business date and packing unit." },
-  { key: "daily_stoppage", label: "Daily Stoppage Report", note: "24-hour reconciliation: running + actual stoppages + Packer Cleaning + calculated Truck Changeover + No trucks for loading. Truck Changeover is rounded-up production / truck capacity × 5 minutes and has no Stop/Start time." },
+  { key: "daily_stoppage", label: "Daily Stoppage Report", note: "24-hour reconciliation: running + actual stoppages + Packer Cleaning + No trucks for loading." },
   { key: "packer_stoppage", label: "Packer-wise Stoppage Report", note: "Packer-wise stoppage detail in Month / Date / STOPs in a Day / Stop / Start / Duration / Reason / Category / Production format. Production is shown once per packer and date." },
   { key: "daily_running_hours", label: "Daily Packer Running Hours Report", note: "Recorded running intervals with start/end times and duration, alongside daily OPC/PPC quantities, running-hour totals and TPH. Historical days without saved interval times remain without invented times." },
   { key: "packing_plant_performance", label: "Packing Plant Performance Report", note: "Day-wise OPC53/PPC actual production, packer and bulk quantities, running/stoppage hours, TPH and cumulative dispatch. Historical actuals are used through 03/12/2026; new entries from 04/12/2026 use the TPH adjustment rules." },
@@ -117,14 +117,6 @@ function reportDayStoppageHours(summary, businessDate) {
     : Number(summary.day_stoppage_hours);
 }
 
-// Truck changeover is a daily calculated component of the 24-hour stoppage.
-// Count every whole truck (round up), with a five-minute allowance per truck.
-function truckChangeoverHours(productionMt, asset) {
-  const production = Number(productionMt);
-  if (!Number.isFinite(production) || production <= 0) return 0;
-  const capacity = asset === "Bulk Loading" ? 35 : 26;
-  return Math.ceil(production / capacity) * 5 / 60;
-}
 function reportDate(value) {
   if (!value) return "";
   const [y,m,d] = String(value).slice(0,10).split("-");
@@ -346,7 +338,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         reason:reason.reason,category:reason.category||"Historical",stoppage_classification:reason.category==="Planned"?"Planned":"Unplanned"});
     }
     // Shift-screen No trucks rows are provisional. Always rebuild the
-    // daily residual so calculated Truck Changeover is deducted exactly once.
+    // daily residual after deducting saved actual reason entries.
     for (const group of map.values()) {
       group.rows = group.rows.filter(row =>
         !(!row.source_type &&
@@ -355,8 +347,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       );
     }
     // Reconcile the complete 24-hour day:
-    // Running + actual reasons + cleaning + truck changeover + No trucks = 24h.
-    // Truck Changeover is duration-only (no invented Stop/Start times).
+    // Running + actual reason entries (including Packer Cleaning) + No trucks = 24h.
     for (const group of map.values()) {
       const summary = group.rows.find(row =>
         row.day_stoppage_hours !== null && row.day_stoppage_hours !== undefined
@@ -369,9 +360,8 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         : Number(summary.day_stoppage_hours);
       if (dayStoppage == null || !Number.isFinite(dayStoppage)) continue;
 
-      const changeoverHours = truckChangeoverHours(summary.day_production_mt, group.asset);
       const enteredReasonHours = group.rows.reduce((total, row) => {
-        if (row.source_type === "planned_residual" || row.source_type === "truck_changeover" || row.source_type === "reconciliation_error") return total;
+        if (row.source_type === "planned_residual" || row.source_type === "reconciliation_error") return total;
         // RPC summary rows can carry the full 24-hour day balance in duration_hours.
         // Only count an actual reason-detail row; never count a daily summary/header.
         if (!String(row.reason || "").trim()) return total;
@@ -380,27 +370,8 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         const hours = Number(row.duration_hours);
         return total + (Number.isFinite(hours) && hours > 0 ? hours : 0);
       }, 0);
-      const availableForNoTrucks = Number((dayStoppage - enteredReasonHours - changeoverHours).toFixed(4));
-      group.changeoverHours = changeoverHours;
-      group.changeoverTrucks = changeoverHours > 0 ? Math.round(changeoverHours * 12) : 0;
+      const availableForNoTrucks = Number((dayStoppage - enteredReasonHours).toFixed(4));
       group.reconciliationExcess = Math.max(0, -availableForNoTrucks);
-      if (changeoverHours > 0) {
-        const nextStopNumber = group.rows.reduce((max, row) =>
-          Math.max(max, Number(row.stop_number) || 0), 0) + 1;
-        group.rows.push({
-          source_type: "truck_changeover",
-          business_date: group.date,
-          asset_name: group.asset,
-          stop_number: nextStopNumber,
-          stop_time: null,
-          start_time: null,
-          duration_hours: Number(changeoverHours.toFixed(4)),
-          reason: "Truck Changeover – Calculated (" + group.changeoverTrucks + " trucks)",
-          category: "Calculated",
-          stoppage_classification: "Calculated",
-          truck_count: group.changeoverTrucks
-        });
-      }
       if (availableForNoTrucks > 0.01) {
         const nextStopNumber = group.rows.reduce((max, row) =>
           Math.max(max, Number(row.stop_number) || 0), 0) + 1;
@@ -426,7 +397,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           stop_time: null,
           start_time: null,
           duration_hours: null,
-          reason: "RECONCILIATION ERROR: actual stoppages, cleaning and truck changeover exceed daily stoppage by " + group.reconciliationExcess.toFixed(2) + " hours",
+          reason: "RECONCILIATION ERROR: actual stoppages and cleaning exceed daily stoppage by " + group.reconciliationExcess.toFixed(2) + " hours",
           category: "Validation",
           stoppage_classification: "Check required"
         });
@@ -905,8 +876,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         const dayRows=Array.isArray(dayReport?.rows)?dayReport.rows:[];
         summary=dayRows.find(x=>x.business_date===reasonDate&&x.asset_name===reasonAsset);
         const totalDailyStoppage=summary?.day_stoppage_hours==null?null:Number(summary.day_stoppage_hours);
-        const changeover=summary?truckChangeoverHours(summary.day_production_mt,reasonAsset):0;
-        available=totalDailyStoppage==null?null:Math.max(0,totalDailyStoppage-changeover);
+        available=totalDailyStoppage==null?null:Math.max(0,totalDailyStoppage);
       }
       const dateOffset=(value,days)=>{const d=new Date(value+"T00:00:00Z");d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);};
       const existingRows=await loadAllStoppageReasons(dateOffset(reasonDate,-1),dateOffset(reasonDate,1));
@@ -937,7 +907,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         }
       }
       if((!editingReasonId||editingReasonSource==="daily") && available!==null && alreadyEntered+hours>available+0.01) {
-        throw new Error("Reason hours ("+(alreadyEntered+hours).toFixed(2)+") cannot exceed the daily stoppage balance of "+available.toFixed(2)+" hours for "+reasonAsset+" after deducting calculated Truck Changeover.");
+        throw new Error("Reason hours ("+(alreadyEntered+hours).toFixed(2)+") cannot exceed the daily stoppage balance of "+available.toFixed(2)+" hours for "+reasonAsset+" .");
       }
       const values={
         business_date:reasonDate,asset_name:reasonAsset,category:reasonCategory,stoppage_classification:reasonClassification,
