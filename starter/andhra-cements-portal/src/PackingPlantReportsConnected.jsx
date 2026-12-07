@@ -313,27 +313,6 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         duration_hours:reason.stoppage_hours == null ? null : Number(reason.stoppage_hours),
         reason:reason.reason,category:reason.category||"Historical",stoppage_classification:reason.category==="Planned"?"Planned":"Unplanned"});
     }
-    // Keep every stoppage source in one packer-wise timeline. Timed entries
-    // (including automatically generated Packer Cleaning) are ordered by their
-    // actual stop/start time; duration-only historical entries follow them.
-    for (const group of map.values()) {
-      const clockMinutes = value => {
-        if (value == null || value === "") return null;
-        const match = String(value).match(/(\\d{1,2}):(\\d{2})/);
-        return match ? Number(match[1]) * 60 + Number(match[2]) : null;
-      };
-      group.rows.sort((a, b) => {
-        const aStart = clockMinutes(a.stop_time);
-        const bStart = clockMinutes(b.stop_time);
-        if (aStart == null && bStart != null) return 1;
-        if (aStart != null && bStart == null) return -1;
-        if (aStart != null && bStart != null && aStart !== bStart) return aStart - bStart;
-        const aEnd = clockMinutes(a.start_time);
-        const bEnd = clockMinutes(b.start_time);
-        return (aEnd ?? 0) - (bEnd ?? 0);
-      });
-      group.rows.forEach((row, index) => { row.stop_number = index + 1; });
-    }
     // Reconcile each asset/date independently. The report RPC supplies the
     // authoritative daily stoppage balance (24h less running hours); source
     // reason rows retain their own durations. Only the unclassified remainder
@@ -373,6 +352,27 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           stoppage_classification: "Planned"
         });
       }
+    }
+    // Keep every stoppage source in one packer-wise timeline. Timed entries
+    // (including automatically generated Packer Cleaning) are ordered by their
+    // actual stop/start time; duration-only historical entries follow them.
+    for (const group of map.values()) {
+      const clockMinutes = value => {
+        if (value == null || value === "") return null;
+        const match = String(value).match(/(\\d{1,2}):(\\d{2})/);
+        return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+      };
+      group.rows.sort((a, b) => {
+        const aStart = clockMinutes(a.stop_time);
+        const bStart = clockMinutes(b.stop_time);
+        if (aStart == null && bStart != null) return 1;
+        if (aStart != null && bStart == null) return -1;
+        if (aStart != null && bStart != null && aStart !== bStart) return aStart - bStart;
+        const aEnd = clockMinutes(a.start_time);
+        const bEnd = clockMinutes(b.start_time);
+        return (aEnd ?? 0) - (bEnd ?? 0);
+      });
+      group.rows.forEach((row, index) => { row.stop_number = index + 1; });
     }
     const order = {"Packer 1":1,"Bulk Loading":2,"Packer 2":3,"Packer 3":4};
     return [...map.values()].sort((a,b) => String(a.date).localeCompare(String(b.date)) || (order[a.asset]||9)-(order[b.asset]||9));
