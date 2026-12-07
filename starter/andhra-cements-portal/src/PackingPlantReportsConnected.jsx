@@ -390,7 +390,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           stop_time: null,
           start_time: null,
           duration_hours: Number(changeoverHours.toFixed(4)),
-          reason: "Truck Changeover – Calculated",
+          reason: "Truck Changeover – Calculated (" + group.changeoverTrucks + " trucks)",
           category: "Calculated",
           stoppage_classification: "Calculated",
           truck_count: group.changeoverTrucks
@@ -406,7 +406,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           stop_number: nextStopNumber,
           stop_time: null,
           start_time: null,
-          duration_hours: Number(availableForNoTrucks.toFixed(2)),
+          duration_hours: Number((Math.round(availableForNoTrucks * 60) / 60).toFixed(4)),
           reason: "No trucks for loading",
           category: "Planned",
           stoppage_classification: "Planned"
