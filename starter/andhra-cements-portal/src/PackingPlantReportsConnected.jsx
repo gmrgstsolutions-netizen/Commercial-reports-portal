@@ -392,38 +392,85 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         const hours = Number(row.duration_hours);
         return total + (Number.isFinite(hours) && hours > 0 ? hours : 0);
       }, 0);
-      const availableForNoTrucks = Number((dayStoppage - enteredReasonHours).toFixed(4));
-      group.reconciliationExcess = Math.max(0, -availableForNoTrucks);
-      if (availableForNoTrucks > 0.01) {
-        const nextStopNumber = group.rows.reduce((max, row) =>
-          Math.max(max, Number(row.stop_number) || 0), 0) + 1;
-        group.rows.push({
-          source_type: "planned_residual",
-          business_date: group.date,
-          asset_name: group.asset,
-          stop_number: nextStopNumber,
-          stop_time: null,
-          start_time: null,
-          duration_hours: Number((Math.round(availableForNoTrucks * 60) / 60).toFixed(4)),
-          reason: "No trucks for loading",
-          category: "Planned",
-          stoppage_classification: "Planned"
+      // Build Planned / No trucks intervals from the actual gaps between
+      // running intervals. Then subtract every timed non-No-trucks stoppage
+      // (especially Packer Cleaning) so planned intervals never overlap them.
+      const toMinute = value => {
+        if (value == null || value === "") return null;
+        const match = String(value).match(/(\\d{1,2}):(\\d{2})/);
+        if (!match) return null;
+        const h = Number(match[1]), m = Number(match[2]);
+        return h >= 0 && h <= 24 && m >= 0 && m < 60 ? h * 60 + m : null;
+      };
+      const runIntervals = intervalRows.map(row => {
+        let start = Number.isFinite(Number(row.start_minute)) ? Number(row.start_minute) : toMinute(row.start_time);
+        let end = Number.isFinite(Number(row.end_minute)) ? Number(row.end_minute) : toMinute(row.end_time);
+        if (start == null || end == null) return null;
+        if (end <= start && end < 1440) end += 1440;
+        return { start: Math.max(0, start), end: Math.min(1440, end) };
+      }).filter(x => x && x.end > x.start);
+      const hasTimedRunning = runIntervals.length > 0;
+      const plannedExisting = group.rows.filter(row =>
+        String(row.reason || "").trim().toLowerCase() === "no trucks for loading"
+      );
+      group.rows = group.rows.filter(row => !plannedExisting.includes(row));
+      if (hasTimedRunning) {
+        const mergedRuns = runIntervals.sort((a,b)=>a.start-b.start).reduce((acc, cur) => {
+          const last = acc[acc.length - 1];
+          if (last && cur.start <= last.end) last.end = Math.max(last.end, cur.end);
+          else acc.push({...cur});
+          return acc;
+        }, []);
+        let gaps = [];
+        let cursor = 0;
+        for (const run of mergedRuns) {
+          if (run.start > cursor) gaps.push({start:cursor,end:run.start});
+          cursor = Math.max(cursor, run.end);
+        }
+        if (cursor < 1440) gaps.push({start:cursor,end:1440});
+        const occupied = group.rows.map(row => {
+          const start = toMinute(row.stop_time), end = toMinute(row.start_time);
+          if (start == null || end == null) return null;
+          return {start, end: end <= start ? end + 1440 : end};
+        }).filter(x => x && x.end > x.start);
+        for (const block of occupied) {
+          gaps = gaps.flatMap(gap => {
+            if (block.end <= gap.start || block.start >= gap.end) return [gap];
+            const pieces = [];
+            if (block.start > gap.start) pieces.push({start:gap.start,end:Math.min(block.start,gap.end)});
+            if (block.end < gap.end) pieces.push({start:Math.max(block.end,gap.start),end:gap.end});
+            return pieces.filter(x=>x.end>x.start);
+          });
+        }
+        const fmt = minute => minute >= 1440 ? "24:00" : String(Math.floor(minute/60)).padStart(2,"0")+":"+String(minute%60).padStart(2,"0");
+        for (const gap of gaps) {
+          const duration = (gap.end-gap.start)/60;
+          if (duration <= 0) continue;
+          group.rows.push({
+            source_type:"planned_residual", business_date:group.date, asset_name:group.asset,
+            stop_time:fmt(gap.start), start_time:fmt(gap.end),
+            duration_hours:Number(duration.toFixed(4)),
+            reason:"No trucks for loading", category:"Planned", stoppage_classification:"Planned"
+          });
+        }
+      } else {
+        const availableForNoTrucks = Number((dayStoppage - enteredReasonHours).toFixed(4));
+        if (availableForNoTrucks > 0.01) group.rows.push({
+          source_type:"planned_residual", business_date:group.date, asset_name:group.asset,
+          stop_time:null, start_time:null,
+          duration_hours:Number((Math.round(availableForNoTrucks*60)/60).toFixed(4)),
+          reason:"No trucks for loading", category:"Planned", stoppage_classification:"Planned"
         });
       }
-      if (group.reconciliationExcess > 0.01) {
-        group.rows.push({
-          source_type: "reconciliation_error",
-          business_date: group.date,
-          asset_name: group.asset,
-          stop_number: group.rows.reduce((max, row) => Math.max(max, Number(row.stop_number) || 0), 0) + 1,
-          stop_time: null,
-          start_time: null,
-          duration_hours: null,
-          reason: "RECONCILIATION ERROR: actual stoppages and cleaning exceed daily stoppage by " + group.reconciliationExcess.toFixed(2) + " hours",
-          category: "Validation",
-          stoppage_classification: "Check required"
-        });
-      }
+      // Time-based gaps are authoritative. Do not emit a false excess warning
+      // merely because source summary durations include overlapping cleaning.
+      group.reconciliationExcess = hasTimedRunning ? 0 : Math.max(0, enteredReasonHours-dayStoppage);
+      if (group.reconciliationExcess > 0.01) group.rows.push({
+        source_type:"reconciliation_error", business_date:group.date, asset_name:group.asset,
+        stop_time:null, start_time:null, duration_hours:null,
+        reason:"RECONCILIATION ERROR: actual stoppages and cleaning exceed daily stoppage by "+group.reconciliationExcess.toFixed(2)+" hours",
+        category:"Validation", stoppage_classification:"Check required"
+      });
     }
     // Keep every stoppage source in one packer-wise timeline. Timed entries
     // (including automatically generated Packer Cleaning) are ordered by their
