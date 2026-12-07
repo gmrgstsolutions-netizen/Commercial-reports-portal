@@ -742,7 +742,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     if(shiftIds.length) {
       for(let offset=0;;offset+=1000) {
         const {data:page,error:e}=await supabase.from("pp_stoppages")
-          .select("id,shift_id,packer_code,start_minute,end_minute,category,reason_snapshot")
+          .select("id,shift_id,packer_code,start_minute,end_minute,category,stoppage_classification,reason_snapshot")
           .in("shift_id",shiftIds).order("start_minute",{ascending:true}).range(offset,offset+999);
         if(e) throw e;
         shiftRows.push(...(page||[]));
@@ -754,7 +754,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       const s=shiftById.get(x.shift_id)||{};
       const asset=({P1:"Packer 1",P2:"Packer 2",P3:"Packer 3",BULK:"Bulk Loading"})[String(x.packer_code||"").toUpperCase()]||x.packer_code||"Unassigned";
       return {...x,source_type:"shift",business_date:s.business_date,shift_code:s.shift_code,asset_name:asset,
-        reason:x.reason_snapshot,stoppage_hours:Math.max(0,Number(x.end_minute||0)-Number(x.start_minute||0))/60,
+        reason:x.reason_snapshot,stoppage_classification:x.stoppage_classification||(x.category==="Planned"?"Planned":"Unplanned"),stoppage_hours:Math.max(0,Number(x.end_minute||0)-Number(x.start_minute||0))/60,
         start_time:stoppageClockFromMinute(x.start_minute),end_time:stoppageClockFromMinute(x.end_minute)};
     });
     const daily=await pageAll("pp_daily_stoppage_reasons","id,business_date,asset_name,category,stoppage_classification,reason,stoppage_hours,start_time,end_time,created_at",currentSourceFrom);
@@ -809,7 +809,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       };
       let result;
       if(editingReasonId && editingReasonSource==="shift") {
-        result=await supabase.from("pp_stoppages").update({category:reasonCategory,reason_snapshot:reasonText.trim()}).eq("id",editingReasonId);
+        result=await supabase.from("pp_stoppages").update({category:reasonCategory,stoppage_classification:reasonClassification,reason_snapshot:reasonText.trim()}).eq("id",editingReasonId);
       } else if(editingReasonId && editingReasonSource==="historical") {
         result=await supabase.from("packing_plant_historical_stoppage_reason_daily").update({reason_description:reasonText.trim(),stoppage_hours:hours,reason_description_source_file:"Administrator edit",reason_description_uploaded_by:userId,reason_description_uploaded_at:new Date().toISOString()}).eq("id",editingReasonId);
       } else if(editingReasonId) {
