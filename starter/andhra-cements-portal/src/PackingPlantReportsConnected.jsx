@@ -371,7 +371,12 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
 
       const changeoverHours = truckChangeoverHours(summary.day_production_mt, group.asset);
       const enteredReasonHours = group.rows.reduce((total, row) => {
-        if (row.source_type === "planned_residual" || row.source_type === "truck_changeover") return total;
+        if (row.source_type === "planned_residual" || row.source_type === "truck_changeover" || row.source_type === "reconciliation_error") return total;
+        // RPC summary rows can carry the full 24-hour day balance in duration_hours.
+        // Only count an actual reason-detail row; never count a daily summary/header.
+        if (!String(row.reason || "").trim()) return total;
+        const reasonName = String(row.reason || "").trim().toLowerCase();
+        if (reasonName === "no trucks for loading") return total;
         const hours = Number(row.duration_hours);
         return total + (Number.isFinite(hours) && hours > 0 ? hours : 0);
       }, 0);
