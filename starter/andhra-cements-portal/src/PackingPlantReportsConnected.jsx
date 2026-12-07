@@ -219,6 +219,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
   const [reasonDate, setReasonDate] = useState(new Date().toLocaleDateString("en-CA"));
   const [reasonAsset, setReasonAsset] = useState("Packer 1");
   const [reasonCategory, setReasonCategory] = useState("Mechanical");
+  const [reasonClassification, setReasonClassification] = useState("Unplanned");
   const [reasonText, setReasonText] = useState("");
   const [reasonHours, setReasonHours] = useState("");
   const [reasonStartTime, setReasonStartTime] = useState("");
@@ -295,7 +296,8 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         start_time: reason.end_time,
         duration_hours: reason.stoppage_hours == null ? null : Number(reason.stoppage_hours),
         reason: reason.reason,
-        category: reason.category
+        category: reason.category,
+        stoppage_classification: reason.stoppage_classification || (reason.category === "Planned" ? "Planned" : "Unplanned")
       });
     }
     for (const reason of allReasons.filter(x=>x.source_type==="historical")) {
@@ -309,7 +311,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       group.rows.push({id:reason.id,source_type:"historical_upload",business_date:date,asset_name:asset,
         stop_number:nextStopNumber,stop_time:null,start_time:null,
         duration_hours:reason.stoppage_hours == null ? null : Number(reason.stoppage_hours),
-        reason:reason.reason,category:reason.category||"Historical"});
+        reason:reason.reason,category:reason.category||"Historical",stoppage_classification:reason.category==="Planned"?"Planned":"Unplanned"});
     }
     // Reconcile each asset/date independently. The report RPC supplies the
     // authoritative daily stoppage balance (24h less running hours); source
@@ -697,7 +699,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
   async function loadDailyStoppageReasons(dateFrom=fromDate,dateTo=toDate) {
     if(!supabase) return;
     let query=supabase.from("pp_daily_stoppage_reasons")
-      .select("id,business_date,asset_name,category,reason,stoppage_hours,start_time,end_time,created_at,updated_at,updated_by")
+      .select("id,business_date,asset_name,category,stoppage_classification,reason,stoppage_hours,start_time,end_time,created_at,updated_at,updated_by")
       .order("business_date",{ascending:false}).order("asset_name",{ascending:true}).order("created_at",{ascending:false});
     if(dateFrom) query=query.gte("business_date",dateFrom);
     if(dateTo) query=query.lte("business_date",dateTo);
@@ -1407,7 +1409,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         <div className="mapping-grid">
           <label>Business Date<input type="date" value={reasonDate} onChange={e=>setReasonDate(e.target.value)} required /></label>
           <label>Packing Section<select value={reasonAsset} onChange={e=>setReasonAsset(e.target.value)}><option>Packer 1</option><option>Packer 2</option><option>Packer 3</option><option>Bulk Loading</option></select></label>
-          <label>Category<select value={reasonCategory} onChange={e=>setReasonCategory(e.target.value)}>{editingReasonSource==="historical"&&!["Mechanical","Electrical","Instrumentation","Operational","Planned"].includes(reasonCategory)&&<option>{reasonCategory}</option>}<option>Mechanical</option><option>Electrical</option><option>Instrumentation</option><option>Operational</option><option>Planned</option></select></label>
+          <label>Category<select value={reasonCategory} onChange={e=>{setReasonCategory(e.target.value);setReasonClassification(e.target.value==="Planned"?"Planned":"Unplanned");}}>{editingReasonSource==="historical"&&!["Mechanical","Electrical","Instrumentation","Operational","Planned"].includes(reasonCategory)&&<option>{reasonCategory}</option>}<option>Mechanical</option><option>Electrical</option><option>Instrumentation</option><option>Operational</option><option>Planned</option></select></label>
           <label>Stop Time<select value={reasonStartTime} onChange={e=>{const value=e.target.value;setReasonStartTime(value);if(value&&reasonEndTime)setReasonHours(stoppageHoursFromTimes(value,reasonEndTime));}}><option value="">Select Stop Time</option>{FIVE_MINUTE_TIMES.map(time=><option key={time} value={time}>{time}</option>)}</select></label>
           <label>Restart Time<select value={reasonEndTime} onChange={e=>{const value=e.target.value;setReasonEndTime(value);if(reasonStartTime&&value)setReasonHours(stoppageHoursFromTimes(reasonStartTime,value));}}><option value="">Select Restart Time</option>{FIVE_MINUTE_TIMES.map(time=><option key={time} value={time}>{time}</option>)}</select></label>
           <label>Stoppage Hours<input type="number" min="0.01" max="24" step="0.01" value={reasonStartTime&&reasonEndTime?stoppageHoursFromTimes(reasonStartTime,reasonEndTime):reasonHours} onChange={e=>setReasonHours(e.target.value)} placeholder="Enter hours when times are unavailable" readOnly={Boolean(reasonStartTime&&reasonEndTime)} required={!reasonStartTime&&!reasonEndTime} /></label>
@@ -1460,8 +1462,8 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         <div className="button-row"><button className="primary" type="submit" disabled={reasonBusy||!reasonAdminAccess}>{reasonBusy?"Saving…":"Update Reason"}</button><button className="secondary" type="button" disabled={reasonBusy} onClick={()=>{setEditingReasonId(null);setReasonMessage("Edit cancelled.");}}>Cancel</button></div>
       </form>}
       {reasonMessage&&<p className="footnote">{reasonMessage}</p>}
-      {allReasons.length?<div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Section","Shift","Category","Stop Time","Restart Time","Reason","Hours","Source","Action"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>
-        {allReasons.map(item=><tr key={item.source_type+":"+item.id}><td>{reportDate(item.business_date)}</td><td>{item.asset_name}</td><td>{item.shift_code||"—"}</td><td>{displayStoppageCategory(item.category||"—")}</td><td>{item.start_time||"—"}</td><td>{item.end_time||"—"}</td><td>{item.reason||"—"}</td><td>{reportNumber(item.stoppage_hours)}</td><td>{item.source_type==="shift"?"Shift entry":item.source_type==="daily"?"Daily entry":"Historical upload"}</td><td><button type="button" className="secondary" title={reasonAdminAccess?"Edit this saved stoppage reason":"Administrator access required to edit"} disabled={!reasonAdminAccess||reasonBusy} onClick={()=>{setEditingReasonId(item.id);setEditingReasonSource(item.source_type);setReasonDate(item.business_date);setReasonAsset(item.asset_name);setReasonCategory(item.category||"Planned");setReasonText(item.reason||"");setReasonHours(String(item.stoppage_hours??""));setReasonStartTime(item.start_time||"");setReasonEndTime(item.end_time||"");setReasonMessage("Editing selected original stoppage record.");}}>Edit</button><button type="button" className="secondary" title={reasonAdminAccess?"Remove this saved stoppage reason":"Administrator access required to remove"} disabled={!reasonAdminAccess||reasonBusy} onClick={()=>void deleteAllStoppageReason(item)}>Remove</button></td></tr>)}
+      {allReasons.length?<div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Section","Shift","Category","Planned / Unplanned","Stop Time","Restart Time","Reason","Hours","Source","Action"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>
+        {allReasons.map(item=><tr key={item.source_type+":"+item.id}><td>{reportDate(item.business_date)}</td><td>{item.asset_name}</td><td>{item.shift_code||"—"}</td><td>{displayStoppageCategory(item.category||"—")}</td><td>{item.stoppage_classification||(item.category==="Planned"?"Planned":"Unplanned")}</td><td>{item.start_time||"—"}</td><td>{item.end_time||"—"}</td><td>{item.reason||"—"}</td><td>{reportNumber(item.stoppage_hours)}</td><td>{item.source_type==="shift"?"Shift entry":item.source_type==="daily"?"Daily entry":"Historical upload"}</td><td><button type="button" className="secondary" title={reasonAdminAccess?"Edit this saved stoppage reason":"Administrator access required to edit"} disabled={!reasonAdminAccess||reasonBusy} onClick={()=>{setEditingReasonId(item.id);setEditingReasonSource(item.source_type);setReasonDate(item.business_date);setReasonAsset(item.asset_name);setReasonCategory(item.category||"Planned");setReasonClassification(item.stoppage_classification||(item.category==="Planned"?"Planned":"Unplanned"));setReasonText(item.reason||"");setReasonHours(String(item.stoppage_hours??""));setReasonStartTime(item.start_time||"");setReasonEndTime(item.end_time||"");setReasonMessage("Editing selected original stoppage record.");}}>Edit</button><button type="button" className="secondary" title={reasonAdminAccess?"Remove this saved stoppage reason":"Administrator access required to remove"} disabled={!reasonAdminAccess||reasonBusy} onClick={()=>void deleteAllStoppageReason(item)}>Remove</button></td></tr>)}
       </tbody></table></div>:<p className="muted">No stoppage reasons found for the selected period.</p>}
     </div>}
   </section>;
