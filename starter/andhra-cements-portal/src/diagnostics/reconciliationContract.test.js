@@ -298,3 +298,34 @@ test("rejects non-boolean cancellation source match flags", () => {
   });
   assert.ok(errors.some(error => error.includes("matched_other_direct_source")));
 });
+
+
+test("accepts invalid dispatch quantity exception with exact decimal string", () => {
+  assert.deepEqual(validateExceptionPage({
+    contract_version: "v1.reconciliation.1",
+    rows: [{
+      source_key: "cement",
+      source_record_id: "invalid_qty:cement:0123456789abcdef0123456789abcdef",
+      reason_code: "INVALID_DISPATCH_QUANTITY",
+      severity: "review",
+      source_date: "2026-11-18",
+      quantity: "-0.250"
+    }],
+    page: { limit: 100, next_cursor: null }
+  }), []);
+});
+
+test("rejects invalid dispatch quantity returned as a JavaScript number", () => {
+  const errors = validateExceptionPage({
+    contract_version: "v1.reconciliation.1",
+    rows: [{
+      source_key: "clinker",
+      source_record_id: "invalid_qty:clinker:0123456789abcdef0123456789abcdef",
+      reason_code: "INVALID_DISPATCH_QUANTITY",
+      severity: "review",
+      quantity: 0
+    }],
+    page: { limit: 100, next_cursor: null }
+  });
+  assert.ok(errors.some(error => error.includes("quantity must be a decimal string")));
+});
