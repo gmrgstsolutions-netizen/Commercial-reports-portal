@@ -62,3 +62,21 @@ The current Supabase Edge Function guidance describes platform JWT validation, b
 - https://supabase.com/docs/guides/functions/auth
 - https://supabase.com/docs/guides/functions/auth-headers
 - https://supabase.com/docs/guides/functions/secrets
+
+
+## 8. Monthly inventory query stage
+
+The summary endpoint now has a bounded read-only inventory query implementation in the feature branch.
+
+- Uses the platform-provided `SUPABASE_DB_URL` only inside the Edge Function and a pinned Postgres.js driver.
+- Executes all inventory reads inside an explicit PostgreSQL read-only transaction.
+- Enforces an 8-second statement timeout and 1-second lock timeout.
+- Uses fixed SQL statements with parameterized month bounds and source kind.
+- Returns independent inventory rows for Cement, saved invoiced lines, saved allocations, Clinker, Scrap, and dispatch cancellations.
+- Reports Scrap line/key diagnostics but always returns a null Scrap quantity total until UOM mapping is supplied.
+- Returns `complete=false`, `completeness=inventory_only`, and explicit `not_run` statuses for all overlap and exception families. This is intentionally not a completed reconciliation.
+- The separate exceptions endpoint remains fail-closed with `503 DIAGNOSTICS_QUERY_NOT_READY`.
+
+The source-specific CTEs were separately validated using read-only SQL for November 2026. Query plans show the existing saved-line date index is used; Cement, Clinker, Scrap and cancellations use bounded sequential scans. No index or schema changes were made.
+
+The feature CI now type-checks both Edge Function entrypoints and runs a Deno unit test for the inventory response mapper, in addition to the existing Node contract tests and portal build. Latest run verification is tracked separately; no function deployment or secrets configuration has been changed.
