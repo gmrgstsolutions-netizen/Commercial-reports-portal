@@ -37,7 +37,7 @@ No service-role API key is used by the diagnostics authorization helper. The ver
 
 ## 4. Deliberate partial state
 
-The summary endpoint now returns monthly inventory, M1–M6 raw-exact overlap buckets, normalized candidate comparison buckets for M1 Cement and M2 Clinker, and completed counts for `blank_invoice_reference`, `duplicate_scrap_invoice_item_key`, and `scrap_invoice_total_conflict` when the selected dataset includes those sources. It explicitly sets `complete=false`; other exception counts remain `not_run`. M7 is `unavailable` because the current private schema has no Scrap cancellation source. The exception-page endpoint serves those three families; all other families remain fail-closed.
+The summary endpoint now returns monthly inventory, M1–M6 raw-exact overlap buckets, normalized candidate comparison buckets for M1 Cement and M2 Clinker, and completed counts for `blank_invoice_reference`, `duplicate_cement_invoice_key`, `duplicate_clinker_invoice_key`, `duplicate_scrap_invoice_item_key`, and `scrap_invoice_total_conflict` when the selected dataset includes those sources. It explicitly sets `complete=false`; other exception counts remain `not_run`. M7 is `unavailable` because the current private schema has no Scrap cancellation source. The exception-page endpoint serves those three families; all other families remain fail-closed.
 
 ## 5. Automated validation
 
@@ -104,7 +104,7 @@ The feature branch now contains `cursor-crypto.ts`:
 - The exception endpoint validates any supplied cursor against the exact request filters and rejects tampered, expired, or mismatched cursors.
 - The runtime secret name is `DIAGNOSTICS_CURSOR_ENCRYPTION_SECRET`; it has not been created or set in Supabase. No cursor can be issued or consumed in a deployed function until that secret is configured.
 
-The exception endpoint now serves `blank_invoice_reference`, `duplicate_scrap_invoice_item_key`, and `scrap_invoice_total_conflict` using stable, hashed source/group identities and encrypted keyset cursors. Other exception families remain fail-closed with `503 DIAGNOSTICS_QUERY_NOT_READY`. CI now runs cursor round-trip, tampering, expiry, filter-binding, secret-strength, and key-length tests. Build #150 passed the complete workflow: Edge Function type-check, Deno tests, Node contract tests, and Vite build.
+The exception endpoint now serves `blank_invoice_reference`, `duplicate_cement_invoice_key`, `duplicate_clinker_invoice_key`, `duplicate_scrap_invoice_item_key`, and `scrap_invoice_total_conflict` using stable, hashed source/group identities and encrypted keyset cursors. Other exception families remain fail-closed with `503 DIAGNOSTICS_QUERY_NOT_READY`. CI now runs cursor round-trip, tampering, expiry, filter-binding, secret-strength, and key-length tests. Build #150 passed the complete workflow: Edge Function type-check, Deno tests, Node contract tests, and Vite build.
 
 
 ## 11. Normalized reference candidate stage
@@ -174,3 +174,12 @@ The page returns one row per invoice with a hashed invoice identity, line count,
 Read-only November 2026 verification returned 0 conflicts and an empty first page. Both multi-line invoices observed in that month had a consistent invoice total across all their lines. This is a month-specific result, not a statement about the full historical period.
 
 The summary now describes dataset-specific partial completeness accurately: selected Scrap/Cement/Clinker/saved-invoice/cancellation partitions include applicable partial exception counts; saved allocations remain inventory-only. The query version is `v1-monthly-reconciliation-2026-12-10.9`; the exception-page query version is `v1-exception-page-2026-12-10.6`.
+
+
+## 16. Cement and Clinker normalized duplicate invoice-key exceptions
+
+The `duplicate_cement_invoice_key` and `duplicate_clinker_invoice_key` families now identify distinct raw invoice references that collapse to the same normalized key after trimming, uppercasing, and removing non-alphanumeric characters. Each exception represents one normalized candidate group, not a selected invoice match.
+
+Rows contain only a source-prefixed hash of the normalized key, source date, row count, raw-reference variant count, reason code, and review severity. Raw invoice references are not returned. The page uses stable keyset pagination and the encrypted cursor binding already used by the other exception families.
+
+Read-only November 2026 verification returned zero duplicate groups for both Cement and Clinker. These counts are month-specific; the entire 2023-onward history still requires partition-by-partition execution. The summary now returns these counts as complete only when the selected dataset includes the respective source. The query version is `v1-monthly-reconciliation-2026-12-10.11`; exception pages use `v1-exception-page-2026-12-10.8`.
