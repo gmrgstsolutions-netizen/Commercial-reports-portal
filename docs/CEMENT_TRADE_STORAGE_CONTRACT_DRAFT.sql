@@ -61,9 +61,9 @@ begin
     where length(coalesce(btrim(r.invoice_no), '')) not between 1 and 100
        or r.dispatch_date is null
        or r.qty_mt is null or r.qty_mt < 0
-       or jsonb_typeof(r.cement_source) <> 'object'
-       or jsonb_typeof(r.trade_non_trade_source) <> 'object'
-       or jsonb_typeof(r.consolidated_source) <> 'object'
+       or jsonb_typeof(r.cement_source) is distinct from 'object'
+       or jsonb_typeof(r.trade_non_trade_source) is distinct from 'object'
+       or jsonb_typeof(r.consolidated_source) is distinct from 'object'
   ) then
     raise exception 'Invalid reconciled invoice: invoice, date, non-negative MT quantity and all source objects are required';
   end if;
