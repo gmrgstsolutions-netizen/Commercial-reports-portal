@@ -158,3 +158,36 @@ test("rejects invalid source dates in exception pages", () => {
   };
   assert.ok(validateExceptionPage(payload).some(error => error.includes("source_date")));
 });
+
+
+test("accepts Scrap duplicate group exception details with safe counters", () => {
+  assert.deepEqual(validateExceptionPage({
+    contract_version: "v1.reconciliation.1",
+    rows: [{
+      source_key: "scrap",
+      source_record_id: "scrap_duplicate:0123456789abcdef0123456789abcdef",
+      reason_code: "DUPLICATE_SCRAP_INVOICE_ITEM_KEY",
+      severity: "warning",
+      source_date: "2026-11-18",
+      duplicate_count: 2,
+      raw_pair_variant_count: 1
+    }],
+    page: { limit: 100, next_cursor: null }
+  }), []);
+});
+
+test("rejects Scrap duplicate group counters that exceed the group size", () => {
+  const errors = validateExceptionPage({
+    contract_version: "v1.reconciliation.1",
+    rows: [{
+      source_key: "scrap",
+      source_record_id: "scrap_duplicate:0123456789abcdef0123456789abcdef",
+      reason_code: "DUPLICATE_SCRAP_INVOICE_ITEM_KEY",
+      severity: "review",
+      duplicate_count: 2,
+      raw_pair_variant_count: 3
+    }],
+    page: { limit: 100, next_cursor: null }
+  });
+  assert.ok(errors.some(error => error.includes("cannot exceed")));
+});
