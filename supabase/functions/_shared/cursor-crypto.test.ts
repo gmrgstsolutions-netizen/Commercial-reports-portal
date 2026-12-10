@@ -28,7 +28,7 @@ Deno.test("cursor cannot be reused with different filters or family", async () =
 Deno.test("cursor rejects tampering and expiry", async () => {
   const now = 1_800_000_000_000;
   const token = await encodeCursor(binding, "internal-key", secret, now);
-  const changed = token.slice(0, -1) + (token.endsWith("A") ? "B" : "A");
+  const changed = (token.startsWith("A") ? "B" : "A") + token.slice(1);
   await assertRejects(() => decodeCursor(changed, binding, secret, now + 1000));
   await assertRejects(() => decodeCursor(token, binding, secret, now + 15 * 60 * 1000 + 1));
 });
