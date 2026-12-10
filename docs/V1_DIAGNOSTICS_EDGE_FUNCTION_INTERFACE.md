@@ -163,7 +163,7 @@ For every partition persist only a minimal audit snapshot if that persistence me
 
 ## 9. Current status
 
-The replacement portal remains browser-only and the Historical Diagnostics page remains a static admin-only shell. Protected, non-deployed Edge Function source exists in the repository. The summary endpoint performs bounded, read-only monthly inventory and overlap queries against private sources, including raw-exact M1–M6, normalized candidate comparisons for M1/M2, blank-invoice-reference counts, Scrap duplicate invoice-item counts, and Scrap invoice-total conflict counts. The exceptions endpoint serves `blank_invoice_reference`, `duplicate_scrap_invoice_item_key`, and `scrap_invoice_total_conflict` with hashed stable IDs and encrypted keyset pagination; other families remain disabled. Both functions are configured with `verify_jwt = true`. They are not deployed and have not changed live database permissions, legacy RPCs, the old portal, or APK.
+The replacement portal remains browser-only and the Historical Diagnostics page remains a static admin-only shell. Protected, non-deployed Edge Function source exists in the repository. The summary endpoint performs bounded, read-only monthly inventory and overlap queries against private sources, including raw-exact M1–M6, normalized candidate comparisons for M1/M2, blank-invoice-reference counts, normalized Cement/Clinker duplicate invoice-key counts, Scrap duplicate invoice-item counts, and Scrap invoice-total conflict counts. The exceptions endpoint serves `blank_invoice_reference`, `duplicate_cement_invoice_key`, `duplicate_clinker_invoice_key`, `duplicate_scrap_invoice_item_key`, and `scrap_invoice_total_conflict` with hashed stable IDs and encrypted keyset pagination; other families remain disabled. Both functions are configured with `verify_jwt = true`. They are not deployed and have not changed live database permissions, legacy RPCs, the old portal, or APK.
 
 
 ## 10. Implemented normalized-reference comparison
@@ -194,3 +194,10 @@ The API does not return raw invoice/item values, does not aggregate Scrap quanti
 The `scrap_invoice_total_conflict` exception family groups exact stored invoice numbers and flags only groups with more than one distinct non-null `total_value`. It returns a hashed invoice identity, line count, distinct total-value count, and minimum/maximum exact decimal strings. It never exposes the raw invoice number or sums invoice totals across material lines.
 
 The November 2026 read-only verification returned no conflicts. The summary includes this family only for `all` and `scrap` dataset requests; other datasets report it as `not_run`.
+
+
+## 14. Cement and Clinker normalized duplicate invoice-key families
+
+The `duplicate_cement_invoice_key` and `duplicate_clinker_invoice_key` families flag normalized-key groups containing more than one distinct raw invoice reference. Each page row carries a hashed normalized identity, source date, row count, raw-reference variant count, and review severity. The API does not return raw invoice references or choose a preferred match.
+
+The November 2026 read-only checks returned zero groups for both sources. The families are dataset-aware in the summary and have encrypted keyset pagination.
