@@ -21,6 +21,12 @@ test("accepts a valid versioned summary envelope", () => {
   assert.deepEqual(validateReconciliationSummary(validSummary()), []);
 });
 
+test("rejects impossible calendar dates instead of accepting JavaScript date rollover", () => {
+  const payload = validSummary();
+  payload.filters.date_from = "2026-02-31";
+  assert.ok(validateReconciliationSummary(payload).some(error => error.includes("date_from")));
+});
+
 test("rejects numeric quantity totals to preserve exact decimal serialization", () => {
   const payload = validSummary();
   payload.inventory[0].quantity_total = 123.45;
