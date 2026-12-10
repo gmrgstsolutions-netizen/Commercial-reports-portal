@@ -87,3 +87,40 @@ The verified snapshot RPC supports only `under_loading` and `outside_gate`; comp
 ## Security observation
 
 RLS was disabled at audit time on these checked tables: `private.report_saved_lines`, `private.cement_dispatch_details`, `private.cancelled_dispatch_invoices`, `private.scrap_sales`, `private.report_import_lines`, and `public.pp_auto_packer_cleaning_adjustments`. RLS was enabled on the checked Clinker invoice and three Weighbridge tables. No security settings were changed. Review policies and grants separately before any security remediation.
+
+
+## Additional upload-schema and report-contract review (read-only)
+
+### Cement workbook fields not represented in the current destination table
+
+The existing `private.cement_dispatch_details` table and `save_cement_dispatch_details(p_rows)` RPC support invoice/date, product, quantity, amount, OA/packslip, sales channel, transporter, warehouse, district/state, customer name, vehicle, taxable value, IGST/CGST/SGST and total tax/value. They do **not** have dedicated columns for several source fields the user requires to be retained, including:
+- CustomerCode
+- Billtostatename and Billtostatecode as distinct fields from Shippingstate
+- HSNcode
+- OWNGSTNO, Partyregion and PartyGSTNo
+- CGST14, SGST14, IGST28, CGST9, SGST9, IGST18, CGST2.5, SGST2.5, IGST5
+
+Trade/Non-Trade enrichment fields OA No, Packslip No and District can map to existing columns, but the current Cement uploader does not perform that invoice-number-only enrichment. Do not claim that the current uploader preserves all source columns.
+
+### Clinker date and field gap
+
+The current Clinker uploader maps `Shippeddate` into `dispatch_date`, while the user explicitly requires `InvoiceDate` to drive report dates. The table stores both `invoice_date` and `dispatch_date`, but the current general dispatch summary RPC reads `private.report_saved_lines.report_date`, not the separate Clinker invoice table. The current `get_clinker_customer_report(p_date)` delegates to `private.clinker_customer_report_data(p_date)`; inspect that private function before changing the Clinker report date basis. Keep both source dates available; do not silently drop Shippeddate or change a shared RPC without a reviewed additive migration.
+
+### Existing cancellation and Scrap save contracts
+
+- `save_cancelled_dispatch_invoices(p_rows)` is admin-only and stores invoice number, invoice date and invoice type. Its current matched-count calculation checks combined saved invoiced lines; it does not visibly include the separate Clinker invoice table in that match calculation. User rule requires cancellation by invoice number across both Cement and Clinker, and the same invoice number in both datasets must cancel both.
+- `save_scrap_sales(p_rows)` is admin-only and accepts the Scrap line fields supported by the existing table, including invoice/item/customer/vehicle/destination/mandal/district/state/sales channel/warehouse/quantity/basic value/GST/tax/total value. It upserts by `line_key`; the user-approved logical key is invoice number + item code. Confirm the current unique constraint and line-key construction before using it.
+- Scrap table stores invoice-level `total_value` on every item line. Reports/exports must count invoice-level totals once per invoice, not sum the repeated amount once per line.
+
+### Current feature implementation gaps
+
+- Cement and Clinker upload components exist, but the Cement component does not enrich from Trade/Non-Trade and does not retain all source columns.
+- Weighbridge reports exist, but no connected Weighbridge upload component is wired into the Uploads workspace.
+- Scrap reports exist, but no connected Scrap upload component is wired into the Uploads workspace.
+- No Cancelled Invoices upload/register UI is wired into the Uploads/Reports workspaces.
+- Under Loading has a report, but no connected Under Loading snapshot uploader is wired into the Uploads workspace.
+- The upload workspace is currently selected within the login report category; this should be consolidated so the new portal presents the user's requested one Uploads workspace and one Reports workspace, each with one flat selector.
+
+### Safe next implementation boundary
+
+Before upload writes are enabled for Cement enrichment or Clinker date correction, prepare a versioned additive data contract that preserves the existing tables and RPCs for the old portal. Prefer new versioned RPCs and/or new portal-owned tables/views with explicit provenance, rather than changing existing RPC behavior in place. The new portal can then read historical sources through approved read-only report RPCs and write new imports through versioned contracts. No database changes were made during this review.
