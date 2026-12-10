@@ -137,6 +137,203 @@ select (select count(*)::bigint from base) as row_count,
   (select max(date_value)::text from base) as max_date,
   null::text as quantity_total`;
 
+
+const OVERLAP_SQL = {
+  M1: `with l as (
+    select invoice_no as k, count(*)::bigint as n
+    from private.cement_dispatch_details
+    where dispatch_date >= $1::date and dispatch_date < ($2::date + 1)
+      and nullif(btrim(invoice_no), '') is not null
+    group by invoice_no
+  ), r as (
+    select source_ref as k, count(*)::bigint as n
+    from private.report_saved_lines
+    where kind = 'invoiced' and product_code not in ('CLN', 'CLINKER')
+      and report_date >= $1::date and report_date < ($2::date + 1)
+      and nullif(btrim(source_ref), '') is not null
+    group by source_ref
+  ), j as (
+    select l.k as lk, r.k as rk, l.n as ln, r.n as rn
+    from l full join r on l.k = r.k
+  )
+  select
+    count(*) filter (where lk is not null and rk is null)::bigint as left_only_count,
+    count(*) filter (where lk is not null and rk is not null and ln = 1 and rn = 1)::bigint as matched_one_to_one_count,
+    count(*) filter (where lk is not null and rk is not null and (ln > 1 or rn > 1))::bigint as matched_multiple_count,
+    count(*) filter (where lk is null and rk is not null)::bigint as right_only_count,
+    (select count(*)::bigint from private.cement_dispatch_details where dispatch_date >= $1::date and dispatch_date < ($2::date + 1) and nullif(btrim(invoice_no), '') is null) as left_blank_count,
+    (select count(*)::bigint from private.report_saved_lines where kind = 'invoiced' and product_code not in ('CLN', 'CLINKER') and report_date >= $1::date and report_date < ($2::date + 1) and nullif(btrim(source_ref), '') is null) as right_blank_count
+  from j`,
+  M2: `with l as (
+    select invoice_no as k, count(*)::bigint as n
+    from private.clinker_dispatch_invoices
+    where invoice_date >= $1::date and invoice_date < ($2::date + 1)
+      and nullif(btrim(invoice_no), '') is not null
+    group by invoice_no
+  ), r as (
+    select source_ref as k, count(*)::bigint as n
+    from private.report_saved_lines
+    where kind = 'invoiced' and product_code in ('CLN', 'CLINKER')
+      and report_date >= $1::date and report_date < ($2::date + 1)
+      and nullif(btrim(source_ref), '') is not null
+    group by source_ref
+  ), j as (
+    select l.k as lk, r.k as rk, l.n as ln, r.n as rn
+    from l full join r on l.k = r.k
+  )
+  select
+    count(*) filter (where lk is not null and rk is null)::bigint as left_only_count,
+    count(*) filter (where lk is not null and rk is not null and ln = 1 and rn = 1)::bigint as matched_one_to_one_count,
+    count(*) filter (where lk is not null and rk is not null and (ln > 1 or rn > 1))::bigint as matched_multiple_count,
+    count(*) filter (where lk is null and rk is not null)::bigint as right_only_count,
+    (select count(*)::bigint from private.clinker_dispatch_invoices where invoice_date >= $1::date and invoice_date < ($2::date + 1) and nullif(btrim(invoice_no), '') is null) as left_blank_count,
+    (select count(*)::bigint from private.report_saved_lines where kind = 'invoiced' and product_code in ('CLN', 'CLINKER') and report_date >= $1::date and report_date < ($2::date + 1) and nullif(btrim(source_ref), '') is null) as right_blank_count
+  from j`,
+  M3: `with l as (
+    select invoice_no as k, count(*)::bigint as n
+    from private.cement_dispatch_details
+    where dispatch_date >= $1::date and dispatch_date < ($2::date + 1)
+      and nullif(btrim(invoice_no), '') is not null
+    group by invoice_no
+  ), r as (
+    select invoice_no as k, count(*)::bigint as n
+    from private.clinker_dispatch_invoices
+    where invoice_date >= $1::date and invoice_date < ($2::date + 1)
+      and nullif(btrim(invoice_no), '') is not null
+    group by invoice_no
+  ), j as (
+    select l.k as lk, r.k as rk, l.n as ln, r.n as rn
+    from l full join r on l.k = r.k
+  )
+  select
+    count(*) filter (where lk is not null and rk is null)::bigint as left_only_count,
+    count(*) filter (where lk is not null and rk is not null and ln = 1 and rn = 1)::bigint as matched_one_to_one_count,
+    count(*) filter (where lk is not null and rk is not null and (ln > 1 or rn > 1))::bigint as matched_multiple_count,
+    count(*) filter (where lk is null and rk is not null)::bigint as right_only_count,
+    (select count(*)::bigint from private.cement_dispatch_details where dispatch_date >= $1::date and dispatch_date < ($2::date + 1) and nullif(btrim(invoice_no), '') is null) as left_blank_count,
+    (select count(*)::bigint from private.clinker_dispatch_invoices where invoice_date >= $1::date and invoice_date < ($2::date + 1) and nullif(btrim(invoice_no), '') is null) as right_blank_count
+  from j`,
+  M4: `with l as (
+    select invoice_no as k, count(*)::bigint as n
+    from private.cancelled_dispatch_invoices
+    where invoice_date >= $1::date and invoice_date < ($2::date + 1)
+      and nullif(btrim(invoice_no), '') is not null
+    group by invoice_no
+  ), r as (
+    select invoice_no as k, count(*)::bigint as n
+    from private.cement_dispatch_details
+    where dispatch_date >= $1::date and dispatch_date < ($2::date + 1)
+      and nullif(btrim(invoice_no), '') is not null
+    group by invoice_no
+  ), j as (
+    select l.k as lk, r.k as rk, l.n as ln, r.n as rn
+    from l full join r on l.k = r.k
+  )
+  select
+    count(*) filter (where lk is not null and rk is null)::bigint as left_only_count,
+    count(*) filter (where lk is not null and rk is not null and ln = 1 and rn = 1)::bigint as matched_one_to_one_count,
+    count(*) filter (where lk is not null and rk is not null and (ln > 1 or rn > 1))::bigint as matched_multiple_count,
+    count(*) filter (where lk is null and rk is not null)::bigint as right_only_count,
+    (select count(*)::bigint from private.cancelled_dispatch_invoices where invoice_date >= $1::date and invoice_date < ($2::date + 1) and nullif(btrim(invoice_no), '') is null) as left_blank_count,
+    (select count(*)::bigint from private.cement_dispatch_details where dispatch_date >= $1::date and dispatch_date < ($2::date + 1) and nullif(btrim(invoice_no), '') is null) as right_blank_count
+  from j`,
+  M5: `with l as (
+    select invoice_no as k, count(*)::bigint as n
+    from private.cancelled_dispatch_invoices
+    where invoice_date >= $1::date and invoice_date < ($2::date + 1)
+      and nullif(btrim(invoice_no), '') is not null
+    group by invoice_no
+  ), r as (
+    select invoice_no as k, count(*)::bigint as n
+    from private.clinker_dispatch_invoices
+    where invoice_date >= $1::date and invoice_date < ($2::date + 1)
+      and nullif(btrim(invoice_no), '') is not null
+    group by invoice_no
+  ), j as (
+    select l.k as lk, r.k as rk, l.n as ln, r.n as rn
+    from l full join r on l.k = r.k
+  )
+  select
+    count(*) filter (where lk is not null and rk is null)::bigint as left_only_count,
+    count(*) filter (where lk is not null and rk is not null and ln = 1 and rn = 1)::bigint as matched_one_to_one_count,
+    count(*) filter (where lk is not null and rk is not null and (ln > 1 or rn > 1))::bigint as matched_multiple_count,
+    count(*) filter (where lk is null and rk is not null)::bigint as right_only_count,
+    (select count(*)::bigint from private.cancelled_dispatch_invoices where invoice_date >= $1::date and invoice_date < ($2::date + 1) and nullif(btrim(invoice_no), '') is null) as left_blank_count,
+    (select count(*)::bigint from private.clinker_dispatch_invoices where invoice_date >= $1::date and invoice_date < ($2::date + 1) and nullif(btrim(invoice_no), '') is null) as right_blank_count
+  from j`,
+  M6: `with l as (
+    select invoice_no as k, count(*)::bigint as n
+    from private.cancelled_dispatch_invoices
+    where invoice_date >= $1::date and invoice_date < ($2::date + 1)
+      and nullif(btrim(invoice_no), '') is not null
+    group by invoice_no
+  ), r as (
+    select source_ref as k, count(*)::bigint as n
+    from private.report_saved_lines
+    where kind = 'invoiced'
+      and report_date >= $1::date and report_date < ($2::date + 1)
+      and nullif(btrim(source_ref), '') is not null
+    group by source_ref
+  ), j as (
+    select l.k as lk, r.k as rk, l.n as ln, r.n as rn
+    from l full join r on l.k = r.k
+  )
+  select
+    count(*) filter (where lk is not null and rk is null)::bigint as left_only_count,
+    count(*) filter (where lk is not null and rk is not null and ln = 1 and rn = 1)::bigint as matched_one_to_one_count,
+    count(*) filter (where lk is not null and rk is not null and (ln > 1 or rn > 1))::bigint as matched_multiple_count,
+    count(*) filter (where lk is null and rk is not null)::bigint as right_only_count,
+    (select count(*)::bigint from private.cancelled_dispatch_invoices where invoice_date >= $1::date and invoice_date < ($2::date + 1) and nullif(btrim(invoice_no), '') is null) as left_blank_count,
+    (select count(*)::bigint from private.report_saved_lines where kind = 'invoiced' and report_date >= $1::date and report_date < ($2::date + 1) and nullif(btrim(source_ref), '') is null) as right_blank_count
+  from j`
+} as const;
+
+export function mapOverlapRow(passKey: string, row: Record<string, unknown>) {
+  const count = (key: string) => {
+    const value = Number(row[key] ?? 0);
+    if (!Number.isSafeInteger(value) || value < 0) throw new Error("INVALID_OVERLAP_COUNT");
+    return value;
+  };
+  return {
+    pass_key: passKey,
+    status: "complete",
+    match_mode: "raw_exact",
+    left_only_count: count("left_only_count"),
+    matched_one_to_one_count: count("matched_one_to_one_count"),
+    matched_multiple_count: count("matched_multiple_count"),
+    right_only_count: count("right_only_count"),
+    left_blank_count: count("left_blank_count"),
+    right_blank_count: count("right_blank_count"),
+  };
+}
+
+export async function loadMonthlyOverlaps(filters: InventoryFilters) {
+  const passes = ["M1", "M2", "M3", "M4", "M5", "M6"] as const;
+  if (filters.dataset !== "all") {
+    return [
+      ...passes.map(pass_key => ({ pass_key, status: "not_run", reason_code: "ALL_DATASETS_REQUIRED" })),
+      { pass_key: "M7", status: "unavailable", reason_code: "SCRAP_CANCELLATION_SOURCE_NOT_PRESENT" },
+    ];
+  }
+  const db = getClient();
+  return await db.begin(async (tx) => {
+    await tx.unsafe("set transaction read only");
+    await tx.unsafe("set local statement_timeout = '8000ms'");
+    await tx.unsafe("set local lock_timeout = '1000ms'");
+    const results = [];
+    for (const passKey of passes) {
+      const rows = await tx.unsafe(OVERLAP_SQL[passKey], [filters.date_from, filters.date_to]);
+      results.push(mapOverlapRow(passKey, rows[0] as Record<string, unknown>));
+    }
+    results.push({
+      pass_key: "M7",
+      status: "unavailable",
+      reason_code: "SCRAP_CANCELLATION_SOURCE_NOT_PRESENT",
+    });
+    return results;
+  });
+}
+
 export async function loadMonthlyInventory(filters: InventoryFilters): Promise<InventoryRow[]> {
   const db = getClient();
   return await db.begin(async (tx) => {
