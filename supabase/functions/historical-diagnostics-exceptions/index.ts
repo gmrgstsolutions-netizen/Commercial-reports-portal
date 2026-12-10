@@ -1,7 +1,7 @@
 import { withSupabase } from "npm:@supabase/server@1.10.0";
 import { validateExceptionPageRequest } from "../_shared/request-contract.js";
 import { decodeCursor, encodeCursor } from "../_shared/cursor-crypto.ts";
-import { loadBlankReferenceExceptionPage } from "../_shared/exception-queries.ts";
+import { loadBlankReferenceExceptionPage, loadScrapDuplicateExceptionPage } from "../_shared/exception-queries.ts";
 import { isResponse, preflight, readJsonBody, requireActiveAdmin, response } from "../_shared/diagnostics-auth.ts";
 
 Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
@@ -23,7 +23,13 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
   if (!validation.ok || !("value" in validation)) return response(req, 400, { error: { code: validation.code, message: "The exception-page filters are invalid.", request_id: auth.requestId } });
   const page = validation.value!;
 
-  if (page.exception_family !== "blank_invoice_reference") {
+  const queryVersion = "v1-exception-page-2026-12-10.4";
+  const loadPage = page.exception_family === "blank_invoice_reference"
+    ? loadBlankReferenceExceptionPage
+    : page.exception_family === "duplicate_scrap_invoice_item_key"
+      ? loadScrapDuplicateExceptionPage
+      : null;
+  if (!loadPage) {
     return response(req, 503, { error: { code: "DIAGNOSTICS_QUERY_NOT_READY", message: "This diagnostics exception family is not enabled yet.", request_id: auth.requestId } });
   }
 
@@ -37,7 +43,7 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
     try {
       const decoded = await decodeCursor(page.cursor, {
         contract_version: page.contract_version,
-        query_version: "v1-exception-page-2026-12-10.3",
+        query_version: queryVersion,
         exception_family: page.exception_family,
         date_from: page.date_from,
         date_to: page.date_to,
@@ -50,7 +56,7 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
   }
 
   try {
-    const result = await loadBlankReferenceExceptionPage({
+    const result = await loadPage({
       date_from: page.date_from,
       date_to: page.date_to,
       limit: page.limit,
@@ -59,7 +65,7 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
     const nextCursor = result.has_more && result.next_last_key
       ? await encodeCursor({
           contract_version: page.contract_version,
-          query_version: "v1-exception-page-2026-12-10.3",
+          query_version: queryVersion,
           exception_family: page.exception_family,
           date_from: page.date_from,
           date_to: page.date_to,
