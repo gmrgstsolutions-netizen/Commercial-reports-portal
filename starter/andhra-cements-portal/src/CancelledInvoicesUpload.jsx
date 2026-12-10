@@ -94,7 +94,7 @@ export default function CancelledInvoicesUpload({ supabase, isAdmin, onUploaded 
         {rows.slice(0,25).map(x=><tr key={x._row}><td>{x._row}</td><td>{x.invoice_type||"—"}</td><td>{x.invoice_no}</td><td>{x.invoice_date||"—"}</td><td>{x._issues.join(", ")||(x._duplicate?"Duplicate skipped":"OK")}</td></tr>)}
       </tbody></table></div>
       {rows.length>25&&<p className="muted">Preview shows first 25 rows; all rows are validated.</p>}
-      <button className="primary" disabled={busy||invalid>0||!valid.length} onClick={submit}>{busy?"Uploading…":"Confirm and Submit Cancellations"}</button>
+      <div className="alert warning">V1 database submission is temporarily disabled. This preview must not write to the legacy cancellation register. Submission will be enabled after the approved append-only V1 cancellation API is implemented.</div>
     </>}
   </div>;
 }
