@@ -33,9 +33,9 @@ function validDate(v){
  if(v instanceof Date)return !Number.isNaN(v.getTime());
  if(typeof v==="number"){const d=XLSX.SSF.parse_date_code(v);return Boolean(d&&d.y>1900&&d.m>=1&&d.m<=12&&d.d>=1&&d.d<=31);}
  const s=clean(v);
- let m=s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/);
+ let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
  if(m){const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));return d.getFullYear()===Number(m[1])&&d.getMonth()===Number(m[2])-1&&d.getDate()===Number(m[3]);}
- m=s.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);
+ m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
  if(m){const d=new Date(Number(m[3]),Number(m[2])-1,Number(m[1]));return d.getFullYear()===Number(m[3])&&d.getMonth()===Number(m[2])-1&&d.getDate()===Number(m[1]);}
  return false;
 }
