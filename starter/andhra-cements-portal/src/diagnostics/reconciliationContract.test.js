@@ -51,6 +51,35 @@ test("rejects unbounded page sizes", () => {
   assert.ok(validateReconciliationSummary(payload).some(error => error.includes("page.limit")));
 });
 
+
+test("rejects reversed date filters", () => {
+  const payload = validSummary();
+  payload.filters.date_from = "2026-12-10";
+  payload.filters.date_to = "2026-11-01";
+  assert.ok(validateReconciliationSummary(payload).some(error => error.includes("must not be after")));
+});
+
+test("rejects exception pages containing more rows than the declared limit", () => {
+  const payload = {
+    contract_version: "v1.reconciliation.1",
+    rows: [
+      { source_key: "cement", source_record_id: "INV-1", reason_code: "X", severity: "warning" },
+      { source_key: "cement", source_record_id: "INV-2", reason_code: "X", severity: "warning" }
+    ],
+    page: { limit: 1, next_cursor: null }
+  };
+  assert.ok(validateExceptionPage(payload).some(error => error.includes("rows cannot exceed")));
+});
+
+test("rejects empty or oversized exception cursors", () => {
+  const payload = {
+    contract_version: "v1.reconciliation.1",
+    rows: [],
+    page: { limit: 10, next_cursor: " " }
+  };
+  assert.ok(validateExceptionPage(payload).some(error => error.includes("next_cursor")));
+});
+
 test("accepts a separately paginated exception response", () => {
   assert.deepEqual(validateExceptionPage({
     contract_version: "v1.reconciliation.1",
