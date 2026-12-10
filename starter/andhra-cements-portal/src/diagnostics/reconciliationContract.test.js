@@ -96,3 +96,35 @@ test("rejects actor fields in exception rows", () => {
   });
   assert.ok(errors.some(error => error.includes("prohibited")));
 });
+
+
+test("accepts normalized candidate overlap rows without merging them into raw exact matches", () => {
+  const payload = validSummary();
+  payload.overlap_summary = [
+    {
+      pass_key: "M1", status: "complete", match_mode: "raw_exact",
+      left_only_count: 46, matched_one_to_one_count: 3701,
+      matched_multiple_count: 0, right_only_count: 1,
+      left_blank_count: 0, right_blank_count: 0
+    },
+    {
+      pass_key: "M1", status: "complete", match_mode: "normalized_candidate",
+      normalized_left_only_count: 46, normalized_right_only_count: 1,
+      normalized_exact_count: 3701, normalized_candidate_one_to_one_count: 0,
+      normalized_ambiguous_count: 0
+    },
+    { pass_key: "M7", status: "unavailable", reason_code: "SCRAP_CANCELLATION_SOURCE_NOT_PRESENT" }
+  ];
+  assert.deepEqual(validateReconciliationSummary(payload), []);
+});
+
+test("rejects normalized overlap rows with unsafe or missing counters", () => {
+  const payload = validSummary();
+  payload.overlap_summary = [{
+    pass_key: "M2", status: "complete", match_mode: "normalized_candidate",
+    normalized_left_only_count: 0, normalized_right_only_count: 0,
+    normalized_exact_count: 9007199254740992,
+    normalized_candidate_one_to_one_count: 0, normalized_ambiguous_count: 0
+  }];
+  assert.ok(validateReconciliationSummary(payload).some(error => error.includes("normalized_exact_count")));
+});
