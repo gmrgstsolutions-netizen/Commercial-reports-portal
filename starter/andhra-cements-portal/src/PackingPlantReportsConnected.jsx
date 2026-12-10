@@ -1503,13 +1503,6 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         <button className="primary" onClick={() => loadReport()} disabled={busy}><RefreshCw size={16}/>{busy ? "Generating…" : "Generate Report"}</button>{!busy && (rows.length > 0 || (reportKey === "packer_stoppage" && stoppageGroups.length > 0)) && <button className="secondary" onClick={downloadExcel}>Download Excel</button>}
       </div>}
     </div>
-    {workspaceMode === "all" && <div className="panel report-picker">
-      <label>Choose Packing Plant workspace
-        <select value={activeTab} onChange={e=>setActiveTab(e.target.value)}>
-          <option value="reports">Reports</option>
-        </select>
-      </label>
-    </div>}
     {activeTab==="reports" && <>
     <div className="panel">
       <div className="panel-title"><h3>Select report</h3><span className="pill">{fromDate} to {toDate}</span></div>
