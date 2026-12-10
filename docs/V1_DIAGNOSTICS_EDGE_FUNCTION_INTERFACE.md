@@ -213,3 +213,8 @@ The November 2026 read-only audit found 2 cancellations without a direct Cement 
 ## 16. Invalid dispatch quantity family
 
 The `invalid_quantity` family flags null, zero, or negative quantities in Cement, Clinker, and saved invoiced-line sources. Values are returned as exact decimal strings (or null), with hashed row identities and encrypted keyset pagination. Scrap is intentionally excluded from summary completion and page coverage while its item UOM is unresolved; a non-positive Scrap quantity is not automatically invalidated.
+
+
+## 17. Ambiguous normalized invoice reference page
+
+The `ambiguous_normalized_invoice_reference` page returns hashed candidate identities for shared normalized keys in M1 and M2 only. Fields include `source_key` (`cement_saved_lines` or `clinker_saved_lines`), `source_record_id`, `source_date`, `reason_code`, `severity`, `left_row_count`, `right_row_count`, `left_raw_variant_count`, and `right_raw_variant_count`. No raw invoice value is returned. This is a review-only candidate page and does not resolve or apply a match.
