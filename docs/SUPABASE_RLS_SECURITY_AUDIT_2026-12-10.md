@@ -12,7 +12,9 @@ Supabase's security issue checker reported RLS disabled on ten tables. A follow-
 
 - RLS is disabled.
 - Both `anon` and `authenticated` currently have schema USAGE and SELECT, INSERT, UPDATE, DELETE privileges on the table.
+- No RLS policies are defined on this table.
 - The table contained 93 rows at the time of inspection.
+- Columns: `id uuid`, `auto_shift_date date`, `auto_shift_code text`, `packer_code text`, `original_row jsonb`, `created_at timestamptz`.
 - Its owner is `postgres`.
 - The private function `private.sync_auto_packer_cleaning_for_date(date)` is SECURITY DEFINER, owned by `postgres`, and reads, inserts, and deletes rows in this table while rebuilding generated Packer Cleaning adjustments.
 - A second private SECURITY DEFINER wrapper, `private.run_auto_packer_cleaning_sync(date)`, calls the sync function.
