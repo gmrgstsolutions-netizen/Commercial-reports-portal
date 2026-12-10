@@ -245,4 +245,4 @@ The guard checks:
 
 Node's built-in test runner covers valid envelopes and negative cases. The feature-branch workflow now runs these tests before the Vite build. This is a client-side contract guard only: it does not create an endpoint, query Supabase, grant permissions, or make the UI display live values. Server-side authorization and field minimization remain mandatory and cannot be replaced by client validation.
 
-**Implementation status:** response validation and automated contract tests committed to the isolated feature branch; live backend remains intentionally disconnected.
+**Implementation status:** response validation and automated contract tests committed to the isolated feature branch; live backend remains intentionally disconnected. The first CI test run exposed over-escaped date/decimal regular expressions; these were corrected, and the subsequent branch build is the release gate for this validator.
