@@ -303,7 +303,11 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     // source rows are loaded separately from the report RPC, so append them as
     // report detail rows while leaving the RPC's daily summary totals intact.
     for (const reason of dailyReasons.filter(item => !(item.auto_generated && String(item.reason||"").trim().toLowerCase()==="packer cleaning"))) {
-      const date = reason.business_date;
+      // Automatic cleaning belongs to the shift's starting business date,
+      // even when the 30-minute period falls after midnight.
+      const date = reason.auto_generated && reason.auto_shift_date
+        ? reason.auto_shift_date
+        : reason.business_date;
       const asset = reason.asset_name || "Unassigned";
       const key = [date, asset].join("|");
       if (!map.has(key)) map.set(key, { date, asset, rows: [] });
@@ -1575,9 +1579,15 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
                     <td>{item?.stop_number??""}</td>
                     <td>{new Date(group.date+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</td>
                     <td>{details[0]?.category==="Historical Aggregate"?"Historical":details.length}</td>
-                    <td>{item?.stop_time || ""}</td>
-                    <td>{item?.start_time || ""}</td>
-                    <td>{item?.duration_hours==null?"":hourClock(reportDurationHours(item))}</td>
+                    <td>{item?.stop_time ? roundClockToFive(item.stop_time) : ""}</td>
+                    <td>{item?.start_time ? roundClockToFive(item.start_time) : ""}</td>
+                    <td>{item?.duration_hours==null?"":hourClock((() => {
+                      const start = clockMinutes(roundClockToFive(item.stop_time));
+                      let end = clockMinutes(roundClockToFive(item.start_time));
+                      if (start == null || end == null) return reportDurationHours(item);
+                      if (end < start) end += 1440;
+                      return Math.max(0,end-start)/60;
+                    })())}</td>
                     <td>{item?.reason??(Number(summary.day_stoppage_hours)>0?"Reason not yet entered":"No stoppage recorded")}</td>
                     <td>{displayStoppageCategory(item?.category??item?.stoppage_classification??"")}</td>
                     {i===0&&<><td rowSpan={items.length}>{group.dayStoppageHours==null?"—":reportNumber(group.dayStoppageHours)}</td><td rowSpan={items.length}>{group.dayRunningHours==null?"—":reportNumber(group.dayRunningHours)}</td><td rowSpan={items.length}>{group.dayProductionMt==null?"—":Number(group.dayProductionMt).toFixed(2)}</td></>}
