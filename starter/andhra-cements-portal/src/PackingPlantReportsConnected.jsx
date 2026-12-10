@@ -1261,11 +1261,13 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         rowNo++;
       }
       const totalRow = rowNo+2;
+      ws.getRow(totalRow).height = 20;
       ws.mergeCells(totalRow,10,totalRow,11);
       const totalLabel = ws.getCell(totalRow,10);
       totalLabel.value = "TOTAL PRODUCTION (MT)";
       totalLabel.font = { name:"Calibri",size:10,bold:true,color:{argb:"FF000000"} };
-      totalLabel.alignment = { horizontal:"right",vertical:"middle" };
+      // Keep the complete total label visible inside its merged cells in Excel.
+      totalLabel.alignment = { horizontal:"center",vertical:"middle",shrinkToFit:true,wrapText:false };
       totalLabel.fill = { type:"pattern",pattern:"solid",fgColor:{argb:"FFFFFFFF"} };
       totalLabel.border = { top:{style:"medium"},bottom:{style:"medium"},left:{style:"thin"},right:{style:"thin"} };
       const totalValue = ws.getCell(totalRow,12);
