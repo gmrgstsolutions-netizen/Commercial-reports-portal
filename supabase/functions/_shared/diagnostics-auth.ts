@@ -40,7 +40,7 @@ export function preflight(req: Request): Response {
 
 export async function requireActiveAdmin(
   req: Request,
-  context: { userClaims?: { id?: string }; supabase: any },
+  context: { userClaims?: { id?: string } | null; supabase: any },
 ): Promise<AuthorizedAdmin | Response> {
   const requestId = crypto.randomUUID();
   const userId = context.userClaims?.id;
