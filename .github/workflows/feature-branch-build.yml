@@ -24,7 +24,7 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Validate diagnostics response contract
         working-directory: starter/andhra-cements-portal
-        run: node --test src/diagnostics/reconciliationContract.test.js
+        run: node --test src/diagnostics/reconciliationContract.test.js ../../supabase/functions/_shared/request-contract.test.js
       - name: Build portal
         working-directory: starter/andhra-cements-portal
         run: npm run build
