@@ -208,3 +208,8 @@ The November 2026 read-only checks returned zero groups for both sources. The fa
 The `cement_cancellation_match` and `clinker_cancellation_match` families page cancellation records without an exact invoice-number match in the corresponding direct dispatch source. The response contains a hashed cancellation identity, cancellation date and invoice type, plus booleans indicating a match in the other direct dispatch source and in saved invoice lines. It does not expose raw invoice references.
 
 The November 2026 read-only audit found 2 cancellations without a direct Cement row and 9 without a direct Clinker row; all 9 cancellation records matched saved invoice lines. Treat these as source-reconciliation review items, not as proof that the cancellation itself is invalid.
+
+
+## 16. Invalid dispatch quantity family
+
+The `invalid_quantity` family flags null, zero, or negative quantities in Cement, Clinker, and saved invoiced-line sources. Values are returned as exact decimal strings (or null), with hashed row identities and encrypted keyset pagination. Scrap is intentionally excluded from summary completion and page coverage while its item UOM is unresolved; a non-positive Scrap quantity is not automatically invalidated.
