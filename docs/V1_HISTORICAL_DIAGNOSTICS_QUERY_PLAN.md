@@ -250,3 +250,19 @@ The exception endpoint now returns rows for the implemented families using hashe
 ## 13. Ambiguous normalized reference exception family
 
 The exception endpoint exposes shared normalized candidate keys with non-unique row or raw-reference cardinality for M1 and M2. It returns source-side counts and hashed candidate identity only. The family is review-only; raw exact matching remains the authoritative first comparison, and no normalized candidate is automatically accepted.
+
+## 14. Separate all-history undated-source scope
+
+The feature branch now returns `undated_source_counts` separately from the requested calendar-month inventory. This is an all-history quality check, not a monthly bucket and not a date-range-filtered result.
+
+- Sources are counted independently: Cement, saved invoiced lines, saved allocations, Clinker, Scrap, and dispatch cancellations.
+- Each source uses only its canonical date column and counts rows where that column is `NULL`.
+- Saved invoiced lines and saved allocations remain separate populations.
+- A dataset-filtered request marks unrelated sources `not_run` with a null count; it does not report them as zero.
+- The `missing_canonical_date` exception count is the sum of only the selected, successfully queried source populations.
+- Monthly inventory queries continue to use date-bounded partitions and do not absorb undated rows.
+- The read runs in a separate `REPEATABLE READ, READ ONLY` transaction with 8-second statement timeout and 1-second lock timeout. The combined endpoint remains best-effort across independent read-only transactions.
+- No detail-page route is implied by this summary count; undated row-level pagination remains a separate follow-up task.
+- The response remains `complete=false` because other diagnostic families and end-to-end acceptance checks are still pending.
+
+This implementation performs no writes and does not alter production schema, old RPCs, portal deployment, or APK.
