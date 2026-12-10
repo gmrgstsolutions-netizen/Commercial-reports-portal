@@ -26,7 +26,7 @@ jobs:
       - name: Type-check diagnostics Edge Functions
         run: deno check supabase/functions/historical-diagnostics-summary/index.ts supabase/functions/historical-diagnostics-exceptions/index.ts
       - name: Test read-only inventory mapper
-        run: deno test supabase/functions/_shared/read-only-inventory.test.ts
+        run: deno test supabase/functions/_shared/read-only-inventory.test.ts supabase/functions/_shared/cursor-crypto.test.ts
       - name: Install dependencies
         working-directory: starter/andhra-cements-portal
         run: npm install --no-audit --no-fund
