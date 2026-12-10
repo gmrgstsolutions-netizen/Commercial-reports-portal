@@ -69,3 +69,116 @@ It also shows controls to check files and prepare records, calculate and save we
 - Do not change live database tables or data as part of this UI rebuild.
 - Do not invent workbook column mappings, RPC names, table writes or duplicate rules.
 - Do not change the existing Dispatch or Weighbridge report calculations while rebuilding uploads.
+
+
+## User-supplied workbook samples and verified field mappings
+
+Reference: user pasted the header rows and representative data rows directly in chat on 2026-12-10. These samples establish column names and example formats, but not every workbook's complete validation or duplicate semantics. Preserve source values and treat identifiers as text.
+
+### Dispatch workbooks
+
+#### Cement Dispatch — `ReportType : CEM`
+
+Columns (35):
+`Billtostatename, Billtostatecode, InvNo, Dispatchdate, customercode, customername, Warehouse, ItemCode, Qty, HSNcode, saleschannel, Ownregion, OWNGSTNO, Partyregion, PartyGSTNo, TaxableValue, CGST, SGST, IGST, UGST, TotalTax, TotalValue, Transporter, VehicleNo, Shippingstate, CGST14, SGST14, IGST28, CGST9, SGST9, IGST18, CGST2.5, SGST2.5, IGST5`.
+
+- Sample report range: 09-12-2026 to 10-12-2026; `Dispatchdate` values are ISO `YYYY-MM-DD`.
+- Invoice key candidate: `InvNo`; retain customer, item, sales channel, GST, transporter and vehicle fields.
+- Sample item codes include `PPCH` and `PPCB`; sales channels include `GODOWN`, `DLR`, and `INS`.
+- GODOWN rows can have blank customer code/name. Blank warehouse and whitespace-only values are also present.
+- Normalize non-breaking spaces and trim excess whitespace for matching/display, without changing identifiers or numeric precision.
+- Quantity unit was not explicitly confirmed in the sample; do not hard-code a unit until confirmed.
+
+#### Clinker Dispatch — `ReportType : CLN`
+
+Columns (23):
+`Invoicetype, CompanyCode, OrderNo, InvoiceNo, InvoiceDate, ItemCode, Qty, psh_vehicleno, psh_carriercode, Warehouse, OU, Destinationname, Mandalname, Districtname, StateName, Shippeddate, destination, Mandalcode, Districtcode, Statecode, Customercode, Customername`.
+
+- `InvoiceNo` is the invoice reference; `OrderNo` may repeat across invoices and is not by itself a duplicate key.
+- `InvoiceDate` and `Shippeddate` are shown as `DD-MM-YYYY`; retain both separately.
+- `ItemCode` is `CLN`. User explicitly confirmed `Qty` is in MT.
+- `Warehouse` may be blank; names may contain repeated spaces.
+
+#### Under Loading — Dispatch Packslip Details
+
+Columns (16):
+`Statename, Districtname, Packslipno, Packslipdate, Truckno, OrderNo, Orderdate, Customercode, Customername, City, Qty, itemcode, carriercode, Carriername, Packslipstatus`.
+
+- `Packslipdate` and `Orderdate` are shown as `YYYY-MM-DD`.
+- `Packslipno` is the packslip reference. A repeated `OrderNo` is expected and must not alone trigger duplicate removal.
+- Sample status is `Allocated`; sample item codes include `OPC53H` and `OPC53B`.
+- Customer, city and transporter fields can contain repeated spaces; some fields may be blank.
+- Quantity unit was not explicitly confirmed in the sample.
+
+#### Trade / Non-Trade — ItemwiseTradeNonTradedispatch
+
+Columns (14):
+`OANo, Dispatchdate, Invno, Itemcode, Qty, Invoiceamount, saleschannel, Packslipno, Transporter, TransporterName, warehouse, DistrictName, StateName`.
+
+- `Dispatchdate` is shown as `DD-MM-YYYY`.
+- Keep `OANo`, `Invno` and `Packslipno` as separate identifiers.
+- Sample item codes include `PPCSUPERL`, `OPC53H`, and `PPCH`; sample sales channel is `GODOWN`.
+- Quantity unit was not explicitly confirmed in the sample.
+- Do not assume that every row is additive to Cement Dispatch: overlap/reconciliation rules between invoice sources must be established before totals are calculated or records are saved.
+
+#### Admin-only invoice reference files
+
+Two distinct files share the same three data columns but have different report types and purposes:
+
+- Cancelled invoices: `ReportType : ReversedInvoice`
+- Scrap sales invoices: `ReportType : SCRAP`
+
+Columns: `InvoiceType, Invoicedate, Invoiceno`. Sample date format is `YYYY-MM-DD`. These are admin-only upload inputs, kept separate from ordinary uploader dispatch uploads. Preserve report type as part of record identity; the same sample invoice reference appeared in both examples and must not cause the two file types to be conflated. Their precise effect on dispatch totals and scrap reporting must follow the existing portal/business rules; do not infer automatic exclusion until confirmed.
+
+### Weighbridge workbooks
+
+#### Review Report — Datewise Report / completed weighments
+
+Business columns (21):
+`Pass No, RFCODE, Vehicle No, DCNO, DC Date, DC Qty, Material, From Place, To Place, Transportor, supplier, Weigh Type, shift, Fst Wgt, Fst Date, Fst Time, Snd Wgt, Snd Date, Snd Time, Net Weight, Time_diff`.
+
+- A report-level `Date:` (sample `09-12-2026`) is separate from each record's first/second weighment dates.
+- Sample date format is `DD-MM-YYYY`; times are `HH:MM:SS`; `Time_diff` is a duration.
+- Keep pass number, RF code, vehicle and DC number as text identifiers; preserve decimal precision in weights and quantities.
+- A first weighment may occur on the previous day while the second weighment is on the report date.
+- Sample `Weigh Type` is `External`; preserve the existing business mapping for External, Cement, Clinker and outgoing/Scrap.
+- Pasted table alignment is irregular; actual parser must bind by normalized header names / verified source positions, not markdown visual spacing.
+
+Candidate backend: `save_weighbridge_completed(p_rows, p_source_file)`. Confirm the full row mapping and stable `line_key` construction before use.
+
+#### Pending Report — Trucks Under Loading
+
+Columns (24):
+`Date, Pass No, RFCODE, Vehicle No, PONo, LRNo, LR Date, DCNO, DC Date, DC Qty, Material, From Place, To Place, Transportor, supplier, Weigh Type, shift, Fst Wgt, Fst Date, Fst Time, Net Weight, Inv NO, Inv Date, Inv Qty`.
+
+- Sample dates use `DD-MM-YYYY`; time uses `HH:MM:SS`.
+- This is a first-weighment-only/pending dataset; there is no second weighment.
+- Preserve leading zeroes in `PONo`, `LRNo`, `DCNO`, and `Inv NO` by treating identifiers as text.
+- Blank `To Place` values are valid. Keep `DC Qty`, `Fst Wgt`, `Net Weight`, and `Inv Qty` as separate numeric fields; do not recompute or substitute one for another.
+- In supplied examples, `Net Weight` equals `Fst Wgt`, but retain the supplied field rather than assuming equality.
+- User's existing workflow defines this as the replaceable Trucks Under Loading snapshot.
+
+Candidate backend: `replace_weighbridge_snapshot('under_loading', p_rows, p_source_file)`. It replaces the current snapshot; the UI must show the affected dataset and record count and require a separate explicit confirmation.
+
+#### Card Issue Details — Outside Main Gate
+
+Columns (9):
+`Date, RF CODE, Vehicle No, Material, From Place, To Place, Transportor, Supplier, Inv.weight`.
+
+- Sample date format is `DD-MM-YYYY`.
+- `RF CODE` and `Vehicle No` are text identifiers.
+- `To Place` may be blank. `Inv.weight = 0` is present in all supplied examples and must be accepted as a valid value.
+- This is the Outside Main Gate / card-issue snapshot, distinct from completed and pending weighments.
+
+Candidate backend: `replace_weighbridge_snapshot('outside_gate', p_rows, p_source_file)`. It replaces the current snapshot. The verified function excludes vehicles already present in the under-loading snapshot; retain and surface this reconciliation in the preview.
+
+### Required parser and preview safeguards
+
+1. Support header normalization for case, surrounding/repeated whitespace and non-breaking spaces, while retaining original source headers for diagnostics.
+2. Parse dates using the formats evidenced for each workbook; reject ambiguous/unparseable dates with row-level errors rather than silently swapping day and month.
+3. Preserve identifiers as strings, including leading zeroes; preserve decimal values without premature rounding.
+4. Accept legitimate blanks and zero values identified above.
+5. Preview each dataset separately and also show combined counts, date ranges, duplicates, invalid rows and cross-file overlaps. Do not count the same dispatch twice merely because it appears in multiple source files.
+6. Keep ordinary Dispatch uploads separate from admin-only Cancelled Invoice and Scrap Sales Invoice uploads.
+7. Do not implement unconfirmed cancellation effects, dispatch quantity units, cross-source deduplication keys or scrap accounting rules by guesswork.
+8. No production RPC is to be called during file selection, parsing or preview. Only the explicit final confirmation may call the appropriate existing RPC after all mappings and semantics are verified.
