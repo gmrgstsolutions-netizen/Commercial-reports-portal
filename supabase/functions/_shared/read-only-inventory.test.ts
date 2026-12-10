@@ -1,5 +1,5 @@
 import { assertEquals, assertThrows } from "jsr:@std/assert@1.0.10";
-import { loadMonthlyOverlaps, mapInventoryRow, mapOverlapRow } from "./read-only-inventory.ts";
+import { loadMonthlyOverlaps, mapInventoryRow, mapNormalizedOverlapRow, mapOverlapRow } from "./read-only-inventory.ts";
 
 const spec = {
   source_key: "scrap",
@@ -65,4 +65,29 @@ Deno.test("single-dataset requests do not run cross-source overlap passes", asyn
   assertEquals(rows[0].status, "not_run");
   assertEquals(rows[6].status, "unavailable");
   assertEquals((rows[6] as { reason_code?: string }).reason_code, "SCRAP_CANCELLATION_SOURCE_NOT_PRESENT");
+});
+
+
+Deno.test("normalized overlap mapper keeps formatting candidates separate from exact matches", () => {
+  const mapped = mapNormalizedOverlapRow("M1", {
+    normalized_left_only_count: "46",
+    normalized_right_only_count: "1",
+    normalized_exact_count: "3701",
+    normalized_candidate_one_to_one_count: "3",
+    normalized_ambiguous_count: "2",
+  });
+  assertEquals(mapped.match_mode, "normalized_candidate");
+  assertEquals(mapped.normalized_exact_count, 3701);
+  assertEquals(mapped.normalized_candidate_one_to_one_count, 3);
+  assertEquals(mapped.normalized_ambiguous_count, 2);
+});
+
+Deno.test("normalized overlap mapper rejects unsafe counts", () => {
+  assertThrows(() => mapNormalizedOverlapRow("M2", {
+    normalized_left_only_count: "0",
+    normalized_right_only_count: "0",
+    normalized_exact_count: "9007199254740992",
+    normalized_candidate_one_to_one_count: "0",
+    normalized_ambiguous_count: "0",
+  }));
 });
