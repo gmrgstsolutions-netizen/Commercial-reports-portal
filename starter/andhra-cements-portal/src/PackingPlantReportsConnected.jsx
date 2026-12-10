@@ -1507,11 +1507,6 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       <label>Choose Packing Plant workspace
         <select value={activeTab} onChange={e=>setActiveTab(e.target.value)}>
           <option value="reports">Reports</option>
-          <option value="daily_reason">Daily Stoppage Reason Entry</option>
-          {isAdmin && <option value="historical_grade_upload">Historical Grade-wise Upload</option>}
-          <option value="historical_upload">Historical Reason Upload</option>
-          <option value="common_reason_upload">Common Reason Annexure Upload</option>
-          <option value="all_reasons">All Stoppage Reasons</option>
         </select>
       </label>
     </div>}
