@@ -26,7 +26,7 @@ function getClient() {
   return client;
 }
 
-function asInventoryRow(row: Record<string, unknown>, spec: Pick<InventoryRow,
+export function mapInventoryRow(row: Record<string, unknown>, spec: Pick<InventoryRow,
   "source_key" | "physical_source" | "grain" | "date_field" | "unit">): InventoryRow {
   const numberField = (key: string) => {
     const value = Number(row[key] ?? 0);
@@ -93,7 +93,7 @@ const CLINKER_SQL = \`with base as materialized (
 )
 select (select count(*)::bigint from base) as row_count,
   (select count(*)::bigint from key_groups where normalized_key is not null) as business_key_group_count,
-  (select count(*)::bigint from key_groups where normalized_key is null) as blank_key_count,
+  (select count(*)::bigint from base where nullif(btrim(candidate_key), '') is null) as blank_key_count,
   (select count(*)::bigint from key_groups where normalized_key is not null and group_rows > 1) as duplicate_key_group_count,
   (select coalesce(sum(group_rows - 1), 0)::bigint from key_groups where normalized_key is not null and group_rows > 1) as duplicate_excess_row_count,
   (select min(date_value)::text from base) as min_date,
@@ -150,7 +150,7 @@ export async function loadMonthlyInventory(filters: InventoryFilters): Promise<I
 
     if (wants("cement")) {
       const result = await tx.unsafe(CEMENT_SQL, [from, to]);
-      rows.push(asInventoryRow(result[0] as Record<string, unknown>, {
+      rows.push(mapInventoryRow(result[0] as Record<string, unknown>, {
         source_key: "cement", physical_source: "private.cement_dispatch_details",
         grain: "invoice", date_field: "dispatch_date", unit: "MT",
       }));
