@@ -34,7 +34,7 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
   try {
     const inventory = await loadMonthlyInventory(filters);
     const overlaps = await loadMonthlyOverlaps(filters);
-    const blankReferenceCount = await loadBlankReferenceExceptionCount(filters.date_from, filters.date_to);
+    const blankReferenceCount = await loadBlankReferenceExceptionCount(filters.date_from, filters.date_to, filters.dataset);
     return response(req, 200, {
       contract_version: "v1.reconciliation.1",
       generated_at: new Date().toISOString(),
