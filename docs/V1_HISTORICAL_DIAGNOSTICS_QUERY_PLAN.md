@@ -245,3 +245,8 @@ The response remains `complete=false`: normalized candidate comparisons and exce
 The feature branch implements AES-256-GCM encrypted cursors with a fresh 12-byte nonce. Authenticated additional data binds each cursor to the contract version, query version, exception family, date range, and page limit. The encrypted payload contains only a bounded internal last-key plus issue/expiry timestamps. Cursors expire after 15 minutes and are capped at 4,096 characters.
 
 The exception endpoint validates supplied cursors but does not yet return exception rows. The runtime secret `DIAGNOSTICS_CURSOR_ENCRYPTION_SECRET` is not configured in Supabase; this is an explicit deployment gate. No raw invoice number or actor identity is exposed in the cursor.
+
+
+## 13. Ambiguous normalized reference exception family
+
+The exception endpoint exposes shared normalized candidate keys with non-unique row or raw-reference cardinality for M1 and M2. It returns source-side counts and hashed candidate identity only. The family is review-only; raw exact matching remains the authoritative first comparison, and no normalized candidate is automatically accepted.
