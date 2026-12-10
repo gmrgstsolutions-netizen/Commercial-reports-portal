@@ -28,7 +28,7 @@ Deno.serve(async (req: Request) => {
   if (isResponse(body)) return body;
   const validation = validateSummaryRequest(body);
   if (!validation.ok || !("value" in validation)) return response(req, 400, { error: { code: validation.code, message: "The diagnostics filters are invalid.", request_id: auth.requestId } });
-  const filters = validation.value as NonNullable<typeof validation.value>;
+  const filters = validation.value!;
 
   try {
     const inventory = await loadMonthlyInventory(filters);
