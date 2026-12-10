@@ -169,6 +169,129 @@ export function mapScrapDuplicateException(row: Record<string, unknown>): ScrapD
   };
 }
 
+
+export type ScrapInvoiceTotalConflictFilters = {
+  date_from: string;
+  date_to: string;
+  limit: number;
+  last_key: string | null;
+};
+
+export type ScrapInvoiceTotalConflictException = {
+  source_key: "scrap";
+  source_record_id: string;
+  source_date: string | null;
+  reason_code: "SCRAP_INVOICE_TOTAL_CONFLICT";
+  severity: "review";
+  line_count: number;
+  total_value_variant_count: number;
+  minimum_total_value: string;
+  maximum_total_value: string;
+  cursor_key: string;
+};
+
+const SCRAP_INVOICE_TOTAL_CONFLICT_CTE = \`with grouped as (
+  select
+    invoice_no,
+    count(*)::bigint as line_count,
+    count(distinct total_value)::bigint as total_value_variant_count,
+    min(total_value)::numeric as minimum_total_value,
+    max(total_value)::numeric as maximum_total_value,
+    min(invoice_date) as source_date
+  from private.scrap_sales
+  where invoice_date >= $1::date and invoice_date < ($2::date + 1)
+    and nullif(btrim(invoice_no), '') is not null
+  group by invoice_no
+  having count(distinct total_value) > 1
+), exceptions as (
+  select
+    md5(invoice_no) as source_record_hash,
+    source_date,
+    line_count,
+    total_value_variant_count,
+    minimum_total_value::text as minimum_total_value,
+    maximum_total_value::text as maximum_total_value,
+    'scrap_total_conflict:' || md5(invoice_no) as cursor_key
+  from grouped
+)\`;
+
+export function mapScrapInvoiceTotalConflictException(row: Record<string, unknown>): ScrapInvoiceTotalConflictException {
+  const hash = String(row.source_record_hash ?? "");
+  const cursorKey = String(row.cursor_key ?? "");
+  const lineCount = Number(row.line_count ?? 0);
+  const totalValueVariantCount = Number(row.total_value_variant_count ?? 0);
+  const minimumTotalValue = String(row.minimum_total_value ?? "");
+  const maximumTotalValue = String(row.maximum_total_value ?? "");
+  if (!/^[a-f0-9]{32}$/.test(hash) || cursorKey !== "scrap_total_conflict:" + hash ||
+      !Number.isSafeInteger(lineCount) || lineCount < 2 ||
+      !Number.isSafeInteger(totalValueVariantCount) || totalValueVariantCount < 2 ||
+      totalValueVariantCount > lineCount ||
+      !/^-?\d+(\.\d+)?$/.test(minimumTotalValue) ||
+      !/^-?\d+(\.\d+)?$/.test(maximumTotalValue)) {
+    throw new Error("INVALID_SCRAP_TOTAL_CONFLICT_EXCEPTION");
+  }
+  return {
+    source_key: "scrap",
+    source_record_id: "scrap_total_conflict:" + hash,
+    source_date: row.source_date == null ? null : String(row.source_date),
+    reason_code: "SCRAP_INVOICE_TOTAL_CONFLICT",
+    severity: "review",
+    line_count: lineCount,
+    total_value_variant_count: totalValueVariantCount,
+    minimum_total_value: minimumTotalValue,
+    maximum_total_value: maximumTotalValue,
+    cursor_key: cursorKey,
+  };
+}
+
+export async function loadScrapInvoiceTotalConflictCount(dateFrom: string, dateTo: string, dataset: string): Promise<number | null> {
+  if (dataset !== "all" && dataset !== "scrap") return null;
+  const db = getClient();
+  return await db.begin(async (tx) => {
+    await tx.unsafe("set transaction isolation level repeatable read, read only");
+    await tx.unsafe("set local statement_timeout = '8000ms'");
+    await tx.unsafe("set local lock_timeout = '1000ms'");
+    const rows = await tx.unsafe(
+      SCRAP_INVOICE_TOTAL_CONFLICT_CTE + " select count(*)::bigint as exception_count from exceptions",
+      [dateFrom, dateTo],
+    );
+    const count = Number(rows[0]?.exception_count ?? 0);
+    if (!Number.isSafeInteger(count) || count < 0) throw new Error("INVALID_EXCEPTION_COUNT");
+    return count;
+  });
+}
+
+export async function loadScrapInvoiceTotalConflictPage(filters: ScrapInvoiceTotalConflictFilters) {
+  if (!Number.isSafeInteger(filters.limit) || filters.limit < 1 || filters.limit > 500) {
+    throw new Error("INVALID_EXCEPTION_PAGE_LIMIT");
+  }
+  const db = getClient();
+  return await db.begin(async (tx) => {
+    await tx.unsafe("set transaction isolation level repeatable read, read only");
+    await tx.unsafe("set local statement_timeout = '8000ms'");
+    await tx.unsafe("set local lock_timeout = '1000ms'");
+    const rows = await tx.unsafe(
+      SCRAP_INVOICE_TOTAL_CONFLICT_CTE + \`
+        select source_record_hash, source_date::text as source_date,
+          line_count, total_value_variant_count, minimum_total_value,
+          maximum_total_value, cursor_key
+        from exceptions
+        where ($3::text is null or cursor_key > $3::text)
+        order by cursor_key
+        limit $4::integer\`,
+      [filters.date_from, filters.date_to, filters.last_key, filters.limit + 1],
+    );
+    const hasMore = rows.length > filters.limit;
+    const selected = rows.slice(0, filters.limit).map((row) => mapScrapInvoiceTotalConflictException(row as Record<string, unknown>));
+    const lastKey = hasMore && selected.length ? selected[selected.length - 1].cursor_key : null;
+    return {
+      rows: selected.map(({ cursor_key: _cursorKey, ...safeRow }) => safeRow),
+      has_more: hasMore,
+      next_last_key: lastKey,
+    };
+  });
+}
+
 export async function loadScrapDuplicateExceptionCount(dateFrom: string, dateTo: string, dataset: string): Promise<number | null> {
   if (dataset !== "all" && dataset !== "scrap") return null;
   const db = getClient();
