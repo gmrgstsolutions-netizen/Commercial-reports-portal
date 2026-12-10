@@ -138,6 +138,75 @@ select (select count(*)::bigint from base) as row_count,
   null::text as quantity_total`;
 
 
+const NORMALIZED_OVERLAP_SQL = {
+  M1: `with lbase as materialized (
+    select invoice_no as raw_key,
+      nullif(regexp_replace(upper(btrim(invoice_no)), '[^A-Z0-9]', '', 'g'), '') as norm_key
+    from private.cement_dispatch_details
+    where dispatch_date >= $1::date and dispatch_date < ($2::date + 1)
+  ), rbase as materialized (
+    select source_ref as raw_key,
+      nullif(regexp_replace(upper(btrim(source_ref)), '[^A-Z0-9]', '', 'g'), '') as norm_key
+    from private.report_saved_lines
+    where kind = 'invoiced' and product_code not in ('CLN', 'CLINKER')
+      and report_date >= $1::date and report_date < ($2::date + 1)
+  ), l as (
+    select norm_key, count(*)::bigint as row_count,
+      count(distinct raw_key)::bigint as raw_variants, min(raw_key) as single_raw
+    from lbase where norm_key is not null group by norm_key
+  ), r as (
+    select norm_key, count(*)::bigint as row_count,
+      count(distinct raw_key)::bigint as raw_variants, min(raw_key) as single_raw
+    from rbase where norm_key is not null group by norm_key
+  ), j as (
+    select l.norm_key as lk, r.norm_key as rk,
+      l.row_count as ln, r.row_count as rn,
+      l.raw_variants as lv, r.raw_variants as rv,
+      l.single_raw as lraw, r.single_raw as rraw
+    from l full join r on l.norm_key = r.norm_key
+  )
+  select
+    count(*) filter (where lk is not null and rk is null)::bigint as normalized_left_only_count,
+    count(*) filter (where lk is null and rk is not null)::bigint as normalized_right_only_count,
+    count(*) filter (where lk is not null and rk is not null and ln = 1 and rn = 1 and lv = 1 and rv = 1 and lraw = rraw)::bigint as normalized_exact_count,
+    count(*) filter (where lk is not null and rk is not null and ln = 1 and rn = 1 and lv = 1 and rv = 1 and lraw <> rraw)::bigint as normalized_candidate_one_to_one_count,
+    count(*) filter (where lk is not null and rk is not null and (ln > 1 or rn > 1 or lv > 1 or rv > 1))::bigint as normalized_ambiguous_count
+  from j`,
+  M2: `with lbase as materialized (
+    select invoice_no as raw_key,
+      nullif(regexp_replace(upper(btrim(invoice_no)), '[^A-Z0-9]', '', 'g'), '') as norm_key
+    from private.clinker_dispatch_invoices
+    where invoice_date >= $1::date and invoice_date < ($2::date + 1)
+  ), rbase as materialized (
+    select source_ref as raw_key,
+      nullif(regexp_replace(upper(btrim(source_ref)), '[^A-Z0-9]', '', 'g'), '') as norm_key
+    from private.report_saved_lines
+    where kind = 'invoiced' and product_code in ('CLN', 'CLINKER')
+      and report_date >= $1::date and report_date < ($2::date + 1)
+  ), l as (
+    select norm_key, count(*)::bigint as row_count,
+      count(distinct raw_key)::bigint as raw_variants, min(raw_key) as single_raw
+    from lbase where norm_key is not null group by norm_key
+  ), r as (
+    select norm_key, count(*)::bigint as row_count,
+      count(distinct raw_key)::bigint as raw_variants, min(raw_key) as single_raw
+    from rbase where norm_key is not null group by norm_key
+  ), j as (
+    select l.norm_key as lk, r.norm_key as rk,
+      l.row_count as ln, r.row_count as rn,
+      l.raw_variants as lv, r.raw_variants as rv,
+      l.single_raw as lraw, r.single_raw as rraw
+    from l full join r on l.norm_key = r.norm_key
+  )
+  select
+    count(*) filter (where lk is not null and rk is null)::bigint as normalized_left_only_count,
+    count(*) filter (where lk is null and rk is not null)::bigint as normalized_right_only_count,
+    count(*) filter (where lk is not null and rk is not null and ln = 1 and rn = 1 and lv = 1 and rv = 1 and lraw = rraw)::bigint as normalized_exact_count,
+    count(*) filter (where lk is not null and rk is not null and ln = 1 and rn = 1 and lv = 1 and rv = 1 and lraw <> rraw)::bigint as normalized_candidate_one_to_one_count,
+    count(*) filter (where lk is not null and rk is not null and (ln > 1 or rn > 1 or lv > 1 or rv > 1))::bigint as normalized_ambiguous_count
+  from j`
+} as const;
+
 const OVERLAP_SQL = {
   M1: `with l as (
     select invoice_no as k, count(*)::bigint as n
@@ -307,6 +376,24 @@ export function mapOverlapRow(passKey: string, row: Record<string, unknown>) {
   };
 }
 
+export function mapNormalizedOverlapRow(passKey: string, row: Record<string, unknown>) {
+  const count = (key: string) => {
+    const value = Number(row[key] ?? 0);
+    if (!Number.isSafeInteger(value) || value < 0) throw new Error("INVALID_NORMALIZED_OVERLAP_COUNT");
+    return value;
+  };
+  return {
+    pass_key: passKey,
+    status: "complete",
+    match_mode: "normalized_candidate",
+    normalized_left_only_count: count("normalized_left_only_count"),
+    normalized_right_only_count: count("normalized_right_only_count"),
+    normalized_exact_count: count("normalized_exact_count"),
+    normalized_candidate_one_to_one_count: count("normalized_candidate_one_to_one_count"),
+    normalized_ambiguous_count: count("normalized_ambiguous_count"),
+  };
+}
+
 export async function loadMonthlyOverlaps(filters: InventoryFilters) {
   const passes = ["M1", "M2", "M3", "M4", "M5", "M6"] as const;
   if (filters.dataset !== "all") {
@@ -324,6 +411,10 @@ export async function loadMonthlyOverlaps(filters: InventoryFilters) {
     for (const passKey of passes) {
       const rows = await tx.unsafe(OVERLAP_SQL[passKey], [filters.date_from, filters.date_to]);
       results.push(mapOverlapRow(passKey, rows[0] as Record<string, unknown>));
+      if (passKey === "M1" || passKey === "M2") {
+        const normalizedRows = await tx.unsafe(NORMALIZED_OVERLAP_SQL[passKey], [filters.date_from, filters.date_to]);
+        results.push(mapNormalizedOverlapRow(passKey, normalizedRows[0] as Record<string, unknown>));
+      }
     }
     results.push({
       pass_key: "M7",
