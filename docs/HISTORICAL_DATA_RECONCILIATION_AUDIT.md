@@ -156,3 +156,18 @@ Before upload writes are enabled for Cement enrichment or Clinker date correctio
 - The existing RPC deletes/replaces the relevant snapshot, so the UI explicitly warns that the workbook must contain the complete current snapshot. No test upload was submitted and no production rows were changed.
 - Completed Review Report upload is intentionally not enabled yet. Historical `weighbridge_completed` has 84,419 line keys but only 48,803 distinct Pass Nos. A Pass-No-only key would overwrite legitimate historical rows; a new completed-upload key strategy needs reconciliation before enabling that workflow.
 - The component uses the already verified RPC and does not add or alter database objects.
+
+
+## Cement + Trade/Non-Trade reconciliation preflight
+
+- Added `starter/andhra-cements-portal/src/CementTradeReconciliation.jsx` and a separate selection in Dispatch Uploads.
+- The preflight reads both workbooks, locates the header row, validates duplicate invoice keys in each source, and matches by normalized invoice number only (trimmed, case-insensitive, whitespace-free).
+- Cement remains the primary row. A Trade/Non-Trade value is copied only where the corresponding Cement field is blank. Existing Cement values are not overwritten.
+- All extra Trade/Non-Trade columns not already represented in Cement are appended to the consolidated output. No quantities are added; Cement Qty remains authoritative.
+- The preflight requires one-to-one matching of all rows as requested. Missing matches, duplicate invoice keys or duplicate source headings prevent export and are shown as reconciliation errors.
+- A downloadable workbook includes the enriched invoice data and a row-level reconciliation audit.
+- The preflight intentionally does **not** call `save_cement_dispatch_details`: that RPC accepts only a limited set of fields and the current destination table cannot persist the full Cement/Trade source columns. Upload remains blocked here to avoid data loss. A separate additive storage/RPC contract is required before portal persistence.
+- Feature branch build passed after the new component was wired into the Dispatch Uploads selector:
+  - Reconciliation component build: [run 48556605937](https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/actions/runs/48556605937)
+  - Latest branch integration build: [run 48556640103](https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/actions/runs/48556640103)
+- No Supabase schema, production rows, or deployments were changed.
