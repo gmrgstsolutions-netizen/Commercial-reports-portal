@@ -51,7 +51,8 @@ It also shows controls to check files and prepare records, calculate and save we
 - The Dispatch upload workspace does not yet include the Under Loading or Trade / Non-Trade file inputs, nor a single four-file consolidated preview/confirmation.
 - The Weighbridge Reports workspace has read-only report selectors and existing report RPC calls. The Weighbridge Uploads workspace currently states that no upload screen is connected.
 - The Supabase database contains private tables `weighbridge_completed`, `weighbridge_under_loading`, `weighbridge_outside_gate` and `weighbridge_upload_log`.
-- The database catalog query did not identify a verified callable Weighbridge upload/save RPC. Do not assume that direct writes to private tables are safe or permitted. Before implementing save actions, locate and inspect the authoritative import functions, row mappings, grants and RLS/security checks.
+- The verified Weighbridge save functions are `save_weighbridge_completed(p_rows, p_source_file)` and `replace_weighbridge_snapshot(p_kind, p_rows, p_source_file)`. Both are SECURITY DEFINER and explicitly require an active profile with role admin, uploader or weighbridge_uploader. The snapshot function accepts only `under_loading` and `outside_gate`; it replaces the corresponding current snapshot and logs the import. The completed function upserts by line_key and records duplicate counts. Use these RPCs only after the source workbook-to-row mappings are verified; do not write directly to the private tables.
+- The screenshot's Review Report / Pending Report / Card Issue Details labels appear to correspond to the completed / under-loading / outside-gate datasets, but the exact file-column mappings must be confirmed from actual sample workbooks before implementing parsing.
 
 ## Implementation sequence
 
