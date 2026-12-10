@@ -100,7 +100,7 @@ export default function ScrapSalesUpload({ supabase, isAdmin, onUploaded }) {
         if (!invoice) issues.push("Invoice number missing");
         if (!invoiceDate) issues.push("Invalid invoice date");
         if (!itemCode) issues.push("Item code missing");
-        if (quantity === null || quantity < 0) issues.push("Invalid quantity");
+        if (quantity === null || quantity < 0) issues.push("Invalid quantity");\n        for (const field of ["basic", "cgst", "sgst", "igst", "tax", "total"]) { const raw = get(source, field); if (clean(raw) && num(raw) === null) issues.push("Invalid " + field + " value"); }
         const key = invoice && itemCode ? invoice + "|" + itemCode : "";
         const duplicate = Boolean(key && seen.has(key));
         if (key) seen.add(key);
