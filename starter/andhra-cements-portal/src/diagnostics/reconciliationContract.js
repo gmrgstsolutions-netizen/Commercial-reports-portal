@@ -104,7 +104,10 @@ export function validateExceptionPage(value) {
       if (row.line_count !== undefined && (!isNonNegativeInteger(row.line_count) || row.line_count < 2)) errors.push(`rows[${index}].line_count must be an integer of at least 2.`);
       if (row.total_value_variant_count !== undefined && (!isNonNegativeInteger(row.total_value_variant_count) || row.total_value_variant_count < 2)) errors.push(`rows[${index}].total_value_variant_count must be an integer of at least 2.`);
       if (row.line_count !== undefined && row.total_value_variant_count !== undefined && row.total_value_variant_count > row.line_count) errors.push(`rows[${index}].total_value_variant_count cannot exceed line_count.`);
-      if (row.minimum_total_value !== undefined && !isNullableDecimalString(row.minimum_total_value)) errors.push(`rows[${index}].minimum_total_value must be a decimal string.`);
+      if (row.row_count !== undefined && (!isNonNegativeInteger(row.row_count) || row.row_count < 2)) errors.push(`rows[${index}].row_count must be an integer of at least 2.`);
+      if (row.raw_variant_count !== undefined && (!isNonNegativeInteger(row.raw_variant_count) || row.raw_variant_count < 2)) errors.push(`rows[${index}].raw_variant_count must be an integer of at least 2.`);
+      if (row.row_count !== undefined && row.raw_variant_count !== undefined && row.raw_variant_count > row.row_count) errors.push(`rows[${index}].raw_variant_count cannot exceed row_count.`);
+            if (row.minimum_total_value !== undefined && !isNullableDecimalString(row.minimum_total_value)) errors.push(`rows[${index}].minimum_total_value must be a decimal string.`);
       if (row.maximum_total_value !== undefined && !isNullableDecimalString(row.maximum_total_value)) errors.push(`rows[${index}].maximum_total_value must be a decimal string.`);
     }
   });
