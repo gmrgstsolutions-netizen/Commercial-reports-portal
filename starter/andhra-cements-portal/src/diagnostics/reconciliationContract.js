@@ -98,6 +98,9 @@ export function validateExceptionPage(value) {
         if (typeof row[key] !== "string" || !row[key].trim()) errors.push(`rows[${index}].${key} is required.`);
       }
       if (row.source_date !== undefined && row.source_date !== null && !isIsoDate(row.source_date)) errors.push(`rows[${index}].source_date must be an ISO date or null.`);
+      if (row.duplicate_count !== undefined && (!isNonNegativeInteger(row.duplicate_count) || row.duplicate_count < 2)) errors.push(`rows[${index}].duplicate_count must be an integer of at least 2.`);
+      if (row.raw_pair_variant_count !== undefined && (!isNonNegativeInteger(row.raw_pair_variant_count) || row.raw_pair_variant_count < 1)) errors.push(`rows[${index}].raw_pair_variant_count must be a positive integer.`);
+      if (row.duplicate_count !== undefined && row.raw_pair_variant_count !== undefined && row.raw_pair_variant_count > row.duplicate_count) errors.push(`rows[${index}].raw_pair_variant_count cannot exceed duplicate_count.`);
     }
   });
   if (!isObject(value.page) || !Number.isSafeInteger(value.page.limit) || value.page.limit < 1 || value.page.limit > MAX_DIAGNOSTIC_PAGE_SIZE) errors.push("page.limit is invalid.");
