@@ -316,7 +316,7 @@ export type CancellationMatchException = {
 };
 
 const CANCELLATION_MATCH_SQL = {
-  cement: \`with exceptions as (
+  cement: `with exceptions as (
     select
       md5(c.invoice_no) as source_record_hash,
       c.invoice_date as source_date,
@@ -329,8 +329,8 @@ const CANCELLATION_MATCH_SQL = {
     where c.invoice_date >= $1::date and c.invoice_date < ($2::date + 1)
       and nullif(btrim(c.invoice_no), '') is not null
       and not exists(select 1 from private.cement_dispatch_details d where d.invoice_no = c.invoice_no)
-  )\`,
-  clinker: \`with exceptions as (
+  )`,
+  clinker: `with exceptions as (
     select
       md5(c.invoice_no) as source_record_hash,
       c.invoice_date as source_date,
@@ -343,7 +343,7 @@ const CANCELLATION_MATCH_SQL = {
     where c.invoice_date >= $1::date and c.invoice_date < ($2::date + 1)
       and nullif(btrim(c.invoice_no), '') is not null
       and not exists(select 1 from private.clinker_dispatch_invoices k where k.invoice_no = c.invoice_no)
-  )\`,
+  )`,
 } as const;
 
 export function mapCancellationMatchException(row: Record<string, unknown>, source: CancellationSource): CancellationMatchException {
@@ -398,13 +398,13 @@ export async function loadCancellationMatchPage(filters: CancellationMatchFilter
     await tx.unsafe("set local statement_timeout = '8000ms'");
     await tx.unsafe("set local lock_timeout = '1000ms'");
     const rows = await tx.unsafe(
-      CANCELLATION_MATCH_SQL[filters.source] + \`
+      CANCELLATION_MATCH_SQL[filters.source] + `
         select source_record_hash, source_date::text as source_date, invoice_type,
           matched_other_direct_source, matched_saved_invoice_line, cursor_key
         from exceptions
         where ($3::text is null or cursor_key > $3::text)
         order by cursor_key
-        limit $4::integer\`,
+        limit $4::integer`,
       [filters.date_from, filters.date_to, filters.last_key, filters.limit + 1],
     );
     const hasMore = rows.length > filters.limit;
