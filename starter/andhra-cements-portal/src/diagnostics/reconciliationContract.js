@@ -3,10 +3,10 @@ export const MAX_DIAGNOSTIC_PAGE_SIZE = 500;
 
 const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
 const isNonNegativeInteger = value => Number.isSafeInteger(value) && value >= 0;
-const isIsoDate = value => typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+const isIsoDate = value => typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z"));
 const isIsoTimestamp = value => typeof value === "string" && !Number.isNaN(Date.parse(value)) && /T/.test(value);
 const isNullableDate = value => value === null || isIsoDate(value);
-const isNullableDecimalString = value => value === null || (typeof value === "string" && /^-?\\d+(\\.\\d+)?$/.test(value));
+const isNullableDecimalString = value => value === null || (typeof value === "string" && /^-?\d+(\.\d+)?$/.test(value));
 
 function containsForbiddenFields(value) {
   if (Array.isArray(value)) return value.some(containsForbiddenFields);
