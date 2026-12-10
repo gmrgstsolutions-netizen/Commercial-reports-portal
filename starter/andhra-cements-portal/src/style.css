@@ -966,3 +966,21 @@ footer{margin-top:28px;color:#8796a4}
 .report-category-select select{min-width:min(100%,360px)}
 .report-category-select .workspace-caption{margin-left:auto}
 @media(max-width:650px){.report-category-select{align-items:stretch;flex-direction:column;gap:8px}.report-category-select label,.report-category-select select{min-width:0;width:100%}.report-category-select .workspace-caption{margin-left:0}}
+
+/* Admin-only historical reconciliation diagnostics workspace */
+.history-diagnostics .history-diagnostics-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.history-diagnostics code{font-family:Consolas,monospace;font-size:11px;white-space:normal}
+.history-diagnostics .history-check-list{display:flex;flex-direction:column}
+.history-diagnostics .history-check{display:grid;grid-template-columns:30px minmax(0,1fr) 92px;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid #edf0f4}
+.history-diagnostics .history-check:last-child{border-bottom:0}
+.history-diagnostics .history-check-number{width:26px;height:26px;border-radius:50%;background:#edf3f8;color:#315777;display:grid;place-items:center;font-weight:700}
+.history-diagnostics .history-check b{font-size:12px;color:#27394d}
+.history-diagnostics .history-check p{margin:4px 0 0}
+.history-diagnostics .history-check-state{font-size:10px;color:#8793a3;text-align:right}
+.history-diagnostics .history-boundary-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.history-diagnostics .history-boundary-grid>div{display:grid;grid-template-columns:22px minmax(0,1fr);gap:7px 9px;align-items:center}
+.history-diagnostics .history-boundary-grid svg{color:#456b8c}
+.history-diagnostics .history-boundary-grid b{font-size:12px}
+.history-diagnostics .history-boundary-grid p{grid-column:2;margin:0}
+@media(max-width:760px){.history-diagnostics .history-diagnostics-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.history-diagnostics .history-boundary-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.history-diagnostics .history-diagnostics-stats{grid-template-columns:1fr}.history-diagnostics .history-check{grid-template-columns:28px minmax(0,1fr)}.history-diagnostics .history-check-state{grid-column:2;text-align:left}}
