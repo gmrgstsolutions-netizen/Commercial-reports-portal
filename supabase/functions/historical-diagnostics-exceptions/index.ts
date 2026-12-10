@@ -23,7 +23,7 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
   if (!validation.ok || !("value" in validation)) return response(req, 400, { error: { code: validation.code, message: "The exception-page filters are invalid.", request_id: auth.requestId } });
   const page = validation.value!;
 
-  const queryVersion = "v1-exception-page-2026-12-10.7";
+  const queryVersion = "v1-exception-page-2026-12-10.8";
   const loadPage = page.exception_family === "blank_invoice_reference"
     ? loadBlankReferenceExceptionPage
     : page.exception_family === "duplicate_scrap_invoice_item_key"
