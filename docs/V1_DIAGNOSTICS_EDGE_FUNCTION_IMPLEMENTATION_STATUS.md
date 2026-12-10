@@ -37,7 +37,7 @@ No service-role API key is used by the diagnostics authorization helper. The ver
 
 ## 4. Deliberate partial state
 
-The summary endpoint now returns monthly inventory, M1–M6 raw-exact overlap buckets, normalized candidate comparison buckets for M1 Cement and M2 Clinker, and a completed count for `blank_invoice_reference`. It explicitly sets `complete=false`; other exception counts remain `not_run`. M7 is `unavailable` because the current private schema has no Scrap cancellation source. The exception-page endpoint serves only `blank_invoice_reference`; all other families remain fail-closed.
+The summary endpoint now returns monthly inventory, M1–M6 raw-exact overlap buckets, normalized candidate comparison buckets for M1 Cement and M2 Clinker, and completed counts for `blank_invoice_reference` and `duplicate_scrap_invoice_item_key` when the selected dataset includes those sources. It explicitly sets `complete=false`; other exception counts remain `not_run`. M7 is `unavailable` because the current private schema has no Scrap cancellation source. The exception-page endpoint serves `blank_invoice_reference` and `duplicate_scrap_invoice_item_key`; all other families remain fail-closed.
 
 ## 5. Automated validation
 
@@ -104,7 +104,7 @@ The feature branch now contains `cursor-crypto.ts`:
 - The exception endpoint validates any supplied cursor against the exact request filters and rejects tampered, expired, or mismatched cursors.
 - The runtime secret name is `DIAGNOSTICS_CURSOR_ENCRYPTION_SECRET`; it has not been created or set in Supabase. No cursor can be issued or consumed in a deployed function until that secret is configured.
 
-The exception endpoint now serves the `blank_invoice_reference` family using a stable, hashed source-row identity and encrypted keyset cursor. Other exception families remain fail-closed with `503 DIAGNOSTICS_QUERY_NOT_READY`. CI now runs cursor round-trip, tampering, expiry, filter-binding, secret-strength, and key-length tests. Build #150 passed the complete workflow: Edge Function type-check, Deno tests, Node contract tests, and Vite build.
+The exception endpoint now serves `blank_invoice_reference` and `duplicate_scrap_invoice_item_key` using stable, hashed source/group identities and encrypted keyset cursors. Other exception families remain fail-closed with `503 DIAGNOSTICS_QUERY_NOT_READY`. CI now runs cursor round-trip, tampering, expiry, filter-binding, secret-strength, and key-length tests. Build #150 passed the complete workflow: Edge Function type-check, Deno tests, Node contract tests, and Vite build.
 
 
 ## 11. Normalized reference candidate stage
@@ -143,3 +143,12 @@ The API does not expose raw invoice references, uploader IDs, or uploaded-by met
 The live November 2026 read-only count query returned zero blank-reference rows across the five source sets. This validates the SQL shape, not the historical completeness of other months. Null-date cancellations remain outside this date-filtered family and are intended for a separate missing-canonical-date family.
 
 The endpoint remains gated by the unconfigured `DIAGNOSTICS_CURSOR_ENCRYPTION_SECRET`; no deployment has been performed.
+
+
+## 13. Scrap invoice-item duplicate exception
+
+The feature branch now identifies duplicate Scrap invoice-item groups using the approved business key `InvNo + ItemCode`, normalized by trimming, uppercasing, and removing non-alphanumeric characters for candidate grouping. It reports one exception row per grouped key, not one row per duplicate line.
+
+Each row contains a source-prefixed hash ID, source date, duplicate row count, raw invoice-item pair variant count, reason code, and severity. A group with one raw pair is a duplicate-key warning; multiple raw pairs collapsed into one normalized key are marked for review. Raw invoice numbers and item values are not returned. No quantity is summed and no UOM assumption is made.
+
+November 2026 read-only verification found 4 duplicate Scrap invoice-item groups, each containing 2 rows and 1 raw pair variant. This is consistent with the monthly source inventory duplicate excess of 4. The count and keyset page queries are fixed, parameterized, date-bounded, and read-only.
