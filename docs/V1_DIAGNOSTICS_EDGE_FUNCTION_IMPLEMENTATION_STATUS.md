@@ -45,7 +45,7 @@ The feature-branch workflow now runs both:
 - `src/diagnostics/reconciliationContract.test.js`
 - `supabase/functions/_shared/request-contract.test.js`
 
-The request validator tests cover valid requests, impossible and reversed dates, month-boundary ranges, unknown datasets and exception families, caller-supplied identity/role fields, page limits, and invalid cursors.
+The request validator tests cover valid requests, impossible and reversed dates, month-boundary ranges, unknown datasets and exception families, caller-supplied identity/role fields, active-admin role/status decisions, page limits, and invalid cursors. The combined CI run completed successfully: Build #103 (`8387008fa15f0088d18dfa6ed0247979e198f30a`) passed Deno type-checking for both Edge Functions, all Node contract tests, and the Vite portal build.
 
 ## 6. Not done / release blockers
 
