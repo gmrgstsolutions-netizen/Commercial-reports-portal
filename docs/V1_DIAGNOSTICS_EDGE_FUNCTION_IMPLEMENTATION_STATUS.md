@@ -80,3 +80,14 @@ The summary endpoint now has a bounded read-only inventory query implementation 
 The source-specific CTEs were separately validated using read-only SQL for November 2026. Query plans show the existing saved-line date index is used; Cement, Clinker, Scrap and cancellations use bounded sequential scans. No index or schema changes were made.
 
 The feature CI now type-checks both Edge Function entrypoints and runs a Deno unit test for the inventory response mapper, in addition to the existing Node contract tests and portal build. Latest run verification is tracked separately; no function deployment or secrets configuration has been changed.
+
+
+## 9. Raw-exact overlap stage
+
+The summary endpoint now computes the six available raw-exact comparison passes M1–M6 for `dataset=all`. It reports left-only, one-to-one, multiple, right-only, and blank-reference buckets. Source-filtered requests mark cross-source passes as not run. M7 is explicitly unavailable because the current private schema has no Scrap cancellation table/source. No placeholder zero is returned for M7.
+
+Each inventory and overlap batch uses its own PostgreSQL `REPEATABLE READ, READ ONLY` transaction, an 8-second statement timeout, and a 1-second lock timeout. The response labels the combined result as best-effort across two read-only transactions; it does not claim one shared database snapshot.
+
+The exception endpoint still returns `503 DIAGNOSTICS_QUERY_NOT_READY`. Normalized candidate joins, signed cursors, exception rows, and exception counts are still pending.
+
+The Deno test suite now covers inventory mapping, unresolved Scrap UOM behavior, safe numeric counts, raw-exact overlap mapping, and the unavailable Scrap cancellation state. CI Build #118 passed Deno type-checking, Deno tests, Node contract tests, and the Vite build for the summary endpoint implementation before the subsequent raw-overlap additions. Newer raw-overlap CI runs are being verified separately.
