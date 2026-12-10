@@ -43,8 +43,8 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
       contract_version: "v1.reconciliation.1",
       generated_at: new Date().toISOString(),
       source_snapshot: {
-        query_version: "v1-monthly-reconciliation-2026-12-10.10",
-        snapshot_consistency: "best_effort_across_eight_read_only_transactions",
+        query_version: "v1-monthly-reconciliation-2026-12-10.11",
+        snapshot_consistency: "best_effort_across_seven_read_only_transactions",
         completeness: filters.dataset === "all"
           ? "inventory_raw_exact_normalized_and_partial_exception_counts"
           : filters.dataset === "saved_allocations"
