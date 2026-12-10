@@ -109,6 +109,9 @@ export function validateExceptionPage(value) {
       if (row.row_count !== undefined && row.raw_variant_count !== undefined && row.raw_variant_count > row.row_count) errors.push(`rows[${index}].raw_variant_count cannot exceed row_count.`);
             if (row.minimum_total_value !== undefined && !isNullableDecimalString(row.minimum_total_value)) errors.push(`rows[${index}].minimum_total_value must be a decimal string.`);
       if (row.maximum_total_value !== undefined && !isNullableDecimalString(row.maximum_total_value)) errors.push(`rows[${index}].maximum_total_value must be a decimal string.`);
+      if (row.invoice_type !== undefined && (typeof row.invoice_type !== "string" || !row.invoice_type.trim())) errors.push(`rows[${index}].invoice_type must be a non-empty string.`);
+      if (row.matched_other_direct_source !== undefined && typeof row.matched_other_direct_source !== "boolean") errors.push(`rows[${index}].matched_other_direct_source must be boolean.`);
+      if (row.matched_saved_invoice_line !== undefined && typeof row.matched_saved_invoice_line !== "boolean") errors.push(`rows[${index}].matched_saved_invoice_line must be boolean.`);
     }
   });
   if (!isObject(value.page) || !Number.isSafeInteger(value.page.limit) || value.page.limit < 1 || value.page.limit > MAX_DIAGNOSTIC_PAGE_SIZE) errors.push("page.limit is invalid.");
