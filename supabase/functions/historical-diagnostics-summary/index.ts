@@ -2,7 +2,7 @@ import { withSupabase } from "npm:@supabase/server@1.10.0";
 import { validateSummaryRequest } from "../_shared/request-contract.js";
 import { isResponse, preflight, readJsonBody, requireActiveAdmin, response } from "../_shared/diagnostics-auth.ts";
 import { loadMonthlyInventory, loadMonthlyOverlaps } from "../_shared/read-only-inventory.ts";
-import { loadBlankReferenceExceptionCount, loadScrapDuplicateExceptionCount, loadScrapInvoiceTotalConflictCount, loadDuplicateInvoiceKeyCount, loadCancellationMatchCount, loadInvalidQuantityCount } from "../_shared/exception-queries.ts";
+import { loadBlankReferenceExceptionCount, loadScrapDuplicateExceptionCount, loadScrapInvoiceTotalConflictCount, loadDuplicateInvoiceKeyCount, loadCancellationMatchCount, loadInvalidQuantityCount, loadAmbiguousNormalizedReferenceCount } from "../_shared/exception-queries.ts";
 
 const EXCEPTION_FAMILIES = [
   "blank_invoice_reference", "duplicate_cement_invoice_key", "duplicate_clinker_invoice_key",
@@ -42,12 +42,13 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
     const cementCancellationCount = await loadCancellationMatchCount(filters.date_from, filters.date_to, filters.dataset, "cement");
     const clinkerCancellationCount = await loadCancellationMatchCount(filters.date_from, filters.date_to, filters.dataset, "clinker");
     const invalidQuantityCount = await loadInvalidQuantityCount(filters.date_from, filters.date_to, filters.dataset);
+    const ambiguousNormalizedReferenceCount = await loadAmbiguousNormalizedReferenceCount(filters.date_from, filters.date_to, filters.dataset);
     return response(req, 200, {
       contract_version: "v1.reconciliation.1",
       generated_at: new Date().toISOString(),
       source_snapshot: {
-        query_version: "v1-monthly-reconciliation-2026-12-10.13",
-        snapshot_consistency: "best_effort_across_ten_read_only_transactions",
+        query_version: "v1-monthly-reconciliation-2026-12-10.14",
+        snapshot_consistency: "best_effort_across_eleven_read_only_transactions",
         completeness: filters.dataset === "all"
           ? "inventory_raw_exact_normalized_and_partial_exception_counts"
           : filters.dataset === "saved_allocations"
@@ -102,6 +103,11 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
           return invalidQuantityCount === null
             ? { family, status: "not_run", count: null }
             : { family, status: "complete", count: invalidQuantityCount };
+        }
+        if (family === "ambiguous_normalized_invoice_reference") {
+          return ambiguousNormalizedReferenceCount === null
+            ? { family, status: "not_run", count: null }
+            : { family, status: "complete", count: ambiguousNormalizedReferenceCount };
         }
         return { family, status: "not_run", count: null };
       }),
