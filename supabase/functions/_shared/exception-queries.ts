@@ -124,7 +124,7 @@ export type ScrapDuplicateException = {
   cursor_key: string;
 };
 
-const SCRAP_DUPLICATE_CTE = \`with grouped as (
+const SCRAP_DUPLICATE_CTE = `with grouped as (
   select
     nullif(regexp_replace(upper(btrim(invoice_no)), '[^A-Z0-9]', '', 'g'), '') as invoice_key,
     nullif(regexp_replace(upper(btrim(item_code)), '[^A-Z0-9]', '', 'g'), '') as item_key,
@@ -144,7 +144,7 @@ const SCRAP_DUPLICATE_CTE = \`with grouped as (
     'scrap_duplicate:' || md5(invoice_key || '|' || item_key) as cursor_key
   from grouped
   where invoice_key is not null and item_key is not null
-)\`;
+)`;
 
 export function mapScrapDuplicateException(row: Record<string, unknown>): ScrapDuplicateException {
   const hash = String(row.source_record_hash ?? "");
@@ -196,13 +196,13 @@ export async function loadScrapDuplicateExceptionPage(filters: ScrapDuplicateFil
     await tx.unsafe("set local statement_timeout = '8000ms'");
     await tx.unsafe("set local lock_timeout = '1000ms'");
     const rows = await tx.unsafe(
-      SCRAP_DUPLICATE_CTE + \`
+      SCRAP_DUPLICATE_CTE + `
         select source_record_hash, source_date::text as source_date,
           duplicate_count, raw_pair_variant_count, cursor_key
         from exceptions
         where ($3::text is null or cursor_key > $3::text)
         order by cursor_key
-        limit $4::integer\`,
+        limit $4::integer`,
       [filters.date_from, filters.date_to, filters.last_key, filters.limit + 1],
     );
     const hasMore = rows.length > filters.limit;
