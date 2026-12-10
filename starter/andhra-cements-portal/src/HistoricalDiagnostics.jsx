@@ -1,0 +1,51 @@
+import React from "react";
+import { Database, ShieldCheck, AlertTriangle, FileSearch, GitBranch } from "lucide-react";
+
+const sources = [
+  {key:"Cement Dispatch",table:"private.cement_dispatch_details",grain:"One invoice",date:"dispatch_date",unit:"MT",note:"Authoritative Cement invoice facts for V1."},
+  {key:"Legacy saved invoice lines",table:"private.report_saved_lines · kind=invoiced",grain:"One saved invoice line",date:"report_date",unit:"MT",note:"Comparison source only; never add to Cement totals."},
+  {key:"Legacy allocations",table:"private.report_saved_lines · kind=allocated",grain:"Allocation row",date:"report_date",unit:"MT",note:"Shown separately; not an invoice count."},
+  {key:"Clinker Dispatch",table:"private.clinker_dispatch_invoices",grain:"One invoice",date:"invoice_date",unit:"MT",note:"Separate Clinker source; reconcile against legacy CLN lines."},
+  {key:"Scrap Sales",table:"private.scrap_sales",grain:"One material line",date:"invoice_date",unit:"Item UOM not finalized",note:"No combined quantity until item-wise UOM mappings are approved."},
+  {key:"Cancelled Dispatch Invoices",table:"private.cancelled_dispatch_invoices",grain:"One cancellation event",date:"invoice_date (nullable)",unit:"No quantity",note:"Match independently against Cement and Clinker."}
+];
+
+const checks = [
+  ["Cement ↔ saved invoice lines","Invoice-level overlap, missing references and quantity/date differences."],
+  ["Clinker ↔ legacy CLN lines","Historical coverage and potential duplicate-reporting boundaries."],
+  ["Cancellation matching","Unmatched, single-dataset and cross-dataset cancellation matches."],
+  ["Scrap line integrity","Repeated invoice+item keys and conflicting invoice totals."],
+  ["Source completeness","Blank keys, missing dates, invalid quantities and incomplete audit partitions."]
+];
+
+export default function HistoricalDiagnostics(){
+  return <section className="history-diagnostics">
+    <div className="section-head"><div><span className="eyebrow">ADMIN · READ-ONLY AUDIT WORKSPACE</span><h1>Historical Data Diagnostics</h1><p className="muted">Review source coverage and reconciliation exceptions before enabling V1 historical reports.</p></div><span className="pill">Contract v1.reconciliation.1</span></div>
+    <div className="alert warning"><b>Live diagnostics are not connected.</b> This screen is a source registry and implementation shell only. It does not display sample counts, query production tables, import records, or modify existing data.</div>
+    <div className="stats history-diagnostics-stats">
+      <div className="stat"><span>Source datasets defined</span><b>{sources.length}</b></div>
+      <div className="stat"><span>Live audit snapshot</span><b>Not available</b></div>
+      <div className="stat"><span>Production writes</span><b>Disabled</b></div>
+    </div>
+    <div className="panel">
+      <div className="panel-title"><h3>Historical source registry</h3><span className="pill">Read-only contract</span></div>
+      <div className="table-scroll"><table><thead><tr><th>Dataset</th><th>Legacy source</th><th>Record grain</th><th>Date basis</th><th>Quantity unit</th><th>Rule / boundary</th></tr></thead><tbody>
+        {sources.map(s=><tr key={s.key}><td><b>{s.key}</b></td><td><code>{s.table}</code></td><td>{s.grain}</td><td>{s.date}</td><td>{s.unit}</td><td>{s.note}</td></tr>)}
+      </tbody></table></div>
+      <p className="footnote">The registry documents source ownership and reporting grain. It is not a live inventory and contains no inferred historical totals.</p>
+    </div>
+    <div className="panel">
+      <div className="panel-title"><h3>Required reconciliation checks</h3><span className="pill">Pending read-only endpoint</span></div>
+      <div className="history-check-list">{checks.map(([name,description],i)=><div className="history-check" key={name}><span className="history-check-number">{i+1}</span><div><b>{name}</b><p className="muted">{description}</p></div><span className="history-check-state">Not run</span></div>)}</div>
+    </div>
+    <div className="panel history-boundary">
+      <h3>Data protection boundary</h3>
+      <div className="history-boundary-grid">
+        <div><ShieldCheck size={18}/><b>Existing reports preserved</b><p className="muted">Legacy RPCs and old portal workflows are not changed by this workspace.</p></div>
+        <div><Database size={18}/><b>No direct browser access</b><p className="muted">A dedicated authenticated read-only endpoint is required before live metrics can appear.</p></div>
+        <div><AlertTriangle size={18}/><b>No automatic corrections</b><p className="muted">Exceptions will be reported for review; no source row will be silently edited or deleted.</p></div>
+        <div><GitBranch size={18}/><b>Versioned implementation</b><p className="muted">The response contract and acceptance checks are maintained in the feature branch.</p></div>
+      </div>
+    </div>
+  </section>;
+}
