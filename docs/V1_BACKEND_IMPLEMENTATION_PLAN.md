@@ -210,3 +210,22 @@ Never assume that existing table row counts equal workbook row counts or that al
 - Changing the APK.
 - Guessing Scrap UOM mappings.
 - Automatically resolving ambiguous invoice or line-item duplicates.
+
+
+## 8. Read-only live key audit — 10-Dec-2026
+
+A read-only query of the existing live tables was performed after this plan was committed. No data or schema was changed. These are observations about the current legacy tables, not proof that every historical workbook has the same characteristics.
+
+| Existing table | Rows inspected | Key audit result |
+|---|---:|---|
+| `private.cement_dispatch_details` | 121,398 | 121,398 distinct normalized nonblank invoice numbers; no duplicate invoice numbers. 67 rows have blank legacy `line_key`. |
+| `private.clinker_dispatch_invoices` | 7,770 | 7,770 distinct normalized nonblank invoice numbers; no duplicate invoice numbers. A single hash-like `source_key` is shared by 7,714 rows, so `source_key` is not a row key. |
+| `private.scrap_sales` | 371 | 8 normalized invoice-number + item-code groups occur twice. All 8 pairs have exactly one distinct normalized business payload (including quantity and values); the observed differences are numeric formatting/scale, not business values. Existing `line_key` is unique across all 371 rows. |
+
+### V1 implications
+
+- Cement: normalized invoice number is supported as the current-table business key. The 67 blank legacy `line_key` values must not be used to reject or lose invoices.
+- Clinker: normalized invoice number is supported as the current-table business key. Never use the repeated historical `source_key` as a unique key.
+- Scrap: normalized invoice number + item code remains the appropriate candidate key for the observed data. The 8 duplicate pairs should be represented once in V1 source totals, while both source occurrences are recorded in import audit as duplicate/skipped rows. Do not delete or deduplicate the legacy table.
+- Before a production historical import, compare the actual source workbooks to these findings and check for legitimate repeated same-item invoice lines. If such lines exist, identify a stable source line discriminator and revise the key before migration/import.
+- The current-table counts observed in this audit are 121,398 Cement, 7,770 Clinker, and 371 Scrap. These are not import targets until reconciled against the complete 2023+ source files.
