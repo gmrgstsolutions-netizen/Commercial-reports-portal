@@ -54,9 +54,20 @@ export function validateReconciliationSummary(value) {
     if (!isNullableDecimalString(row.quantity_total)) errors.push(`${prefix}.quantity_total must be a decimal string or null.`);
     if (row.unit === "Item UOM unresolved" && row.quantity_total !== null) errors.push(`${prefix} cannot total quantity while its UOM is unresolved.`);
   });
-  for (const key of ["overlap_summary", "exception_counts"]) {
-    if (!Array.isArray(value[key])) errors.push(`${key} must be an array.`);
-  }
+  if (!Array.isArray(value.overlap_summary)) errors.push("overlap_summary must be an array.");
+  else value.overlap_summary.forEach((row, index) => {
+    const prefix = `overlap_summary[${index}]`;
+    if (!isObject(row)) { errors.push(`${prefix} must be an object.`); return; }
+    if (!/^M[1-7]$/.test(row.pass_key)) errors.push(`${prefix}.pass_key is invalid.`);
+    if (!["complete", "not_run", "unavailable"].includes(row.status)) errors.push(`${prefix}.status is invalid.`);
+    if (row.status !== "complete") return;
+    if (!["raw_exact", "normalized_candidate"].includes(row.match_mode)) errors.push(`${prefix}.match_mode is invalid.`);
+    const countKeys = row.match_mode === "raw_exact"
+      ? ["left_only_count", "matched_one_to_one_count", "matched_multiple_count", "right_only_count", "left_blank_count", "right_blank_count"]
+      : ["normalized_left_only_count", "normalized_right_only_count", "normalized_exact_count", "normalized_candidate_one_to_one_count", "normalized_ambiguous_count"];
+    for (const key of countKeys) if (!isNonNegativeInteger(row[key])) errors.push(`${prefix}.${key} must be a non-negative integer.`);
+  });
+  if (!Array.isArray(value.exception_counts)) errors.push("exception_counts must be an array.");
   if (!isObject(value.page)) errors.push("page must be an object.");
   else {
     if (!Number.isSafeInteger(value.page.limit) || value.page.limit < 1 || value.page.limit > MAX_DIAGNOSTIC_PAGE_SIZE) errors.push(`page.limit must be between 1 and ${MAX_DIAGNOSTIC_PAGE_SIZE}.`);
