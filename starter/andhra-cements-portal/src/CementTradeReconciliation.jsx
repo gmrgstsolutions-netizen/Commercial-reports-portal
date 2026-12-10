@@ -29,6 +29,16 @@ async function readSheet(file,required,label){
 function invoiceKey(v){return clean(v).toUpperCase();}
 function empty(v){return v===null||v===undefined||clean(v)==="";}
 function numeric(v){if(empty(v))return null;const n=Number(String(v).replace(/,/g,""));return Number.isFinite(n)?n:null;}
+function validDate(v){
+ if(v instanceof Date)return !Number.isNaN(v.getTime());
+ if(typeof v==="number"){const d=XLSX.SSF.parse_date_code(v);return Boolean(d&&d.y>1900&&d.m>=1&&d.m<=12&&d.d>=1&&d.d<=31);}
+ const s=clean(v);
+ let m=s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/);
+ if(m){const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));return d.getFullYear()===Number(m[1])&&d.getMonth()===Number(m[2])-1&&d.getDate()===Number(m[3]);}
+ m=s.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);
+ if(m){const d=new Date(Number(m[3]),Number(m[2])-1,Number(m[1]));return d.getFullYear()===Number(m[3])&&d.getMonth()===Number(m[2])-1&&d.getDate()===Number(m[1]);}
+ return false;
+}
 
 export default function CementTradeReconciliation(){
  const [cementFile,setCementFile]=useState(null),[tradeFile,setTradeFile]=useState(null),[result,setResult]=useState(null),[error,setError]=useState(""),[busy,setBusy]=useState(false);
@@ -41,8 +51,8 @@ export default function CementTradeReconciliation(){
     readSheet(tradeFile,["Invno","Dispatchdate","Itemcode","Qty"],"Trade/Non-Trade")
    ]);
    const cIndex=new Map(),tIndex=new Map(),issues=[];
-   for(const row of cement.rows){const key=invoiceKey(row.record[cement.headers.find(h=>norm(h)==="invno")]);if(!key){issues.push("Cement row "+row.excelRow+": invoice number missing.");continue;}if(cIndex.has(key))issues.push("Cement workbook has duplicate invoice "+key+" at rows "+cIndex.get(key).excelRow+" and "+row.excelRow+".");else cIndex.set(key,row);const date=row.record[cement.headers.find(h=>norm(h)==="dispatchdate")],item=row.record[cement.headers.find(h=>norm(h)==="itemcode")],qty=row.record[cement.headers.find(h=>norm(h)==="qty")];if(empty(date))issues.push("Cement row "+row.excelRow+": Dispatchdate is blank.");if(empty(item))issues.push("Cement row "+row.excelRow+": ItemCode is blank.");if(numeric(qty)===null||numeric(qty)<0)issues.push("Cement row "+row.excelRow+": Qty must be a valid non-negative number.");}
-   for(const row of trade.rows){const key=invoiceKey(row.record[trade.headers.find(h=>norm(h)==="invno")]);if(!key){issues.push("Trade/Non-Trade row "+row.excelRow+": invoice number missing.");continue;}if(tIndex.has(key))issues.push("Trade/Non-Trade workbook has duplicate invoice "+key+" at rows "+tIndex.get(key).excelRow+" and "+row.excelRow+".");else tIndex.set(key,row);const date=row.record[trade.headers.find(h=>norm(h)==="dispatchdate")],item=row.record[trade.headers.find(h=>norm(h)==="itemcode")],qty=row.record[trade.headers.find(h=>norm(h)==="qty")];if(empty(date))issues.push("Trade/Non-Trade row "+row.excelRow+": Dispatchdate is blank.");if(empty(item))issues.push("Trade/Non-Trade row "+row.excelRow+": Itemcode is blank.");if(numeric(qty)===null||numeric(qty)<0)issues.push("Trade/Non-Trade row "+row.excelRow+": Qty must be a valid non-negative number.");}
+   for(const row of cement.rows){const key=invoiceKey(row.record[cement.headers.find(h=>norm(h)==="invno")]);if(!key){issues.push("Cement row "+row.excelRow+": invoice number missing.");continue;}if(cIndex.has(key))issues.push("Cement workbook has duplicate invoice "+key+" at rows "+cIndex.get(key).excelRow+" and "+row.excelRow+".");else cIndex.set(key,row);const date=row.record[cement.headers.find(h=>norm(h)==="dispatchdate")],item=row.record[cement.headers.find(h=>norm(h)==="itemcode")],qty=row.record[cement.headers.find(h=>norm(h)==="qty")];if(!validDate(date))issues.push("Cement row "+row.excelRow+": Dispatchdate is blank or invalid.");if(empty(item))issues.push("Cement row "+row.excelRow+": ItemCode is blank.");if(numeric(qty)===null||numeric(qty)<0)issues.push("Cement row "+row.excelRow+": Qty must be a valid non-negative number.");}
+   for(const row of trade.rows){const key=invoiceKey(row.record[trade.headers.find(h=>norm(h)==="invno")]);if(!key){issues.push("Trade/Non-Trade row "+row.excelRow+": invoice number missing.");continue;}if(tIndex.has(key))issues.push("Trade/Non-Trade workbook has duplicate invoice "+key+" at rows "+tIndex.get(key).excelRow+" and "+row.excelRow+".");else tIndex.set(key,row);const date=row.record[trade.headers.find(h=>norm(h)==="dispatchdate")],item=row.record[trade.headers.find(h=>norm(h)==="itemcode")],qty=row.record[trade.headers.find(h=>norm(h)==="qty")];if(!validDate(date))issues.push("Trade/Non-Trade row "+row.excelRow+": Dispatchdate is blank or invalid.");if(empty(item))issues.push("Trade/Non-Trade row "+row.excelRow+": Itemcode is blank.");if(numeric(qty)===null||numeric(qty)<0)issues.push("Trade/Non-Trade row "+row.excelRow+": Qty must be a valid non-negative number.");}
    const unmatchedC=[...cIndex.keys()].filter(k=>!tIndex.has(k)),unmatchedT=[...tIndex.keys()].filter(k=>!cIndex.has(k));
    if(unmatchedC.length)issues.push(unmatchedC.length+" Cement invoices have no Trade/Non-Trade match: "+unmatchedC.slice(0,12).join(", ")+(unmatchedC.length>12?" …":""));
    if(unmatchedT.length)issues.push(unmatchedT.length+" Trade/Non-Trade invoices have no Cement match: "+unmatchedT.slice(0,12).join(", ")+(unmatchedT.length>12?" …":""));
@@ -74,7 +84,7 @@ export default function CementTradeReconciliation(){
   const ws=XLSX.utils.aoa_to_sheet(data);
   ws["!autofilter"]={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(0,data.length-1),c:result.outputHeaders.length-1}})};
   XLSX.utils.book_append_sheet(wb,ws,"Cement + Trade Enriched");
-  const audit=[["Invoice No","Cement Excel Row","Trade/Non-Trade Excel Row","Cement Qty (authoritative)","Trade/Non-Trade Qty (reference only)","Match Status"],...result.rows.map(r=>[r.key,r.cementRow,r.tradeRow,r.cementQty,r.tradeQty,"Matched"])];
+  const audit=[["Invoice No","Cement Excel Row","Trade/Non-Trade Excel Row","Cement Qty (authoritative)","Trade/Non-Trade Qty (reference only)","Quantity Difference","Match Status"],...result.rows.map(r=>[r.key,r.cementRow,r.tradeRow,r.cementQty,r.tradeQty,numeric(r.cementQty)!==null&&numeric(r.tradeQty)!==null?numeric(r.cementQty)-numeric(r.tradeQty):"", "Matched"])];
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(audit),"Reconciliation Audit");
   XLSX.writeFile(wb,"Cement_Trade_NonTrade_Reconciled.xlsx");
  }
