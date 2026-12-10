@@ -1,4 +1,4 @@
-name: Feature branch portal build check
+name: Feature branch portal build check # includes read-only diagnostics contract tests
 
 on:
   push:
