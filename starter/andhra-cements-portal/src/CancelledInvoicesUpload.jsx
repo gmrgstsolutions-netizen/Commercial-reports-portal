@@ -21,7 +21,6 @@ export default function CancelledInvoicesUpload({ supabase, isAdmin, onUploaded 
   const [rows,setRows] = useState([]);
   const [error,setError] = useState("");
   const [message,setMessage] = useState("");
-  const [busy,setBusy] = useState(false);
 
   async function readFile(selected) {
     setFile(selected); setRows([]); setError(""); setMessage("");
