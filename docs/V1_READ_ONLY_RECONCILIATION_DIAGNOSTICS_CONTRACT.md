@@ -228,3 +228,21 @@ Build verification:
 - Build #70 passed for the corrected main render path and stylesheet as of 10-Dec-2026.
 
 This is a staging-source implementation only. No deployment, live diagnostics endpoint, Supabase schema change, production data write, or old-portal change was made.
+
+
+## 12. Client-side response contract guard and tests
+
+The replacement portal now contains a dependency-free response validator at `starter/andhra-cements-portal/src/diagnostics/reconciliationContract.js`. It validates the future summary envelope and the separately paginated exception response before either is connected to the UI.
+
+The guard checks:
+- exact contract version and required snapshot metadata;
+- ISO timestamp/date fields and non-negative integer inventory counts;
+- exact decimal-string quantity serialization (never JavaScript numeric totals);
+- unresolved Scrap UOM cannot carry an aggregate quantity;
+- summary and exception-page pagination limits (1–500) and cursor types;
+- required exception identity/severity fields; and
+- prohibited actor identifiers and raw payload fields, including nested objects.
+
+Node's built-in test runner covers valid envelopes and negative cases. The feature-branch workflow now runs these tests before the Vite build. This is a client-side contract guard only: it does not create an endpoint, query Supabase, grant permissions, or make the UI display live values. Server-side authorization and field minimization remain mandatory and cannot be replaced by client validation.
+
+**Implementation status:** response validation and automated contract tests committed to the isolated feature branch; live backend remains intentionally disconnected.
