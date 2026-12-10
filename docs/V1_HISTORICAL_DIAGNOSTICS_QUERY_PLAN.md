@@ -154,3 +154,52 @@ Before any endpoint implementation is proposed for approval:
 - A client-side validator and Node contract tests exist in the feature branch.
 - The validator is not a security boundary and does not authorize live data access.
 - This document is a query design only. No SQL has been applied, no endpoint has been created, and no production data has been read or written as part of this implementation step.
+
+
+## 10. Monthly inventory query implementation (feature branch only)
+
+A first executable, read-only inventory pass is now implemented in `supabase/functions/_shared/read-only-inventory.ts` and called by the protected `historical-diagnostics-summary` Edge Function.
+
+- Reads the platform-provided `SUPABASE_DB_URL` only inside the Edge Function runtime; it is never sent to the browser.
+- Uses a pinned Postgres.js dependency and disables prepared statements for transaction-pool compatibility.
+- Uses one connection per function isolate.
+- Every inventory batch runs in an explicit PostgreSQL read-only transaction with an 8-second statement timeout and 1-second lock timeout.
+- Uses parameterized date and kind values. Table names, column names, and SQL statements are fixed in source code.
+- Enforces the request validator's one-calendar-month window.
+- Returns row counts, candidate key-group counts, blank key row counts, duplicate candidate groups/excess rows, min/max dates, and MT quantity totals only for MT sources.
+- Scrap quantity_total is always null because its item UOM mappings have not been supplied.
+- The response labels the snapshot `inventory_only`, sets `complete=false`, and marks overlap passes and exception families `not_run`. It must not be mistaken for a completed reconciliation.
+
+### Read-only query-plan review
+
+A read-only `EXPLAIN (COSTS, FORMAT JSON)` was run for the bounded November 2026 source queries. The observed plan shapes were:
+
+| Source | Plan | Planner estimated rows | Approx. total cost | Decision |
+|---|---|---:|---:|---|
+| Cement dispatch | Sequential scan + aggregate | 3,551 | 6,987 | Bounded monthly scan accepted for this first pass; monitor timeout and revisit index only with approval |
+| Saved invoiced lines | Bitmap heap/index scan using `report_saved_lines_packing_bag_date_product_idx` | 4,908 | 2,986 | Existing date/product partial index is used |
+| Clinker invoices | Sequential scan + aggregate | 1 | 438 | Bounded monthly scan accepted for this first pass |
+| Scrap sales | Sequential scan + aggregate | 9 | 32 | Small source; no UOM quantity aggregation |
+| Dispatch cancellations | Sequential scan + aggregate | 9 | 4 | Small source; cancellation quantity is not applicable |
+
+These are planner estimates, not measured execution times. No `EXPLAIN ANALYZE` or index changes were performed. No production index, table, policy, RPC, or migration was created.
+
+### Independent November 2026 SQL validation
+
+The exact source-specific CTE aggregates were separately run read-only against the live database for 2026-11-01 through 2026-11-30. They returned:
+
+- Cement: 3,747 invoice rows, 3,747 normalized candidate groups, 88,752.11 MT.
+- Saved invoiced lines: 4,948 rows, 4,948 candidate reference groups, 132,084.78 MT.
+- Clinker: 56 invoice rows, 56 candidate groups, 2,043.22 MT.
+- Scrap: 9 material lines, 5 normalized invoice+item groups, 4 duplicate candidate groups and 4 excess rows; quantity total intentionally null.
+- Dispatch cancellations: 9 cancellation events and 9 candidate invoice groups.
+
+These are a one-time verification snapshot, not hard-coded portal values or a claim that the sources should reconcile additively. The Scrap duplicate candidates remain review exceptions and are not auto-removed.
+
+### Remaining implementation gates
+
+- Implement the seven independently defined overlap passes with raw exact matches separated from normalized candidate matches.
+- Implement signed, filter-bound keyset cursors and stable exception row identities.
+- Add the exception endpoint's read-only query families.
+- Add an authorization integration test harness and verify the function secret configuration in a non-production environment.
+- Keep both endpoints undeployed until those gates and the explicit deployment approval are complete.
