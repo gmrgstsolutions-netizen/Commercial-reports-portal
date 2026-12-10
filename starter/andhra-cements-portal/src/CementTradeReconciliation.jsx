@@ -26,7 +26,7 @@ async function readSheet(file,required,label){
   }
   throw new Error(label+" headers not found. Required: "+required.join(", "));
 }
-function invoiceKey(v){return clean(v).toUpperCase().replace(/\s+/g,"");}
+function invoiceKey(v){return clean(v).toUpperCase();}
 function empty(v){return v===null||v===undefined||clean(v)==="";}
 
 export default function CementTradeReconciliation(){
