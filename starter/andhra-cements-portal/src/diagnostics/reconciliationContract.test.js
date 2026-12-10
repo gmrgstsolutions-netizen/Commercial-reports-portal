@@ -1,0 +1,63 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { validateExceptionPage, validateReconciliationSummary } from "./reconciliationContract.js";
+
+const validSummary = () => ({
+  contract_version: "v1.reconciliation.1",
+  generated_at: "2026-12-10T12:00:00.000Z",
+  source_snapshot: { query_version: "audit-2026-12-10-v1" },
+  filters: { date_from: "2023-04-01", date_to: "2026-12-10", dataset: "all" },
+  inventory: [{
+    source_key: "cement", physical_source: "private.cement_dispatch_details",
+    grain: "invoice", date_field: "dispatch_date", unit: "MT",
+    row_count: 10, business_key_group_count: 10, blank_key_count: 0,
+    duplicate_key_group_count: 0, duplicate_excess_row_count: 0,
+    min_date: "2023-04-12", max_date: "2026-12-10", quantity_total: "123.450"
+  }],
+  overlap_summary: [], exception_counts: [], page: { limit: 100, next_cursor: null }
+});
+
+test("accepts a valid versioned summary envelope", () => {
+  assert.deepEqual(validateReconciliationSummary(validSummary()), []);
+});
+
+test("rejects numeric quantity totals to preserve exact decimal serialization", () => {
+  const payload = validSummary();
+  payload.inventory[0].quantity_total = 123.45;
+  assert.ok(validateReconciliationSummary(payload).some(error => error.includes("quantity_total")));
+});
+
+test("rejects Scrap quantity totals when unit is unresolved", () => {
+  const payload = validSummary();
+  payload.inventory[0].unit = "Item UOM unresolved";
+  assert.ok(validateReconciliationSummary(payload).some(error => error.includes("UOM is unresolved")));
+});
+
+test("rejects private actor identifiers and raw payload fields", () => {
+  const payload = validSummary();
+  payload.inventory[0].uploaded_by = "private-user-id";
+  assert.ok(validateReconciliationSummary(payload).some(error => error.includes("prohibited")));
+});
+
+test("rejects unbounded page sizes", () => {
+  const payload = validSummary();
+  payload.page.limit = 10000;
+  assert.ok(validateReconciliationSummary(payload).some(error => error.includes("page.limit")));
+});
+
+test("accepts a separately paginated exception response", () => {
+  assert.deepEqual(validateExceptionPage({
+    contract_version: "v1.reconciliation.1",
+    rows: [{ source_key: "cement", source_record_id: "INV-1", reason_code: "BLANK_KEY", severity: "warning" }],
+    page: { limit: 100, next_cursor: "opaque-cursor" }
+  }), []);
+});
+
+test("rejects actor fields in exception rows", () => {
+  const errors = validateExceptionPage({
+    contract_version: "v1.reconciliation.1",
+    rows: [{ source_key: "cement", source_record_id: "INV-1", reason_code: "X", severity: "warning", actor_id: "secret" }],
+    page: { limit: 100, next_cursor: null }
+  });
+  assert.ok(errors.some(error => error.includes("prohibited")));
+});
