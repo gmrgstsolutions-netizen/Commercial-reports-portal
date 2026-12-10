@@ -68,6 +68,14 @@ export function validateReconciliationSummary(value) {
     for (const key of countKeys) if (!isNonNegativeInteger(row[key])) errors.push(`${prefix}.${key} must be a non-negative integer.`);
   });
   if (!Array.isArray(value.exception_counts)) errors.push("exception_counts must be an array.");
+  else value.exception_counts.forEach((row, index) => {
+    const prefix = `exception_counts[${index}]`;
+    if (!isObject(row)) { errors.push(`${prefix} must be an object.`); return; }
+    if (typeof row.family !== "string" || !row.family.trim()) errors.push(`${prefix}.family is required.`);
+    if (!["complete", "not_run", "unavailable"].includes(row.status)) errors.push(`${prefix}.status is invalid.`);
+    if (row.status === "complete" && !isNonNegativeInteger(row.count)) errors.push(`${prefix}.count must be a non-negative integer when complete.`);
+    if (row.status !== "complete" && row.count !== null) errors.push(`${prefix}.count must be null when not complete.`);
+  });
   if (!isObject(value.page)) errors.push("page must be an object.");
   else {
     if (!Number.isSafeInteger(value.page.limit) || value.page.limit < 1 || value.page.limit > MAX_DIAGNOSTIC_PAGE_SIZE) errors.push(`page.limit must be between 1 and ${MAX_DIAGNOSTIC_PAGE_SIZE}.`);
