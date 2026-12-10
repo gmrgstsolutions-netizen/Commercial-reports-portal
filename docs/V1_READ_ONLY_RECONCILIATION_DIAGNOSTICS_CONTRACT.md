@@ -191,3 +191,22 @@ A release candidate is rejected unless all tests pass:
 The next coding step is a feature-flagged, static diagnostics shell that consumes only the versioned response contract above. It may use fixture data for layout validation but must label fixtures clearly and must not look like live production data. Live connection is blocked until the dedicated read-only endpoint and access review are approved.
 
 No production Supabase changes, imports, or deployment are part of this specification.
+
+
+## 10. Verified legacy index inventory
+
+A read-only inspection of pg_indexes found these relevant indexes:
+
+| Table | Index | Key / predicate | Diagnostic implication |
+|---|---|---|---|
+| cement_dispatch_details | primary key | invoice_no | Raw invoice equality is indexed; normalized expression joins may not use this index |
+| report_saved_lines | primary key | line_key | Stable legacy line identity |
+| report_saved_lines | report_saved_lines_source_ref_uidx | (kind, report_date, product_code, source_ref), nonblank source_ref | Date/kind/product-bounded source_ref reconciliation can use this composite index |
+| report_saved_lines | report_saved_lines_date_kind | (report_date, kind) | Prefer bounded date partitions for saved-line scans |
+| report_saved_lines | packing_bag_date_product | (report_date, product_code), invoiced only | Supports date/product scans, not all-purpose invoice joins |
+| clinker_dispatch_invoices | primary key | invoice_no | Raw invoice equality is indexed; normalized expression joins may not use this index |
+| scrap_sales | primary key | line_key | No separate invoice/item index was present in this inspected index list |
+| cancelled_dispatch_invoices | primary key | invoice_no | Raw invoice equality is indexed |
+
+The inspection did not find a general index on normalized invoice expressions for Cement, Clinker, Scrap, or cancellations, nor a direct invoice/item index for Scrap. Do not assume normalized joins are cheap. The diagnostics implementation should first use bounded date windows and compare raw equality only when source normalization has been independently validated. Any proposed index is a production schema change and requires separate approval, query-plan review, and migration.
+
