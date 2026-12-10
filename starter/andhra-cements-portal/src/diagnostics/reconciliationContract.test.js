@@ -263,3 +263,38 @@ test("rejects normalized duplicate invoice groups with invalid counters", () => 
   });
   assert.ok(errors.some(error => error.includes("cannot exceed")));
 });
+
+
+test("accepts cancellation match exception with explicit source match flags", () => {
+  assert.deepEqual(validateExceptionPage({
+    contract_version: "v1.reconciliation.1",
+    rows: [{
+      source_key: "dispatch_cancellations",
+      source_record_id: "cement_cancel_unmatched:0123456789abcdef0123456789abcdef",
+      reason_code: "CEMENT_CANCELLATION_WITHOUT_DIRECT_INVOICE",
+      severity: "review",
+      source_date: "2026-11-18",
+      invoice_type: "COBI",
+      matched_other_direct_source: false,
+      matched_saved_invoice_line: true
+    }],
+    page: { limit: 100, next_cursor: null }
+  }), []);
+});
+
+test("rejects non-boolean cancellation source match flags", () => {
+  const errors = validateExceptionPage({
+    contract_version: "v1.reconciliation.1",
+    rows: [{
+      source_key: "dispatch_cancellations",
+      source_record_id: "clinker_cancel_unmatched:0123456789abcdef0123456789abcdef",
+      reason_code: "CLINKER_CANCELLATION_WITHOUT_DIRECT_INVOICE",
+      severity: "review",
+      invoice_type: "COBI",
+      matched_other_direct_source: "yes",
+      matched_saved_invoice_line: false
+    }],
+    page: { limit: 100, next_cursor: null }
+  });
+  assert.ok(errors.some(error => error.includes("matched_other_direct_source")));
+});
