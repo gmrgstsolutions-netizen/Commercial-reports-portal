@@ -3,6 +3,7 @@ import { validateSummaryRequest } from "../_shared/request-contract.js";
 import { isResponse, preflight, readJsonBody, requireActiveAdmin, response } from "../_shared/diagnostics-auth.ts";
 import { loadMonthlyInventory, loadMonthlyOverlaps } from "../_shared/read-only-inventory.ts";
 import { loadBlankReferenceExceptionCount, loadScrapDuplicateExceptionCount, loadScrapInvoiceTotalConflictCount, loadDuplicateInvoiceKeyCount, loadCancellationMatchCount, loadInvalidQuantityCount, loadAmbiguousNormalizedReferenceCount } from "../_shared/exception-queries.ts";
+import { loadUndatedCanonicalDateCounts } from "../_shared/undated-date-queries.ts";
 
 const EXCEPTION_FAMILIES = [
   "blank_invoice_reference", "duplicate_cement_invoice_key", "duplicate_clinker_invoice_key",
@@ -43,12 +44,18 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
     const clinkerCancellationCount = await loadCancellationMatchCount(filters.date_from, filters.date_to, filters.dataset, "clinker");
     const invalidQuantityCount = await loadInvalidQuantityCount(filters.date_from, filters.date_to, filters.dataset);
     const ambiguousNormalizedReferenceCount = await loadAmbiguousNormalizedReferenceCount(filters.date_from, filters.date_to, filters.dataset);
+    const undatedSourceCounts = await loadUndatedCanonicalDateCounts(filters.dataset);
+    const undatedCountsComplete = undatedSourceCounts.every((entry) => entry.status === "complete" || entry.status === "not_run") &&
+      undatedSourceCounts.some((entry) => entry.status === "complete");
+    const undatedTotal = undatedCountsComplete
+      ? undatedSourceCounts.reduce((sum, entry) => sum + (entry.count ?? 0), 0)
+      : null;
     return response(req, 200, {
       contract_version: "v1.reconciliation.1",
       generated_at: new Date().toISOString(),
       source_snapshot: {
-        query_version: "v1-monthly-reconciliation-2026-12-10.14",
-        snapshot_consistency: "best_effort_across_eleven_read_only_transactions",
+        query_version: "v1-monthly-reconciliation-2026-12-10.15",
+        snapshot_consistency: "best_effort_across_twelve_read_only_transactions",
         completeness: filters.dataset === "all"
           ? "inventory_raw_exact_normalized_and_partial_exception_counts"
           : filters.dataset === "saved_allocations"
@@ -62,6 +69,8 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
         dataset: filters.dataset
       },
       inventory,
+      undated_source_counts: undatedSourceCounts,
+      undated_scope: "all_history_null_canonical_date_rows_excluded_from_monthly_partitions",
       overlap_summary: overlaps,
       exception_counts: EXCEPTION_FAMILIES.map(family => {
         if (family === "blank_invoice_reference") {
@@ -98,6 +107,11 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
           return clinkerCancellationCount === null
             ? { family, status: "not_run", count: null }
             : { family, status: "complete", count: clinkerCancellationCount };
+        }
+        if (family === "missing_canonical_date") {
+          return undatedTotal === null
+            ? { family, status: "not_run", count: null }
+            : { family, status: "complete", count: undatedTotal };
         }
         if (family === "invalid_quantity") {
           return invalidQuantityCount === null
