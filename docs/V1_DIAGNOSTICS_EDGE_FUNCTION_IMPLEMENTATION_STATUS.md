@@ -220,3 +220,14 @@ The November 2026 exception query returned no invalid-quantity rows in Cement, C
 Build #229 passed after the invalid-quantity exception family was added and its decimal-string validation corrected. Deno Edge Function type-checking, Deno tests, Node response-contract tests, and the Vite portal build all completed successfully.
 
 Run: https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/actions/runs/48596382655
+
+
+## 21. Ambiguous normalized cross-source invoice references
+
+The `ambiguous_normalized_invoice_reference` exception family is now enabled for the M1 Cement ↔ saved non-Clinker invoice comparison and M2 Clinker ↔ saved CLN/CLINKER comparison. It groups each side by the established normalized candidate key, then flags only shared keys where either side has multiple rows or multiple distinct raw reference variants. It reports source-side row and raw-variant counts, a source date, and a hash of the normalized key. It never returns raw invoice references or chooses a preferred match.
+
+The November 2026 read-only verification returned:
+- Cement ↔ saved non-Clinker: 3,701 shared normalized groups; 3,701 one-to-one groups; 0 ambiguous groups.
+- Clinker ↔ saved CLN/CLINKER: 56 shared normalized groups; 56 one-to-one groups; 0 ambiguous groups.
+
+These checks remain candidate reconciliation only. They do not change invoice matching, cancellation treatment, or dispatch quantities. Summary query version: `v1-monthly-reconciliation-2026-12-10.14`; exception-page query version: `v1-exception-page-2026-12-10.11`.
