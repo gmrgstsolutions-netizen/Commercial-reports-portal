@@ -190,7 +190,7 @@ export type ScrapInvoiceTotalConflictException = {
   cursor_key: string;
 };
 
-const SCRAP_INVOICE_TOTAL_CONFLICT_CTE = \`with grouped as (
+const SCRAP_INVOICE_TOTAL_CONFLICT_CTE = `with grouped as (
   select
     invoice_no,
     count(*)::bigint as line_count,
@@ -213,7 +213,7 @@ const SCRAP_INVOICE_TOTAL_CONFLICT_CTE = \`with grouped as (
     maximum_total_value::text as maximum_total_value,
     'scrap_total_conflict:' || md5(invoice_no) as cursor_key
   from grouped
-)\`;
+)`;
 
 export function mapScrapInvoiceTotalConflictException(row: Record<string, unknown>): ScrapInvoiceTotalConflictException {
   const hash = String(row.source_record_hash ?? "");
@@ -271,14 +271,14 @@ export async function loadScrapInvoiceTotalConflictPage(filters: ScrapInvoiceTot
     await tx.unsafe("set local statement_timeout = '8000ms'");
     await tx.unsafe("set local lock_timeout = '1000ms'");
     const rows = await tx.unsafe(
-      SCRAP_INVOICE_TOTAL_CONFLICT_CTE + \`
+      SCRAP_INVOICE_TOTAL_CONFLICT_CTE + `
         select source_record_hash, source_date::text as source_date,
           line_count, total_value_variant_count, minimum_total_value,
           maximum_total_value, cursor_key
         from exceptions
         where ($3::text is null or cursor_key > $3::text)
         order by cursor_key
-        limit $4::integer\`,
+        limit $4::integer`,
       [filters.date_from, filters.date_to, filters.last_key, filters.limit + 1],
     );
     const hasMore = rows.length > filters.limit;
