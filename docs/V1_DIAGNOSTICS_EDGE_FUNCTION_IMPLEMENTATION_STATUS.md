@@ -8,7 +8,7 @@
 
 - The Supabase project is healthy and runs PostgreSQL 17.
 - The repository previously had no `supabase/config.toml`; one is now present with only two new function entries.
-- The project currently has three deployed Edge Functions: `app-login`, `app-activity`, and `manage-viewers`. Their source was inspected read-only to understand the existing profile authorization pattern. None was changed or redeployed.
+- The project currently has three deployed Edge Functions: `app-login`, `app-activity`, and `manage-viewers`. Their source was inspected read-only to understand the existing profile authorization pattern. None was changed or redeployed. The new repository config explicitly preserves their currently deployed `verify_jwt=false` settings while setting `verify_jwt=true` only for the two new diagnostics endpoints.
 - Those existing functions have `verify_jwt=false` and perform their own token verification. The new diagnostics functions are separate and explicitly set `verify_jwt=true`.
 - The frontend .env example contains only the public Supabase URL and publishable/anon key. No secret was added to the browser application.
 
