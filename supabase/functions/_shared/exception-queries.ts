@@ -415,6 +415,161 @@ export async function loadInvalidQuantityPage(filters: InvalidQuantityFilters) {
   });
 }
 
+
+export type AmbiguousNormalizedReferenceFilters = {
+  date_from: string;
+  date_to: string;
+  limit: number;
+  last_key: string | null;
+};
+export type AmbiguousNormalizedReferenceException = {
+  source_key: "cement_saved_lines" | "clinker_saved_lines";
+  source_record_id: string;
+  source_date: string | null;
+  reason_code: "AMBIGUOUS_NORMALIZED_INVOICE_REFERENCE";
+  severity: "review";
+  left_row_count: number;
+  right_row_count: number;
+  left_raw_variant_count: number;
+  right_raw_variant_count: number;
+  cursor_key: string;
+};
+
+const AMBIGUOUS_NORMALIZED_REFERENCE_CTE = \`with
+  cement_left as (
+    select nullif(regexp_replace(upper(btrim(invoice_no)), '[^A-Z0-9]', '', 'g'), '') as norm_key,
+      count(*)::bigint as row_count, count(distinct invoice_no)::bigint as raw_variants,
+      min(dispatch_date) as source_date
+    from private.cement_dispatch_details
+    where dispatch_date >= $1::date and dispatch_date < ($2::date + 1)
+    group by 1
+  ),
+  cement_right as (
+    select nullif(regexp_replace(upper(btrim(source_ref)), '[^A-Z0-9]', '', 'g'), '') as norm_key,
+      count(*)::bigint as row_count, count(distinct source_ref)::bigint as raw_variants,
+      min(report_date) as source_date
+    from private.report_saved_lines
+    where kind = 'invoiced' and product_code not in ('CLN', 'CLINKER')
+      and report_date >= $1::date and report_date < ($2::date + 1)
+    group by 1
+  ),
+  clinker_left as (
+    select nullif(regexp_replace(upper(btrim(invoice_no)), '[^A-Z0-9]', '', 'g'), '') as norm_key,
+      count(*)::bigint as row_count, count(distinct invoice_no)::bigint as raw_variants,
+      min(invoice_date) as source_date
+    from private.clinker_dispatch_invoices
+    where invoice_date >= $1::date and invoice_date < ($2::date + 1)
+    group by 1
+  ),
+  clinker_right as (
+    select nullif(regexp_replace(upper(btrim(source_ref)), '[^A-Z0-9]', '', 'g'), '') as norm_key,
+      count(*)::bigint as row_count, count(distinct source_ref)::bigint as raw_variants,
+      min(report_date) as source_date
+    from private.report_saved_lines
+    where kind = 'invoiced' and product_code in ('CLN', 'CLINKER')
+      and report_date >= $1::date and report_date < ($2::date + 1)
+    group by 1
+  ),
+  candidates as (
+    select 'cement_saved_lines'::text as source_key, l.norm_key,
+      l.row_count as left_row_count, r.row_count as right_row_count,
+      l.raw_variants as left_raw_variant_count, r.raw_variants as right_raw_variant_count,
+      least(l.source_date, r.source_date) as source_date
+    from cement_left l join cement_right r on r.norm_key = l.norm_key
+    where l.norm_key is not null
+    union all
+    select 'clinker_saved_lines'::text, l.norm_key,
+      l.row_count, r.row_count, l.raw_variants, r.raw_variants,
+      least(l.source_date, r.source_date)
+    from clinker_left l join clinker_right r on r.norm_key = l.norm_key
+    where l.norm_key is not null
+  ),
+  exceptions as (
+    select source_key, md5(norm_key) as source_record_hash, source_date,
+      left_row_count, right_row_count, left_raw_variant_count, right_raw_variant_count,
+      source_key || ':' || md5(norm_key) as cursor_key
+    from candidates
+    where left_row_count > 1 or right_row_count > 1
+      or left_raw_variant_count > 1 or right_raw_variant_count > 1
+  )\`;
+
+export function mapAmbiguousNormalizedReferenceException(row: Record<string, unknown>): AmbiguousNormalizedReferenceException {
+  const sourceKey = String(row.source_key ?? "");
+  const hash = String(row.source_record_hash ?? "");
+  const cursorKey = String(row.cursor_key ?? "");
+  const count = (key: string) => {
+    const value = Number(row[key] ?? 0);
+    if (!Number.isSafeInteger(value) || value < 1) throw new Error("INVALID_AMBIGUOUS_NORMALIZED_REFERENCE");
+    return value;
+  };
+  if (!["cement_saved_lines", "clinker_saved_lines"].includes(sourceKey) ||
+      !/^[a-f0-9]{32}$/.test(hash) || cursorKey !== sourceKey + ":" + hash) {
+    throw new Error("INVALID_AMBIGUOUS_NORMALIZED_REFERENCE");
+  }
+  return {
+    source_key: sourceKey as AmbiguousNormalizedReferenceException["source_key"],
+    source_record_id: sourceKey + ":" + hash,
+    source_date: row.source_date == null ? null : String(row.source_date),
+    reason_code: "AMBIGUOUS_NORMALIZED_INVOICE_REFERENCE",
+    severity: "review",
+    left_row_count: count("left_row_count"),
+    right_row_count: count("right_row_count"),
+    left_raw_variant_count: count("left_raw_variant_count"),
+    right_raw_variant_count: count("right_raw_variant_count"),
+    cursor_key: cursorKey,
+  };
+}
+
+export async function loadAmbiguousNormalizedReferenceCount(dateFrom: string, dateTo: string, dataset: string): Promise<number | null> {
+  if (dataset !== "all") return null;
+  const db = getClient();
+  return await db.begin(async (tx) => {
+    await tx.unsafe("set transaction isolation level repeatable read, read only");
+    await tx.unsafe("set local statement_timeout = '8000ms'");
+    await tx.unsafe("set local lock_timeout = '1000ms'");
+    const rows = await tx.unsafe(
+      AMBIGUOUS_NORMALIZED_REFERENCE_CTE + " select count(*)::bigint as exception_count from exceptions",
+      [dateFrom, dateTo],
+    );
+    const count = Number(rows[0]?.exception_count ?? 0);
+    if (!Number.isSafeInteger(count) || count < 0) throw new Error("INVALID_EXCEPTION_COUNT");
+    return count;
+  });
+}
+
+export async function loadAmbiguousNormalizedReferencePage(filters: AmbiguousNormalizedReferenceFilters) {
+  if (!Number.isSafeInteger(filters.limit) || filters.limit < 1 || filters.limit > 500) {
+    throw new Error("INVALID_EXCEPTION_PAGE_LIMIT");
+  }
+  const db = getClient();
+  return await db.begin(async (tx) => {
+    await tx.unsafe("set transaction isolation level repeatable read, read only");
+    await tx.unsafe("set local statement_timeout = '8000ms'");
+    await tx.unsafe("set local lock_timeout = '1000ms'");
+    const rows = await tx.unsafe(
+      AMBIGUOUS_NORMALIZED_REFERENCE_CTE + \`
+        select source_key, source_record_hash, source_date::text as source_date,
+          left_row_count, right_row_count, left_raw_variant_count,
+          right_raw_variant_count, cursor_key
+        from exceptions
+        where ($3::text is null or cursor_key > $3::text)
+        order by cursor_key
+        limit $4::integer\`,
+      [filters.date_from, filters.date_to, filters.last_key, filters.limit + 1],
+    );
+    const hasMore = rows.length > filters.limit;
+    const selected = rows.slice(0, filters.limit).map((row) =>
+      mapAmbiguousNormalizedReferenceException(row as Record<string, unknown>)
+    );
+    const lastKey = hasMore && selected.length ? selected[selected.length - 1].cursor_key : null;
+    return {
+      rows: selected.map(({ cursor_key: _cursorKey, ...safeRow }) => safeRow),
+      has_more: hasMore,
+      next_last_key: lastKey,
+    };
+  });
+}
+
 export type CancellationSource = "cement" | "clinker";
 export type CancellationMatchFilters = {
   date_from: string;
