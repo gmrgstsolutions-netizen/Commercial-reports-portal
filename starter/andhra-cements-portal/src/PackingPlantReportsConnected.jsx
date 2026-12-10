@@ -374,7 +374,10 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       const summaryRunning = summary.day_running_hours == null ? 0 : Number(summary.day_running_hours);
       const hasRunningRecord = intervalRunning > 0 || summaryRunning > 0;
       group.hasRunningRecord = hasRunningRecord;
-      group.dayRunningHours = intervalRunning > 0 ? intervalRunning : (hasRunningRecord ? summaryRunning : null);
+      const rawDayRunningHours = intervalRunning > 0 ? intervalRunning : (hasRunningRecord ? summaryRunning : null);
+      // Daily summary hours must follow the same five-minute clock precision as operating entries.
+      // Round running time once to the nearest five minutes, then derive stoppage as the exact 24-hour balance.
+      group.dayRunningHours = rawDayRunningHours == null ? null : Math.round(rawDayRunningHours * 60 / 5) * 5 / 60;
       group.dayStoppageHours = hasRunningRecord
         ? Math.max(0, 24 - group.dayRunningHours)
         : null;
@@ -1244,8 +1247,8 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         });
         const last = rowNo-1;
         for(const col of [10,11,12]) ws.mergeCells(first,col,last,col);
-        ws.getCell(first,10).value=group.dayStoppageHours==null?null:Math.round(Number(group.dayStoppageHours)*60)/1440;
-        ws.getCell(first,11).value=group.dayRunningHours==null?null:Math.round(Number(group.dayRunningHours)*60)/1440;
+        ws.getCell(first,10).value=group.dayStoppageHours==null?null:Math.round(Number(group.dayStoppageHours)*60/5)*5/1440;
+        ws.getCell(first,11).value=group.dayRunningHours==null?null:Math.round(Number(group.dayRunningHours)*60/5)*5/1440;
         ws.getCell(first,12).value=group.dayProductionMt==null?null:Number(group.dayProductionMt);
         ws.getCell(first,10).numFmt="[h]:mm"; ws.getCell(first,11).numFmt="[h]:mm"; ws.getCell(first,12).numFmt="0.00";
         for(const col of [10,11,12]){
