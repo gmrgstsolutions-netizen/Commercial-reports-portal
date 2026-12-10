@@ -1,5 +1,15 @@
 import { validateSummaryRequest } from "../_shared/request-contract.js";
 import { isResponse, preflight, readJsonBody, requireActiveAdmin, response } from "../_shared/diagnostics-auth.ts";
+import { loadMonthlyInventory } from "../_shared/read-only-inventory.ts";
+
+const OVERLAP_PASSES = ["M1", "M2", "M3", "M4", "M5", "M6", "M7"];
+const EXCEPTION_FAMILIES = [
+  "blank_invoice_reference", "duplicate_cement_invoice_key", "duplicate_clinker_invoice_key",
+  "duplicate_scrap_invoice_item_key", "scrap_invoice_total_conflict", "cement_saved_line_overlap",
+  "clinker_saved_line_overlap", "cement_cancellation_match", "clinker_cancellation_match",
+  "scrap_cancellation_match", "missing_canonical_date", "invalid_quantity",
+  "ambiguous_normalized_invoice_reference"
+];
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return preflight(req);
@@ -17,10 +27,11 @@ Deno.serve(async (req: Request) => {
   const body = await readJsonBody(req);
   if (isResponse(body)) return body;
   const validation = validateSummaryRequest(body);
-  if (!validation.ok) return response(req, 400, { error: { code: validation.code, message: "The diagnostics filters are invalid.", request_id: auth.requestId } });
+  if (!validation.ok || !("value" in validation)) return response(req, 400, { error: { code: validation.code, message: "The diagnostics filters are invalid.", request_id: auth.requestId } });
+  const filters = validation.value;
 
   try {
-    const inventory = await loadMonthlyInventory(validation.value);
+    const inventory = await loadMonthlyInventory(filters);
     return response(req, 200, {
       contract_version: "v1.reconciliation.1",
       generated_at: new Date().toISOString(),
@@ -30,9 +41,9 @@ Deno.serve(async (req: Request) => {
         complete: false
       },
       filters: {
-        date_from: validation.value.date_from,
-        date_to: validation.value.date_to,
-        dataset: validation.value.dataset
+        date_from: filters.date_from,
+        date_to: filters.date_to,
+        dataset: filters.dataset
       },
       inventory,
       overlap_summary: OVERLAP_PASSES.map(pass_key => ({
