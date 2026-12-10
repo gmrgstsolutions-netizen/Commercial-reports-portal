@@ -62,3 +62,17 @@ Deno.test("Scrap duplicate exception mapper rejects invalid duplicate counters",
     cursor_key: "scrap_duplicate:abcdef0123456789abcdef0123456789",
   }));
 });
+
+
+Deno.test("Scrap duplicate exception mapper returns one stable row per invoice-item group", () => {
+  const mapped = mapScrapDuplicateException({
+    source_record_hash: "1f10838a6be37dc0aca15cc83740e7fb",
+    source_date: "2026-11-18",
+    duplicate_count: "2",
+    raw_pair_variant_count: "1",
+    cursor_key: "scrap_duplicate:1f10838a6be37dc0aca15cc83740e7fb",
+  });
+  assertEquals(mapped.source_record_id, "scrap_duplicate:1f10838a6be37dc0aca15cc83740e7fb");
+  assertEquals(mapped.duplicate_count, 2);
+  assertEquals(mapped.raw_pair_variant_count, 1);
+});
