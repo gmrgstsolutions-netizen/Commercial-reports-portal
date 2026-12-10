@@ -152,3 +152,14 @@ The feature branch now identifies duplicate Scrap invoice-item groups using the 
 Each row contains a source-prefixed hash ID, source date, duplicate row count, raw invoice-item pair variant count, reason code, and severity. A group with one raw pair is a duplicate-key warning; multiple raw pairs collapsed into one normalized key are marked for review. Raw invoice numbers and item values are not returned. No quantity is summed and no UOM assumption is made.
 
 November 2026 read-only verification found 4 duplicate Scrap invoice-item groups, each containing 2 rows and 1 raw pair variant. This is consistent with the monthly source inventory duplicate excess of 4. The count and keyset page queries are fixed, parameterized, date-bounded, and read-only.
+
+
+## 14. CI verification after exception-family expansion
+
+Build #185 passed after the blank-reference and Scrap duplicate exception families, dataset-aware summary counts, normalized overlap validators, and exception-page validators were added. The run completed:
+- Deno type-checking for both Edge Function entrypoints and imported query modules;
+- Deno unit tests for inventory, encrypted cursors, blank-reference mapping, and Scrap duplicate-group mapping;
+- Node response-contract tests, including normalized overlaps, exception counts, source dates, and duplicate group counters; and
+- the Vite portal build.
+
+Run: https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/actions/runs/48593976571
