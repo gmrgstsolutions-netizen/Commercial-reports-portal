@@ -39,7 +39,7 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
       contract_version: "v1.reconciliation.1",
       generated_at: new Date().toISOString(),
       source_snapshot: {
-        query_version: "v1-monthly-reconciliation-2026-12-10.4",
+        query_version: "v1-monthly-reconciliation-2026-12-10.5",
         snapshot_consistency: "best_effort_across_three_read_only_transactions",
         completeness: filters.dataset === "all" ? "inventory_raw_exact_and_normalized_candidate_overlap" : "inventory_only",
         complete: false
@@ -52,7 +52,9 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
       inventory,
       overlap_summary: overlaps,
       exception_counts: EXCEPTION_FAMILIES.map(family => family === "blank_invoice_reference"
-        ? { family, status: "complete", count: blankReferenceCount }
+        ? (blankReferenceCount === null
+          ? { family, status: "not_run", count: null }
+          : { family, status: "complete", count: blankReferenceCount })
         : { family, status: "not_run", count: null }),
       page: { limit: 100, next_cursor: null }
     });
