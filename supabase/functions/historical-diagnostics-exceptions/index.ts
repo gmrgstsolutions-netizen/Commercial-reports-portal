@@ -40,7 +40,7 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
               : page.exception_family === "clinker_cancellation_match"
                 ? (filters: Omit<CancellationMatchFilters, "source">) => loadCancellationMatchPage({ ...filters, source: "clinker" })
                 : page.exception_family === "invalid_quantity"
-                  ? (filters: Omit<InvalidQuantityFilters, "dataset">) => loadInvalidQuantityPage({ ...filters, dataset: page.dataset ?? "all" })
+                  ? (filters: Omit<InvalidQuantityFilters, "dataset">) => loadInvalidQuantityPage({ ...filters, dataset: "all" })
                   : null;
   if (!loadPage) {
     return response(req, 503, { error: { code: "DIAGNOSTICS_QUERY_NOT_READY", message: "This diagnostics exception family is not enabled yet.", request_id: auth.requestId } });
