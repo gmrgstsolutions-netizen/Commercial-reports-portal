@@ -29,9 +29,9 @@ Both functions require a verified Supabase access token and a current active adm
 ```
 
 Rules:
-- `date_from` and `date_to` are ISO calendar dates or null.
+- `date_from` and `date_to` are both required valid ISO calendar dates for the first implementation; null/unbounded requests are rejected.
 - Both bounds are interpreted as a half-open interval: `[date_from, date_to + 1 day)` for inclusive UI dates. The implementation must normalize this once and return the effective bounds.
-- Maximum request range: one calendar month per request for the first implementation. Historical coverage is assembled from monthly partitions by an orchestrator, not one unbounded request.
+- Both dates must fall within the same calendar month. Historical coverage is assembled from monthly partitions by an orchestrator, not one unbounded request.
 - `dataset` is exactly one of `all, cement, saved_invoice_lines, saved_allocations, clinker, scrap, dispatch_cancellations`.
 - Reject unknown fields, unknown datasets, invalid calendar dates, reversed ranges, and requests outside the permitted historical window.
 - No arbitrary SQL, table name, column name, sort expression, raw filter, or user ID is accepted.
@@ -162,4 +162,4 @@ For every partition persist only a minimal audit snapshot if that persistence me
 
 ## 9. Current status
 
-The replacement portal remains browser-only and the Historical Diagnostics page remains a static admin-only shell. The interface above is a design contract. It does not create a Supabase Edge Function, invoke private tables, change database permissions, deploy code, or affect existing report RPCs.
+The replacement portal remains browser-only and the Historical Diagnostics page remains a static admin-only shell. A protected, non-deployed Edge Function scaffold now exists in the repository. It verifies the bearer token, resolves the current active admin profile, rejects unknown request fields, and validates single-month filters and bounded page cursors. Both endpoints intentionally return `503 DIAGNOSTICS_QUERY_NOT_READY` after authorization and request validation; no private source query is implemented yet. The functions are configured with `verify_jwt = true`. They are not deployed, do not invoke private source tables, do not change database permissions, and do not affect existing report RPCs or the three existing deployed functions.
