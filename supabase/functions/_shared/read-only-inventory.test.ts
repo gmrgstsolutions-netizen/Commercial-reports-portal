@@ -1,5 +1,5 @@
 import { assertEquals, assertThrows } from "jsr:@std/assert@1.0.10";
-import { mapInventoryRow } from "./read-only-inventory.ts";
+import { loadMonthlyOverlaps, mapInventoryRow, mapOverlapRow } from "./read-only-inventory.ts";
 
 const spec = {
   source_key: "scrap",
@@ -38,4 +38,31 @@ Deno.test("inventory mapper rejects unsafe counts", () => {
     max_date: null,
     quantity_total: null,
   }, spec));
+});
+
+Deno.test("overlap mapper preserves raw-exact buckets as safe counts", () => {
+  const mapped = mapOverlapRow("M1", {
+    left_only_count: "46",
+    matched_one_to_one_count: "3701",
+    matched_multiple_count: "0",
+    right_only_count: "1",
+    left_blank_count: "0",
+    right_blank_count: "0",
+  });
+  assertEquals(mapped.pass_key, "M1");
+  assertEquals(mapped.match_mode, "raw_exact");
+  assertEquals(mapped.left_only_count, 46);
+  assertEquals(mapped.matched_one_to_one_count, 3701);
+  assertEquals(mapped.right_only_count, 1);
+});
+
+Deno.test("single-dataset requests do not run cross-source overlap passes", async () => {
+  const rows = await loadMonthlyOverlaps({
+    date_from: "2026-11-01",
+    date_to: "2026-11-30",
+    dataset: "cement",
+  });
+  assertEquals(rows[0].status, "not_run");
+  assertEquals(rows[6].status, "unavailable");
+  assertEquals(rows[6].reason_code, "SCRAP_CANCELLATION_SOURCE_NOT_PRESENT");
 });
