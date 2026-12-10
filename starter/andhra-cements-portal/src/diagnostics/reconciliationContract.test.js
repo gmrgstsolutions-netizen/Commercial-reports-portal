@@ -128,3 +128,33 @@ test("rejects normalized overlap rows with unsafe or missing counters", () => {
   }];
   assert.ok(validateReconciliationSummary(payload).some(error => error.includes("normalized_exact_count")));
 });
+
+
+test("accepts completed blank-reference count and pending exception families", () => {
+  const payload = validSummary();
+  payload.exception_counts = [
+    { family: "blank_invoice_reference", status: "complete", count: 12 },
+    { family: "duplicate_cement_invoice_key", status: "not_run", count: null }
+  ];
+  assert.deepEqual(validateReconciliationSummary(payload), []);
+});
+
+test("rejects a non-null count for an exception family that was not run", () => {
+  const payload = validSummary();
+  payload.exception_counts = [
+    { family: "duplicate_clinker_invoice_key", status: "not_run", count: 0 }
+  ];
+  assert.ok(validateReconciliationSummary(payload).some(error => error.includes("count must be null")));
+});
+
+test("rejects invalid source dates in exception pages", () => {
+  const payload = {
+    contract_version: "v1.reconciliation.1",
+    rows: [{
+      source_key: "cement", source_record_id: "cement:0123456789abcdef0123456789abcdef",
+      reason_code: "BLANK_INVOICE_REFERENCE", severity: "warning", source_date: "2026-02-31"
+    }],
+    page: { limit: 100, next_cursor: null }
+  };
+  assert.ok(validateExceptionPage(payload).some(error => error.includes("source_date")));
+});
