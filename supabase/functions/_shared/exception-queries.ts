@@ -29,7 +29,7 @@ function getClient() {
   return client;
 }
 
-const BLANK_REFERENCE_CTE = \`with exceptions as (
+const BLANK_REFERENCE_CTE = `with exceptions as (
   select 'cement'::text as source_key,
     md5(invoice_no) as source_record_hash,
     dispatch_date as source_date,
@@ -78,7 +78,7 @@ const BLANK_REFERENCE_CTE = \`with exceptions as (
   from private.cancelled_dispatch_invoices
   where invoice_date >= $1::date and invoice_date < ($2::date + 1)
     and nullif(btrim(invoice_no), '') is null
-)\`;
+)`;
 
 export function mapBlankReferenceException(row: Record<string, unknown>): BlankReferenceException {
   const sourceKey = String(row.source_key ?? "");
@@ -126,12 +126,12 @@ export async function loadBlankReferenceExceptionPage(filters: BlankReferenceFil
     await tx.unsafe("set local statement_timeout = '8000ms'");
     await tx.unsafe("set local lock_timeout = '1000ms'");
     const rows = await tx.unsafe(
-      BLANK_REFERENCE_CTE + \`
+      BLANK_REFERENCE_CTE + `
         select source_key, source_record_hash, source_date::text as source_date, cursor_key
         from exceptions
         where ($3::text is null or cursor_key > $3::text)
         order by cursor_key
-        limit $4::integer\`,
+        limit $4::integer`,
       [filters.date_from, filters.date_to, filters.last_key, filters.limit + 1],
     );
     const hasMore = rows.length > filters.limit;
