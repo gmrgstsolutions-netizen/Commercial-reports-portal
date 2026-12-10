@@ -541,7 +541,7 @@ function App() {
       <button className={mainSection==="All Uploads"?"nav active":"nav"} onClick={()=>{setMainSection("All Uploads");setUploadTab("Primary Upload");}}><UploadCloud size={17}/>All Uploads</button>
       <button className={mainSection==="All Reports"?"nav active":"nav"} onClick={()=>{setMainSection("All Reports");setTab(reportType==="Packing Plant Reports"?"Integrated Reports":"Reports");}}><LayoutDashboard size={17}/>All Reports</button>
       {isAdmin && <button className={mainSection==="Master Data"?"nav active":"nav"} onClick={()=>{setMainSection("Master Data");setTab("Employee Master");}}><ShieldCheck size={17}/>Master Data</button>}
-      {isAdmin && reportType === "Packing Plant Reports" && <>
+      {isAdmin && <>
         <div className="nav-label">ADMIN MAINTENANCE</div>
         <a className="nav" href="https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/tree/source-import/starter-portal-2026-11-21/starter/andhra-cements-portal" target="_blank" rel="noreferrer"><Code2 size={17}/>Edit Portal Source</a>
         <a className="nav" href="https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/pull/2" target="_blank" rel="noreferrer"><GitPullRequest size={17}/>Review Changes</a>
