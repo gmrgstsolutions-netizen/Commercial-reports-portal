@@ -182,3 +182,14 @@ Candidate backend: `replace_weighbridge_snapshot('outside_gate', p_rows, p_sourc
 6. Keep ordinary Dispatch uploads separate from admin-only Cancelled Invoice and Scrap Sales Invoice uploads.
 7. Do not implement unconfirmed cancellation effects, dispatch quantity units, cross-source deduplication keys or scrap accounting rules by guesswork.
 8. No production RPC is to be called during file selection, parsing or preview. Only the explicit final confirmation may call the appropriate existing RPC after all mappings and semantics are verified.
+
+
+#### Confirmed dispatch quantity units (user confirmation, 2026-12-10)
+
+The user explicitly confirmed that all four dispatch workbook quantity columns are in metric tonnes (MT):
+- Cement Dispatch: `Qty` = MT
+- Clinker Dispatch: `Qty` = MT
+- Under Loading Packslip Details: `Qty` = MT
+- Trade / Non-Trade: `Qty` = MT
+
+All upload previews, validation summaries and dispatch quantity aggregations must label these quantities as MT and preserve source decimal precision. Do not infer whole-number quantities from the sample rows.
