@@ -124,3 +124,15 @@ The current Clinker uploader maps `Shippeddate` into `dispatch_date`, while the 
 ### Safe next implementation boundary
 
 Before upload writes are enabled for Cement enrichment or Clinker date correction, prepare a versioned additive data contract that preserves the existing tables and RPCs for the old portal. Prefer new versioned RPCs and/or new portal-owned tables/views with explicit provenance, rather than changing existing RPC behavior in place. The new portal can then read historical sources through approved read-only report RPCs and write new imports through versioned contracts. No database changes were made during this review.
+
+
+## Scrap upload implementation checkpoint
+
+- Added `starter/andhra-cements-portal/src/ScrapSalesUpload.jsx` on the isolated rebuild branch.
+- Wired it into the Scrap Reports → Uploads workspace as an administrator-only upload.
+- Parser locates the header row in workbook sheets, supports the supplied field list (including the source spelling `Warehosue`), parses Excel serial and text dates, retains decimal quantities, and validates invoice/date/item/quantity.
+- Logical import key is `Invoice No + Item Code`; repeated keys within one workbook are skipped and re-uploaded keys update through the existing `save_scrap_sales` RPC.
+- The existing invoice-wise Scrap report uses a per-invoice maximum for Total Value, avoiding multiplication of the invoice total across multi-item rows.
+- No UOM conversion or material UOM inference is performed.
+- A separate Scrap cancellation table/RPC was not found in the database inventory. Therefore Scrap cancellation import/register and exclusion from Scrap reports remain blocked pending a versioned additive backend contract; no existing cancellation data was altered.
+- Added `.github/workflows/feature-branch-build.yml`, which runs install/build checks only for this feature branch. It has no deploy job and cannot publish the old or new portal.
