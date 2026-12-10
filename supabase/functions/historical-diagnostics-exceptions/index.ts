@@ -1,7 +1,7 @@
 import { withSupabase } from "npm:@supabase/server@1.10.0";
 import { validateExceptionPageRequest } from "../_shared/request-contract.js";
 import { decodeCursor, encodeCursor } from "../_shared/cursor-crypto.ts";
-import { loadBlankReferenceExceptionPage, loadScrapDuplicateExceptionPage, loadScrapInvoiceTotalConflictPage } from "../_shared/exception-queries.ts";
+import { loadBlankReferenceExceptionPage, loadScrapDuplicateExceptionPage, loadScrapInvoiceTotalConflictPage, loadDuplicateInvoiceKeyPage } from "../_shared/exception-queries.ts";
 import { isResponse, preflight, readJsonBody, requireActiveAdmin, response } from "../_shared/diagnostics-auth.ts";
 
 Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
@@ -23,14 +23,18 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
   if (!validation.ok || !("value" in validation)) return response(req, 400, { error: { code: validation.code, message: "The exception-page filters are invalid.", request_id: auth.requestId } });
   const page = validation.value!;
 
-  const queryVersion = "v1-exception-page-2026-12-10.6";
+  const queryVersion = "v1-exception-page-2026-12-10.7";
   const loadPage = page.exception_family === "blank_invoice_reference"
     ? loadBlankReferenceExceptionPage
     : page.exception_family === "duplicate_scrap_invoice_item_key"
       ? loadScrapDuplicateExceptionPage
       : page.exception_family === "scrap_invoice_total_conflict"
         ? loadScrapInvoiceTotalConflictPage
-        : null;
+        : page.exception_family === "duplicate_cement_invoice_key"
+          ? (filters) => loadDuplicateInvoiceKeyPage({ ...filters, source: "cement" })
+          : page.exception_family === "duplicate_clinker_invoice_key"
+            ? (filters) => loadDuplicateInvoiceKeyPage({ ...filters, source: "clinker" })
+            : null;
   if (!loadPage) {
     return response(req, 503, { error: { code: "DIAGNOSTICS_QUERY_NOT_READY", message: "This diagnostics exception family is not enabled yet.", request_id: auth.requestId } });
   }
