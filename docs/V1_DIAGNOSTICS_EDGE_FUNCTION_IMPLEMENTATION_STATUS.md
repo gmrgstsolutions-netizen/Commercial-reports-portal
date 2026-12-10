@@ -25,19 +25,19 @@
 
 Each endpoint:
 1. Accepts POST and OPTIONS only.
-2. Requires the platform JWT check (`verify_jwt=true`) and independently calls Auth `getUser(token)` to verify the bearer token.
-3. Resolves the current profile by the verified Auth user ID and requires `role='admin'` and `is_active=true` on every request.
+2. Uses `@supabase/server@1.10.0` with `auth: 'user'` and `verify_jwt=true` to validate the incoming bearer token and create a request-scoped user client.
+3. Resolves the current profile through that user-scoped client and the existing self-read RLS policy; requires `role='admin'` and `is_active=true` on every request.
 4. Does not accept caller-supplied identity or role fields.
 5. Applies a configured origin allow-list via `DIAGNOSTICS_ALLOWED_ORIGINS`; no wildcard origin is enabled.
 6. Requires JSON content type and limits the request body to 16 KiB.
 7. Validates exact allow-listed dataset/family names, single-calendar-month partitions, page size 1–500, and bounded non-empty cursors.
 8. Returns generic errors with request IDs and does not expose profile data, SQL, or stack traces.
 
-The service-role key is read only from the Edge Function environment and is not returned to the handler. It is currently used for token verification and the minimal current-profile lookup. No service key is placed in the Vite client.
+No service-role API key is used by the diagnostics authorization helper. The verified request-scoped Supabase client reads only the caller's own profile row under RLS. The separate `SUPABASE_DB_URL` is used only server-side for fixed read-only SQL inside read-only transactions; neither value is exposed to the Vite client.
 
-## 4. Deliberate fail-closed state
+## 4. Deliberate partial state
 
-After successful authentication and request validation, both endpoints return `503 DIAGNOSTICS_QUERY_NOT_READY`. No source query has been implemented. This prevents a scaffold from appearing to return complete diagnostics before the independent source queries, stable exception identities, and signed keyset cursors have been reviewed.
+The summary endpoint now returns monthly inventory and M1–M6 raw-exact overlap buckets, but explicitly sets `complete=false`; normalized candidate matches and exception counts are marked `not_run`. M7 is `unavailable` because the current private schema has no Scrap cancellation source. The separate exception-page endpoint still returns `503 DIAGNOSTICS_QUERY_NOT_READY` until stable exception identities and signed keyset cursors are implemented.
 
 ## 5. Automated validation
 
@@ -52,16 +52,17 @@ The request validator tests cover valid requests, impossible and reversed dates,
 - No Edge Function has been deployed.
 - No Edge Function secret or allowed-origin value has been created or changed.
 - No SQL, RPC, policy, grant, table, or index has been created or changed.
-- No private dispatch, clinker, scrap, cancellation, or saved-line table is queried by the new functions.
+- The new summary endpoint performs only bounded read-only queries against private Cement, saved-line, Clinker, Scrap, and cancellation sources. No write path is present.
 - No historical import, production data write, old portal update, or APK update has occurred.
 - The monthly source queries, query-plan evidence, exception cursor signing, rate limits, timeout handling, and full authorization integration tests remain to be implemented and reviewed.
 
 ## 7. Supabase reference guidance checked
 
-The current Supabase Edge Function guidance describes platform JWT validation, bearer-token handling, and keeping secret keys in function environment variables. The new endpoints use explicit `verify_jwt=true` plus a second Auth `getUser(token)` check and a current active-profile check. See:
+Current Supabase guidance recommends `@supabase/server` for stateless bearer-token auth in Edge Functions. The new endpoints use `withSupabase({ auth: 'user' })`, explicit `verify_jwt=true`, and a current active-profile check through the RLS-scoped user client. See:
 - https://supabase.com/docs/guides/functions/auth
 - https://supabase.com/docs/guides/functions/auth-headers
 - https://supabase.com/docs/guides/functions/secrets
+- https://supabase.com/docs/guides/auth/choosing-a-server-package
 
 
 ## 8. Monthly inventory query stage
@@ -69,12 +70,12 @@ The current Supabase Edge Function guidance describes platform JWT validation, b
 The summary endpoint now has a bounded read-only inventory query implementation in the feature branch.
 
 - Uses the platform-provided `SUPABASE_DB_URL` only inside the Edge Function and a pinned Postgres.js driver.
-- Executes all inventory reads inside an explicit PostgreSQL read-only transaction.
+- Executes inventory and overlap reads in separate PostgreSQL `REPEATABLE READ, READ ONLY` transactions.
 - Enforces an 8-second statement timeout and 1-second lock timeout.
 - Uses fixed SQL statements with parameterized month bounds and source kind.
 - Returns independent inventory rows for Cement, saved invoiced lines, saved allocations, Clinker, Scrap, and dispatch cancellations.
 - Reports Scrap line/key diagnostics but always returns a null Scrap quantity total until UOM mapping is supplied.
-- Returns `complete=false`, `completeness=inventory_only`, and explicit `not_run` statuses for all overlap and exception families. This is intentionally not a completed reconciliation.
+- Returns `complete=false`; `dataset=all` includes raw-exact M1–M6 overlaps, while a single-dataset request returns inventory only. Normalized candidate analysis and exception families remain `not_run`. M7 is explicitly unavailable because there is no Scrap cancellation source in the current private schema.
 - The separate exceptions endpoint remains fail-closed with `503 DIAGNOSTICS_QUERY_NOT_READY`.
 
 The source-specific CTEs were separately validated using read-only SQL for November 2026. Query plans show the existing saved-line date index is used; Cement, Clinker, Scrap and cancellations use bounded sequential scans. No index or schema changes were made.
@@ -90,4 +91,4 @@ Each inventory and overlap batch uses its own PostgreSQL `REPEATABLE READ, READ 
 
 The exception endpoint still returns `503 DIAGNOSTICS_QUERY_NOT_READY`. Normalized candidate joins, signed cursors, exception rows, and exception counts are still pending.
 
-The Deno test suite now covers inventory mapping, unresolved Scrap UOM behavior, safe numeric counts, raw-exact overlap mapping, and the unavailable Scrap cancellation state. CI Build #118 passed Deno type-checking, Deno tests, Node contract tests, and the Vite build for the summary endpoint implementation before the subsequent raw-overlap additions. Newer raw-overlap CI runs are being verified separately.
+The Deno test suite covers inventory mapping, unresolved Scrap UOM behavior, safe numeric counts, raw-exact overlap mapping, and the unavailable Scrap cancellation state. CI Build #124 passed Deno type-checking, Deno tests, Node contract tests, and the Vite build for the raw-overlap implementation.
