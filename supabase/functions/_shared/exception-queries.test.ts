@@ -1,5 +1,5 @@
 import { assertEquals, assertThrows } from "jsr:@std/assert@1.0.10";
-import { mapBlankReferenceException, mapScrapDuplicateException, mapScrapInvoiceTotalConflictException, mapDuplicateInvoiceKeyException, mapCancellationMatchException, mapInvalidQuantityException } from "./exception-queries.ts";
+import { mapBlankReferenceException, mapScrapDuplicateException, mapScrapInvoiceTotalConflictException, mapDuplicateInvoiceKeyException, mapCancellationMatchException, mapInvalidQuantityException, mapAmbiguousNormalizedReferenceException } from "./exception-queries.ts";
 
 Deno.test("blank-reference exception mapper exposes stable hashed IDs only", () => {
   const mapped = mapBlankReferenceException({
@@ -233,5 +233,36 @@ Deno.test("invalid quantity mapper rejects unsupported source and malformed quan
     source_date: null,
     quantity: "NaN",
     cursor_key: "invalid_qty:scrap:abcdef0123456789abcdef0123456789",
+  }));
+});
+
+
+Deno.test("normalized ambiguity mapper emits hashed source-side cardinalities", () => {
+  const mapped = mapAmbiguousNormalizedReferenceException({
+    source_key: "cement_saved_lines",
+    source_record_hash: "abcdef0123456789abcdef0123456789",
+    source_date: "2026-11-18",
+    left_row_count: "1",
+    right_row_count: "2",
+    left_raw_variant_count: "1",
+    right_raw_variant_count: "2",
+    cursor_key: "cement_saved_lines:abcdef0123456789abcdef0123456789",
+  });
+  assertEquals(mapped.reason_code, "AMBIGUOUS_NORMALIZED_INVOICE_REFERENCE");
+  assertEquals(mapped.left_row_count, 1);
+  assertEquals(mapped.right_raw_variant_count, 2);
+  assertEquals(mapped.severity, "review");
+});
+
+Deno.test("normalized ambiguity mapper rejects raw keys and invalid source counts", () => {
+  assertThrows(() => mapAmbiguousNormalizedReferenceException({
+    source_key: "cement_saved_lines",
+    source_record_hash: "not-a-hash",
+    source_date: null,
+    left_row_count: "0",
+    right_row_count: "1",
+    left_raw_variant_count: "0",
+    right_raw_variant_count: "1",
+    cursor_key: "cement_saved_lines:not-a-hash",
   }));
 });
