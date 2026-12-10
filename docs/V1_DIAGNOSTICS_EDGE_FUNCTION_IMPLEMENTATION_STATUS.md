@@ -37,7 +37,7 @@ No service-role API key is used by the diagnostics authorization helper. The ver
 
 ## 4. Deliberate partial state
 
-The summary endpoint now returns monthly inventory and M1–M6 raw-exact overlap buckets, but explicitly sets `complete=false`; normalized candidate matches and exception counts are marked `not_run`. M7 is `unavailable` because the current private schema has no Scrap cancellation source. The separate exception-page endpoint still returns `503 DIAGNOSTICS_QUERY_NOT_READY` until stable exception identities and signed keyset cursors are implemented.
+The summary endpoint now returns monthly inventory, M1–M6 raw-exact overlap buckets, and separate normalized candidate comparison buckets for M1 Cement and M2 Clinker. It explicitly sets `complete=false`; exception counts remain `not_run`. M7 is `unavailable` because the current private schema has no Scrap cancellation source. The separate exception-page endpoint still returns `503 DIAGNOSTICS_QUERY_NOT_READY` until stable exception row queries are implemented.
 
 ## 5. Automated validation
 
@@ -54,7 +54,7 @@ The request validator tests cover valid requests, impossible and reversed dates,
 - No SQL, RPC, policy, grant, table, or index has been created or changed.
 - The new summary endpoint performs only bounded read-only queries against private Cement, saved-line, Clinker, Scrap, and cancellation sources. No write path is present.
 - No historical import, production data write, old portal update, or APK update has occurred.
-- The monthly source queries, query-plan evidence, exception cursor signing, rate limits, timeout handling, and full authorization integration tests remain to be implemented and reviewed.
+- Exception row queries and counts, rate limits, timeout integration tests, and full authorization integration tests remain to be implemented and reviewed.
 
 ## 7. Supabase reference guidance checked
 
@@ -75,7 +75,7 @@ The summary endpoint now has a bounded read-only inventory query implementation 
 - Uses fixed SQL statements with parameterized month bounds and source kind.
 - Returns independent inventory rows for Cement, saved invoiced lines, saved allocations, Clinker, Scrap, and dispatch cancellations.
 - Reports Scrap line/key diagnostics but always returns a null Scrap quantity total until UOM mapping is supplied.
-- Returns `complete=false`; `dataset=all` includes raw-exact M1–M6 overlaps, while a single-dataset request returns inventory only. Normalized candidate analysis and exception families remain `not_run`. M7 is explicitly unavailable because there is no Scrap cancellation source in the current private schema.
+- Returns `complete=false`; `dataset=all` includes raw-exact M1–M6 overlaps plus normalized-reference comparisons for M1 Cement and M2 Clinker, while a single-dataset request returns inventory only. Exception families remain `not_run`. M7 is explicitly unavailable because there is no Scrap cancellation source in the current private schema.
 - The separate exceptions endpoint remains fail-closed with `503 DIAGNOSTICS_QUERY_NOT_READY`.
 
 The source-specific CTEs were separately validated using read-only SQL for November 2026. Query plans show the existing saved-line date index is used; Cement, Clinker, Scrap and cancellations use bounded sequential scans. No index or schema changes were made.
@@ -89,7 +89,7 @@ The summary endpoint now computes the six available raw-exact comparison passes 
 
 Each inventory and overlap batch uses its own PostgreSQL `REPEATABLE READ, READ ONLY` transaction, an 8-second statement timeout, and a 1-second lock timeout. The response labels the combined result as best-effort across two read-only transactions; it does not claim one shared database snapshot.
 
-The exception endpoint still returns `503 DIAGNOSTICS_QUERY_NOT_READY`. Normalized candidate joins, signed cursors, exception rows, and exception counts are still pending.
+The exception endpoint still returns `503 DIAGNOSTICS_QUERY_NOT_READY`. Normalized candidate joins and encrypted cursor validation are implemented; exception rows and exception counts remain pending.
 
 The Deno test suite covers inventory mapping, unresolved Scrap UOM behavior, safe numeric counts, raw-exact overlap mapping, and the unavailable Scrap cancellation state. CI Build #124 passed Deno type-checking, Deno tests, Node contract tests, and the Vite build for the raw-overlap implementation.
 
@@ -105,3 +105,26 @@ The feature branch now contains `cursor-crypto.ts`:
 - The runtime secret name is `DIAGNOSTICS_CURSOR_ENCRYPTION_SECRET`; it has not been created or set in Supabase. No cursor can be issued or consumed in a deployed function until that secret is configured.
 
 The exception endpoint still returns `503 DIAGNOSTICS_QUERY_NOT_READY` after request/cursor validation because the stable exception row queries have not yet been implemented. CI now runs cursor round-trip, tampering, expiry, filter-binding, secret-strength, and key-length tests. Build #150 passed the complete workflow: Edge Function type-check, Deno tests, Node contract tests, and Vite build.
+
+
+## 11. Normalized reference candidate stage
+
+The summary endpoint now computes separate normalized-reference comparisons for:
+- M1: Cement dispatch invoice numbers vs saved non-Clinker invoice references.
+- M2: Separate Clinker invoice numbers vs saved CLN/CLINKER invoice references.
+
+Normalization is used only to identify possible relationships: trim, uppercase, and remove non-alphanumeric characters. It does not alter source values or cause rows to be merged.
+
+Each pass reports:
+- normalized left-only and right-only keys;
+- exact raw-reference matches within the normalized key;
+- one-to-one formatting candidates where the raw references differ; and
+- ambiguous groups where either side has multiple rows or multiple raw variants.
+
+The raw-exact pass remains independently visible. No quantity/date/vehicle fallback matching is used. The response query version is now `v1-monthly-reconciliation-2026-12-10.3`, and the browser contract validator checks every overlap row and counter.
+
+Read-only November 2026 verification returned:
+- Cement vs saved non-Clinker: 3,701 normalized exact matches, 46 left-only, 1 right-only, 0 one-to-one formatting candidates, 0 ambiguous groups.
+- Clinker vs saved Clinker lines: 56 normalized exact matches, 0 left-only, 1,190 right-only, 0 one-to-one formatting candidates, 0 ambiguous groups.
+
+The normalized queries were executed read-only against the live project for validation only. No data or schema was changed. Query-plan review remains required before broad historical orchestration.
