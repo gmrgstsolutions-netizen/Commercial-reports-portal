@@ -177,3 +177,10 @@ The Clinker screen was already preview/export-only. This patch is a UI safety bo
 ## 9. Audit correction after direct source reinspection
 
 A prior audit bullet incorrectly stated that Cement/Trade invoice identity removed punctuation. Direct inspection of the current feature-branch `CementTradeReconciliation.jsx` confirms `invoiceKey(v)` is `clean(v).toUpperCase()`, so punctuation is preserved and only outer whitespace is trimmed. Header matching uses a separate punctuation-insensitive normalizer. No code change was needed for this rule. The audit's implementation action is corrected accordingly; a regression test should lock this behavior in.
+
+
+## 10. Scrap V1 preview provenance and source-row retention
+
+The Scrap preview now exports the original source fields alongside normalized report fields, source worksheet/name, header list, row numbers, SHA-256 checksum when browser crypto is available, and a source provenance worksheet. It validates date values by calendar round-trip and flags nonnumeric nonblank financial source values rather than silently accepting them.
+
+Repeated Invoice No + Item Code keys are flagged with the first source row number, but all source rows remain in the preview export. This is intentionally conservative: the feature branch does not yet discard same-key rows or assume a unique source-line identity without validating the original historical workbooks. No UOM conversion, quantity aggregation, database save, or legacy RPC call is performed by this screen.
