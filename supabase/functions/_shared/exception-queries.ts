@@ -170,6 +170,130 @@ export function mapScrapDuplicateException(row: Record<string, unknown>): ScrapD
 }
 
 
+
+export type DuplicateInvoiceKeySource = "cement" | "clinker";
+export type DuplicateInvoiceKeyFilters = {
+  date_from: string;
+  date_to: string;
+  limit: number;
+  last_key: string | null;
+  source: DuplicateInvoiceKeySource;
+};
+export type DuplicateInvoiceKeyException = {
+  source_key: DuplicateInvoiceKeySource;
+  source_record_id: string;
+  source_date: string | null;
+  reason_code: "DUPLICATE_CEMENT_INVOICE_KEY" | "DUPLICATE_CLINKER_INVOICE_KEY";
+  severity: "review";
+  row_count: number;
+  raw_variant_count: number;
+  cursor_key: string;
+};
+
+const DUPLICATE_INVOICE_KEY_SQL = {
+  cement: `with grouped as (
+    select nullif(regexp_replace(upper(btrim(invoice_no)), '[^A-Z0-9]', '', 'g'), '') as normalized_key,
+      count(*)::bigint as row_count,
+      count(distinct invoice_no)::bigint as raw_variant_count,
+      min(dispatch_date) as source_date
+    from private.cement_dispatch_details
+    where dispatch_date >= $1::date and dispatch_date < ($2::date + 1)
+    group by 1
+    having count(distinct invoice_no) > 1
+  ), exceptions as (
+    select md5(normalized_key) as source_record_hash, source_date, row_count, raw_variant_count,
+      'cement_normalized:' || md5(normalized_key) as cursor_key
+    from grouped where normalized_key is not null
+  )`,
+  clinker: `with grouped as (
+    select nullif(regexp_replace(upper(btrim(invoice_no)), '[^A-Z0-9]', '', 'g'), '') as normalized_key,
+      count(*)::bigint as row_count,
+      count(distinct invoice_no)::bigint as raw_variant_count,
+      min(invoice_date) as source_date
+    from private.clinker_dispatch_invoices
+    where invoice_date >= $1::date and invoice_date < ($2::date + 1)
+    group by 1
+    having count(distinct invoice_no) > 1
+  ), exceptions as (
+    select md5(normalized_key) as source_record_hash, source_date, row_count, raw_variant_count,
+      'clinker_normalized:' || md5(normalized_key) as cursor_key
+    from grouped where normalized_key is not null
+  )`,
+} as const;
+
+export function mapDuplicateInvoiceKeyException(row: Record<string, unknown>, source: DuplicateInvoiceKeySource): DuplicateInvoiceKeyException {
+  const hash = String(row.source_record_hash ?? "");
+  const cursorKey = String(row.cursor_key ?? "");
+  const rowCount = Number(row.row_count ?? 0);
+  const rawVariantCount = Number(row.raw_variant_count ?? 0);
+  const prefix = source + "_normalized:";
+  if (!/^[a-f0-9]{32}$/.test(hash) || cursorKey !== prefix + hash ||
+      !Number.isSafeInteger(rowCount) || rowCount < 2 ||
+      !Number.isSafeInteger(rawVariantCount) || rawVariantCount < 2 ||
+      rawVariantCount > rowCount) {
+    throw new Error("INVALID_DUPLICATE_INVOICE_KEY_EXCEPTION");
+  }
+  return {
+    source_key: source,
+    source_record_id: prefix + hash,
+    source_date: row.source_date == null ? null : String(row.source_date),
+    reason_code: source === "cement" ? "DUPLICATE_CEMENT_INVOICE_KEY" : "DUPLICATE_CLINKER_INVOICE_KEY",
+    severity: "review",
+    row_count: rowCount,
+    raw_variant_count: rawVariantCount,
+    cursor_key: cursorKey,
+  };
+}
+
+export async function loadDuplicateInvoiceKeyCount(dateFrom: string, dateTo: string, dataset: string, source: DuplicateInvoiceKeySource): Promise<number | null> {
+  if (dataset !== "all" && dataset !== source) return null;
+  const db = getClient();
+  return await db.begin(async (tx) => {
+    await tx.unsafe("set transaction isolation level repeatable read, read only");
+    await tx.unsafe("set local statement_timeout = '8000ms'");
+    await tx.unsafe("set local lock_timeout = '1000ms'");
+    const rows = await tx.unsafe(
+      DUPLICATE_INVOICE_KEY_SQL[source] + " select count(*)::bigint as exception_count from exceptions",
+      [dateFrom, dateTo],
+    );
+    const count = Number(rows[0]?.exception_count ?? 0);
+    if (!Number.isSafeInteger(count) || count < 0) throw new Error("INVALID_EXCEPTION_COUNT");
+    return count;
+  });
+}
+
+export async function loadDuplicateInvoiceKeyPage(filters: DuplicateInvoiceKeyFilters) {
+  if (!Number.isSafeInteger(filters.limit) || filters.limit < 1 || filters.limit > 500) {
+    throw new Error("INVALID_EXCEPTION_PAGE_LIMIT");
+  }
+  const db = getClient();
+  return await db.begin(async (tx) => {
+    await tx.unsafe("set transaction isolation level repeatable read, read only");
+    await tx.unsafe("set local statement_timeout = '8000ms'");
+    await tx.unsafe("set local lock_timeout = '1000ms'");
+    const rows = await tx.unsafe(
+      DUPLICATE_INVOICE_KEY_SQL[filters.source] + `
+        select source_record_hash, source_date::text as source_date,
+          row_count, raw_variant_count, cursor_key
+        from exceptions
+        where ($3::text is null or cursor_key > $3::text)
+        order by cursor_key
+        limit $4::integer`,
+      [filters.date_from, filters.date_to, filters.last_key, filters.limit + 1],
+    );
+    const hasMore = rows.length > filters.limit;
+    const selected = rows.slice(0, filters.limit).map((row) =>
+      mapDuplicateInvoiceKeyException(row as Record<string, unknown>, filters.source)
+    );
+    const lastKey = hasMore && selected.length ? selected[selected.length - 1].cursor_key : null;
+    return {
+      rows: selected.map(({ cursor_key: _cursorKey, ...safeRow }) => safeRow),
+      has_more: hasMore,
+      next_last_key: lastKey,
+    };
+  });
+}
+
 export type ScrapInvoiceTotalConflictFilters = {
   date_from: string;
   date_to: string;
