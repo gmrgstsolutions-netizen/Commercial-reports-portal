@@ -367,7 +367,7 @@ export function mapInvalidQuantityException(row: Record<string, unknown>): Inval
 }
 
 export async function loadInvalidQuantityCount(dateFrom: string, dateTo: string, dataset: string): Promise<number | null> {
-  if (!["all", "cement", "clinker", "saved_invoice_lines"].includes(dataset)) return null;
+  if (!["cement", "clinker", "saved_invoice_lines"].includes(dataset)) return null;
   const db = getClient();
   return await db.begin(async (tx) => {
     await tx.unsafe("set transaction isolation level repeatable read, read only");
