@@ -2,7 +2,7 @@ import { withSupabase } from "npm:@supabase/server@1.10.0";
 import { validateSummaryRequest } from "../_shared/request-contract.js";
 import { isResponse, preflight, readJsonBody, requireActiveAdmin, response } from "../_shared/diagnostics-auth.ts";
 import { loadMonthlyInventory, loadMonthlyOverlaps } from "../_shared/read-only-inventory.ts";
-import { loadBlankReferenceExceptionCount, loadScrapDuplicateExceptionCount } from "../_shared/exception-queries.ts";
+import { loadBlankReferenceExceptionCount, loadScrapDuplicateExceptionCount, loadScrapInvoiceTotalConflictCount } from "../_shared/exception-queries.ts";
 
 const EXCEPTION_FAMILIES = [
   "blank_invoice_reference", "duplicate_cement_invoice_key", "duplicate_clinker_invoice_key",
@@ -36,12 +36,13 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
     const overlaps = await loadMonthlyOverlaps(filters);
     const blankReferenceCount = await loadBlankReferenceExceptionCount(filters.date_from, filters.date_to, filters.dataset);
     const scrapDuplicateCount = await loadScrapDuplicateExceptionCount(filters.date_from, filters.date_to, filters.dataset);
+    const scrapTotalConflictCount = await loadScrapInvoiceTotalConflictCount(filters.date_from, filters.date_to, filters.dataset);
     return response(req, 200, {
       contract_version: "v1.reconciliation.1",
       generated_at: new Date().toISOString(),
       source_snapshot: {
-        query_version: "v1-monthly-reconciliation-2026-12-10.7",
-        snapshot_consistency: "best_effort_across_four_read_only_transactions",
+        query_version: "v1-monthly-reconciliation-2026-12-10.8",
+        snapshot_consistency: "best_effort_across_five_read_only_transactions",
         completeness: filters.dataset === "all" ? "inventory_raw_exact_normalized_and_partial_exception_counts" : "inventory_only",
         complete: false
       },
@@ -62,6 +63,11 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
           return scrapDuplicateCount === null
             ? { family, status: "not_run", count: null }
             : { family, status: "complete", count: scrapDuplicateCount };
+        }
+        if (family === "scrap_invoice_total_conflict") {
+          return scrapTotalConflictCount === null
+            ? { family, status: "not_run", count: null }
+            : { family, status: "complete", count: scrapTotalConflictCount };
         }
         return { family, status: "not_run", count: null };
       }),
