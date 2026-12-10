@@ -171,3 +171,13 @@ Before upload writes are enabled for Cement enrichment or Clinker date correctio
   - Reconciliation component build: [run 48556605937](https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/actions/runs/48556605937)
   - Latest branch integration build: [run 48556640103](https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/actions/runs/48556640103)
 - No Supabase schema, production rows, or deployments were changed.
+
+
+## Additive Cement reconciliation storage contract draft
+
+- Added `docs/CEMENT_TRADE_STORAGE_CONTRACT_DRAFT.sql` as a **draft only**. It has not been run against Supabase.
+- Proposed storage is a new private table `private.cement_dispatch_reconciliation_v1`, separate from the existing Cement table. It retains the raw Cement object, raw Trade/Non-Trade object and complete consolidated object as JSONB, along with invoice number, authoritative Cement dispatch date/MT quantity, source filenames and audit metadata.
+- Proposed save RPC is versioned `public.save_cement_dispatch_reconciliation_v1(jsonb)`; role checks are limited to active admin/dispatch uploader/uploader profiles. It rejects duplicate invoice keys in a batch and upserts corrected invoices by invoice number.
+- The draft enables RLS on the private table, revokes direct table access, and limits RPC execution to authenticated users. It still requires a formal migration workflow, security review, and validation against actual workbook payloads before use.
+- A separate read/report RPC is explicitly required before reports can consume this table; it must exclude invoice numbers in the existing cancellation register and count Cement MT once per invoice. Existing reports and legacy RPCs are not changed by the draft.
+- No Supabase migration was applied; no production rows, schema, permissions, or old portal behavior changed.
