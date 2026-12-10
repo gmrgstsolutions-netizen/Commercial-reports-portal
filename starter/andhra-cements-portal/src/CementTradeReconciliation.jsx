@@ -27,6 +27,12 @@ async function readSheet(file,required,label){
   throw new Error(label+" headers not found. Required: "+required.join(", "));
 }
 function invoiceKey(v){return clean(v).toUpperCase();}
+async function sha256(file){
+ if(!globalThis.crypto?.subtle)return "Unavailable in this browser context";
+ const bytes=await file.arrayBuffer();
+ const digest=await globalThis.crypto.subtle.digest("SHA-256",bytes);
+ return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
 function empty(v){return v===null||v===undefined||clean(v)==="";}
 function numeric(v){if(empty(v))return null;const n=Number(String(v).replace(/,/g,""));return Number.isFinite(n)?n:null;}
 function validDate(v){
@@ -77,7 +83,7 @@ export default function CementTradeReconciliation(){
   finally{setBusy(false);}
  }
  const canExport=Boolean(result&&result.matched>0&&result.issues.length===0&&result.matched===result.cementCount&&result.matched===result.tradeCount);
- function download(){
+ async function download(){
   if(!canExport)return;
   const wb=XLSX.utils.book_new();
   const data=[result.outputHeaders,...result.rows.map(r=>result.outputHeaders.map(h=>r.record[h]??""))];
@@ -86,6 +92,20 @@ export default function CementTradeReconciliation(){
   XLSX.utils.book_append_sheet(wb,ws,"Cement + Trade Enriched");
   const audit=[["Invoice No","Cement Excel Row","Trade/Non-Trade Excel Row","Cement Qty (authoritative)","Trade/Non-Trade Qty (reference only)","Quantity Difference","Match Status"],...result.rows.map(r=>[r.key,r.cementRow,r.tradeRow,r.cementQty,r.tradeQty,numeric(r.cementQty)!==null&&numeric(r.tradeQty)!==null?numeric(r.cementQty)-numeric(r.tradeQty):"", "Matched"])];
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(audit),"Reconciliation Audit");
+  const [cementHash,tradeHash]=await Promise.all([sha256(cementFile),sha256(tradeFile)]);
+  const provenance=[
+   ["Source role","Cement Dispatch (authoritative)","Trade/Non-Trade (supplementary)"],
+   ["Filename",cementFile.name,tradeFile.name],
+   ["SHA-256",cementHash,tradeHash],
+   ["Worksheet",result.cementSheet,result.tradeSheet],
+   ["Rows detected",result.cementCount,result.tradeCount],
+   ["Header row fields",result.cementHeaders.join(" | "),result.tradeHeaders.join(" | ")],
+   ["Matched invoices",result.matched,result.matched],
+   ["Unmatched rows",result.unmatchedC.length,result.unmatchedT.length],
+   ["Quantity authority","Cement Qty only","Reference/reconciliation only"],
+   ["Enrichment rule","Never overwrite nonblank Cement values","Fill blank Cement fields; retain supplementary-only fields"]
+  ];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(provenance),"Source Provenance");
   XLSX.writeFile(wb,"Cement_Trade_NonTrade_Reconciled.xlsx");
  }
  const matchedPreview=useMemo(()=>result?.rows.slice(0,20)||[],[result]);
