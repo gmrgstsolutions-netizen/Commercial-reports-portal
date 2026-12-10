@@ -1502,13 +1502,17 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         <button className="primary" onClick={() => loadReport()} disabled={busy}><RefreshCw size={16}/>{busy ? "Generating…" : "Generate Report"}</button>{!busy && (rows.length > 0 || (reportKey === "packer_stoppage" && stoppageGroups.length > 0)) && <button className="secondary" onClick={downloadExcel}>Download Excel</button>}
       </div>}
     </div>
-    <div className="button-row" style={{marginBottom:12}}>
-      <button type="button" className={activeTab==="reports"?"primary":"secondary"} onClick={()=>setActiveTab("reports")}>Reports</button>
-      <button type="button" className={activeTab==="daily_reason"?"primary":"secondary"} onClick={()=>setActiveTab("daily_reason")}>Daily Stoppage Reason Entry</button>
-      {isAdmin && <button type="button" className={activeTab==="historical_grade_upload"?"primary":"secondary"} onClick={()=>setActiveTab("historical_grade_upload")}>Historical Grade-wise Upload</button>}
-      <button type="button" className={activeTab==="historical_upload"?"primary":"secondary"} onClick={()=>setActiveTab("historical_upload")}>Historical Reason Upload</button>
-      <button type="button" className={activeTab==="common_reason_upload"?"primary":"secondary"} onClick={()=>setActiveTab("common_reason_upload")}>Common Reason Annexure Upload</button>
-      <button type="button" className={activeTab==="all_reasons"?"primary":"secondary"} onClick={()=>setActiveTab("all_reasons")}>All Stoppage Reasons</button>
+    <div className="panel report-picker">
+      <label>Choose Packing Plant workspace
+        <select value={activeTab} onChange={e=>setActiveTab(e.target.value)}>
+          <option value="reports">Reports</option>
+          <option value="daily_reason">Daily Stoppage Reason Entry</option>
+          {isAdmin && <option value="historical_grade_upload">Historical Grade-wise Upload</option>}
+          <option value="historical_upload">Historical Reason Upload</option>
+          <option value="common_reason_upload">Common Reason Annexure Upload</option>
+          <option value="all_reasons">All Stoppage Reasons</option>
+        </select>
+      </label>
     </div>
     {activeTab==="reports" && <>
     <div className="panel">
