@@ -105,6 +105,117 @@ export function mapBlankReferenceException(row: Record<string, unknown>): BlankR
   };
 }
 
+
+export type ScrapDuplicateFilters = {
+  date_from: string;
+  date_to: string;
+  limit: number;
+  last_key: string | null;
+};
+
+export type ScrapDuplicateException = {
+  source_key: "scrap";
+  source_record_id: string;
+  source_date: string | null;
+  reason_code: "DUPLICATE_SCRAP_INVOICE_ITEM_KEY";
+  severity: "warning" | "review";
+  duplicate_count: number;
+  raw_pair_variant_count: number;
+  cursor_key: string;
+};
+
+const SCRAP_DUPLICATE_CTE = \`with grouped as (
+  select
+    nullif(regexp_replace(upper(btrim(invoice_no)), '[^A-Z0-9]', '', 'g'), '') as invoice_key,
+    nullif(regexp_replace(upper(btrim(item_code)), '[^A-Z0-9]', '', 'g'), '') as item_key,
+    count(*)::bigint as duplicate_count,
+    count(distinct (invoice_no, item_code))::bigint as raw_pair_variant_count,
+    min(invoice_date) as source_date
+  from private.scrap_sales
+  where invoice_date >= $1::date and invoice_date < ($2::date + 1)
+  group by 1, 2
+  having count(*) > 1
+), exceptions as (
+  select
+    md5(invoice_key || '|' || item_key) as source_record_hash,
+    source_date,
+    duplicate_count,
+    raw_pair_variant_count,
+    'scrap_duplicate:' || md5(invoice_key || '|' || item_key) as cursor_key
+  from grouped
+  where invoice_key is not null and item_key is not null
+)\`;
+
+export function mapScrapDuplicateException(row: Record<string, unknown>): ScrapDuplicateException {
+  const hash = String(row.source_record_hash ?? "");
+  const cursorKey = String(row.cursor_key ?? "");
+  const duplicateCount = Number(row.duplicate_count ?? 0);
+  const rawPairVariantCount = Number(row.raw_pair_variant_count ?? 0);
+  if (!/^[a-f0-9]{32}$/.test(hash) || cursorKey !== "scrap_duplicate:" + hash ||
+      !Number.isSafeInteger(duplicateCount) || duplicateCount < 2 ||
+      !Number.isSafeInteger(rawPairVariantCount) || rawPairVariantCount < 1 ||
+      rawPairVariantCount > duplicateCount) {
+    throw new Error("INVALID_SCRAP_DUPLICATE_EXCEPTION");
+  }
+  return {
+    source_key: "scrap",
+    source_record_id: "scrap_duplicate:" + hash,
+    source_date: row.source_date == null ? null : String(row.source_date),
+    reason_code: "DUPLICATE_SCRAP_INVOICE_ITEM_KEY",
+    severity: rawPairVariantCount === 1 ? "warning" : "review",
+    duplicate_count: duplicateCount,
+    raw_pair_variant_count: rawPairVariantCount,
+    cursor_key: cursorKey,
+  };
+}
+
+export async function loadScrapDuplicateExceptionCount(dateFrom: string, dateTo: string, dataset: string): Promise<number | null> {
+  if (dataset !== "all" && dataset !== "scrap") return null;
+  const db = getClient();
+  return await db.begin(async (tx) => {
+    await tx.unsafe("set transaction isolation level repeatable read, read only");
+    await tx.unsafe("set local statement_timeout = '8000ms'");
+    await tx.unsafe("set local lock_timeout = '1000ms'");
+    const rows = await tx.unsafe(
+      SCRAP_DUPLICATE_CTE + " select count(*)::bigint as exception_count from exceptions",
+      [dateFrom, dateTo],
+    );
+    const count = Number(rows[0]?.exception_count ?? 0);
+    if (!Number.isSafeInteger(count) || count < 0) throw new Error("INVALID_EXCEPTION_COUNT");
+    return count;
+  });
+}
+
+export async function loadScrapDuplicateExceptionPage(filters: ScrapDuplicateFilters) {
+  if (!Number.isSafeInteger(filters.limit) || filters.limit < 1 || filters.limit > 500) {
+    throw new Error("INVALID_EXCEPTION_PAGE_LIMIT");
+  }
+  const db = getClient();
+  return await db.begin(async (tx) => {
+    await tx.unsafe("set transaction isolation level repeatable read, read only");
+    await tx.unsafe("set local statement_timeout = '8000ms'");
+    await tx.unsafe("set local lock_timeout = '1000ms'");
+    const rows = await tx.unsafe(
+      SCRAP_DUPLICATE_CTE + \`
+        select source_record_hash, source_date::text as source_date,
+          duplicate_count, raw_pair_variant_count, cursor_key
+        from exceptions
+        where ($3::text is null or cursor_key > $3::text)
+        order by cursor_key
+        limit $4::integer\`,
+      [filters.date_from, filters.date_to, filters.last_key, filters.limit + 1],
+    );
+    const hasMore = rows.length > filters.limit;
+    const selected = rows.slice(0, filters.limit).map((row) => mapScrapDuplicateException(row as Record<string, unknown>));
+    const lastKey = hasMore && selected.length ? selected[selected.length - 1].cursor_key : null;
+    return {
+      rows: selected.map(({ cursor_key: _cursorKey, ...safeRow }) => safeRow),
+      has_more: hasMore,
+      next_last_key: lastKey,
+    };
+  });
+}
+
 export async function loadBlankReferenceExceptionCount(dateFrom: string, dateTo: string, dataset: string): Promise<number | null> {
   if (dataset === "saved_allocations") return null;
   const db = getClient();
