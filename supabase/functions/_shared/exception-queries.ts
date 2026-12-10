@@ -37,6 +37,7 @@ const BLANK_REFERENCE_CTE = `with exceptions as (
   from private.cement_dispatch_details
   where dispatch_date >= $1::date and dispatch_date < ($2::date + 1)
     and nullif(btrim(invoice_no), '') is null
+    and ($3::text in ('all', 'cement'))
 
   union all
 
@@ -48,6 +49,7 @@ const BLANK_REFERENCE_CTE = `with exceptions as (
   where kind = 'invoiced'
     and report_date >= $1::date and report_date < ($2::date + 1)
     and nullif(btrim(source_ref), '') is null
+    and ($3::text in ('all', 'saved_invoice_lines'))
 
   union all
 
@@ -58,6 +60,7 @@ const BLANK_REFERENCE_CTE = `with exceptions as (
   from private.clinker_dispatch_invoices
   where invoice_date >= $1::date and invoice_date < ($2::date + 1)
     and nullif(btrim(invoice_no), '') is null
+    and ($3::text in ('all', 'clinker'))
 
   union all
 
@@ -68,6 +71,7 @@ const BLANK_REFERENCE_CTE = `with exceptions as (
   from private.scrap_sales
   where invoice_date >= $1::date and invoice_date < ($2::date + 1)
     and nullif(btrim(invoice_no), '') is null
+    and ($3::text in ('all', 'scrap'))
 
   union all
 
@@ -100,7 +104,8 @@ export function mapBlankReferenceException(row: Record<string, unknown>): BlankR
   };
 }
 
-export async function loadBlankReferenceExceptionCount(dateFrom: string, dateTo: string): Promise<number> {
+export async function loadBlankReferenceExceptionCount(dateFrom: string, dateTo: string, dataset: string): Promise<number | null> {
+  if (dataset === "saved_allocations") return null;
   const db = getClient();
   return await db.begin(async (tx) => {
     await tx.unsafe("set transaction isolation level repeatable read, read only");
@@ -108,7 +113,7 @@ export async function loadBlankReferenceExceptionCount(dateFrom: string, dateTo:
     await tx.unsafe("set local lock_timeout = '1000ms'");
     const rows = await tx.unsafe(
       BLANK_REFERENCE_CTE + " select count(*)::bigint as exception_count from exceptions",
-      [dateFrom, dateTo],
+      [dateFrom, dateTo, dataset],
     );
     const count = Number(rows[0]?.exception_count ?? 0);
     if (!Number.isSafeInteger(count) || count < 0) throw new Error("INVALID_EXCEPTION_COUNT");
