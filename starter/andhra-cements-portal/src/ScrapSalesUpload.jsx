@@ -28,7 +28,9 @@ export default function ScrapSalesUpload({ supabase, isAdmin, onUploaded }) {
   const [file, setFile] = useState(null);
   const [rows, setRows] = useState([]);
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");\n  const [sourceSheet, setSourceSheet] = useState("");\n  const [sourceHeaders, setSourceHeaders] = useState([]);
+  const [message, setMessage] = useState("");
+  const [sourceSheet, setSourceSheet] = useState("");
+  const [sourceHeaders, setSourceHeaders] = useState([]);
 
   async function readFile(selected) {
     setFile(selected);
@@ -56,7 +58,10 @@ export default function ScrapSalesUpload({ supabase, isAdmin, onUploaded }) {
       }
       if (!matrix) throw new Error("Required headers InvNo, InvoiceDate, ItemCode and Quantity were not found in any worksheet.");
 
-      const rawHeaders = matrix[headerIndex].map(clean);\n      const headers = rawHeaders.map(norm);\n      const duplicateHeaders = rawHeaders.filter((h, i) => h && headers.indexOf(norm(h)) !== i);\n      if (duplicateHeaders.length) throw new Error("Duplicate source column headings: " + [...new Set(duplicateHeaders)].join(", "));
+      const rawHeaders = matrix[headerIndex].map(clean);
+      const headers = rawHeaders.map(norm);
+      const duplicateHeaders = rawHeaders.filter((h, i) => h && headers.indexOf(norm(h)) !== i);
+      if (duplicateHeaders.length) throw new Error("Duplicate source column headings: " + [...new Set(duplicateHeaders)].join(", "));
       const ix = (...names) => {
         for (const name of names) {
           const found = headers.indexOf(norm(name));
@@ -100,10 +105,12 @@ export default function ScrapSalesUpload({ supabase, isAdmin, onUploaded }) {
         if (!invoice) issues.push("Invoice number missing");
         if (!invoiceDate) issues.push("Invalid invoice date");
         if (!itemCode) issues.push("Item code missing");
-        if (quantity === null || quantity < 0) issues.push("Invalid quantity");\n        for (const field of ["basic", "cgst", "sgst", "igst", "tax", "total"]) { const raw = get(source, field); if (clean(raw) && num(raw) === null) issues.push("Invalid " + field + " value"); }
+        if (quantity === null || quantity < 0) issues.push("Invalid quantity");
+        for (const field of ["basic", "cgst", "sgst", "igst", "tax", "total"]) { const raw = get(source, field); if (clean(raw) && num(raw) === null) issues.push("Invalid " + field + " value"); }
         const key = invoice && itemCode ? invoice + "|" + itemCode : "";
-        const duplicate = Boolean(key && seen.has(key));
-        if (key) seen.add(key);
+        const firstDuplicateRow = key && seen.has(key) ? seen.get(key) : null;
+        const duplicate = Boolean(firstDuplicateRow);
+        if (key && !seen.has(key)) seen.set(key, i + 1);
         parsed.push({
           line_key: "scrap:" + key,
           invoice_no: invoice,
@@ -126,12 +133,16 @@ export default function ScrapSalesUpload({ supabase, isAdmin, onUploaded }) {
           tax: num(get(source, "tax")) ?? 0,
           total_value: num(get(source, "total")) ?? 0,
           _row: i + 1,
+          _source: Object.fromEntries(rawHeaders.map((header, index) => [header, source[index] ?? ""])),
+          _firstDuplicateRow: firstDuplicateRow,
           _issues: issues,
           _duplicate: duplicate
         });
       }
       if (!parsed.length) throw new Error("No Scrap invoice rows found below the header.");
-      setRows(parsed);\n      setSourceSheet(selectedSheet);\n      setSourceHeaders(rawHeaders);
+      setRows(parsed);
+      setSourceSheet(selectedSheet);
+      setSourceHeaders(rawHeaders);
       const invalid = parsed.filter(row => row._issues.length).length;
       const duplicates = parsed.filter(row => row._duplicate).length;
       setMessage(selectedSheet + ": " + parsed.length + " rows read · " + (parsed.length - invalid - duplicates) + " ready · " + duplicates + " repeated invoice/item keys flagged for review (not discarded) · " + invalid + " need correction.");
@@ -142,7 +153,21 @@ export default function ScrapSalesUpload({ supabase, isAdmin, onUploaded }) {
 
   const valid = useMemo(() => rows.filter(row => !row._issues.length), [rows]);
   const invalidCount = rows.filter(row => row._issues.length).length;
-  const duplicateCount = rows.filter(row => row._duplicate).length;\n  const canExport = rows.length > 0;\n\n  async function exportPreview() {\n    if (!canExport) return;\n    const wb = XLSX.utils.book_new();\n    const data = [["Excel Row", "Invoice Key", "Invoice Date", "Item Code", "Quantity (source UOM)", "Basic Value", "CGST", "SGST", "IGST", "Tax", "Total Value", "Candidate Duplicate", "Validation", ...sourceHeaders.map(h => "Source_" + h)], ...rows.map(row => [row._row, row.invoice_no, row.invoice_date, row.item_code, row.quantity ?? "", row.basic_value, row.cgst, row.sgst, row.igst, row.tax, row.total_value, row._duplicate ? "Review; first occurrence row " + row._firstDuplicateRow : "", row._issues.join("; ") || "Valid", ...sourceHeaders.map(h => row._source[h] ?? "")])];\n    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), "Scrap V1 Preview");\n    const audit = [["Excel Row", "Invoice No", "Item Code", "Candidate Key", "First Occurrence Row", "Status"], ...rows.map(row => [row._row, row.invoice_no, row.item_code, row.invoice_no && row.item_code ? row.invoice_no + "|" + row.item_code : "", row._firstDuplicateRow ?? "", row._issues.join("; ") || (row._duplicate ? "Potential duplicate — retained for review" : "Valid")])];\n    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(audit), "Import Audit");\n    const checksum = await sha256(file);\n    const provenance = [["Source detail", "Value"], ["Filename", file.name], ["SHA-256", checksum], ["Worksheet", sourceSheet], ["Header row columns", sourceHeaders.join(" | ")], ["Rows detected", rows.length], ["Valid rows", valid.length], ["Rows with issues", invalidCount], ["Repeated invoice/item keys", duplicateCount], ["Duplicate handling", "All source rows retained; candidate duplicates flagged for review"], ["Quantity", "Original quantity precision retained; no UOM conversion or aggregation"], ["Database persistence", "Disabled; preview/export only"]];\n    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(provenance), "Source Provenance");\n    XLSX.writeFile(wb, "Scrap_V1_Import_Preview.xlsx");\n  }
+  const duplicateCount = rows.filter(row => row._duplicate).length;
+  const canExport = rows.length > 0;
+
+  async function exportPreview() {
+    if (!canExport) return;
+    const wb = XLSX.utils.book_new();
+    const data = [["Excel Row", "Invoice Key", "Invoice Date", "Item Code", "Quantity (source UOM)", "Basic Value", "CGST", "SGST", "IGST", "Tax", "Total Value", "Candidate Duplicate", "Validation", ...sourceHeaders.map(h => "Source_" + h)], ...rows.map(row => [row._row, row.invoice_no, row.invoice_date, row.item_code, row.quantity ?? "", row.basic_value, row.cgst, row.sgst, row.igst, row.tax, row.total_value, row._duplicate ? "Review; first occurrence row " + row._firstDuplicateRow : "", row._issues.join("; ") || "Valid", ...sourceHeaders.map(h => row._source[h] ?? "")])];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), "Scrap V1 Preview");
+    const audit = [["Excel Row", "Invoice No", "Item Code", "Candidate Key", "First Occurrence Row", "Status"], ...rows.map(row => [row._row, row.invoice_no, row.item_code, row.invoice_no && row.item_code ? row.invoice_no + "|" + row.item_code : "", row._firstDuplicateRow ?? "", row._issues.join("; ") || (row._duplicate ? "Potential duplicate — retained for review" : "Valid")])];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(audit), "Import Audit");
+    const checksum = await sha256(file);
+    const provenance = [["Source detail", "Value"], ["Filename", file.name], ["SHA-256", checksum], ["Worksheet", sourceSheet], ["Header row columns", sourceHeaders.join(" | ")], ["Rows detected", rows.length], ["Valid rows", valid.length], ["Rows with issues", invalidCount], ["Repeated invoice/item keys", duplicateCount], ["Duplicate handling", "All source rows retained; candidate duplicates flagged for review"], ["Quantity", "Original quantity precision retained; no UOM conversion or aggregation"], ["Database persistence", "Disabled; preview/export only"]];
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(provenance), "Source Provenance");
+    XLSX.writeFile(wb, "Scrap_V1_Import_Preview.xlsx");
+  }
 
   if (!isAdmin) {
     return <div className="panel"><div className="panel-title"><h3>Scrap Sales upload</h3><span className="pill">Administrator only</span></div><p className="muted">Scrap Sales imports are restricted to an active administrator.</p></div>;
@@ -162,7 +187,8 @@ export default function ScrapSalesUpload({ supabase, isAdmin, onUploaded }) {
       </table></div>
       {rows.length > 25 && <p className="muted">Preview shows the first 25 rows; all rows are validated.</p>}
       <p className="muted">Invoice-level Totalvalue is retained as supplied on every source row; downstream financial reports must count it once per invoice. Material UOM mappings remain pending and are not inferred or combined. Repeated Invoice No + Item Code keys are flagged, but no source rows are discarded in this preview.</p>
-      <div className="alert warning">V1 database submission is disabled. All source rows are retained in the export; candidate duplicate keys require review before any future import. No data is written to the legacy Scrap table.</div>\n      <button className="secondary" disabled={!canExport} onClick={exportPreview}>Download Scrap V1 validation workbook</button>
+      <div className="alert warning">V1 database submission is disabled. All source rows are retained in the export; candidate duplicate keys require review before any future import. No data is written to the legacy Scrap table.</div>
+      <button className="secondary" disabled={!canExport} onClick={exportPreview}>Download Scrap V1 validation workbook</button>
     </>}
   </div>;
 }
