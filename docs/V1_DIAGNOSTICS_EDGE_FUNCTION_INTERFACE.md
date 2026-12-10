@@ -2,7 +2,7 @@
 
 **Date:** 10 December 2026  
 **Branch:** feature/legacy-dispatch-weighbridge-rebuild  
-**Status:** Interface specification only. No Edge Function source, secrets, deployment, SQL, or Supabase configuration is created by this document.
+**Status:** Interface specification plus a protected, non-deployed source scaffold. No secrets, deployment, SQL, or Supabase configuration changes are performed against the live project.
 
 ## 1. Proposed functions
 
@@ -123,7 +123,7 @@ Do not leak SQL, schema details, table permissions, profile existence distinctio
 
 ## 6. Partition orchestration
 
-The first Edge Function version should serve a single bounded monthly partition, not silently scan 2023–present in one request. A future admin-only orchestration flow may request each month sequentially and combine results only when all required source partitions succeed.
+The first Edge Function version serves a single bounded monthly partition, not a 2023–present unbounded request. The current summary implementation returns independent inventory metrics and raw-exact overlap buckets M1–M6; it marks the response incomplete while normalized matches and exception counts/pages remain pending. M7 is explicitly unavailable because the current private schema has no Scrap cancellation source. A future admin-only orchestration flow may request each month sequentially and combine results only when all required source partitions succeed.
 
 For every partition persist only a minimal audit snapshot if that persistence mechanism is separately approved. Until then, return the partition result to the caller and label it non-persistent. Do not create an audit table as part of this design.
 
