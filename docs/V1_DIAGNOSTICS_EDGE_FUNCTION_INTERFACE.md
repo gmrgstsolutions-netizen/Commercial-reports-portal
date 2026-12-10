@@ -1,0 +1,165 @@
+# V1 Diagnostics Edge Function Interface
+
+**Date:** 10 December 2026  
+**Branch:** feature/legacy-dispatch-weighbridge-rebuild  
+**Status:** Interface specification only. No Edge Function source, secrets, deployment, SQL, or Supabase configuration is created by this document.
+
+## 1. Proposed functions
+
+Keep the diagnostics API separate from the existing report RPCs.
+
+| Function | Method | Purpose |
+|---|---|---|
+| `historical-diagnostics-summary` | POST | Return source inventory, overlap counts, exception counts, and partition completeness for bounded filters |
+| `historical-diagnostics-exceptions` | POST | Return one stable page of admin-only exception rows for one allow-listed exception family |
+
+Both functions require a verified Supabase access token and a current active administrator profile. No anonymous or uploader access.
+
+## 2. Request contract
+
+### Summary request
+
+```json
+{
+  "contract_version": "v1.reconciliation.1",
+  "date_from": "2023-04-01",
+  "date_to": "2026-12-10",
+  "dataset": "all"
+}
+```
+
+Rules:
+- `date_from` and `date_to` are ISO calendar dates or null.
+- Both bounds are interpreted as a half-open interval: `[date_from, date_to + 1 day)` for inclusive UI dates. The implementation must normalize this once and return the effective bounds.
+- Maximum request range: one calendar month per request for the first implementation. Historical coverage is assembled from monthly partitions by an orchestrator, not one unbounded request.
+- `dataset` is exactly one of `all, cement, saved_invoice_lines, saved_allocations, clinker, scrap, dispatch_cancellations`.
+- Reject unknown fields, unknown datasets, invalid calendar dates, reversed ranges, and requests outside the permitted historical window.
+- No arbitrary SQL, table name, column name, sort expression, raw filter, or user ID is accepted.
+
+### Exception-page request
+
+```json
+{
+  "contract_version": "v1.reconciliation.1",
+  "exception_family": "cement_saved_line_overlap",
+  "date_from": "2026-11-01",
+  "date_to": "2026-11-30",
+  "limit": 100,
+  "cursor": null
+}
+```
+
+Allow-listed exception families:
+- `blank_invoice_reference`
+- `duplicate_cement_invoice_key`
+- `duplicate_clinker_invoice_key`
+- `duplicate_scrap_invoice_item_key`
+- `scrap_invoice_total_conflict`
+- `cement_saved_line_overlap`
+- `clinker_saved_line_overlap`
+- `cement_cancellation_match`
+- `clinker_cancellation_match`
+- `scrap_cancellation_match`
+- `missing_canonical_date`
+- `invalid_quantity`
+- `ambiguous_normalized_invoice_reference`
+
+The server enforces limit 1–500 and validates cursor binding to contract version, query version, family, dates, dataset, and last stable key. Cursor is opaque, integrity-protected, and must not encode authorization claims. Reject a cursor if any bound filter changes.
+
+## 3. Authentication and authorization sequence
+
+For every request:
+
+1. Require HTTPS and a bearer access token.
+2. Verify the token with Supabase Auth using the supported server-side Auth API; do not decode a JWT and trust its unverified payload.
+3. Obtain the authenticated user ID from the verified Auth result. Ignore/reject any caller-supplied user ID or role.
+4. Resolve the current profile from the trusted `profiles` table using a narrowly scoped server-side query.
+5. Require exactly one profile row, `is_active = true`, and `role = 'admin'`.
+6. Perform authorization on every request; do not cache role decisions across requests.
+7. Only then validate filters and run the fixed read-only query family.
+8. Return the minimal contract envelope. Do not return the profile record or token claims.
+
+Do not use `user_metadata` for authorization. If the selected server-side database access method requires a privileged key, keep it in Edge Function secrets only. Never put service-role or secret keys in Vite variables, response bodies, logs, or browser bundles.
+
+## 4. Response and error contract
+
+Success uses `application/json` and the existing `v1.reconciliation.1` response envelope.
+
+Errors use a stable, non-sensitive shape:
+
+```json
+{
+  "error": {
+    "code": "FORBIDDEN",
+    "message": "Administrator access is required.",
+    "request_id": "opaque-request-id"
+  }
+}
+```
+
+Suggested status mapping:
+- 400: invalid body, date range, dataset, exception family, or cursor.
+- 401: missing, invalid, or expired access token.
+- 403: no profile, inactive profile, or non-admin profile.
+- 408/504: bounded query timeout; mark partition incomplete.
+- 429: rate limit exceeded.
+- 500: unexpected server error; return only a generic message and request ID.
+
+Do not leak SQL, schema details, table permissions, profile existence distinctions, secrets, stack traces, or raw query errors to callers.
+
+## 5. Read-only query constraints
+
+- Fixed SQL/query definitions only; no dynamic identifiers from request data.
+- Use independent source scans and one source/date partition per bounded query.
+- Never union Cement and saved lines as additive facts.
+- Never union separate Clinker invoices with saved CLN/CLINKER lines as additive facts.
+- Match cancellation references independently to Cement and Clinker.
+- Scrap item quantity totals remain null until item-wise UOM mapping is approved.
+- Return decimal totals as strings.
+- Record each source partition's status; any failure yields `complete: false`.
+- Keep summary aggregates separate from exception detail.
+- Use keyset pagination over verified stable identities; no deep OFFSET.
+- No writes, upserts, temporary tables, DDL, index creation, or legacy RPC calls.
+
+## 6. Partition orchestration
+
+The first Edge Function version should serve a single bounded monthly partition, not silently scan 2023–present in one request. A future admin-only orchestration flow may request each month sequentially and combine results only when all required source partitions succeed.
+
+For every partition persist only a minimal audit snapshot if that persistence mechanism is separately approved. Until then, return the partition result to the caller and label it non-persistent. Do not create an audit table as part of this design.
+
+## 7. Security and behavior test matrix
+
+| Test | Setup | Expected |
+|---|---|---|
+| No Authorization header | Anonymous request | 401 |
+| Malformed/expired token | Auth verification fails | 401 |
+| Token user has no profile | Verified identity, zero profile rows | 403 |
+| Inactive profile | `is_active=false` | 403 |
+| Uploader profile | Active, role uploader | 403 |
+| Viewer profile | Active, non-admin role | 403 |
+| Active admin | Current active admin row | 200 |
+| Role revoked after prior request | Next request resolves current profile | 403 |
+| Body contains `user_id` or `role` | Caller attempts identity override | 400 |
+| Invalid date / reversed range | Invalid filter | 400 |
+| Range exceeds one month | Oversized partition | 400 |
+| Unknown dataset/family | Arbitrary identifier | 400 |
+| Limit 0 or >500 | Invalid page bound | 400 |
+| Cursor reused with different filter | Cursor binding mismatch | 400 |
+| Query timeout | Bounded query exceeds limit | Incomplete partition, never complete |
+| Unexpected SQL exception | Internal error | 500 with opaque request ID only |
+| Any mutation attempt | Not part of API | No write-capable code path exists |
+
+## 8. Release gates before implementation
+
+- [ ] Check current Supabase changelog and Edge Functions documentation for supported Auth verification and runtime APIs.
+- [ ] Confirm project Edge Function deployment and secret-management configuration.
+- [ ] Confirm exact `profiles` RLS/grants and the least-privileged server-side profile lookup strategy.
+- [ ] Decide between verified user-scoped profile lookup and a narrowly scoped service-side lookup; document why.
+- [ ] Review query plans for every monthly source scan.
+- [ ] Implement automated tests for all authorization cases and request validation.
+- [ ] Run Supabase security advisors if any database function, policy, grant, or schema object is proposed.
+- [ ] Obtain explicit approval before creating/deploying any Supabase object or function.
+
+## 9. Current status
+
+The replacement portal remains browser-only and the Historical Diagnostics page remains a static admin-only shell. The interface above is a design contract. It does not create a Supabase Edge Function, invoke private tables, change database permissions, deploy code, or affect existing report RPCs.
