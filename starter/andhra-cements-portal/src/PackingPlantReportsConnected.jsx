@@ -1319,7 +1319,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         c.border = { top:{style:"thin"},bottom:{style:r===5?"medium":"thin"},left:{style:"thin"},right:{style:"thin"} };
       });
       const imageId = workbook.addImage({ base64: "data:image/png;base64," + logoBase64.trim(), extension: "png" });
-      ws.addImage(imageId, { tl: { col: 1.04, row: 1.43 }, ext: { width: 56, height: 47 } });
+      ws.addImage(imageId, { tl: { col: 1, row: 1.825 }, ext: { width: 56, height: 47 } });
       const headers = ["S.No.","Date","Start Time","End Time","Duration","OPC Qty (MT)","OPC Running Hrs","PPC Qty (MT)","PPC Running Hrs","Total Qty (MT)","Running Hrs","TPH"];
       headers.forEach((label,i) => {
         const cell = ws.getCell(6,i+2);
