@@ -2,7 +2,7 @@ import { withSupabase } from "npm:@supabase/server@1.10.0";
 import { validateSummaryRequest } from "../_shared/request-contract.js";
 import { isResponse, preflight, readJsonBody, requireActiveAdmin, response } from "../_shared/diagnostics-auth.ts";
 import { loadMonthlyInventory, loadMonthlyOverlaps } from "../_shared/read-only-inventory.ts";
-import { loadBlankReferenceExceptionCount, loadScrapDuplicateExceptionCount, loadScrapInvoiceTotalConflictCount, loadDuplicateInvoiceKeyCount } from "../_shared/exception-queries.ts";
+import { loadBlankReferenceExceptionCount, loadScrapDuplicateExceptionCount, loadScrapInvoiceTotalConflictCount, loadDuplicateInvoiceKeyCount, loadCancellationMatchCount } from "../_shared/exception-queries.ts";
 
 const EXCEPTION_FAMILIES = [
   "blank_invoice_reference", "duplicate_cement_invoice_key", "duplicate_clinker_invoice_key",
@@ -39,12 +39,14 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
     const scrapTotalConflictCount = await loadScrapInvoiceTotalConflictCount(filters.date_from, filters.date_to, filters.dataset);
     const cementDuplicateCount = await loadDuplicateInvoiceKeyCount(filters.date_from, filters.date_to, filters.dataset, "cement");
     const clinkerDuplicateCount = await loadDuplicateInvoiceKeyCount(filters.date_from, filters.date_to, filters.dataset, "clinker");
+    const cementCancellationCount = await loadCancellationMatchCount(filters.date_from, filters.date_to, filters.dataset, "cement");
+    const clinkerCancellationCount = await loadCancellationMatchCount(filters.date_from, filters.date_to, filters.dataset, "clinker");
     return response(req, 200, {
       contract_version: "v1.reconciliation.1",
       generated_at: new Date().toISOString(),
       source_snapshot: {
-        query_version: "v1-monthly-reconciliation-2026-12-10.11",
-        snapshot_consistency: "best_effort_across_seven_read_only_transactions",
+        query_version: "v1-monthly-reconciliation-2026-12-10.12",
+        snapshot_consistency: "best_effort_across_nine_read_only_transactions",
         completeness: filters.dataset === "all"
           ? "inventory_raw_exact_normalized_and_partial_exception_counts"
           : filters.dataset === "saved_allocations"
@@ -84,6 +86,16 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
           return clinkerDuplicateCount === null
             ? { family, status: "not_run", count: null }
             : { family, status: "complete", count: clinkerDuplicateCount };
+        }
+        if (family === "cement_cancellation_match") {
+          return cementCancellationCount === null
+            ? { family, status: "not_run", count: null }
+            : { family, status: "complete", count: cementCancellationCount };
+        }
+        if (family === "clinker_cancellation_match") {
+          return clinkerCancellationCount === null
+            ? { family, status: "not_run", count: null }
+            : { family, status: "complete", count: clinkerCancellationCount };
         }
         return { family, status: "not_run", count: null };
       }),
