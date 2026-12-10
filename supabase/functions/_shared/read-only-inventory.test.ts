@@ -64,5 +64,5 @@ Deno.test("single-dataset requests do not run cross-source overlap passes", asyn
   });
   assertEquals(rows[0].status, "not_run");
   assertEquals(rows[6].status, "unavailable");
-  assertEquals(rows[6].reason_code, "SCRAP_CANCELLATION_SOURCE_NOT_PRESENT");
+  assertEquals((rows[6] as { reason_code?: string }).reason_code, "SCRAP_CANCELLATION_SOURCE_NOT_PRESENT");
 });
