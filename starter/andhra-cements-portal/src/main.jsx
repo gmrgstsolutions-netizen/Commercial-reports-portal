@@ -14,6 +14,7 @@ import CementDispatchUpload from "./CementDispatchUpload.jsx";
 import ClinkerDispatchUpload from "./ClinkerDispatchUpload.jsx";
 import PackingBagUsageUpload from "./PackingBagUsageUpload.jsx";
 import CommercialReportLayout from "./CommercialReportLayout.jsx";
+import ScrapSalesUpload from "./ScrapSalesUpload.jsx";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const anon = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -582,7 +583,7 @@ function App() {
         {scrapError && <div className="alert error">{scrapError}</div>}{scrapBusy && <div className="panel"><p>Loading report from Supabase…</p></div>}
         {!scrapBusy && scrapData && <CommercialReportLayout type="scrap" reportKey={scrapReportKey} data={scrapData}/>}
         {!scrapBusy && !scrapError && scrapData===null && <div className="panel"><p className="muted">Select Refresh to load the report.</p></div>}
-      </section> : mainSection==="Uploads" ? <section><div className="section-head"><div><span className="eyebrow">SCRAP UPLOADS</span><h1>Uploads</h1><p className="muted">A separate Scrap upload screen is not currently connected to this portal workspace.</p></div></div></section> : mainSection==="Data Entry" ? <section><div className="section-head"><div><span className="eyebrow">SCRAP DATA ENTRY</span><h1>Data Entry</h1><p className="muted">Scrap sales data is currently available through the connected reporting source; no separate manual entry screen is connected here.</p></div></div></section> : <section><div className="section-head"><div><span className="eyebrow">SCRAP MASTER DATA</span><h1>Master Data</h1><p className="muted">Scrap master-data maintenance is not currently connected to this portal workspace.</p></div></div></section>) :
+      </section> : mainSection==="Uploads" ? <section><div className="section-head"><div><span className="eyebrow">SCRAP UPLOADS</span><h1>Uploads</h1><p className="muted">All Scrap Sales imports are handled here. Invoice/item lines are previewed before saving.</p></div></div><ScrapSalesUpload supabase={supabase} isAdmin={isAdmin} onUploaded={loadScrap}/></section> : mainSection==="Data Entry" ? <section><div className="section-head"><div><span className="eyebrow">SCRAP DATA ENTRY</span><h1>Data Entry</h1><p className="muted">Scrap sales data is currently available through the connected reporting source; no separate manual entry screen is connected here.</p></div></div></section> : <section><div className="section-head"><div><span className="eyebrow">SCRAP MASTER DATA</span><h1>Master Data</h1><p className="muted">Scrap master-data maintenance is not currently connected to this portal workspace.</p></div></div></section>) :
       <>
         {error && <div className="alert error">{error}</div>}
         {mainSection==="Reports" && <>
