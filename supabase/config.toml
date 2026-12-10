@@ -1,5 +1,17 @@
 project_id = "arimgpcocnbuumwfxkmp"
 
+# Preserve the currently deployed JWT settings of existing application functions.
+[functions.app-login]
+verify_jwt = false
+
+[functions.app-activity]
+verify_jwt = false
+
+[functions.manage-viewers]
+verify_jwt = false
+
+# New diagnostics endpoints require gateway JWT validation and repeat
+# Auth.getUser + active-admin profile validation inside the handler.
 [functions.historical-diagnostics-summary]
 verify_jwt = true
 
