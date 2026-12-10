@@ -1,0 +1,164 @@
+# V1 Portal Source-Code Gap Audit
+
+**Reviewed:** 10 December 2026  
+**Branch:** `feature/legacy-dispatch-weighbridge-rebuild`  
+**Status:** Read-only code audit and implementation plan. No application code or database was changed in this audit.
+
+## 1. Scope inspected
+
+Inspected the feature-branch versions of:
+- `src/CementDispatchUpload.jsx`
+- `src/CementTradeReconciliation.jsx`
+- `src/ClinkerDispatchUpload.jsx`
+- `src/ScrapSalesUpload.jsx`
+- `src/CancelledInvoicesUpload.jsx`
+- `src/main.jsx`
+- `package.json`
+
+The portal build workflow for the source-mapping commit completed successfully (Build #44). That validates compilation only; it does not validate source workbook correctness or backend data safety.
+
+## 2. Critical safety finding — current legacy writes
+
+The new portal branch still contains upload components that call existing production RPCs:
+
+| Component | Current write path | Consequence |
+|---|---|---|
+| CementDispatchUpload | `save_cement_dispatch_details` | Writes to the legacy narrow Cement table; does not preserve the agreed full source row |
+| ScrapSalesUpload | `save_scrap_sales` | Writes to the legacy Scrap table using candidate invoice+item key and mapped fields |
+| CancelledInvoicesUpload | `save_cancelled_dispatch_invoices` | Writes to the legacy current-state cancellation register, not append-only V1 history |
+| ClinkerDispatchUpload | No database write | Correctly preview/export only pending V1 storage and reporting |
+
+These are existing component behaviors, not writes performed during this audit. No upload was submitted and no database change was made.
+
+**Required implementation gate:** For the new portal's V1 workflow, do not invoke those legacy RPCs for the new source contracts. Replace them only after approved V1 RPCs exist and have been independently security-reviewed. Until then, present Cement, Scrap and dispatch-cancellation imports as validation/export-only or disable their database submit actions with a clear notice. Do not alter the legacy RPCs or old portal.
+
+## 3. Component-specific gaps
+
+### 3.1 CementDispatchUpload.jsx — high priority
+
+Observed behavior:
+- Reads only the first worksheet.
+- Detects a header row by InvNo, Dispatchdate and ItemCode.
+- Maps a restricted subset into a legacy RPC payload.
+- Sets OA number, Packslip number and district to empty strings.
+- Does not retain the full 34 agreed Cement source columns in its submitted payload.
+- Uses a batch loop that writes each 500-row chunk separately; a later chunk failure can leave earlier chunks saved.
+- Its local header normalizer removes punctuation, which is acceptable for matching header labels but must not be reused for invoice identity.
+- Current duplicate check is within the workbook only; it cannot validate committed V1 state.
+
+Required V1 behavior:
+- Retain every original source field and original row payload.
+- Profile all worksheets or explicitly select the correct source sheet; report which sheet is used.
+- Keep source precision and report date as Dispatchdate.
+- Use trim + uppercase only for invoice identity, preserving punctuation/internal characters.
+- Stage, validate and publish through the V1 batch contract, with all chunks treated as one publication unit.
+- Never silently substitute missing OA/Packslip/District fields with invented values.
+
+### 3.2 CementTradeReconciliation.jsx — high priority
+
+Observed behavior:
+- Reads the first worksheet in each workbook that contains required headers.
+- It correctly retains Cement nonblank values, fills blank shared columns and retains Trade-only columns in the export.
+- It checks duplicate and unmatched invoice numbers and keeps Cement Qty authoritative.
+- It is preview/export-only; no DB save is attempted.
+- **Invoice key function removes every non-alphanumeric character** using `toUpperCase()` after the generic header-style normalization is applied. This is broader than the approved identity rule and can collapse distinct invoice numbers containing punctuation.
+- It validates Qty as numeric but does not verify exact source decimal precision or numeric-cell semantics for every field.
+- The exported workbook does not include a complete row-level source payload/checksum provenance for every original column and source sheet metadata.
+
+Required V1 behavior:
+- Introduce a dedicated invoice-key normalizer: trim outer whitespace + uppercase only.
+- Keep header-name normalization separate from invoice-key normalization.
+- Retain raw source rows, exact source headings, worksheet names, row numbers and source file metadata.
+- Keep the current strict one-to-one match gate and Cement-authoritative Qty rule.
+- Include row-level differences and unmatched/duplicate diagnostics in reconciliation output.
+
+### 3.3 ClinkerDispatchUpload.jsx — medium priority
+
+Observed behavior:
+- Requires all 22 agreed source headers.
+- Preserves all source columns in an export sheet.
+- Correctly treats InvoiceDate as report date and Shippeddate as separate.
+- Blocks duplicate invoice numbers in the workbook.
+- Does not submit to Supabase, which is appropriate until V1 storage/RPCs are approved.
+- Uses invoice number trim + uppercase; this matches the currently agreed normalization rule.
+- Does not calculate a file checksum or validate invoice uniqueness against historical committed V1 rows.
+
+Required V1 behavior:
+- Retain preview-only until approved V1 import API is available.
+- Add source file/sheet provenance and checksum.
+- Distinguish duplicate source rows from corrected re-uploads only after the server checks committed history.
+- Validate the source invoice grain across all historical workbooks before a unique constraint is chosen.
+
+### 3.4 ScrapSalesUpload.jsx — critical identity and financial gaps
+
+Observed behavior:
+- Reads a worksheet with the minimum four required headers and maps a subset of 19 source fields.
+- Converts quantity and financial values to JavaScript Number.
+- Creates candidate line key from normalized invoice + item code and marks later occurrences as duplicates.
+- Writes through legacy `save_scrap_sales`.
+- Sends Totalvalue on each item row.
+- Does not compare repeated Totalvalue values across invoice lines before save.
+- Does not retain complete original source row/header payload in the legacy RPC submission.
+- Current duplicate logic will collapse a legitimate repeated InvoiceNo + ItemCode source line if it occurs within the workbook.
+
+Required V1 behavior:
+- Disable legacy submit for the new V1 source contract.
+- Preserve the complete raw source row and original `Warehosue` header spelling.
+- Do not enforce invoice+item uniqueness until all eight previously observed repeated pairs are classified against source workbooks.
+- Validate invoice-level Totalvalue consistency; count it once per invoice in invoice-level summaries.
+- Preserve quantity precision and leave UOM unmapped; never aggregate unlike materials.
+- Use server-side staging and validation before any publication.
+
+### 3.5 CancelledInvoicesUpload.jsx — high priority
+
+Observed behavior:
+- Reads InvoiceType, Invoicedate and Invoiceno.
+- Deduplicates by invoice number within the workbook.
+- Writes to legacy `save_cancelled_dispatch_invoices`.
+- Legacy storage is current-state keyed by invoice number; it does not implement the V1 append-only correction/revoke/reinstate event history.
+- Client message reports matched/unmatched counts returned by the legacy function, but this does not prove independent Cement and Clinker match coverage.
+
+Required V1 behavior:
+- Disable legacy submit for the new V1 cancellation contract.
+- Stage source events and retain unmatched events.
+- Match by normalized invoice number alone against Cement and Clinker independently, regardless of InvoiceType.
+- Keep original source dispatch rows; apply cancellation as a report filter.
+- Implement append-only admin correction actions in the approved V1 API.
+
+## 4. Report path observations
+
+`main.jsx` still defines legacy dispatch and Scrap report RPC names, including `get_state_district_report`, `get_clinker_customer_report`, `get_transporter_dispatch_report`, `get_under_loading_report`, `get_trade_non_dispatches`, `get_invoice_wise_report_v2`, `get_scrap_sales_report` and `get_scrap_invoice_wise_report_v2`.
+
+These are legacy report paths and are not the proposed V1 report endpoints. The new V1 Clinker data cannot be represented as report-ready merely because the Clinker preview/export exists. Before switching the new portal's report views, implement and test independent V1 report RPCs using the agreed canonical dates, cancellation filters and aggregation grains.
+
+The existing UI may continue to show current legacy reports while the V1 reports are built in parallel, but labels and data sources must make the distinction clear. Do not silently mix V1 and legacy datasets.
+
+## 5. Recommended isolated implementation sequence
+
+1. Add a V1-only feature flag/data-source boundary in the new portal; do not modify old portal or existing production report functions.
+2. Make new-contract Cement, Scrap and dispatch-cancellation upload components validation/export-only until V1 RPCs exist; ensure no click path invokes the legacy save RPCs for those workflows.
+3. Correct the dedicated invoice-key normalization in Cement/Trade reconciliation without changing header normalization.
+4. Add shared source-file provenance, raw-row retention and structured validation diagnostics to all V1 import previews.
+5. Implement V1 server-side batch staging/validation/atomic publication only after the storage and security design is explicitly approved.
+6. Implement read-only V1 report RPCs and reconcile them against historical source files before exposing V1 report tabs.
+7. Keep the existing legacy reports available separately until the V1 comparison and cutover are approved.
+
+## 6. Release blockers
+
+- Original 2023+ Cement, Trade/Non-Trade, Clinker, Scrap and ReversedInvoice workbooks are not currently available in the Library search results.
+- The eight repeated Scrap invoice/item candidate pairs are not classified.
+- No V1 schema or RPCs have been created.
+- The Packer Cleaning security/dependency finding from the prior audit remains separate and unresolved; do not modify its tables, triggers or privileges as part of dispatch V1.
+- Build success is not a data validation or production readiness sign-off.
+
+## 7. Explicit non-actions
+
+This audit did not:
+- call any upload RPC;
+- change Supabase schema, grants, RLS, data or functions;
+- change old portal code or production deployment;
+- change APK code;
+- import historical workbooks;
+- create an executable migration.
+
+**Conclusion:** The new portal has useful preview foundations, but the Cement, Scrap and cancellation submit buttons still target legacy production RPCs. The next safe code change should remove that legacy write path from the new V1 workflow before adding any V1 persistence.
