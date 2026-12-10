@@ -64,7 +64,7 @@ Allow-listed exception families:
 - `invalid_quantity`
 - `ambiguous_normalized_invoice_reference`
 
-The server enforces limit 1–500 and validates cursor binding to contract version, query version, family, dates, dataset, and last stable key. Cursor is opaque, integrity-protected, and must not encode authorization claims. Reject a cursor if any bound filter changes.
+The server enforces limit 1–500 and validates cursor binding to contract version, query version, family, dates, dataset, and last stable key. The feature branch now implements AES-256-GCM encrypted cursors with a fresh nonce, 15-minute expiry, 4,096-character cap, and authenticated filter binding. The runtime secret `DIAGNOSTICS_CURSOR_ENCRYPTION_SECRET` is required before cursor use and has not been configured in the live project. Cursor contents must not encode authorization claims. Reject a cursor if any bound filter changes.
 
 ## 3. Authentication and authorization sequence
 
@@ -156,6 +156,7 @@ For every partition persist only a minimal audit snapshot if that persistence me
 - [ ] Confirm exact `profiles` RLS/grants and the least-privileged server-side profile lookup strategy.
 - [ ] Decide between verified user-scoped profile lookup and a narrowly scoped service-side lookup; document why.
 - [ ] Review query plans for every monthly source scan.
+- [x] Implement encrypted cursor codec and unit tests for round-trip, tampering, expiry, and filter binding.
 - [ ] Implement automated tests for all authorization cases and request validation.
 - [ ] Run Supabase security advisors if any database function, policy, grant, or schema object is proposed.
 - [ ] Obtain explicit approval before creating/deploying any Supabase object or function.
