@@ -1,8 +1,7 @@
 import { validateSummaryRequest } from "../_shared/request-contract.js";
 import { isResponse, preflight, readJsonBody, requireActiveAdmin, response } from "../_shared/diagnostics-auth.ts";
-import { loadMonthlyInventory } from "../_shared/read-only-inventory.ts";
+import { loadMonthlyInventory, loadMonthlyOverlaps } from "../_shared/read-only-inventory.ts";
 
-const OVERLAP_PASSES = ["M1", "M2", "M3", "M4", "M5", "M6", "M7"];
 const EXCEPTION_FAMILIES = [
   "blank_invoice_reference", "duplicate_cement_invoice_key", "duplicate_clinker_invoice_key",
   "duplicate_scrap_invoice_item_key", "scrap_invoice_total_conflict", "cement_saved_line_overlap",
@@ -32,12 +31,13 @@ Deno.serve(async (req: Request) => {
 
   try {
     const inventory = await loadMonthlyInventory(filters);
+    const overlaps = await loadMonthlyOverlaps(filters);
     return response(req, 200, {
       contract_version: "v1.reconciliation.1",
       generated_at: new Date().toISOString(),
       source_snapshot: {
         query_version: "v1-monthly-inventory-2026-12-10.1",
-        completeness: "inventory_only",
+        completeness: filters.dataset === "all" ? "inventory_and_raw_exact_overlap" : "inventory_only",
         complete: false
       },
       filters: {
@@ -46,9 +46,7 @@ Deno.serve(async (req: Request) => {
         dataset: filters.dataset
       },
       inventory,
-      overlap_summary: OVERLAP_PASSES.map(pass_key => ({
-        pass_key, status: "not_run", reason_code: "OVERLAP_QUERY_PENDING"
-      })),
+      overlap_summary: overlaps,
       exception_counts: EXCEPTION_FAMILIES.map(family => ({
         family, status: "not_run", count: null
       })),
