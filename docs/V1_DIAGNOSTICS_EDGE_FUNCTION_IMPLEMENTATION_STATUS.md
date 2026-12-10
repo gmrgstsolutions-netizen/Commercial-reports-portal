@@ -37,7 +37,7 @@ No service-role API key is used by the diagnostics authorization helper. The ver
 
 ## 4. Deliberate partial state
 
-The summary endpoint now returns monthly inventory, M1–M6 raw-exact overlap buckets, normalized candidate comparison buckets for M1 Cement and M2 Clinker, and completed counts for `blank_invoice_reference` and `duplicate_scrap_invoice_item_key` when the selected dataset includes those sources. It explicitly sets `complete=false`; other exception counts remain `not_run`. M7 is `unavailable` because the current private schema has no Scrap cancellation source. The exception-page endpoint serves `blank_invoice_reference` and `duplicate_scrap_invoice_item_key`; all other families remain fail-closed.
+The summary endpoint now returns monthly inventory, M1–M6 raw-exact overlap buckets, normalized candidate comparison buckets for M1 Cement and M2 Clinker, and completed counts for `blank_invoice_reference`, `duplicate_scrap_invoice_item_key`, and `scrap_invoice_total_conflict` when the selected dataset includes those sources. It explicitly sets `complete=false`; other exception counts remain `not_run`. M7 is `unavailable` because the current private schema has no Scrap cancellation source. The exception-page endpoint serves those three families; all other families remain fail-closed.
 
 ## 5. Automated validation
 
@@ -104,7 +104,7 @@ The feature branch now contains `cursor-crypto.ts`:
 - The exception endpoint validates any supplied cursor against the exact request filters and rejects tampered, expired, or mismatched cursors.
 - The runtime secret name is `DIAGNOSTICS_CURSOR_ENCRYPTION_SECRET`; it has not been created or set in Supabase. No cursor can be issued or consumed in a deployed function until that secret is configured.
 
-The exception endpoint now serves `blank_invoice_reference` and `duplicate_scrap_invoice_item_key` using stable, hashed source/group identities and encrypted keyset cursors. Other exception families remain fail-closed with `503 DIAGNOSTICS_QUERY_NOT_READY`. CI now runs cursor round-trip, tampering, expiry, filter-binding, secret-strength, and key-length tests. Build #150 passed the complete workflow: Edge Function type-check, Deno tests, Node contract tests, and Vite build.
+The exception endpoint now serves `blank_invoice_reference`, `duplicate_scrap_invoice_item_key`, and `scrap_invoice_total_conflict` using stable, hashed source/group identities and encrypted keyset cursors. Other exception families remain fail-closed with `503 DIAGNOSTICS_QUERY_NOT_READY`. CI now runs cursor round-trip, tampering, expiry, filter-binding, secret-strength, and key-length tests. Build #150 passed the complete workflow: Edge Function type-check, Deno tests, Node contract tests, and Vite build.
 
 
 ## 11. Normalized reference candidate stage
@@ -163,3 +163,14 @@ Build #185 passed after the blank-reference and Scrap duplicate exception famili
 - the Vite portal build.
 
 Run: https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/actions/runs/48593976571
+
+
+## 15. Scrap invoice total conflict exception
+
+The `scrap_invoice_total_conflict` family is now implemented. It groups Scrap rows by the exact stored invoice number and flags an invoice only when its non-null `total_value` has more than one distinct value across its lines. This matches the rule that invoice-level Totalvalue is counted once and must not be summed once per material line.
+
+The page returns one row per invoice with a hashed invoice identity, line count, number of distinct total-value variants, and minimum/maximum total value serialized as exact decimal strings. It does not expose the raw invoice number and does not aggregate or interpret Scrap quantity/UOM.
+
+Read-only November 2026 verification returned 0 conflicts and an empty first page. Both multi-line invoices observed in that month had a consistent invoice total across all their lines. This is a month-specific result, not a statement about the full historical period.
+
+The summary now describes dataset-specific partial completeness accurately: selected Scrap/Cement/Clinker/saved-invoice/cancellation partitions include applicable partial exception counts; saved allocations remain inventory-only. The query version is `v1-monthly-reconciliation-2026-12-10.9`; the exception-page query version is `v1-exception-page-2026-12-10.6`.
