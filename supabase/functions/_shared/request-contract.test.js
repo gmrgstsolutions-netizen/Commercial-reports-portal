@@ -4,6 +4,7 @@ import {
   validateSummaryRequest,
   validateExceptionPageRequest,
   isCalendarDate,
+  isActiveAdminProfile,
   MAX_PAGE_SIZE
 } from "./request-contract.js";
 
@@ -66,4 +67,12 @@ test("rejects empty and oversized cursors", () => {
 test("rejects caller-supplied identity and role fields", () => {
   assert.equal(validateExceptionPageRequest({ ...exceptionPage(), role: "admin" }).code, "UNKNOWN_FIELD");
   assert.equal(validateExceptionPageRequest({ ...exceptionPage(), user_id: "other-user" }).code, "UNKNOWN_FIELD");
+});
+
+test("authorizes only a current active administrator profile", () => {
+  assert.equal(isActiveAdminProfile({ role: "admin", is_active: true }), true);
+  assert.equal(isActiveAdminProfile({ role: "admin", is_active: false }), false);
+  assert.equal(isActiveAdminProfile({ role: "uploader", is_active: true }), false);
+  assert.equal(isActiveAdminProfile({ role: "viewer", is_active: true }), false);
+  assert.equal(isActiveAdminProfile(null), false);
 });
