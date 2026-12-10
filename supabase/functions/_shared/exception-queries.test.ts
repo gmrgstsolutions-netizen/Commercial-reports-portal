@@ -1,5 +1,5 @@
 import { assertEquals, assertThrows } from "jsr:@std/assert@1.0.10";
-import { mapBlankReferenceException, mapScrapDuplicateException, mapScrapInvoiceTotalConflictException } from "./exception-queries.ts";
+import { mapBlankReferenceException, mapScrapDuplicateException, mapScrapInvoiceTotalConflictException, mapDuplicateInvoiceKeyException } from "./exception-queries.ts";
 
 Deno.test("blank-reference exception mapper exposes stable hashed IDs only", () => {
   const mapped = mapBlankReferenceException({
@@ -119,4 +119,42 @@ Deno.test("Scrap invoice total conflict mapper rejects unsafe decimal output", (
     maximum_total_value: "1300.50",
     cursor_key: "scrap_total_conflict:abcdef0123456789abcdef0123456789",
   }));
+});
+
+
+Deno.test("normalized Cement duplicate invoice mapper emits a review-only hashed group", () => {
+  const mapped = mapDuplicateInvoiceKeyException({
+    source_record_hash: "abcdef0123456789abcdef0123456789",
+    source_date: "2026-11-18",
+    row_count: "2",
+    raw_variant_count: "2",
+    cursor_key: "cement_normalized:abcdef0123456789abcdef0123456789",
+  }, "cement");
+  assertEquals(mapped.source_key, "cement");
+  assertEquals(mapped.reason_code, "DUPLICATE_CEMENT_INVOICE_KEY");
+  assertEquals(mapped.severity, "review");
+  assertEquals(mapped.row_count, 2);
+  assertEquals(mapped.raw_variant_count, 2);
+});
+
+Deno.test("normalized Clinker duplicate invoice mapper emits a review-only hashed group", () => {
+  const mapped = mapDuplicateInvoiceKeyException({
+    source_record_hash: "abcdef0123456789abcdef0123456789",
+    source_date: null,
+    row_count: "3",
+    raw_variant_count: "2",
+    cursor_key: "clinker_normalized:abcdef0123456789abcdef0123456789",
+  }, "clinker");
+  assertEquals(mapped.source_key, "clinker");
+  assertEquals(mapped.reason_code, "DUPLICATE_CLINKER_INVOICE_KEY");
+});
+
+Deno.test("normalized duplicate invoice mapper rejects a single raw reference", () => {
+  assertThrows(() => mapDuplicateInvoiceKeyException({
+    source_record_hash: "abcdef0123456789abcdef0123456789",
+    source_date: null,
+    row_count: "2",
+    raw_variant_count: "1",
+    cursor_key: "cement_normalized:abcdef0123456789abcdef0123456789",
+  }, "cement"));
 });
