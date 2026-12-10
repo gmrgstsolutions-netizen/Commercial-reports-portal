@@ -352,7 +352,7 @@ export function mapInvalidQuantityException(row: Record<string, unknown>): Inval
   if (!["cement", "clinker", "saved_invoice_lines"].includes(sourceKey) ||
       !/^[a-f0-9]{32}$/.test(hash) ||
       cursorKey !== "invalid_qty:" + sourceKey + ":" + hash ||
-      (quantity !== null && !/^-?\\d+(\\.\\d+)?$/.test(quantity))) {
+      (quantity !== null && !/^-?\d+(\.\d+)?$/.test(quantity))) {
     throw new Error("INVALID_QUANTITY_EXCEPTION");
   }
   return {
