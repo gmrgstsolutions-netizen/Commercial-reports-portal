@@ -329,3 +329,40 @@ test("rejects invalid dispatch quantity returned as a JavaScript number", () => 
   });
   assert.ok(errors.some(error => error.includes("quantity must be a decimal string")));
 });
+
+
+test("accepts normalized invoice ambiguity exception with per-source cardinalities", () => {
+  assert.deepEqual(validateExceptionPage({
+    contract_version: "v1.reconciliation.1",
+    rows: [{
+      source_key: "cement_saved_lines",
+      source_record_id: "cement_saved_lines:0123456789abcdef0123456789abcdef",
+      reason_code: "AMBIGUOUS_NORMALIZED_INVOICE_REFERENCE",
+      severity: "review",
+      source_date: "2026-11-18",
+      left_row_count: 1,
+      right_row_count: 2,
+      left_raw_variant_count: 1,
+      right_raw_variant_count: 2
+    }],
+    page: { limit: 100, next_cursor: null }
+  }), []);
+});
+
+test("rejects normalized ambiguity counts that exceed source row counts", () => {
+  const errors = validateExceptionPage({
+    contract_version: "v1.reconciliation.1",
+    rows: [{
+      source_key: "clinker_saved_lines",
+      source_record_id: "clinker_saved_lines:0123456789abcdef0123456789abcdef",
+      reason_code: "AMBIGUOUS_NORMALIZED_INVOICE_REFERENCE",
+      severity: "review",
+      left_row_count: 1,
+      right_row_count: 2,
+      left_raw_variant_count: 2,
+      right_raw_variant_count: 1
+    }],
+    page: { limit: 100, next_cursor: null }
+  });
+  assert.ok(errors.some(error => error.includes("left_raw_variant_count cannot exceed")));
+});
