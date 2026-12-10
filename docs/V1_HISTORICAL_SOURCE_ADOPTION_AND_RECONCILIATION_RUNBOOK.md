@@ -173,3 +173,41 @@ If the original workbooks later become available, compare them against the exist
 ## 8. Next concrete implementation artifact
 
 Build a read-only reconciliation report contract and portal diagnostics view that presents the Stage A–D outputs independently by dataset. Keep it feature-flagged/offline until a reviewed read-only data source is selected. This is the next implementation boundary; it does not require a schema migration or production write.
+
+
+## 9. Additional read-only RPC contract findings (10-Dec-2026)
+
+The following function definitions were inspected read-only in Supabase after this runbook was drafted. These observations are important because a function name alone does not prove that it returns raw source rows or is suitable for import reconciliation.
+
+### `public.get_trade_non_dispatches(date)`
+
+- Accepts one month date and returns JSON grouped by state and district, with DLR, DTR, GODOWN, INS, MSP and grand-total quantities.
+- Its base is `private.report_saved_lines` with `kind='invoiced'`, report date in the selected month, and product codes excluding CLN/CLINKER.
+- It excludes invoices present in `private.cancelled_dispatch_invoices`.
+- It enriches state, district and sales channel from `private.cement_dispatch_details`, first by line_key and then by invoice number.
+- It does **not** return raw Trade/Non-Trade source rows, OA No, Packslip No, transporter detail, full supplementary columns, or invoice-level match diagnostics.
+- Therefore it is an aggregate report RPC, not a valid source for the user's invoice-by-invoice Cement enrichment. Do not use it to populate V1 Trade/Non-Trade fields.
+
+### `public.get_month_wise_yearly_report(integer)`
+
+- Reads `private.report_saved_lines` where `kind='invoiced'` for the financial year.
+- Excludes rows whose source_ref matches `private.cancelled_dispatch_invoices`.
+- Derives Cement product totals and CLN/CLINKER totals from that combined saved-line source.
+- This is an existing legacy summary contract. Preserve it for the old portal; do not add separate Cement or Clinker table quantities on top of it.
+
+### `private.clinker_customer_report_data(date)` via `public.get_clinker_customer_report(date)`
+
+- The report's fact rows are `private.report_saved_lines` filtered to CLN/CLINKER, not a direct aggregation of `private.clinker_dispatch_invoices`.
+- It uses the selected date for OD, month start for MTD, and April 1 financial-year start for YTD.
+- It attempts customer enrichment from the separate Clinker table using invoice number, then vehicle/date/quantity matching fallbacks.
+- It excludes rows matching `private.cancelled_dispatch_invoices`.
+- The public wrapper enforces viewer date and report permission checks.
+- This explains why separate Clinker invoice table coverage and legacy Clinker report coverage must be reconciled, not simply unioned. Keep this legacy report unchanged.
+
+### `public.get_invoice_wise_report_v2(...)`
+
+- Reads invoice rows from `private.cement_dispatch_details` and returns a paged Cement invoice detail result.
+- Its current SQL definition does not filter cancelled invoice numbers in the count or row selection.
+- Do not silently alter this legacy behavior as part of V1. A V1 report contract must explicitly define cancellation exclusion and cancellation-register visibility, then be tested independently.
+
+These findings are function-definition inspections only; no function was invoked with user data and no production objects were changed.
