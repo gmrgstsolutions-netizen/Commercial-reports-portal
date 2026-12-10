@@ -44,7 +44,7 @@ export default function ClinkerDispatchUpload(){
  }
  return <div className="panel">
   <div className="panel-title"><h3>Clinker dispatch file upload</h3><span className="pill">V1 validation preview</span></div>
-  <p className="muted">InvoiceDate is the reporting date for OD / MTD / YTD. Shippeddate is retained separately and is never substituted for InvoiceDate. All 23 source fields are preserved in the preview export.</p>
+  <p className="muted">InvoiceDate is the reporting date for OD / MTD / YTD. Shippeddate is retained separately and is never substituted for InvoiceDate. All 22 source fields are preserved in the preview export.</p>
   <div className="alert warning">V1 database upload is not enabled yet. The existing save function cannot retain Shippeddate as a separate source field. This screen validates and exports the complete V1 import file only; it will not write incomplete records to the legacy table.</div>
   <label>Choose Clinker Dispatch workbook<input type="file" accept=".xls,.xlsx" onChange={e=>readFile(e.target.files?.[0]||null)}/></label>
   {file&&<p className="muted">Selected: {file.name}</p>}{notice&&<div className="alert success">{notice}</div>}{error&&<div className="alert error">{error}</div>}
