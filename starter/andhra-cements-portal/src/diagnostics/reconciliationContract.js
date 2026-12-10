@@ -93,8 +93,11 @@ export function validateExceptionPage(value) {
   if (!Array.isArray(value.rows)) errors.push("rows must be an array.");
   else value.rows.forEach((row, index) => {
     if (!isObject(row)) errors.push(`rows[${index}] must be an object.`);
-    else for (const key of ["source_key", "source_record_id", "reason_code", "severity"]) {
-      if (typeof row[key] !== "string" || !row[key].trim()) errors.push(`rows[${index}].${key} is required.`);
+    else {
+      for (const key of ["source_key", "source_record_id", "reason_code", "severity"]) {
+        if (typeof row[key] !== "string" || !row[key].trim()) errors.push(`rows[${index}].${key} is required.`);
+      }
+      if (row.source_date !== undefined && row.source_date !== null && !isIsoDate(row.source_date)) errors.push(`rows[${index}].source_date must be an ISO date or null.`);
     }
   });
   if (!isObject(value.page) || !Number.isSafeInteger(value.page.limit) || value.page.limit < 1 || value.page.limit > MAX_DIAGNOSTIC_PAGE_SIZE) errors.push("page.limit is invalid.");
