@@ -168,7 +168,7 @@ A first executable, read-only inventory pass is now implemented in `supabase/fun
 - Enforces the request validator's one-calendar-month window.
 - Returns row counts, candidate key-group counts, blank key row counts, duplicate candidate groups/excess rows, min/max dates, and MT quantity totals only for MT sources.
 - Scrap quantity_total is always null because its item UOM mappings have not been supplied.
-- The response sets `complete=false`. For `dataset=all`, it includes M1–M6 raw-exact overlap buckets; source-filtered requests return inventory only and mark cross-source passes `not_run`. Normalized candidate analysis and exception families remain `not_run`. It must not be mistaken for a completed reconciliation.
+- The response sets `complete=false`. For `dataset=all`, it includes M1–M6 raw-exact overlap buckets; source-filtered requests return inventory only and mark cross-source passes `not_run`. M1 and M2 normalized candidate counts are now implemented, with ambiguity exception counts and a paginated hashed exception page. Other exception families remain partial or `not_run`; it must not be mistaken for a completed reconciliation.
 
 ### Read-only query-plan review
 
@@ -215,7 +215,7 @@ The summary endpoint now implements M1–M6 as independent, date-bounded raw-exa
 - does not normalize references or auto-select a match; and
 - executes in a separate read-only transaction with the same 8-second statement timeout.
 
-The endpoint reports `match_mode=raw_exact`. Normalized candidate matches remain a later diagnostic pass and must never be conflated with raw exact matches.
+The endpoint reports `match_mode=raw_exact`. M1 and M2 normalized candidate matches are reported separately from raw exact matches and must never be conflated with them.
 
 ### November 2026 raw-exact verification snapshot
 
@@ -237,14 +237,14 @@ Interpretation boundaries:
 
 A read-only EXPLAIN of M1 showed a full hash join, using the existing saved-line date index on the right and a bounded sequential scan of Cement on the left (planner total cost approximately 12,177). No new index was created. The six passes are separate statements, not one large multi-source join.
 
-The response remains `complete=false`: normalized candidate comparisons and exception counts/pages are not yet implemented. A source-filtered request runs inventory only and explicitly marks cross-source passes `not_run` because all datasets are not in scope.
+The response remains `complete=false`: several exception families are still pending, and source-filtered requests run inventory only while explicitly marking cross-source passes `not_run` because all datasets are not in scope.
 
 
 ## 12. Exception cursor security
 
 The feature branch implements AES-256-GCM encrypted cursors with a fresh 12-byte nonce. Authenticated additional data binds each cursor to the contract version, query version, exception family, date range, and page limit. The encrypted payload contains only a bounded internal last-key plus issue/expiry timestamps. Cursors expire after 15 minutes and are capped at 4,096 characters.
 
-The exception endpoint validates supplied cursors but does not yet return exception rows. The runtime secret `DIAGNOSTICS_CURSOR_ENCRYPTION_SECRET` is not configured in Supabase; this is an explicit deployment gate. No raw invoice number or actor identity is exposed in the cursor.
+The exception endpoint now returns rows for the implemented families using hashed identities and encrypted keyset cursors. The runtime secret `DIAGNOSTICS_CURSOR_ENCRYPTION_SECRET` is not configured in Supabase; this remains an explicit deployment gate. No raw invoice number or actor identity is exposed in the cursor.
 
 
 ## 13. Ambiguous normalized reference exception family
