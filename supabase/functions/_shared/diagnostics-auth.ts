@@ -8,6 +8,19 @@ export type AuthorizedAdmin = {
 
 const jsonHeaders = { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" };
 
+export function resolveServerApiKey(secretKeysJson: string | null, legacyServiceRoleKey: string | null): string | null {
+  if (secretKeysJson) {
+    try {
+      const parsed = JSON.parse(secretKeysJson);
+      if (parsed && typeof parsed.default === "string" && parsed.default.trim()) return parsed.default;
+    } catch {
+      // Fall through to the legacy key only for projects not yet migrated.
+    }
+  }
+  return legacyServiceRoleKey?.trim() || null;
+}
+
+
 function allowedOrigin(req: Request): string | null | false {
   const origin = req.headers.get("Origin");
   if (!origin) return null;
@@ -46,13 +59,16 @@ export async function requireActiveAdmin(req: Request): Promise<AuthorizedAdmin 
   if (!match) return response(req, 401, { error: { code: "UNAUTHENTICATED", message: "A valid signed-in session is required.", request_id: requestId } });
 
   const url = Deno.env.get("SUPABASE_URL") ?? "";
-  const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-  if (!url || !serviceKey) {
+  const serverKey = resolveServerApiKey(
+    Deno.env.get("SUPABASE_SECRET_KEYS"),
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")
+  ) ?? "";
+  if (!url || !serverKey) {
     console.error("Diagnostics auth configuration missing", { requestId });
     return response(req, 503, { error: { code: "SERVICE_NOT_CONFIGURED", message: "Diagnostics service is not configured.", request_id: requestId } });
   }
 
-  const admin = createClient(url, serviceKey, {
+  const admin = createClient(url, serverKey, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false }
   });
   try {
