@@ -163,12 +163,12 @@ A first executable, read-only inventory pass is now implemented in `supabase/fun
 - Reads the platform-provided `SUPABASE_DB_URL` only inside the Edge Function runtime; it is never sent to the browser.
 - Uses a pinned Postgres.js dependency and disables prepared statements for transaction-pool compatibility.
 - Uses one connection per function isolate.
-- Every inventory batch runs in an explicit PostgreSQL read-only transaction with an 8-second statement timeout and 1-second lock timeout.
+- Every inventory and overlap batch runs in its own explicit PostgreSQL `REPEATABLE READ, READ ONLY` transaction with an 8-second statement timeout and 1-second lock timeout. The combined response is best-effort across two transactions, not a single shared snapshot.
 - Uses parameterized date and kind values. Table names, column names, and SQL statements are fixed in source code.
 - Enforces the request validator's one-calendar-month window.
 - Returns row counts, candidate key-group counts, blank key row counts, duplicate candidate groups/excess rows, min/max dates, and MT quantity totals only for MT sources.
 - Scrap quantity_total is always null because its item UOM mappings have not been supplied.
-- The response labels the snapshot `inventory_only`, sets `complete=false`, and marks overlap passes and exception families `not_run`. It must not be mistaken for a completed reconciliation.
+- The response sets `complete=false`. For `dataset=all`, it includes M1–M6 raw-exact overlap buckets; source-filtered requests return inventory only and mark cross-source passes `not_run`. Normalized candidate analysis and exception families remain `not_run`. It must not be mistaken for a completed reconciliation.
 
 ### Read-only query-plan review
 
