@@ -37,7 +37,7 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
     try {
       const decoded = await decodeCursor(page.cursor, {
         contract_version: page.contract_version,
-        query_version: "v1-exception-page-2026-12-10.2",
+        query_version: "v1-exception-page-2026-12-10.3",
         exception_family: page.exception_family,
         date_from: page.date_from,
         date_to: page.date_to,
@@ -59,7 +59,7 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
     const nextCursor = result.has_more && result.next_last_key
       ? await encodeCursor({
           contract_version: page.contract_version,
-          query_version: "v1-exception-page-2026-12-10.2",
+          query_version: "v1-exception-page-2026-12-10.3",
           exception_family: page.exception_family,
           date_from: page.date_from,
           date_to: page.date_to,
