@@ -435,7 +435,7 @@ export type AmbiguousNormalizedReferenceException = {
   cursor_key: string;
 };
 
-const AMBIGUOUS_NORMALIZED_REFERENCE_CTE = \`with
+const AMBIGUOUS_NORMALIZED_REFERENCE_CTE = `with
   cement_left as (
     select nullif(regexp_replace(upper(btrim(invoice_no)), '[^A-Z0-9]', '', 'g'), '') as norm_key,
       count(*)::bigint as row_count, count(distinct invoice_no)::bigint as raw_variants,
@@ -491,7 +491,7 @@ const AMBIGUOUS_NORMALIZED_REFERENCE_CTE = \`with
     from candidates
     where left_row_count > 1 or right_row_count > 1
       or left_raw_variant_count > 1 or right_raw_variant_count > 1
-  )\`;
+  )`;
 
 export function mapAmbiguousNormalizedReferenceException(row: Record<string, unknown>): AmbiguousNormalizedReferenceException {
   const sourceKey = String(row.source_key ?? "");
@@ -547,14 +547,14 @@ export async function loadAmbiguousNormalizedReferencePage(filters: AmbiguousNor
     await tx.unsafe("set local statement_timeout = '8000ms'");
     await tx.unsafe("set local lock_timeout = '1000ms'");
     const rows = await tx.unsafe(
-      AMBIGUOUS_NORMALIZED_REFERENCE_CTE + \`
+      AMBIGUOUS_NORMALIZED_REFERENCE_CTE + `
         select source_key, source_record_hash, source_date::text as source_date,
           left_row_count, right_row_count, left_raw_variant_count,
           right_raw_variant_count, cursor_key
         from exceptions
         where ($3::text is null or cursor_key > $3::text)
         order by cursor_key
-        limit $4::integer\`,
+        limit $4::integer`,
       [filters.date_from, filters.date_to, filters.last_key, filters.limit + 1],
     );
     const hasMore = rows.length > filters.limit;
