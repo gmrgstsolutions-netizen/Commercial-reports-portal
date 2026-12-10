@@ -203,3 +203,38 @@ These are a one-time verification snapshot, not hard-coded portal values or a cl
 - Add the exception endpoint's read-only query families.
 - Add an authorization integration test harness and verify the function secret configuration in a non-production environment.
 - Keep both endpoints undeployed until those gates and the explicit deployment approval are complete.
+
+
+## 11. Raw-exact monthly overlap implementation
+
+The summary endpoint now implements M1–M6 as independent, date-bounded raw-exact invoice-reference comparisons. Each query:
+- filters each side using that source's own canonical date;
+- excludes blank references from joins and reports their counts separately;
+- groups each side by the original stored reference before joining;
+- reports left-only, one-to-one, multiple-match, and right-only key groups;
+- does not normalize references or auto-select a match; and
+- executes in a separate read-only transaction with the same 8-second statement timeout.
+
+The endpoint reports `match_mode=raw_exact`. Normalized candidate matches remain a later diagnostic pass and must never be conflated with raw exact matches.
+
+### November 2026 raw-exact verification snapshot
+
+| Pass | Left-only | One-to-one | Multiple | Right-only |
+|---|---:|---:|---:|---:|
+| M1 Cement ↔ saved non-Clinker invoiced lines | 46 | 3,701 | 0 | 1 |
+| M2 Clinker ↔ saved CLN/CLINKER invoiced lines | 0 | 56 | 0 | 1,190 |
+| M3 Cement ↔ Clinker | 3,730 | 17 | 0 | 39 |
+| M4 cancellations ↔ Cement | 2 | 7 | 0 | 3,740 |
+| M5 cancellations ↔ Clinker | 9 | 0 | 0 | 56 |
+| M6 cancellations ↔ all saved invoiced lines | 0 | 9 | 0 | 4,939 |
+
+Interpretation boundaries:
+- The Cement/saved-line comparison shows 46 Cement references with no raw-exact saved-line match and one saved non-Clinker reference without a Cement match. This is a reconciliation list, not a reason to add saved-line quantities.
+- The separate Clinker table has only 56 November invoices matching saved CLN/CLINKER references; 1,190 saved Clinker references are right-only in this period. The legacy saved Clinker population must remain separate from the newer Clinker invoice table.
+- Seventeen raw invoice references occur in both Cement and Clinker in this month. They remain dataset-specific; a cancellation must be checked independently against both datasets.
+- Nine cancellation references match saved invoice lines; seven match Cement and none match the separate Clinker table in this month. The two cancellation references without a Cement match remain visible.
+- No Scrap cancellation table exists in the current `private` schema inventory. M7 is therefore returned as `unavailable` with `SCRAP_CANCELLATION_SOURCE_NOT_PRESENT`; it is not silently treated as zero matches. No table or migration was created.
+
+A read-only EXPLAIN of M1 showed a full hash join, using the existing saved-line date index on the right and a bounded sequential scan of Cement on the left (planner total cost approximately 12,177). No new index was created. The six passes are separate statements, not one large multi-source join.
+
+The response remains `complete=false`: normalized candidate comparisons and exception counts/pages are not yet implemented. A source-filtered request runs inventory only and explicitly marks cross-source passes `not_run` because all datasets are not in scope.
