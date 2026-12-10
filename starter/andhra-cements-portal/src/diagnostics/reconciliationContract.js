@@ -34,6 +34,7 @@ export function validateReconciliationSummary(value) {
       if (value.filters[key] !== null && value.filters[key] !== undefined && !isIsoDate(value.filters[key])) errors.push(`filters.${key} must be an ISO date or null.`);
     }
     if (value.filters.dataset !== undefined && typeof value.filters.dataset !== "string") errors.push("filters.dataset must be a string.");
+    if (isIsoDate(value.filters.date_from) && isIsoDate(value.filters.date_to) && value.filters.date_from > value.filters.date_to) errors.push("filters.date_from must not be after filters.date_to.");
   }
   if (!isObject(value.source_snapshot)) errors.push("source_snapshot must be an object.");
   else {
@@ -59,7 +60,7 @@ export function validateReconciliationSummary(value) {
   if (!isObject(value.page)) errors.push("page must be an object.");
   else {
     if (!Number.isSafeInteger(value.page.limit) || value.page.limit < 1 || value.page.limit > MAX_DIAGNOSTIC_PAGE_SIZE) errors.push(`page.limit must be between 1 and ${MAX_DIAGNOSTIC_PAGE_SIZE}.`);
-    if (value.page.next_cursor !== null && typeof value.page.next_cursor !== "string") errors.push("page.next_cursor must be a string or null.");
+    if (value.page.next_cursor !== null && (typeof value.page.next_cursor !== "string" || !value.page.next_cursor.trim() || value.page.next_cursor.length > 4096)) errors.push("page.next_cursor must be a non-empty bounded string or null.");
   }
   if (containsForbiddenFields(value)) errors.push("Response contains a prohibited private actor or raw-payload field.");
   return errors;
@@ -78,7 +79,10 @@ export function validateExceptionPage(value) {
     }
   });
   if (!isObject(value.page) || !Number.isSafeInteger(value.page.limit) || value.page.limit < 1 || value.page.limit > MAX_DIAGNOSTIC_PAGE_SIZE) errors.push("page.limit is invalid.");
-  else if (value.page.next_cursor !== null && typeof value.page.next_cursor !== "string") errors.push("page.next_cursor must be a string or null.");
+  else {
+    if (value.rows.length > value.page.limit) errors.push("rows cannot exceed page.limit.");
+    if (value.page.next_cursor !== null && (typeof value.page.next_cursor !== "string" || !value.page.next_cursor.trim() || value.page.next_cursor.length > 4096)) errors.push("page.next_cursor must be a non-empty bounded string or null.");
+  }
   if (containsForbiddenFields(value)) errors.push("Response contains a prohibited private actor or raw-payload field.");
   return errors;
 }
