@@ -188,7 +188,7 @@ export default function ScrapSalesUpload({ supabase, isAdmin, onUploaded }) {
       </table></div>
       {rows.length > 25 && <p className="muted">Preview shows the first 25 rows; all rows are validated.</p>}
       <p className="muted">Invoice-level Totalvalue is stored as supplied on each item row; the existing invoice-wise report calculates it once per invoice. Material UOM mappings remain pending and are not inferred or combined.</p>
-      <button className="primary" disabled={busy || invalidCount > 0 || !valid.length} onClick={submit}>{busy ? "Uploading…" : "Confirm and Submit Scrap Sales"}</button>
+      <div className="alert warning">V1 database submission is temporarily disabled. This preview must not write to the legacy Scrap table. Submission will be enabled after the approved V1 import API and source-line identity checks are implemented.</div>
     </>}
   </div>;
 }
