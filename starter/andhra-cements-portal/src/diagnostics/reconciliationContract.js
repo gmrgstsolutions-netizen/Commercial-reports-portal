@@ -1,0 +1,79 @@
+export const RECONCILIATION_CONTRACT_VERSION = "v1.reconciliation.1";
+export const MAX_DIAGNOSTIC_PAGE_SIZE = 500;
+
+const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
+const isNonNegativeInteger = value => Number.isSafeInteger(value) && value >= 0;
+const isIsoDate = value => typeof value === "string" && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+const isIsoTimestamp = value => typeof value === "string" && !Number.isNaN(Date.parse(value)) && /T/.test(value);
+const isNullableDate = value => value === null || isIsoDate(value);
+const isNullableDecimalString = value => value === null || (typeof value === "string" && /^-?\\d+(\\.\\d+)?$/.test(value));
+
+function containsForbiddenFields(value) {
+  if (Array.isArray(value)) return value.some(containsForbiddenFields);
+  if (!isObject(value)) return false;
+  return Object.entries(value).some(([key, nested]) =>
+    /^(uploaded_by|actor_id|user_id|raw_payload|payload_json)$/i.test(key) ||
+    containsForbiddenFields(nested)
+  );
+}
+
+/** Validate the summary envelope before the UI is allowed to render it. */
+export function validateReconciliationSummary(value) {
+  const errors = [];
+  if (!isObject(value)) return ["Response must be an object."];
+  if (value.contract_version !== RECONCILIATION_CONTRACT_VERSION) errors.push("Unsupported contract_version.");
+  if (!isIsoTimestamp(value.generated_at)) errors.push("generated_at must be an ISO timestamp.");
+  if (!isObject(value.filters)) errors.push("filters must be an object.");
+  else {
+    for (const key of ["date_from", "date_to"]) {
+      if (value.filters[key] !== null && value.filters[key] !== undefined && !isIsoDate(value.filters[key])) errors.push(`filters.${key} must be an ISO date or null.`);
+    }
+    if (value.filters.dataset !== undefined && typeof value.filters.dataset !== "string") errors.push("filters.dataset must be a string.");
+  }
+  if (!isObject(value.source_snapshot)) errors.push("source_snapshot must be an object.");
+  else {
+    if (typeof value.source_snapshot.query_version !== "string" || !value.source_snapshot.query_version.trim()) errors.push("source_snapshot.query_version is required.");
+  }
+  if (!Array.isArray(value.inventory)) errors.push("inventory must be an array.");
+  else value.inventory.forEach((row, index) => {
+    const prefix = `inventory[${index}]`;
+    if (!isObject(row)) { errors.push(`${prefix} must be an object.`); return; }
+    for (const key of ["source_key", "physical_source", "grain", "date_field", "unit"]) {
+      if (typeof row[key] !== "string" || !row[key].trim()) errors.push(`${prefix}.${key} is required.`);
+    }
+    for (const key of ["row_count", "business_key_group_count", "blank_key_count", "duplicate_key_group_count", "duplicate_excess_row_count"]) {
+      if (!isNonNegativeInteger(row[key])) errors.push(`${prefix}.${key} must be a non-negative integer.`);
+    }
+    if (!isNullableDate(row.min_date) || !isNullableDate(row.max_date)) errors.push(`${prefix} min_date/max_date must be ISO dates or null.`);
+    if (!isNullableDecimalString(row.quantity_total)) errors.push(`${prefix}.quantity_total must be a decimal string or null.`);
+    if (row.unit === "Item UOM unresolved" && row.quantity_total !== null) errors.push(`${prefix} cannot total quantity while its UOM is unresolved.`);
+  });
+  for (const key of ["overlap_summary", "exception_counts"]) {
+    if (!Array.isArray(value[key])) errors.push(`${key} must be an array.`);
+  }
+  if (!isObject(value.page)) errors.push("page must be an object.");
+  else {
+    if (!Number.isSafeInteger(value.page.limit) || value.page.limit < 1 || value.page.limit > MAX_DIAGNOSTIC_PAGE_SIZE) errors.push(`page.limit must be between 1 and ${MAX_DIAGNOSTIC_PAGE_SIZE}.`);
+    if (value.page.next_cursor !== null && typeof value.page.next_cursor !== "string") errors.push("page.next_cursor must be a string or null.");
+  }
+  if (containsForbiddenFields(value)) errors.push("Response contains a prohibited private actor or raw-payload field.");
+  return errors;
+}
+
+/** Validate a separately paged exception response; summary endpoints must not embed exception rows. */
+export function validateExceptionPage(value) {
+  const errors = [];
+  if (!isObject(value)) return ["Exception response must be an object."];
+  if (value.contract_version !== RECONCILIATION_CONTRACT_VERSION) errors.push("Unsupported contract_version.");
+  if (!Array.isArray(value.rows)) errors.push("rows must be an array.");
+  else value.rows.forEach((row, index) => {
+    if (!isObject(row)) errors.push(`rows[${index}] must be an object.`);
+    else for (const key of ["source_key", "source_record_id", "reason_code", "severity"]) {
+      if (typeof row[key] !== "string" || !row[key].trim()) errors.push(`rows[${index}].${key} is required.`);
+    }
+  });
+  if (!isObject(value.page) || !Number.isSafeInteger(value.page.limit) || value.page.limit < 1 || value.page.limit > MAX_DIAGNOSTIC_PAGE_SIZE) errors.push("page.limit is invalid.");
+  else if (value.page.next_cursor !== null && typeof value.page.next_cursor !== "string") errors.push("page.next_cursor must be a string or null.");
+  if (containsForbiddenFields(value)) errors.push("Response contains a prohibited private actor or raw-payload field.");
+  return errors;
+}
