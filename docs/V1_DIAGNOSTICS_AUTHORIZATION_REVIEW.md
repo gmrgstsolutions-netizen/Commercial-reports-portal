@@ -34,19 +34,19 @@ Therefore:
 
 Before implementation, select one server-side boundary and review it explicitly:
 
-**Preferred candidate: a dedicated Supabase Edge Function**
+**Implemented source boundary: dedicated Supabase Edge Functions**
 - Require a valid Supabase bearer access token.
-- Resolve the authenticated identity from the verified token using Supabase Auth; do not trust request-body identity fields.
-- Read the matching `profiles` row using a narrowly privileged server-side mechanism.
+- Use `@supabase/server@1.10.0` with `withSupabase({ auth: 'user' })` and `verify_jwt=true` to verify the bearer token and create a request-scoped user client.
+- Read the matching `profiles` row through that user-scoped client under the existing self-read RLS policy; do not trust request-body identity fields.
 - Require `is_active = true` and `role = 'admin'` for both summary and exception endpoints.
-- Use a server-only secret for any privileged database access; never return it to the browser.
+- Use `SUPABASE_DB_URL` only inside the Edge Function for fixed SQL in `REPEATABLE READ, READ ONLY` transactions; never expose the connection string to the browser.
 - Execute only fixed, bounded, read-only query operations. Do not accept arbitrary SQL, table names, column names, or caller-supplied predicates.
 - Enforce date-window and page-size caps on the server.
 - Return the versioned `v1.reconciliation.1` response with decimal totals serialized as strings.
 - Minimize fields and omit actor IDs, raw payloads, and unrelated profile/customer data.
 - Apply rate/timeout controls and log a non-sensitive audit event for access and failures.
 
-The feature branch now contains the two endpoint entrypoints, a shared active-admin guard, strict request validation, and a server-only Postgres read path. The summary endpoint runs monthly inventory and raw-exact overlap queries in bounded read-only transactions; it marks the result incomplete while normalized comparisons and exception pages remain pending. The exceptions endpoint remains fail-closed. These files are not deployed, and the required Edge Function secrets/origin allow-list have not been configured.
+The feature branch contains the two endpoint entrypoints, a shared active-admin guard, strict request validation, and a server-only Postgres read path. The summary endpoint runs monthly inventory and M1–M6 raw-exact overlap queries in bounded read-only transactions; it marks the result incomplete while normalized comparisons and exception pages remain pending. M7 is explicitly unavailable because no Scrap cancellation source exists in the current private schema. The exceptions endpoint remains fail-closed. These files are not deployed, and the `DIAGNOSTICS_ALLOWED_ORIGINS` setting still needs configuration before browser invocation.
 
 ## 4. Alternative: narrowly scoped read-only RPC
 
