@@ -92,3 +92,16 @@ Each inventory and overlap batch uses its own PostgreSQL `REPEATABLE READ, READ 
 The exception endpoint still returns `503 DIAGNOSTICS_QUERY_NOT_READY`. Normalized candidate joins, signed cursors, exception rows, and exception counts are still pending.
 
 The Deno test suite covers inventory mapping, unresolved Scrap UOM behavior, safe numeric counts, raw-exact overlap mapping, and the unavailable Scrap cancellation state. CI Build #124 passed Deno type-checking, Deno tests, Node contract tests, and the Vite build for the raw-overlap implementation.
+
+
+## 10. Encrypted exception cursor foundation
+
+The feature branch now contains `cursor-crypto.ts`:
+- AES-256-GCM authenticated encryption with a fresh 96-bit nonce per cursor.
+- Cursor payload is encrypted, so internal invoice/reference sort keys are not readable from the token.
+- Associated authenticated data binds the token to contract version, query version, exception family, date range, and page limit.
+- Cursor lifetime is 15 minutes; token length is capped at 4,096 characters and the internal key is capped at 512 characters.
+- The exception endpoint validates any supplied cursor against the exact request filters and rejects tampered, expired, or mismatched cursors.
+- The runtime secret name is `DIAGNOSTICS_CURSOR_ENCRYPTION_SECRET`; it has not been created or set in Supabase. No cursor can be issued or consumed in a deployed function until that secret is configured.
+
+The exception endpoint still returns `503 DIAGNOSTICS_QUERY_NOT_READY` after request/cursor validation because the stable exception row queries have not yet been implemented. CI now runs cursor round-trip, tampering, expiry, filter-binding, secret-strength, and key-length tests.
