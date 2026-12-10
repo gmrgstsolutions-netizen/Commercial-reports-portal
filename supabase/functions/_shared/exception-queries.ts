@@ -294,6 +294,132 @@ export async function loadDuplicateInvoiceKeyPage(filters: DuplicateInvoiceKeyFi
   });
 }
 
+
+export type CancellationSource = "cement" | "clinker";
+export type CancellationMatchFilters = {
+  date_from: string;
+  date_to: string;
+  limit: number;
+  last_key: string | null;
+  source: CancellationSource;
+};
+export type CancellationMatchException = {
+  source_key: "dispatch_cancellations";
+  source_record_id: string;
+  source_date: string | null;
+  reason_code: "CEMENT_CANCELLATION_WITHOUT_DIRECT_INVOICE" | "CLINKER_CANCELLATION_WITHOUT_DIRECT_INVOICE";
+  severity: "review";
+  invoice_type: string;
+  matched_other_direct_source: boolean;
+  matched_saved_invoice_line: boolean;
+  cursor_key: string;
+};
+
+const CANCELLATION_MATCH_SQL = {
+  cement: \`with exceptions as (
+    select
+      md5(c.invoice_no) as source_record_hash,
+      c.invoice_date as source_date,
+      c.invoice_type,
+      exists(select 1 from private.clinker_dispatch_invoices k where k.invoice_no = c.invoice_no) as matched_other_direct_source,
+      exists(select 1 from private.report_saved_lines s
+        where s.kind = 'invoiced' and s.source_ref = c.invoice_no) as matched_saved_invoice_line,
+      'cement_cancel_unmatched:' || md5(c.invoice_no) as cursor_key
+    from private.cancelled_dispatch_invoices c
+    where c.invoice_date >= $1::date and c.invoice_date < ($2::date + 1)
+      and nullif(btrim(c.invoice_no), '') is not null
+      and not exists(select 1 from private.cement_dispatch_details d where d.invoice_no = c.invoice_no)
+  )\`,
+  clinker: \`with exceptions as (
+    select
+      md5(c.invoice_no) as source_record_hash,
+      c.invoice_date as source_date,
+      c.invoice_type,
+      exists(select 1 from private.cement_dispatch_details d where d.invoice_no = c.invoice_no) as matched_other_direct_source,
+      exists(select 1 from private.report_saved_lines s
+        where s.kind = 'invoiced' and s.source_ref = c.invoice_no) as matched_saved_invoice_line,
+      'clinker_cancel_unmatched:' || md5(c.invoice_no) as cursor_key
+    from private.cancelled_dispatch_invoices c
+    where c.invoice_date >= $1::date and c.invoice_date < ($2::date + 1)
+      and nullif(btrim(c.invoice_no), '') is not null
+      and not exists(select 1 from private.clinker_dispatch_invoices k where k.invoice_no = c.invoice_no)
+  )\`,
+} as const;
+
+export function mapCancellationMatchException(row: Record<string, unknown>, source: CancellationSource): CancellationMatchException {
+  const hash = String(row.source_record_hash ?? "");
+  const cursorKey = String(row.cursor_key ?? "");
+  const prefix = source + "_cancel_unmatched:";
+  if (!/^[a-f0-9]{32}$/.test(hash) || cursorKey !== prefix + hash ||
+      typeof row.invoice_type !== "string" || !row.invoice_type.trim() ||
+      typeof row.matched_other_direct_source !== "boolean" ||
+      typeof row.matched_saved_invoice_line !== "boolean") {
+    throw new Error("INVALID_CANCELLATION_MATCH_EXCEPTION");
+  }
+  return {
+    source_key: "dispatch_cancellations",
+    source_record_id: prefix + hash,
+    source_date: row.source_date == null ? null : String(row.source_date),
+    reason_code: source === "cement"
+      ? "CEMENT_CANCELLATION_WITHOUT_DIRECT_INVOICE"
+      : "CLINKER_CANCELLATION_WITHOUT_DIRECT_INVOICE",
+    severity: "review",
+    invoice_type: row.invoice_type,
+    matched_other_direct_source: row.matched_other_direct_source,
+    matched_saved_invoice_line: row.matched_saved_invoice_line,
+    cursor_key: cursorKey,
+  };
+}
+
+export async function loadCancellationMatchCount(dateFrom: string, dateTo: string, dataset: string, source: CancellationSource): Promise<number | null> {
+  if (dataset !== "all" && dataset !== source) return null;
+  const db = getClient();
+  return await db.begin(async (tx) => {
+    await tx.unsafe("set transaction isolation level repeatable read, read only");
+    await tx.unsafe("set local statement_timeout = '8000ms'");
+    await tx.unsafe("set local lock_timeout = '1000ms'");
+    const rows = await tx.unsafe(
+      CANCELLATION_MATCH_SQL[source] + " select count(*)::bigint as exception_count from exceptions",
+      [dateFrom, dateTo],
+    );
+    const count = Number(rows[0]?.exception_count ?? 0);
+    if (!Number.isSafeInteger(count) || count < 0) throw new Error("INVALID_EXCEPTION_COUNT");
+    return count;
+  });
+}
+
+export async function loadCancellationMatchPage(filters: CancellationMatchFilters) {
+  if (!Number.isSafeInteger(filters.limit) || filters.limit < 1 || filters.limit > 500) {
+    throw new Error("INVALID_EXCEPTION_PAGE_LIMIT");
+  }
+  const db = getClient();
+  return await db.begin(async (tx) => {
+    await tx.unsafe("set transaction isolation level repeatable read, read only");
+    await tx.unsafe("set local statement_timeout = '8000ms'");
+    await tx.unsafe("set local lock_timeout = '1000ms'");
+    const rows = await tx.unsafe(
+      CANCELLATION_MATCH_SQL[filters.source] + \`
+        select source_record_hash, source_date::text as source_date, invoice_type,
+          matched_other_direct_source, matched_saved_invoice_line, cursor_key
+        from exceptions
+        where ($3::text is null or cursor_key > $3::text)
+        order by cursor_key
+        limit $4::integer\`,
+      [filters.date_from, filters.date_to, filters.last_key, filters.limit + 1],
+    );
+    const hasMore = rows.length > filters.limit;
+    const selected = rows.slice(0, filters.limit).map((row) =>
+      mapCancellationMatchException(row as Record<string, unknown>, filters.source)
+    );
+    const lastKey = hasMore && selected.length ? selected[selected.length - 1].cursor_key : null;
+    return {
+      rows: selected.map(({ cursor_key: _cursorKey, ...safeRow }) => safeRow),
+      has_more: hasMore,
+      next_last_key: lastKey,
+    };
+  });
+}
+
 export type ScrapInvoiceTotalConflictFilters = {
   date_from: string;
   date_to: string;
