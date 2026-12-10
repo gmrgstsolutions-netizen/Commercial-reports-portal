@@ -1151,7 +1151,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         { key: "category", width: 15 }, { key: "stoppage", width: 9 },
         { key: "running", width: 9 }, { key: "production", width: 10 }
       ];
-      ws.views = [{ showGridLines: false, zoomScale: 80, zoomScaleNormal: 100 }];
+      ws.views = [{ showGridLines: false, zoomScale: 100, zoomScaleNormal: 100 }];
       ws.mergeCells("B2:B5");
       ws.mergeCells("C2:L2"); ws.mergeCells("C3:L3");
       ws.mergeCells("C4:L4"); ws.mergeCells("C5:L5");
@@ -1172,7 +1172,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         c.border = { top:{style:"thin"},bottom:{style:r===5?"medium":"thin"},left:{style:"thin"},right:{style:"thin"} };
       });
       const imageId = workbook.addImage({ base64: "data:image/png;base64," + logoBase64.trim(), extension: "png" });
-      ws.addImage(imageId, { tl: { col: 1, row: 1 }, ext: { width: 50, height: 42 } });
+      ws.addImage(imageId, { tl: { col: 1.2, row: 1.825 }, ext: { width: 56, height: 47 } });
 
       const headers = ["Stops Counter","Date","STOPs in a Day","Stop","Start","Duration","Reason for Stoppage","Stoppage Category","Day Stoppage Hrs","Day Run.Hrs","Day Prod.(MT)"];
       const merges = ["B","C","D","E","F","G","H","I","J","K","L"];
