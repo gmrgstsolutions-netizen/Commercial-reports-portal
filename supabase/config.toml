@@ -1,0 +1,7 @@
+project_id = "arimgpcocnbuumwfxkmp"
+
+[functions.historical-diagnostics-summary]
+verify_jwt = true
+
+[functions.historical-diagnostics-exceptions]
+verify_jwt = true
