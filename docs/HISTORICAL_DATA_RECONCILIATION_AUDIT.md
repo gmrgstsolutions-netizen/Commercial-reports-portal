@@ -1,0 +1,89 @@
+# Historical Data Reconciliation — Read-only Audit
+
+**Audit date:** 10-Dec-2026  
+**Supabase project:** `arimgpcocnbuumwfxkmp`  
+**Working branch:** `feature/legacy-dispatch-weighbridge-rebuild`
+
+## Safety and scope
+
+This audit used read-only database metadata and aggregate SQL queries. No production rows, tables, policies, functions, settings, old portal deployment, or APK were modified. This document is committed only to the isolated new-portal feature branch.
+
+Do not query private-schema tables directly from the browser. Reuse existing authenticated RPCs after verifying their authorization and response contracts. Do not apply migrations or import files as part of this audit.
+
+## Historical record inventory
+
+| Dataset/table | Rows | Distinct business-key observation | Date coverage |
+|---|---:|---|---|
+| `private.cement_dispatch_details` | 121,382 | Invoice detail table | 12-Apr-2023 – 10-Dec-2026 |
+| `private.report_saved_lines`, kind=invoiced | 145,180 | 145,180 distinct line_key values | 12-Apr-2023 – 10-Dec-2026 |
+| `private.report_saved_lines`, kind=allocated | 319 | Allocation rows | Historical range in inventory query |
+| `private.clinker_dispatch_invoices` | 7,770 | 7,770 distinct invoice numbers | 01-Apr-2026 – 23-Nov-2026 |
+| `private.scrap_sales` | 371 | 257 invoice numbers; multiple item rows per invoice | 25-May-2023 – 18-Nov-2026 |
+| `private.cancelled_dispatch_invoices` | 100 | 100 distinct invoice numbers | 01-Apr-2026 – 09-Dec-2026 |
+| `private.weighbridge_completed` | 84,419 | 84,419 distinct line_key; 48,803 distinct Pass Nos. | 31-Mar-2026 – 10-Dec-2026 |
+| `private.weighbridge_under_loading` | 27 | 27 distinct Pass Nos. | 06-Dec-2026 – 10-Dec-2026 |
+| `private.weighbridge_outside_gate` | 12 | 12 distinct RF codes | 10-Dec-2026 |
+| `public.packing_bag_usage_uploads` | 1,160 | 232 distinct usage dates | 01-Apr-2026 – 18-Nov-2026 |
+| `public.packing_plant_historical_stoppage_reason_daily` | 7,007 | 1,259 distinct business dates | 02-May-2023 – 30-Nov-2026 |
+| `public.packing_plant_historical_stoppage_summary_daily` | 214 | 214 distinct business dates | 01-Apr-2026 – 31-Oct-2026 |
+| `public.pp_attendance` | 16,698 | 385 distinct business dates | 20-Nov-2025 – 09-Dec-2026 |
+
+Counts are table rows, not necessarily unique invoices or completed trips. They are an inventory baseline, not a claim that every business day is populated.
+
+## Dispatch historical coverage by calendar year
+
+| Dataset | 2023 | 2024 | 2025 | 2026 |
+|---|---:|---:|---:|---:|
+| Cement dispatch details | 12,088 | 28,973 | 34,550 | 45,771 |
+| Combined saved invoiced lines | 15,917 | 29,356 | 40,624 | 59,283 |
+| Separate Clinker invoice table | — | — | — | 7,770 |
+| Scrap item lines | 172 | 41 | 35 | 123 |
+
+The combined saved-line history contains `CLN` product records from 2023, while the separate Clinker invoice table begins 01-Apr-2026. Preserve both sources until historical invoice-level reconciliation identifies the authoritative records and overlap. Never add both sources into totals without deduplication.
+
+## Reconciliation exceptions requiring explicit handling
+
+1. **Cement vs combined saved lines:** 101,876 distinct Cement invoice numbers matched `report_saved_lines.source_ref`. This is a partial overlap count, not a row-level equivalence check. The combined history contains more rows than Cement details.
+2. **Clinker:** 1,731 distinct Clinker invoice numbers matched saved-line source references. There are 17 invoice numbers shared between the Cement and separate Clinker tables. Keep dataset type explicit during reconciliation.
+3. **Cancellations:** 18 of 100 cancellation invoice numbers matched current Cement details; none matched the separate Clinker table. This does not establish that the remaining 82 are invalid. Match against combined historical sources and retain the cancellation register.
+4. **Weighbridge completed:** the current table has 84,419 unique `line_key` values but only 48,803 distinct Pass Nos. Existing data therefore contains multiple rows for some Pass Nos. The user's desired Pass-No-only dedupe rule must not be applied to this table until the reason for repeated Pass Nos. is understood. Preserve the existing line_key-based backend contract during UI work.
+5. **Scrap:** 371 item rows across 257 invoices confirms multi-line invoices. Preserve item-level rows and invoice-level values without multiplying invoice totals by item count. Do not sum unlike material UOMs.
+6. **Trade/Non-Trade:** no separate Trade/Non-Trade base table was found in the table inventory. An existing `get_trade_non_dispatches(p_month)` RPC exists. Inspect its full SQL definition and result contract before building the invoice enrichment/import workflow.
+
+## Existing import/report contracts to reuse
+
+### Dispatch
+- `save_cement_dispatch_details(p_rows)`
+- `save_clinker_dispatch_details(p_rows)`
+- `get_state_district_report(p_date)`
+- `get_transporter_dispatch_report(p_date)`
+- `get_under_loading_report(p_date)`
+- `get_invoice_wise_report_v2(...)`
+- `get_clinker_customer_report(p_date)`
+- `get_trade_non_dispatches(p_month)`
+- `get_month_wise_yearly_report(p_fy_start)`
+
+### Weighbridge
+- `save_weighbridge_completed(p_rows, p_source_file)`
+- `replace_weighbridge_snapshot(p_kind, p_rows, p_source_file)`
+- `get_weighbridge_report(p_date)`
+- `get_weighbridge_product_summary(p_date)`
+- `get_weighbridge_pending_report(p_date)`
+- `get_weighbridge_outside_report(p_date)`
+- `get_weighbridge_raw_material_report(...)`
+- `get_weighbridge_transaction_report(p_date_from, p_date_to)`
+
+The verified snapshot RPC supports only `under_loading` and `outside_gate`; completed uploads use the separate append/upsert RPC. Both require an authenticated active profile with an allowed role. Use RPCs, not direct writes to private tables.
+
+## Implementation direction
+
+1. Build new portal UI only on `feature/legacy-dispatch-weighbridge-rebuild`.
+2. Keep existing report RPCs and report date behavior; do not alter calculations during the upload rebuild.
+3. Implement file parsing as pure parse/validate steps; preview all selected files before any write.
+4. Preserve user-approved rules: Cement is primary and Trade/Non-Trade only enriches missing columns; Clinker remains separate; Under Loading is a snapshot; cancellation is matched by invoice number; Scrap remains separate and multi-line.
+5. Do not ship a parser or commit action where the workbook-to-RPC mapping or duplicate key conflicts with stored production data. Surface such cases as validation exceptions rather than silently dropping or overwriting records.
+6. After code changes, run the frontend build and regression checks. Merge/deploy only after explicit review; do not deploy this feature branch automatically.
+
+## Security observation
+
+RLS was disabled at audit time on these checked tables: `private.report_saved_lines`, `private.cement_dispatch_details`, `private.cancelled_dispatch_invoices`, `private.scrap_sales`, `private.report_import_lines`, and `public.pp_auto_packer_cleaning_adjustments`. RLS was enabled on the checked Clinker invoice and three Weighbridge tables. No security settings were changed. Review policies and grants separately before any security remediation.
