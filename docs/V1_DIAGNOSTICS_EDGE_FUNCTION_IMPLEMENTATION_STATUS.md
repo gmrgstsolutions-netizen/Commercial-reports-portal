@@ -104,4 +104,4 @@ The feature branch now contains `cursor-crypto.ts`:
 - The exception endpoint validates any supplied cursor against the exact request filters and rejects tampered, expired, or mismatched cursors.
 - The runtime secret name is `DIAGNOSTICS_CURSOR_ENCRYPTION_SECRET`; it has not been created or set in Supabase. No cursor can be issued or consumed in a deployed function until that secret is configured.
 
-The exception endpoint still returns `503 DIAGNOSTICS_QUERY_NOT_READY` after request/cursor validation because the stable exception row queries have not yet been implemented. CI now runs cursor round-trip, tampering, expiry, filter-binding, secret-strength, and key-length tests.
+The exception endpoint still returns `503 DIAGNOSTICS_QUERY_NOT_READY` after request/cursor validation because the stable exception row queries have not yet been implemented. CI now runs cursor round-trip, tampering, expiry, filter-binding, secret-strength, and key-length tests. Build #150 passed the complete workflow: Edge Function type-check, Deno tests, Node contract tests, and Vite build.
