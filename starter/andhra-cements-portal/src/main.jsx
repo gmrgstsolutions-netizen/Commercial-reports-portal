@@ -586,7 +586,7 @@ function App() {
       <>
         {error && <div className="alert error">{error}</div>}
         {mainSection==="Reports" && <>
-          <div className="panel report-picker"><label>Select report<select value={tab} onChange={e=>{setTab(e.target.value);if(e.target.value==="Daily Stock Ledger")loadPackingBagLedger();}}><option value="Integrated Reports">Performance &amp; Stoppage Reports</option><option value="Stock Statement">Packing Bags Stock Statement</option><option value="Daily Stock Ledger">Daily Stock Ledger</option><option value="Plant Registers Reports">Packer &amp; Attendance Reports</option></select></label></div>
+          <div className="workspace-subselect report-category-select"><label>Select report category<select value={tab} onChange={e=>{setTab(e.target.value);if(e.target.value==="Daily Stock Ledger")loadPackingBagLedger();}}><option value="Integrated Reports">Performance &amp; Stoppage Reports</option><option value="Stock Statement">Packing Bags Stock Statement</option><option value="Daily Stock Ledger">Daily Stock Ledger</option><option value="Plant Registers Reports">Packer &amp; Attendance Reports</option></select></label><span className="workspace-caption">Choose a report group to display its available reports.</span></div>
           {tab==="Integrated Reports" && <PackingPlantReportsConnected supabase={supabase} isAdmin={isAdmin} workspaceMode="reports" initialTab="reports"/>}
           {tab==="Plant Registers Reports" && <PackingPlantRegistersConnected supabase={supabase} session={session} profile={profile} initialSection="Packer Reports" mode="reports"/>}
         </>}
