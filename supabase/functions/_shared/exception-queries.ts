@@ -295,6 +295,126 @@ export async function loadDuplicateInvoiceKeyPage(filters: DuplicateInvoiceKeyFi
 }
 
 
+
+export type InvalidQuantityFilters = {
+  date_from: string;
+  date_to: string;
+  limit: number;
+  last_key: string | null;
+  dataset: string;
+};
+export type InvalidQuantityException = {
+  source_key: "cement" | "clinker" | "saved_invoice_lines";
+  source_record_id: string;
+  source_date: string | null;
+  reason_code: "INVALID_DISPATCH_QUANTITY";
+  severity: "review";
+  quantity: string | null;
+  cursor_key: string;
+};
+
+const INVALID_QUANTITY_CTE = `with exceptions as (
+  select 'cement'::text as source_key, md5(invoice_no) as source_record_hash,
+    dispatch_date as source_date, qty::text as quantity,
+    'invalid_qty:cement:' || md5(invoice_no) as cursor_key
+  from private.cement_dispatch_details
+  where dispatch_date >= $1::date and dispatch_date < ($2::date + 1)
+    and (qty is null or qty <= 0)
+    and ($3::text in ('all', 'cement'))
+
+  union all
+
+  select 'clinker'::text as source_key, md5(invoice_no) as source_record_hash,
+    invoice_date as source_date, qty::text as quantity,
+    'invalid_qty:clinker:' || md5(invoice_no) as cursor_key
+  from private.clinker_dispatch_invoices
+  where invoice_date >= $1::date and invoice_date < ($2::date + 1)
+    and (qty is null or qty <= 0)
+    and ($3::text in ('all', 'clinker'))
+
+  union all
+
+  select 'saved_invoice_lines'::text as source_key, md5(line_key) as source_record_hash,
+    report_date as source_date, qty::text as quantity,
+    'invalid_qty:saved_invoice_lines:' || md5(line_key) as cursor_key
+  from private.report_saved_lines
+  where kind = 'invoiced'
+    and report_date >= $1::date and report_date < ($2::date + 1)
+    and (qty is null or qty <= 0)
+    and ($3::text in ('all', 'saved_invoice_lines'))
+)`;
+
+export function mapInvalidQuantityException(row: Record<string, unknown>): InvalidQuantityException {
+  const sourceKey = String(row.source_key ?? "");
+  const hash = String(row.source_record_hash ?? "");
+  const cursorKey = String(row.cursor_key ?? "");
+  const quantity = row.quantity == null ? null : String(row.quantity);
+  if (!["cement", "clinker", "saved_invoice_lines"].includes(sourceKey) ||
+      !/^[a-f0-9]{32}$/.test(hash) ||
+      cursorKey !== "invalid_qty:" + sourceKey + ":" + hash ||
+      (quantity !== null && !/^-?\\d+(\\.\\d+)?$/.test(quantity))) {
+    throw new Error("INVALID_QUANTITY_EXCEPTION");
+  }
+  return {
+    source_key: sourceKey as InvalidQuantityException["source_key"],
+    source_record_id: "invalid_qty:" + sourceKey + ":" + hash,
+    source_date: row.source_date == null ? null : String(row.source_date),
+    reason_code: "INVALID_DISPATCH_QUANTITY",
+    severity: "review",
+    quantity,
+    cursor_key: cursorKey,
+  };
+}
+
+export async function loadInvalidQuantityCount(dateFrom: string, dateTo: string, dataset: string): Promise<number | null> {
+  if (!["all", "cement", "clinker", "saved_invoice_lines"].includes(dataset)) return null;
+  const db = getClient();
+  return await db.begin(async (tx) => {
+    await tx.unsafe("set transaction isolation level repeatable read, read only");
+    await tx.unsafe("set local statement_timeout = '8000ms'");
+    await tx.unsafe("set local lock_timeout = '1000ms'");
+    const rows = await tx.unsafe(
+      INVALID_QUANTITY_CTE + " select count(*)::bigint as exception_count from exceptions",
+      [dateFrom, dateTo, dataset],
+    );
+    const count = Number(rows[0]?.exception_count ?? 0);
+    if (!Number.isSafeInteger(count) || count < 0) throw new Error("INVALID_EXCEPTION_COUNT");
+    return count;
+  });
+}
+
+export async function loadInvalidQuantityPage(filters: InvalidQuantityFilters) {
+  if (!Number.isSafeInteger(filters.limit) || filters.limit < 1 || filters.limit > 500) {
+    throw new Error("INVALID_EXCEPTION_PAGE_LIMIT");
+  }
+  const db = getClient();
+  return await db.begin(async (tx) => {
+    await tx.unsafe("set transaction isolation level repeatable read, read only");
+    await tx.unsafe("set local statement_timeout = '8000ms'");
+    await tx.unsafe("set local lock_timeout = '1000ms'");
+    const rows = await tx.unsafe(
+      INVALID_QUANTITY_CTE + `
+        select source_key, source_record_hash, source_date::text as source_date,
+          quantity, cursor_key
+        from exceptions
+        where ($4::text is null or cursor_key > $4::text)
+        order by cursor_key
+        limit $5::integer`,
+      [filters.date_from, filters.date_to, filters.dataset, filters.last_key, filters.limit + 1],
+    );
+    const hasMore = rows.length > filters.limit;
+    const selected = rows.slice(0, filters.limit).map((row) =>
+      mapInvalidQuantityException(row as Record<string, unknown>)
+    );
+    const lastKey = hasMore && selected.length ? selected[selected.length - 1].cursor_key : null;
+    return {
+      rows: selected.map(({ cursor_key: _cursorKey, ...safeRow }) => safeRow),
+      has_more: hasMore,
+      next_last_key: lastKey,
+    };
+  });
+}
+
 export type CancellationSource = "cement" | "clinker";
 export type CancellationMatchFilters = {
   date_from: string;
