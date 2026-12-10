@@ -163,7 +163,7 @@ For every partition persist only a minimal audit snapshot if that persistence me
 
 ## 9. Current status
 
-The replacement portal remains browser-only and the Historical Diagnostics page remains a static admin-only shell. Protected, non-deployed Edge Function source exists in the repository. The summary endpoint performs bounded, read-only monthly inventory and overlap queries against private sources, including raw-exact M1–M6, normalized candidate comparisons for M1/M2, blank-invoice-reference counts, normalized Cement/Clinker duplicate invoice-key counts, Scrap duplicate invoice-item counts, and Scrap invoice-total conflict counts. The exceptions endpoint serves `blank_invoice_reference`, `duplicate_cement_invoice_key`, `duplicate_clinker_invoice_key`, `duplicate_scrap_invoice_item_key`, and `scrap_invoice_total_conflict` with hashed stable IDs and encrypted keyset pagination; other families remain disabled. Both functions are configured with `verify_jwt = true`. They are not deployed and have not changed live database permissions, legacy RPCs, the old portal, or APK.
+The replacement portal remains browser-only and the Historical Diagnostics page remains a static admin-only shell. Protected, non-deployed Edge Function source exists in the repository. The summary endpoint performs bounded, read-only monthly inventory and overlap queries against private sources, including raw-exact M1–M6, normalized candidate comparisons for M1/M2, blank-invoice-reference counts, normalized Cement/Clinker duplicate invoice-key counts, Scrap duplicate invoice-item counts, and Scrap invoice-total conflict counts. The exceptions endpoint serves `blank_invoice_reference`, `duplicate_cement_invoice_key`, `duplicate_clinker_invoice_key`, `duplicate_scrap_invoice_item_key`, `scrap_invoice_total_conflict`, `cement_cancellation_match`, and `clinker_cancellation_match` with hashed stable IDs and encrypted keyset pagination; other families remain disabled. Both functions are configured with `verify_jwt = true`. They are not deployed and have not changed live database permissions, legacy RPCs, the old portal, or APK.
 
 
 ## 10. Implemented normalized-reference comparison
@@ -201,3 +201,10 @@ The November 2026 read-only verification returned no conflicts. The summary incl
 The `duplicate_cement_invoice_key` and `duplicate_clinker_invoice_key` families flag normalized-key groups containing more than one distinct raw invoice reference. Each page row carries a hashed normalized identity, source date, row count, raw-reference variant count, and review severity. The API does not return raw invoice references or choose a preferred match.
 
 The November 2026 read-only checks returned zero groups for both sources. The families are dataset-aware in the summary and have encrypted keyset pagination.
+
+
+## 15. Cancellation match exception families
+
+The `cement_cancellation_match` and `clinker_cancellation_match` families page cancellation records without an exact invoice-number match in the corresponding direct dispatch source. The response contains a hashed cancellation identity, cancellation date and invoice type, plus booleans indicating a match in the other direct dispatch source and in saved invoice lines. It does not expose raw invoice references.
+
+The November 2026 read-only audit found 2 cancellations without a direct Cement row and 9 without a direct Clinker row; all 9 cancellation records matched saved invoice lines. Treat these as source-reconciliation review items, not as proof that the cancellation itself is invalid.
