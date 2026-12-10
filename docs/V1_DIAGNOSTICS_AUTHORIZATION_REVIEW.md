@@ -96,6 +96,6 @@ The summary endpoint currently returns:
 - explicit `not_run` statuses for normalized candidate analysis and exception counts/pages; and
 - `complete=false` so partial diagnostics cannot be mistaken for a completed reconciliation.
 
-The next safe work is signed filter-bound keyset cursors, normalized candidate comparisons, and exception query families. Before any production deployment, separately verify the required function secrets and allowed-origin configuration and obtain explicit approval.
+The encrypted, filter-bound cursor codec is now implemented and tested; the exception endpoint validates supplied cursors but remains fail-closed until stable exception row queries are implemented. The next safe work is normalized candidate comparisons and exception query families. Before any production deployment, separately configure `DIAGNOSTICS_CURSOR_ENCRYPTION_SECRET` and `DIAGNOSTICS_ALLOWED_ORIGINS`, verify the Supabase function environment, and obtain explicit approval.
 
 No Supabase schema, policies, grants, live functions, data, legacy RPCs, old portal, or APK were changed during this review.
