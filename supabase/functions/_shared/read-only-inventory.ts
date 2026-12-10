@@ -317,7 +317,7 @@ export async function loadMonthlyOverlaps(filters: InventoryFilters) {
   }
   const db = getClient();
   return await db.begin(async (tx) => {
-    await tx.unsafe("set transaction read only");
+    await tx.unsafe("set transaction isolation level repeatable read, read only");
     await tx.unsafe("set local statement_timeout = '8000ms'");
     await tx.unsafe("set local lock_timeout = '1000ms'");
     const results = [];
@@ -337,7 +337,7 @@ export async function loadMonthlyOverlaps(filters: InventoryFilters) {
 export async function loadMonthlyInventory(filters: InventoryFilters): Promise<InventoryRow[]> {
   const db = getClient();
   return await db.begin(async (tx) => {
-    await tx.unsafe("set transaction read only");
+    await tx.unsafe("set transaction isolation level repeatable read, read only");
     await tx.unsafe("set local statement_timeout = '8000ms'");
     await tx.unsafe("set local lock_timeout = '1000ms'");
     const from = filters.date_from;
