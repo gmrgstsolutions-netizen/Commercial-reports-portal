@@ -1,5 +1,5 @@
 import { assertEquals, assertThrows } from "jsr:@std/assert@1.0.10";
-import { mapBlankReferenceException, mapScrapDuplicateException } from "./exception-queries.ts";
+import { mapBlankReferenceException, mapScrapDuplicateException, mapScrapInvoiceTotalConflictException } from "./exception-queries.ts";
 
 Deno.test("blank-reference exception mapper exposes stable hashed IDs only", () => {
   const mapped = mapBlankReferenceException({
@@ -75,4 +75,48 @@ Deno.test("Scrap duplicate exception mapper returns one stable row per invoice-i
   assertEquals(mapped.source_record_id, "scrap_duplicate:1f10838a6be37dc0aca15cc83740e7fb");
   assertEquals(mapped.duplicate_count, 2);
   assertEquals(mapped.raw_pair_variant_count, 1);
+});
+
+
+Deno.test("Scrap invoice total conflict mapper preserves exact decimal values", () => {
+  const mapped = mapScrapInvoiceTotalConflictException({
+    source_record_hash: "abcdef0123456789abcdef0123456789",
+    source_date: "2026-11-18",
+    line_count: "3",
+    total_value_variant_count: "2",
+    minimum_total_value: "1200.00",
+    maximum_total_value: "1300.50",
+    cursor_key: "scrap_total_conflict:abcdef0123456789abcdef0123456789",
+  });
+  assertEquals(mapped.source_key, "scrap");
+  assertEquals(mapped.reason_code, "SCRAP_INVOICE_TOTAL_CONFLICT");
+  assertEquals(mapped.severity, "review");
+  assertEquals(mapped.line_count, 3);
+  assertEquals(mapped.total_value_variant_count, 2);
+  assertEquals(mapped.minimum_total_value, "1200.00");
+  assertEquals(mapped.maximum_total_value, "1300.50");
+});
+
+Deno.test("Scrap invoice total conflict mapper rejects a single total variant", () => {
+  assertThrows(() => mapScrapInvoiceTotalConflictException({
+    source_record_hash: "abcdef0123456789abcdef0123456789",
+    source_date: null,
+    line_count: "3",
+    total_value_variant_count: "1",
+    minimum_total_value: "1200.00",
+    maximum_total_value: "1200.00",
+    cursor_key: "scrap_total_conflict:abcdef0123456789abcdef0123456789",
+  }));
+});
+
+Deno.test("Scrap invoice total conflict mapper rejects unsafe decimal output", () => {
+  assertThrows(() => mapScrapInvoiceTotalConflictException({
+    source_record_hash: "abcdef0123456789abcdef0123456789",
+    source_date: null,
+    line_count: "3",
+    total_value_variant_count: "2",
+    minimum_total_value: "NaN",
+    maximum_total_value: "1300.50",
+    cursor_key: "scrap_total_conflict:abcdef0123456789abcdef0123456789",
+  }));
 });
