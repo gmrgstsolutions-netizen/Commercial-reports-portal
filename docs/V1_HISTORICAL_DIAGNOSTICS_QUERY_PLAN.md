@@ -238,3 +238,10 @@ Interpretation boundaries:
 A read-only EXPLAIN of M1 showed a full hash join, using the existing saved-line date index on the right and a bounded sequential scan of Cement on the left (planner total cost approximately 12,177). No new index was created. The six passes are separate statements, not one large multi-source join.
 
 The response remains `complete=false`: normalized candidate comparisons and exception counts/pages are not yet implemented. A source-filtered request runs inventory only and explicitly marks cross-source passes `not_run` because all datasets are not in scope.
+
+
+## 12. Exception cursor security
+
+The feature branch implements AES-256-GCM encrypted cursors with a fresh 12-byte nonce. Authenticated additional data binds each cursor to the contract version, query version, exception family, date range, and page limit. The encrypted payload contains only a bounded internal last-key plus issue/expiry timestamps. Cursors expire after 15 minutes and are capped at 4,096 characters.
+
+The exception endpoint validates supplied cursors but does not yet return exception rows. The runtime secret `DIAGNOSTICS_CURSOR_ENCRYPTION_SECRET` is not configured in Supabase; this is an explicit deployment gate. No raw invoice number or actor identity is exposed in the cursor.
