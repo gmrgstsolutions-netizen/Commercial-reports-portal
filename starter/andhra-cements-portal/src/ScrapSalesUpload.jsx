@@ -145,37 +145,12 @@ export default function ScrapSalesUpload({ supabase, isAdmin, onUploaded }) {
   const invalidCount = rows.filter(row => row._issues.length).length;
   const duplicateCount = rows.filter(row => row._duplicate).length;
 
-  async function submit() {
-    if (!isAdmin) { setError("Only an administrator can upload Scrap Sales."); return; }
-    if (!valid.length || invalidCount) return;
-    setBusy(true);
-    setError("");
-    setMessage("");
-    try {
-      let saved = 0;
-      for (let i = 0; i < valid.length; i += 500) {
-        const batch = valid.slice(i, i + 500).map(({ _row, _issues, _duplicate, ...row }) => row);
-        const { data, error: saveError } = await supabase.rpc("save_scrap_sales", { p_rows: batch });
-        if (saveError) throw saveError;
-        saved += Number(data?.saved ?? 0);
-      }
-      setMessage("Saved/updated " + saved + " Scrap item rows from " + file.name + ". " + duplicateCount + " duplicate rows within the workbook were skipped. Existing invoice/item keys are updated on re-upload.");
-      setRows([]);
-      setFile(null);
-      if (onUploaded) await onUploaded();
-    } catch (e) {
-      setError(e.message || "Scrap upload failed.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
   if (!isAdmin) {
     return <div className="panel"><div className="panel-title"><h3>Scrap Sales upload</h3><span className="pill">Administrator only</span></div><p className="muted">Scrap Sales imports are restricted to an active administrator.</p></div>;
   }
 
   return <div className="panel">
-    <div className="panel-title"><h3>Scrap Sales invoice upload</h3><span className="pill">Admin only · Preview before save</span></div>
+    <div className="panel-title"><h3>Scrap Sales invoice upload</h3><span className="pill">Admin only · Preview only</span></div>
     <p className="muted">Imports invoice-wise Scrap item lines. Duplicate key: Invoice No + Item Code. Re-uploading the same key updates that item line. Quantity precision is preserved; no UOM conversion is applied.</p>
     <label>Choose Scrap Sales File<input type="file" accept=".xls,.xlsx" onChange={e => readFile(e.target.files?.[0] || null)} /></label>
     {file && <p className="muted">Selected: {file.name}</p>}
