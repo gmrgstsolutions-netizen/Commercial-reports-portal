@@ -230,3 +230,36 @@ test("rejects invalid Scrap invoice total conflict counters and amounts", () => 
   assert.ok(errors.some(error => error.includes("minimum_total_value")));
   assert.ok(errors.some(error => error.includes("maximum_total_value")));
 });
+
+
+test("accepts normalized Cement and Clinker duplicate invoice exception details", () => {
+  assert.deepEqual(validateExceptionPage({
+    contract_version: "v1.reconciliation.1",
+    rows: [{
+      source_key: "cement",
+      source_record_id: "cement_normalized:0123456789abcdef0123456789abcdef",
+      reason_code: "DUPLICATE_CEMENT_INVOICE_KEY",
+      severity: "review",
+      source_date: "2026-11-18",
+      row_count: 2,
+      raw_variant_count: 2
+    }],
+    page: { limit: 100, next_cursor: null }
+  }), []);
+});
+
+test("rejects normalized duplicate invoice groups with invalid counters", () => {
+  const errors = validateExceptionPage({
+    contract_version: "v1.reconciliation.1",
+    rows: [{
+      source_key: "clinker",
+      source_record_id: "clinker_normalized:0123456789abcdef0123456789abcdef",
+      reason_code: "DUPLICATE_CLINKER_INVOICE_KEY",
+      severity: "review",
+      row_count: 2,
+      raw_variant_count: 3
+    }],
+    page: { limit: 100, next_cursor: null }
+  });
+  assert.ok(errors.some(error => error.includes("cannot exceed")));
+});
