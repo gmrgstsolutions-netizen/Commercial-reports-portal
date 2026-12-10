@@ -163,7 +163,7 @@ For every partition persist only a minimal audit snapshot if that persistence me
 
 ## 9. Current status
 
-The replacement portal remains browser-only and the Historical Diagnostics page remains a static admin-only shell. Protected, non-deployed Edge Function source exists in the repository. The summary endpoint performs bounded, read-only monthly inventory and overlap queries against private sources, including raw-exact M1–M6 and normalized candidate comparisons for M1/M2. It always marks the result incomplete while exception counts and rows remain pending. The exceptions endpoint validates encrypted cursors and then returns `503 DIAGNOSTICS_QUERY_NOT_READY`. Both functions are configured with `verify_jwt = true`. They are not deployed and have not changed live database permissions, legacy RPCs, the old portal, or APK.
+The replacement portal remains browser-only and the Historical Diagnostics page remains a static admin-only shell. Protected, non-deployed Edge Function source exists in the repository. The summary endpoint performs bounded, read-only monthly inventory and overlap queries against private sources, including raw-exact M1–M6, normalized candidate comparisons for M1/M2, and the blank-invoice-reference count. The exceptions endpoint serves the `blank_invoice_reference` family with hashed stable IDs and encrypted keyset pagination; other families remain disabled. Both functions are configured with `verify_jwt = true`. They are not deployed and have not changed live database permissions, legacy RPCs, the old portal, or APK.
 
 
 ## 10. Implemented normalized-reference comparison
@@ -173,3 +173,10 @@ For M1 Cement and M2 Clinker, the feature branch now performs a second compariso
 This is diagnostic only. It does not rewrite source references, merge rows, or use quantity/date/vehicle fallbacks. Raw-exact results remain separately visible. November 2026 read-only verification found no one-to-one formatting candidates and no ambiguous groups for either pass. The 1,190 right-only Clinker saved-line keys remain unresolved and are not treated as matches.
 
 The browser response validator now checks the status, match mode, and safe non-negative counters for every raw or normalized overlap row.
+
+
+## 11. First paginated exception family
+
+The `blank_invoice_reference` family is now implemented for Cement, saved invoiced lines, Clinker, Scrap, and dispatch cancellations. The summary returns its count; the exception endpoint returns bounded rows with source key, source-prefixed hashed primary-key ID, source date, reason code, and severity. Raw invoice references and uploader identity fields are not returned.
+
+The page uses a stable cursor key derived from the verified primary key in each source table, orders lexicographically, fetches at most `limit + 1`, and encrypts the next key in the filter-bound cursor. No OFFSET pagination is used. The live November 2026 read-only count query returned zero. The cursor secret remains unconfigured, so a deployed endpoint would fail closed until that secret is set.
