@@ -213,3 +213,10 @@ A read-only full-history audit returned:
 - Dispatch cancellations: 100 rows; no missing invoice dates.
 
 The November 2026 exception query returned no invalid-quantity rows in Cement, Clinker, or saved invoiced lines. Summary query version: `v1-monthly-reconciliation-2026-12-10.13`; exception-page query version: `v1-exception-page-2026-12-10.10`.
+
+
+## 20. CI verification for invalid quantity diagnostics
+
+Build #229 passed after the invalid-quantity exception family was added and its decimal-string validation corrected. Deno Edge Function type-checking, Deno tests, Node response-contract tests, and the Vite portal build all completed successfully.
+
+Run: https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/actions/runs/48596382655
