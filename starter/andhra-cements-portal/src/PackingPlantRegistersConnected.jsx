@@ -25,7 +25,7 @@ const shiftForStart=d=>{const m=d.getHours()*60+d.getMinutes();return m>=360&&m<
 export default function PackingPlantRegistersConnected({supabase,session,profile,initialSection="Truck Loading",mode="all"}){
  const [section,setSection]=useState(initialSection),[date,setDate]=useState(today()),[shift,setShift]=useState("A");
  const admin=profile?.role==="admin",canEdit=admin||profile?.role==="uploader";
- const sectionGroups={master:["Employee Master","Holiday Master","Stoppage Reason Master"],entry:["Attendance"],uploads:admin?["Bag Counting Upload","Packslip Timestamp Upload","Attendance Upload"]:[],reports:["Truck Loading","Packer Reports","Attendance Report"]};
+ const sectionGroups={master:["Employee Master","Holiday Master","Stoppage Reason Master"],master_single:[initialSection],entry:["Attendance"],uploads:admin?["Bag Counting Upload","Packslip Timestamp Upload","Attendance Upload"]:[],reports:["Truck Loading","Packer Reports","Attendance Report"]};
  const visibleSections=(sectionGroups[mode]||["Truck Loading","Bag Counting Upload","Packslip Timestamp Upload","Packer Reports","Attendance","Attendance Report","Employee Master","Holiday Master","Stoppage Reason Master"]).filter(x=>admin||!["Bag Counting Upload","Packslip Timestamp Upload","Attendance Upload"].includes(x));
  useEffect(()=>{if(!visibleSections.includes(section))setSection(initialSection);},[mode,initialSection]);
  const [rows,setRows]=useState([]);
