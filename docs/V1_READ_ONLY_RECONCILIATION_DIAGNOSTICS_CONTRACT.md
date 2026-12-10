@@ -210,3 +210,21 @@ A read-only inspection of pg_indexes found these relevant indexes:
 
 The inspection did not find a general index on normalized invoice expressions for Cement, Clinker, Scrap, or cancellations, nor a direct invoice/item index for Scrap. Do not assume normalized joins are cheap. The diagnostics implementation should first use bounded date windows and compare raw equality only when source normalization has been independently validated. Any proposed index is a production schema change and requires separate approval, query-plan review, and migration.
 
+
+
+## 11. Initial portal shell implementation
+
+Implemented in the feature branch:
+- `starter/andhra-cements-portal/src/HistoricalDiagnostics.jsx` provides the admin-only source registry and reconciliation-checklist shell.
+- `starter/andhra-cements-portal/src/main.jsx` adds a Historical Diagnostics navigation entry and renders the shell only for an administrator.
+- `starter/andhra-cements-portal/src/style.css` provides responsive table, checklist, and security-boundary styling.
+
+The shell deliberately displays no invented historical counts and makes no Supabase calls. It states that live diagnostics are not connected and that the displayed registry is descriptive only. The source registry and checks are derived from this contract.
+
+Build verification:
+- Build #67 passed for the new component file in isolation.
+- Builds #68 and #69 exposed a JSX conditional-wrapper syntax error in the main navigation render path.
+- The wrapper was corrected in commit `3b3bc4949172430f64972a6f73a86fd11e819d88`.
+- Build #70 passed for the corrected main render path and stylesheet as of 10-Dec-2026.
+
+This is a staging-source implementation only. No deployment, live diagnostics endpoint, Supabase schema change, production data write, or old-portal change was made.
