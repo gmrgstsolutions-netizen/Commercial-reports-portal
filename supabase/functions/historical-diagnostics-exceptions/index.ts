@@ -1,5 +1,6 @@
 import { withSupabase } from "npm:@supabase/server@1.10.0";
 import { validateExceptionPageRequest } from "../_shared/request-contract.js";
+import { decodeCursor } from "../_shared/cursor-crypto.ts";
 import { isResponse, preflight, readJsonBody, requireActiveAdmin, response } from "../_shared/diagnostics-auth.ts";
 
 Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
@@ -18,7 +19,27 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
   const body = await readJsonBody(req);
   if (isResponse(body)) return body;
   const validation = validateExceptionPageRequest(body);
-  if (!validation.ok) return response(req, 400, { error: { code: validation.code, message: "The exception-page filters are invalid.", request_id: auth.requestId } });
+  if (!validation.ok || !("value" in validation)) return response(req, 400, { error: { code: validation.code, message: "The exception-page filters are invalid.", request_id: auth.requestId } });
+  const page = validation.value!;
+
+  if (page.cursor !== null) {
+    const cursorSecret = Deno.env.get("DIAGNOSTICS_CURSOR_ENCRYPTION_SECRET") ?? "";
+    if (!cursorSecret) {
+      return response(req, 503, { error: { code: "CURSOR_SERVICE_NOT_CONFIGURED", message: "Secure exception pagination is not configured.", request_id: auth.requestId } });
+    }
+    try {
+      await decodeCursor(page.cursor, {
+        contract_version: page.contract_version,
+        query_version: "v1-exception-page-2026-12-10.1",
+        exception_family: page.exception_family,
+        date_from: page.date_from,
+        date_to: page.date_to,
+        limit: page.limit,
+      }, cursorSecret);
+    } catch {
+      return response(req, 400, { error: { code: "INVALID_CURSOR", message: "The exception cursor is invalid or expired.", request_id: auth.requestId } });
+    }
+  }
 
   // Intentionally unavailable until each exception family has a reviewed
   // stable keyset query and a verified cursor-signing implementation.
