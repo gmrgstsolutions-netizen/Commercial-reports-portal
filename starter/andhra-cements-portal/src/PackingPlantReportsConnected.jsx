@@ -1216,9 +1216,16 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           row.getCell(2).value = item ? (item.stop_number??index+1) : "";
           row.getCell(3).value = group.date ? new Date(group.date+"T00:00:00Z") : "";
           row.getCell(4).value = details[0]?.category==="Historical Aggregate" ? "Historical" : details.length;
-          const exactStopTime = item?.stop_time || null;
-          const exactStartTime = item?.start_time || null;
-          const durationHours = item ? reportDurationHours(item) : null;
+          const exactStopTime = item?.stop_time ? roundClockToFive(item.stop_time) : null;
+          const exactStartTime = item?.start_time ? roundClockToFive(item.start_time) : null;
+          const roundedStartMinute = exactStopTime ? clockMinutes(exactStopTime) : null;
+          let roundedEndMinute = exactStartTime ? clockMinutes(exactStartTime) : null;
+          if (roundedStartMinute != null && roundedEndMinute != null && roundedEndMinute < roundedStartMinute) roundedEndMinute += 1440;
+          const durationHours = item
+            ? (roundedStartMinute != null && roundedEndMinute != null
+                ? Math.max(0, roundedEndMinute-roundedStartMinute)/60
+                : reportDurationHours(item))
+            : null;
           row.getCell(5).value = item ? timeValue(exactStopTime) : "";
           row.getCell(6).value = item ? timeValue(exactStartTime) : "";
           row.getCell(7).value = durationHours !== null && Number.isFinite(durationHours) ? durationHours/24 : "";
