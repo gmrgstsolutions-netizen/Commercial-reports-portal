@@ -163,7 +163,7 @@ For every partition persist only a minimal audit snapshot if that persistence me
 
 ## 9. Current status
 
-The replacement portal remains browser-only and the Historical Diagnostics page remains a static admin-only shell. Protected, non-deployed Edge Function source exists in the repository. The summary endpoint performs bounded, read-only monthly inventory and overlap queries against private sources, including raw-exact M1–M6, normalized candidate comparisons for M1/M2, blank-invoice-reference counts, and Scrap duplicate invoice-item counts. The exceptions endpoint serves `blank_invoice_reference` and `duplicate_scrap_invoice_item_key` with hashed stable IDs and encrypted keyset pagination; other families remain disabled. Both functions are configured with `verify_jwt = true`. They are not deployed and have not changed live database permissions, legacy RPCs, the old portal, or APK.
+The replacement portal remains browser-only and the Historical Diagnostics page remains a static admin-only shell. Protected, non-deployed Edge Function source exists in the repository. The summary endpoint performs bounded, read-only monthly inventory and overlap queries against private sources, including raw-exact M1–M6, normalized candidate comparisons for M1/M2, blank-invoice-reference counts, Scrap duplicate invoice-item counts, and Scrap invoice-total conflict counts. The exceptions endpoint serves `blank_invoice_reference`, `duplicate_scrap_invoice_item_key`, and `scrap_invoice_total_conflict` with hashed stable IDs and encrypted keyset pagination; other families remain disabled. Both functions are configured with `verify_jwt = true`. They are not deployed and have not changed live database permissions, legacy RPCs, the old portal, or APK.
 
 
 ## 10. Implemented normalized-reference comparison
@@ -187,3 +187,10 @@ The page uses a stable cursor key derived from the verified primary key in each 
 The `duplicate_scrap_invoice_item_key` family is now implemented using the business key `InvNo + ItemCode`. It returns one row per duplicate normalized key group, with duplicate row count and raw-pair variant count. A group with a single raw pair is a warning; multiple raw pairs within one normalized group are marked for review.
 
 The API does not return raw invoice/item values, does not aggregate Scrap quantities, and does not infer UOM. The November 2026 read-only verification found 4 groups with 2 rows each and one raw pair variant per group. Summary counts are dataset-aware and remain `not_run` when the selected dataset does not include Scrap.
+
+
+## 13. Scrap invoice total conflict family
+
+The `scrap_invoice_total_conflict` exception family groups exact stored invoice numbers and flags only groups with more than one distinct non-null `total_value`. It returns a hashed invoice identity, line count, distinct total-value count, and minimum/maximum exact decimal strings. It never exposes the raw invoice number or sums invoice totals across material lines.
+
+The November 2026 read-only verification returned no conflicts. The summary includes this family only for `all` and `scrap` dataset requests; other datasets report it as `not_run`.
