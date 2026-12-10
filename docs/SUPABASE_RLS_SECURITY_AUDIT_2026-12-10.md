@@ -12,11 +12,12 @@ Supabase's security issue checker reported RLS disabled on ten tables. A follow-
 
 - RLS is disabled.
 - Both `anon` and `authenticated` currently have schema USAGE and SELECT, INSERT, UPDATE, DELETE privileges on the table.
-- The table contains 93 rows at the time of inspection.
+- The table contained 93 rows at the time of inspection.
 - Its owner is `postgres`.
 - The private function `private.sync_auto_packer_cleaning_for_date(date)` is SECURITY DEFINER, owned by `postgres`, and reads, inserts, and deletes rows in this table while rebuilding generated Packer Cleaning adjustments.
 - A second private SECURITY DEFINER wrapper, `private.run_auto_packer_cleaning_sync(date)`, calls the sync function.
-- No database trigger was found attached to either of these functions in the trigger catalog inspection. The complete application call path still needs to be checked before changing function grants.
+- Neither function was found attached to a database trigger. A scan of stored function definitions found the wrapper calling the sync function, but did not identify another database function caller. This is not proof that the application has no caller.
+- The function definitions pin `search_path` to `pg_catalog, public, private`.
 
 This public table is the confirmed browser-access risk. Its contents are operational audit/restore rows and should not be directly writable or readable by browser roles.
 
@@ -41,9 +42,11 @@ The privilege snapshot showed, for each of these nine tables:
 
 Therefore, the advisory's blanket statement that all ten tables are directly exposed to browser roles is not supported by the current grants for these nine private tables. RLS remains desirable as defense in depth, but enabling it must be coordinated with the privileged functions and existing portal behavior.
 
-### 3. Function execution concern
+### 3. Function execution and API exposure
 
-The two private SECURITY DEFINER functions above currently inherit EXECUTE access from PUBLIC (the privilege check reports EXECUTE for both `anon` and `authenticated`). The `private` schema currently has no USAGE grant to `anon`, while `authenticated` does have USAGE. The project Data API exposed-schema configuration was not verified in this audit, so actual RPC reachability is not asserted.
+The two private SECURITY DEFINER functions above currently inherit EXECUTE access from PUBLIC (the privilege check reports EXECUTE for both `anon` and `authenticated`). The `private` schema currently has no USAGE grant to `anon`, while `authenticated` does have USAGE.
+
+A read of the PostgREST `pgrst.db_schemas` setting through SQL returned NULL; that does not establish the Data API's configured exposed schemas. Actual RPC reachability is therefore not asserted. The Data API configuration must be verified through project settings before concluding whether these private functions are callable through REST/RPC.
 
 The sync function has no visible `auth.uid()` / active-profile authorization check in its body. Before any privilege change, inspect the portal and database call paths, verify whether either function is intentionally invoked through the Data API, and if so add a narrow authorized entry point rather than leaving a general SECURITY DEFINER maintenance function callable by ordinary users.
 
@@ -66,8 +69,8 @@ Do not blindly apply the checker's full ten-table remediation SQL. For the nine 
 
 ## Required release/security gates
 
-1. Confirm the Data API exposed schemas and whether `private` is intentionally exposed.
-2. Search all portal code and database function/trigger paths for direct access to the adjustment table and the two maintenance functions.
+1. Confirm the Data API exposed schemas through the project configuration, not an unset SQL setting.
+2. Search all portal source code for direct access to the adjustment table and the two maintenance functions.
 3. Review the SECURITY DEFINER call chain, owners, search_path, EXECUTE grants, and active-profile checks.
 4. Remove browser direct DML on the adjustment table while preserving the internal regeneration routine.
 5. Design RLS for the nine private tables without breaking approved privileged RPCs.
