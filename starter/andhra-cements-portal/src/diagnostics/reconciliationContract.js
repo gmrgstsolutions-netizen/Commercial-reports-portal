@@ -112,6 +112,7 @@ export function validateExceptionPage(value) {
       if (row.invoice_type !== undefined && (typeof row.invoice_type !== "string" || !row.invoice_type.trim())) errors.push(`rows[${index}].invoice_type must be a non-empty string.`);
       if (row.matched_other_direct_source !== undefined && typeof row.matched_other_direct_source !== "boolean") errors.push(`rows[${index}].matched_other_direct_source must be boolean.`);
       if (row.matched_saved_invoice_line !== undefined && typeof row.matched_saved_invoice_line !== "boolean") errors.push(`rows[${index}].matched_saved_invoice_line must be boolean.`);
+      if (row.quantity !== undefined && !isNullableDecimalString(row.quantity)) errors.push(`rows[${index}].quantity must be a decimal string or null.`);
     }
   });
   if (!isObject(value.page) || !Number.isSafeInteger(value.page.limit) || value.page.limit < 1 || value.page.limit > MAX_DIAGNOSTIC_PAGE_SIZE) errors.push("page.limit is invalid.");
