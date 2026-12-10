@@ -1,5 +1,5 @@
 import { assertEquals, assertThrows } from "jsr:@std/assert@1.0.10";
-import { mapBlankReferenceException, mapScrapDuplicateException, mapScrapInvoiceTotalConflictException, mapDuplicateInvoiceKeyException } from "./exception-queries.ts";
+import { mapBlankReferenceException, mapScrapDuplicateException, mapScrapInvoiceTotalConflictException, mapDuplicateInvoiceKeyException, mapCancellationMatchException } from "./exception-queries.ts";
 
 Deno.test("blank-reference exception mapper exposes stable hashed IDs only", () => {
   const mapped = mapBlankReferenceException({
@@ -156,5 +156,46 @@ Deno.test("normalized duplicate invoice mapper rejects a single raw reference", 
     row_count: "2",
     raw_variant_count: "1",
     cursor_key: "cement_normalized:abcdef0123456789abcdef0123456789",
+  }, "cement"));
+});
+
+
+Deno.test("Cement cancellation exception distinguishes saved-line match from direct-source match", () => {
+  const mapped = mapCancellationMatchException({
+    source_record_hash: "abcdef0123456789abcdef0123456789",
+    source_date: "2026-11-18",
+    invoice_type: "COBI",
+    matched_other_direct_source: false,
+    matched_saved_invoice_line: true,
+    cursor_key: "cement_cancel_unmatched:abcdef0123456789abcdef0123456789",
+  }, "cement");
+  assertEquals(mapped.source_key, "dispatch_cancellations");
+  assertEquals(mapped.reason_code, "CEMENT_CANCELLATION_WITHOUT_DIRECT_INVOICE");
+  assertEquals(mapped.matched_other_direct_source, false);
+  assertEquals(mapped.matched_saved_invoice_line, true);
+  assertEquals(mapped.severity, "review");
+});
+
+Deno.test("Clinker cancellation exception distinguishes a Cement direct-source match", () => {
+  const mapped = mapCancellationMatchException({
+    source_record_hash: "abcdef0123456789abcdef0123456789",
+    source_date: "2026-11-18",
+    invoice_type: "COBI",
+    matched_other_direct_source: true,
+    matched_saved_invoice_line: true,
+    cursor_key: "clinker_cancel_unmatched:abcdef0123456789abcdef0123456789",
+  }, "clinker");
+  assertEquals(mapped.reason_code, "CLINKER_CANCELLATION_WITHOUT_DIRECT_INVOICE");
+  assertEquals(mapped.matched_other_direct_source, true);
+});
+
+Deno.test("cancellation exception mapper rejects raw identifiers and invalid match flags", () => {
+  assertThrows(() => mapCancellationMatchException({
+    source_record_hash: "not-a-hash",
+    source_date: null,
+    invoice_type: "COBI",
+    matched_other_direct_source: "false",
+    matched_saved_invoice_line: true,
+    cursor_key: "cement_cancel_unmatched:not-a-hash",
   }, "cement"));
 });
