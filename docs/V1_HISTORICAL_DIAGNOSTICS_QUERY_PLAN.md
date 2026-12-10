@@ -1,0 +1,156 @@
+# V1 Historical Diagnostics — Read-only Query Plan
+
+**Date:** 10 December 2026  
+**Branch:** feature/legacy-dispatch-weighbridge-rebuild  
+**Status:** Design only; no SQL migration is applied and no Supabase object is created.
+
+## 1. Purpose and hard boundary
+
+This plan translates the V1 diagnostics contract into bounded, independently verifiable read operations. It is not a report source, import plan, migration, or authorization to change production.
+
+- Keep the old portal, APK, legacy RPCs, production schema, and production data untouched.
+- Do not query private tables from the browser.
+- Do not create indexes, views, tables, RPCs, or Edge Functions under this plan.
+- Any future endpoint must be separately reviewed for authorization, query plans, output minimization, and operational cost before implementation.
+- A failed partition means the snapshot is incomplete. Never publish partial counts as a complete historical inventory.
+
+## 2. Canonical date windows
+
+Use half-open windows `[from, to)` to avoid overlap at month boundaries.
+
+- Historical start: 2023-04-01.
+- Default upper bound: the day after the requested through-date, supplied explicitly by the caller.
+- Partition by calendar month for the first pass; permit a smaller day-range retry only for a timed-out month.
+- Record each partition's source key, lower bound, upper bound, start/end timestamps, status, row count, and query version.
+- Do not advance a source's overall status to complete until every required partition has succeeded.
+- A date field being null is a separate exception population; it must not silently disappear from a completeness statement.
+
+## 3. Independent source inventory passes
+
+Run one source at a time. Do not combine source scans into a single large join.
+
+| Pass | Source | Date basis | Grain | Quantity handling |
+|---|---|---|---|---|
+| A1 | `private.cement_dispatch_details` | `dispatch_date` | Cement invoice | Sum typed `qty` in MT within the same bounded partition |
+| A2 | `private.report_saved_lines`, `kind='invoiced'` | `report_date` | Legacy saved invoice line | Sum only as a separate legacy comparison |
+| A3 | `private.report_saved_lines`, `kind='allocated'` | `report_date` | Allocation row | Count separately; never call these invoice facts |
+| A4 | `private.clinker_dispatch_invoices` | `invoice_date` | Clinker invoice | Sum typed `qty` in MT; retain `dispatch_date` as a different attribute |
+| A5 | `private.scrap_sales` | `invoice_date` | Scrap material line | Count rows and invoices; do not sum quantities across ItemCodes |
+| A6 | `private.cancelled_dispatch_invoices` | `invoice_date` (nullable) | Cancellation event | Count events; preserve null-date events in a separate pass |
+
+For each pass, return only the minimum required aggregate fields: source key, partition bounds, row count, business-key group count when defined, blank-key count, duplicate-key group count, duplicate excess count, min/max date, and permitted quantity total. Use PostgreSQL numeric values internally and serialize totals as decimal strings.
+
+### Saved invoice lines
+
+A2 and A3 are two filtered passes over the same physical table. The physical table's total must be reconciled to the two subset counts for a common snapshot boundary. Do not present the physical row count as a third additive dataset.
+
+### Scrap
+
+Count material lines and distinct invoice references independently. For duplicate candidate keys, group by normalized invoice number plus ItemCode only as a diagnostic candidate; preserve every row in the exception output. A repeated invoice total must be checked at invoice grain and counted once in financial totals. No cross-material quantity sum is valid until the user supplies each item's UOM mapping.
+
+### Cancellations
+
+Inventory cancellation events independently of invoice matches. Null or blank invoice numbers and null dates remain visible as quality exceptions. Cancellation matching is performed independently against Cement and Clinker, and does not delete or mutate either source.
+
+## 4. Match-key policy
+
+Do not assume that uppercasing, trimming, punctuation removal, or zero-padding is safe for every historical source.
+
+1. Preserve the original invoice reference in diagnostics.
+2. Compute a candidate normalized reference in a read-only query only after documenting the exact normalization expression.
+3. Report blank source references before matching.
+4. Report raw exact-match results separately from normalized candidate-match results.
+5. Treat a normalized key mapping to more than one record on either side as ambiguous; do not select an arbitrary row.
+6. Never infer a match from quantity/date/vehicle alone for the primary invoice-reference overlap matrix. Such attributes may appear as secondary investigation hints only.
+
+The current inspected indexes support raw primary-key equality on Cement, Clinker, and cancellation tables. They do not establish that normalized-expression joins are indexed. The Scrap table has no dedicated invoice/item index in the inspected inventory. All match passes must remain date-bounded and query-plan reviewed before any execution against production.
+
+## 5. Required independent overlap passes
+
+Each comparison must return left-only, one-to-one, multiple-match, right-only, blank/unresolved buckets and a stable source-record reference. Keep counts separate from exception details.
+
+| Pass | Left side | Right side | Critical rule |
+|---|---|---|---|
+| M1 | Cement invoice references | Saved invoiced `source_ref` | Diagnostic only; Cement remains report authority |
+| M2 | Clinker invoice references | Saved invoiced `source_ref` where product is CLN/CLINKER | Never add both source totals |
+| M3 | Cement invoice references | Clinker invoice references | Same number can validly identify one row in each dataset |
+| M4 | Cancellation invoice references | Cement invoice references | A match cancels Cement inclusion only |
+| M5 | Cancellation invoice references | Clinker invoice references | Evaluate independently from M4 |
+| M6 | Cancellation invoice references | Saved invoiced `source_ref` | Legacy report exclusion comparison |
+| M7 | Scrap cancellation invoice references | Scrap invoice references | One cancellation suppresses all item lines for that invoice |
+
+M4 and M5 must not be collapsed into one global invoice match. If the same invoice number exists in both datasets, both dataset-specific cancellation outcomes must be visible.
+
+## 6. Reconciliation of the saved-line report source
+
+The existing monthly/yearly legacy report reads invoiced `private.report_saved_lines` and excludes rows whose `source_ref` matches dispatch cancellations. The existing Clinker customer report also uses saved invoice lines filtered to CLN/CLINKER and enriches customer attributes from the separate Clinker table.
+
+Therefore:
+- compare the new Cement source to saved-line Cement-like records without unioning them;
+- compare separate Clinker invoices to saved-line CLN/CLINKER records without unioning them;
+- identify source periods where the saved-line report population differs from the new invoice table;
+- retain the legacy RPC outputs as an independent reconciliation target; and
+- do not modify the legacy RPC definitions or silently change their cancellation behavior.
+
+## 7. Exception query families
+
+Build exception detail as separate, cursor-paginated reads. Each family must have a deterministic ordering using a verified unique source identity.
+
+- Blank invoice references and blank `source_ref`.
+- Duplicate candidate invoice keys in Cement and Clinker.
+- Duplicate Scrap invoice+ItemCode candidate keys.
+- Repeated Scrap invoice-level totals that disagree.
+- Cancellation events unmatched, matched once, or matched multiple times in each applicable dataset.
+- Missing canonical dates and invalid required quantities.
+- Saved-line/source invoice date or quantity disagreements.
+- Ambiguous normalized invoice references.
+- Partition failures and timed-out partitions.
+
+Do not expose uploader UUIDs, actor identifiers, raw uploaded payloads, or unrelated customer/tax fields in diagnostics responses. Keep raw invoice references only in admin-only exception details where needed for reconciliation.
+
+## 8. Stable pagination
+
+- Use keyset pagination, not deep OFFSET pagination.
+- Cursor must be opaque to the browser and bound to contract version, query version, filter set, partition, and last stable ordering key.
+- Reject a cursor if any bound filter or query version changes.
+- Do not claim snapshot-consistent pagination unless the endpoint actually pins a consistent database snapshot. Otherwise include snapshot timing and explicitly label the result as a best-effort read across the recorded interval.
+- Enforce page size 1–500 on the server, not only in the client validator.
+- Summary and exception rows remain separate endpoints/responses.
+
+## 9. Security and endpoint review checklist
+
+Before any endpoint implementation is proposed for approval:
+
+- [ ] Confirm the portal's authenticated session and active-profile role lookup pattern.
+- [ ] Authorize the admin role inside the server boundary on every request; do not trust browser navigation visibility.
+- [ ] Prefer a narrowly scoped server-side route or RPC; never expose the private schema to browser queries.
+- [ ] If SECURITY DEFINER is necessary, document why, set a fixed search_path, qualify object references, check auth identity and active role internally, and restrict EXECUTE grants.
+- [ ] Verify that unauthenticated, anonymous, uploader, and inactive-profile requests are rejected.
+- [ ] Review EXPLAIN plans for each bounded source pass and overlap pass.
+- [ ] Confirm statement timeout and partition limits; a timeout produces an incomplete snapshot, not a partial success.
+- [ ] Minimize returned columns and redact actor/raw payload data.
+- [ ] Review Supabase security advisors and dependency impact before any schema or grant change.
+- [ ] Obtain explicit approval before applying any Supabase migration or creating a production endpoint.
+
+## 10. Acceptance criteria before live connection
+
+1. Independent source counts reconcile to their own bounded source queries.
+2. Saved invoiced and allocated subsets are distinct and reconcile to the physical table count at the same snapshot boundary.
+3. All required partitions have succeeded or the response is explicitly incomplete.
+4. Every overlap comparison reports all match multiplicity buckets.
+5. Same-number Cement and Clinker invoices remain dataset-specific.
+6. Cancellation matches are independently evaluated for Cement and Clinker.
+7. Scrap item quantities are not aggregated across unresolved UOMs.
+8. Scrap invoice-level financial totals are counted once per invoice.
+9. Duplicate candidate keys remain visible; nothing is auto-deleted or corrected.
+10. Exception pagination is stable and tested across adjacent pages.
+11. Client and server both enforce the versioned response contract and page bounds.
+12. Authorization and query plans pass review.
+13. No old portal, APK, legacy RPC, production data, or production schema is changed.
+
+## 11. Current implementation status
+
+- The replacement portal has an admin-only static Historical Diagnostics shell.
+- A client-side validator and Node contract tests exist in the feature branch.
+- The validator is not a security boundary and does not authorize live data access.
+- This document is a query design only. No SQL has been applied, no endpoint has been created, and no production data has been read or written as part of this implementation step.
