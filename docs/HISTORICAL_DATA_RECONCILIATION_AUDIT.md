@@ -136,3 +136,12 @@ Before upload writes are enabled for Cement enrichment or Clinker date correctio
 - No UOM conversion or material UOM inference is performed.
 - A separate Scrap cancellation table/RPC was not found in the database inventory. Therefore Scrap cancellation import/register and exclusion from Scrap reports remain blocked pending a versioned additive backend contract; no existing cancellation data was altered.
 - Added `.github/workflows/feature-branch-build.yml`, which runs install/build checks only for this feature branch. It has no deploy job and cannot publish the old or new portal.
+
+
+## Dispatch cancellation uploader checkpoint and Clinker report source finding
+
+- Added `starter/andhra-cements-portal/src/CancelledInvoicesUpload.jsx` and wired it into Dispatch Reports → Uploads as an admin-only upload.
+- It parses `InvoiceType, Invoicedate, Invoiceno`, skips duplicate invoice numbers within the workbook, previews validation, and calls the existing admin-only `save_cancelled_dispatch_invoices(p_rows)` RPC.
+- The current cancellation save function's matched/unmatched summary checks `private.report_saved_lines`; it does not include the separate Clinker invoice table in that count. Cancellation rows are saved by invoice number and the existing Clinker customer report filters those numbers when reading combined saved lines.
+- **Critical report-source gap:** `private.clinker_customer_report_data(p_date)`, called by `get_clinker_customer_report(p_date)`, builds its report from `private.report_saved_lines` where product code is CLN/CLINKER. It only joins the separate `clinker_dispatch_invoices` table to enrich customer names; it does not use separate Clinker invoice rows as the quantity/date source. Thus new uploads to the separate Clinker table are not automatically included in that customer report. Do not claim Clinker report parity until a versioned read-only report contract reconciles the combined historical source and separate current table without double counting.
+- The feature-branch build workflow passed after both upload components were added. Latest verified build run: [GitHub Actions run 48555249897](https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/actions/runs/48555249897), commit `44d453be9c30a9b709403110326305df84bddb5b`. This is a build-only check; it does not deploy or write production data.
