@@ -37,7 +37,7 @@ No service-role API key is used by the diagnostics authorization helper. The ver
 
 ## 4. Deliberate partial state
 
-The summary endpoint now returns monthly inventory, M1–M6 raw-exact overlap buckets, normalized candidate comparison buckets for M1 Cement and M2 Clinker, and completed counts for `blank_invoice_reference`, `duplicate_cement_invoice_key`, `duplicate_clinker_invoice_key`, `duplicate_scrap_invoice_item_key`, `scrap_invoice_total_conflict`, `cement_cancellation_match`, and `clinker_cancellation_match` when the selected dataset includes those sources. It explicitly sets `complete=false`; other exception counts remain `not_run`. M7 is `unavailable` because the current private schema has no Scrap cancellation source. The exception-page endpoint serves those three families; all other families remain fail-closed.
+The summary endpoint now returns monthly inventory, M1–M6 raw-exact overlap buckets, normalized candidate comparison buckets for M1 Cement and M2 Clinker, and completed counts for `blank_invoice_reference`, `duplicate_cement_invoice_key`, `duplicate_clinker_invoice_key`, `duplicate_scrap_invoice_item_key`, `scrap_invoice_total_conflict`, `cement_cancellation_match`, `clinker_cancellation_match`, and `invalid_quantity` when the selected dataset includes supported sources. It explicitly sets `complete=false`; other exception counts remain `not_run`. M7 is `unavailable` because the current private schema has no Scrap cancellation source. The exception-page endpoint serves those three families; all other families remain fail-closed.
 
 ## 5. Automated validation
 
@@ -104,7 +104,7 @@ The feature branch now contains `cursor-crypto.ts`:
 - The exception endpoint validates any supplied cursor against the exact request filters and rejects tampered, expired, or mismatched cursors.
 - The runtime secret name is `DIAGNOSTICS_CURSOR_ENCRYPTION_SECRET`; it has not been created or set in Supabase. No cursor can be issued or consumed in a deployed function until that secret is configured.
 
-The exception endpoint now serves `blank_invoice_reference`, `duplicate_cement_invoice_key`, `duplicate_clinker_invoice_key`, `duplicate_scrap_invoice_item_key`, `scrap_invoice_total_conflict`, `cement_cancellation_match`, and `clinker_cancellation_match` using stable, hashed source/group identities and encrypted keyset cursors. Other exception families remain fail-closed with `503 DIAGNOSTICS_QUERY_NOT_READY`. CI now runs cursor round-trip, tampering, expiry, filter-binding, secret-strength, and key-length tests. Build #150 passed the complete workflow: Edge Function type-check, Deno tests, Node contract tests, and Vite build.
+The exception endpoint now serves `blank_invoice_reference`, `duplicate_cement_invoice_key`, `duplicate_clinker_invoice_key`, `duplicate_scrap_invoice_item_key`, `scrap_invoice_total_conflict`, `cement_cancellation_match`, `clinker_cancellation_match`, and `invalid_quantity` using stable, hashed source/group identities and encrypted keyset cursors. Other exception families remain fail-closed with `503 DIAGNOSTICS_QUERY_NOT_READY`. CI now runs cursor round-trip, tampering, expiry, filter-binding, secret-strength, and key-length tests. Build #150 passed the complete workflow: Edge Function type-check, Deno tests, Node contract tests, and Vite build.
 
 
 ## 11. Normalized reference candidate stage
@@ -199,3 +199,17 @@ The November 2026 read-only verification returned zero normalized duplicate grou
 The `cement_cancellation_match` and `clinker_cancellation_match` exception families now return cancellation records that do not have an exact invoice-number match in the corresponding direct source. Each row uses a hashed invoice identity and reports invoice type, cancellation date, whether the same reference appears in the other direct dispatch source, and whether it appears in saved invoice lines. Raw invoice numbers are never returned. These are review exceptions only; the diagnostic does not alter cancellation status or dispatch totals.
 
 The November 2026 read-only verification returned 2 cancellation records without a direct Cement row and 9 without a direct Clinker row. All 9 cancellation records in that month matched saved invoiced lines. This illustrates why absence from one direct source must not be interpreted as an unmatched cancellation across all sources. The families are enabled for `all` and their respective dataset filters. Summary query version: `v1-monthly-reconciliation-2026-12-10.12`; exception-page query version: `v1-exception-page-2026-12-10.9`.
+
+
+## 19. Invalid dispatch quantity exceptions and full-history audit
+
+The `invalid_quantity` family is implemented for Cement, Clinker, and saved invoiced lines. It flags null, zero, or negative dispatch quantities and preserves exact decimal strings. Scrap is intentionally excluded because its item UOM is still unresolved; the summary does not mark this family complete for `all` or `scrap` dataset requests. The paginated page currently covers the three supported sources only.
+
+A read-only full-history audit returned:
+- Cement: 121,448 rows; no missing dispatch dates, null quantities, or non-positive quantities.
+- Clinker: 7,770 rows; no missing invoice dates, null quantities, or non-positive quantities.
+- Saved invoiced lines: 145,217 rows; no missing report dates, null quantities, or non-positive quantities.
+- Scrap: 371 rows; no missing invoice dates or null quantities; one non-positive quantity, deliberately not classified until its UOM is known.
+- Dispatch cancellations: 100 rows; no missing invoice dates.
+
+The November 2026 exception query returned no invalid-quantity rows in Cement, Clinker, or saved invoiced lines. Summary query version: `v1-monthly-reconciliation-2026-12-10.13`; exception-page query version: `v1-exception-page-2026-12-10.10`.
