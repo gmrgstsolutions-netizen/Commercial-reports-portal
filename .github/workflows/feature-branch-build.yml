@@ -1,0 +1,29 @@
+name: Feature branch portal build check
+
+on:
+  push:
+    branches:
+      - feature/legacy-dispatch-weighbridge-rebuild
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out feature branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: starter/andhra-cements-portal/package-lock.json
+      - name: Install dependencies
+        working-directory: starter/andhra-cements-portal
+        run: npm install --no-audit --no-fund
+      - name: Build portal
+        working-directory: starter/andhra-cements-portal
+        run: npm run build
