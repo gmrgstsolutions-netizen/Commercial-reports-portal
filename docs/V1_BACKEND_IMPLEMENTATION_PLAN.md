@@ -243,3 +243,37 @@ A targeted read-only inspection was made of the current feature-branch UI source
 **Limit:** This is a targeted spot check of four UI files, not a repository-wide dependency proof. Indirect RPC wrappers, dynamically constructed function names, SQL-side callers, and other source files have not yet been ruled out. Therefore it does not establish that the database maintenance functions are unused. Do not revoke EXECUTE or change the public adjustment table based on this spot check alone.
 
 **Next security gate:** Complete a repository-wide search of every feature-branch source file for the adjustment table, both maintenance function names, and all Supabase RPC call sites; then trace the Packer Cleaning data flow from the running-hours save path through the report query. Only after that, prepare a separate, reviewed remediation proposal and regression test plan. No database permissions or rows were changed during this inspection.
+
+
+## 10. Expanded Packer Cleaning dependency trace — 10-Dec-2026
+
+The review was extended across the 14 application JSX modules in the feature-branch source tree. No literal reference to `pp_auto_packer_cleaning_adjustments`, `private.sync_auto_packer_cleaning_for_date`, `private.run_auto_packer_cleaning_sync`, or the `auto_packer_cleaning` identifier was found in the application modules. This does **not** mean the feature is unused: its dependency is trigger-driven.
+
+### Confirmed runtime path
+
+1. `PackingPlantConnected.jsx` writes directly to `public.pp_running_intervals` (upsert/delete) and `public.pp_stoppages` (delete/insert) when daily running hours are saved. It also reads those tables directly.
+2. Migration `20261207130000_auto_packer_cleaning_recompute_triggers.sql` creates AFTER INSERT/UPDATE/DELETE triggers on `public.pp_running_intervals`, `public.pp_shifts`, `public.pp_stoppages`, and `public.pp_daily_stoppage_reasons`.
+3. Those triggers call SECURITY DEFINER trigger functions in `private`, which call `private.run_auto_packer_cleaning_sync(date)` for the affected business date (and adjacent date for overnight dependencies).
+4. The wrapper calls `private.sync_auto_packer_cleaning_for_date(date)` for the selected date and previous date. The sync function uses a transaction advisory lock, removes previously generated residual rows, restores saved original No-trucks rows from the adjustment table, deletes prior adjustment snapshots, recalculates shift-window cleaning, and writes generated daily Packer Cleaning rows plus adjusted No-trucks residuals.
+5. The sync function inserts original stoppage snapshots into `public.pp_auto_packer_cleaning_adjustments` before deleting/replacing the covered source No-trucks rows. The adjustment table is therefore operationally required for lossless recomputation and restoration; it is not an unused audit table.
+6. `PackingPlantReportsConnected.jsx` reads generated `pp_daily_stoppage_reasons` rows and the daily stoppage report RPC. It displays auto-generated Packer Cleaning rows against their originating shift date, while avoiding duplicate insertion of the same cleaning row into the report detail. The report RPC also includes cleaning in the adjusted stoppage timeline.
+7. Manual daily stoppage reason insert/update/delete also writes `pp_daily_stoppage_reasons`, which is covered by the same recomputation trigger family.
+
+### Security implications
+
+- Do **not** drop, truncate, rename, or revoke the maintenance function's internal access to `public.pp_auto_packer_cleaning_adjustments`. That would break recomputation/restoration and could lose original No-trucks intervals.
+- The browser modules do not directly reference the adjustment table or maintenance function names. The browser writes to the trigger-source tables; PostgreSQL triggers invoke the private SECURITY DEFINER chain.
+- The prior live audit observed direct `anon` and `authenticated` table privileges and inherited PUBLIC EXECUTE on the two private maintenance functions. Those grants remain a security concern, but remediation must distinguish internal trigger execution from direct API exposure and must preserve the trigger chain.
+- Because the functions are in the `private` schema, confirm the actual PostgREST exposed-schema configuration and direct RPC reachability before deciding whether browser roles can invoke them. A NULL `pgrst.db_schemas` setting alone does not prove exposure or non-exposure.
+- The existing application uses direct PostgREST table writes for trigger-source tables. Do not change their policies/grants as part of this narrow remediation without reviewing the full active-user and role policy path; the current UI labels alone are not authorization.
+
+### Recommended safe remediation sequence — proposal only
+
+1. Confirm the Data API exposed schemas in Supabase project settings and test direct RPC reachability as anon/authenticated in a controlled environment.
+2. Inspect exact EXECUTE grants and function ACLs for every private trigger/helper function, not only the two public-entry candidates.
+3. Preserve trigger invocation and SECURITY DEFINER ownership. If direct browser execution is unnecessary, revoke only the browser-facing EXECUTE privilege that is proven reachable and unnecessary; retain the privileges required for trigger execution. Test trigger firing after the grant change before any release.
+4. Evaluate `REVOKE ALL` on the adjustment table for `anon` and `authenticated` and enable RLS only after confirming the sync owner has required table privileges and that no application path reads/writes the table directly. Keep owner/service maintenance behavior working.
+5. Add regression tests: create/update/delete a running interval; insert/update/delete a shift stoppage; insert/update/delete a manual daily reason; recompute a day twice (idempotence); recompute a C-shift crossing midnight; verify original No-trucks intervals restore exactly; verify generated cleaning and residual rows have no overlaps; verify report totals and detail remain consistent.
+6. Apply no production changes until the above tests pass in a separately approved environment and the user separately approves the production migration.
+
+**Scope note:** This is a source-code and migration-file trace, not a live runtime test. It does not prove current trigger installation state or actual PostgREST exposure. No Supabase operation, data mutation, permission change, migration, deployment, or APK change was performed.
