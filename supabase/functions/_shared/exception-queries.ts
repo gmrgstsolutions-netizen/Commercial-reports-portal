@@ -82,6 +82,7 @@ const BLANK_REFERENCE_CTE = `with exceptions as (
   from private.cancelled_dispatch_invoices
   where invoice_date >= $1::date and invoice_date < ($2::date + 1)
     and nullif(btrim(invoice_no), '') is null
+    and ($3::text in ('all', 'dispatch_cancellations'))
 )`;
 
 export function mapBlankReferenceException(row: Record<string, unknown>): BlankReferenceException {
@@ -134,10 +135,10 @@ export async function loadBlankReferenceExceptionPage(filters: BlankReferenceFil
       BLANK_REFERENCE_CTE + `
         select source_key, source_record_hash, source_date::text as source_date, cursor_key
         from exceptions
-        where ($3::text is null or cursor_key > $3::text)
+        where ($4::text is null or cursor_key > $4::text)
         order by cursor_key
-        limit $4::integer`,
-      [filters.date_from, filters.date_to, filters.last_key, filters.limit + 1],
+        limit $5::integer`,
+      [filters.date_from, filters.date_to, "all", filters.last_key, filters.limit + 1],
     );
     const hasMore = rows.length > filters.limit;
     const selected = rows.slice(0, filters.limit).map((row) => mapBlankReferenceException(row as Record<string, unknown>));
