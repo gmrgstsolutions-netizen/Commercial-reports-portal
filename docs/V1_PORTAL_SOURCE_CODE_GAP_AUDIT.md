@@ -2,7 +2,7 @@
 
 **Reviewed:** 10 December 2026  
 **Branch:** `feature/legacy-dispatch-weighbridge-rebuild`  
-**Status:** Read-only code audit and implementation plan. No application code or database was changed in this audit.
+**Status:** Code audit plus follow-up UI safety patch. No database or legacy backend was changed.
 
 ## 1. Scope inspected
 
@@ -28,9 +28,9 @@ The new portal branch still contains upload components that call existing produc
 | CancelledInvoicesUpload | `save_cancelled_dispatch_invoices` | Writes to the legacy current-state cancellation register, not append-only V1 history |
 | ClinkerDispatchUpload | No database write | Correctly preview/export only pending V1 storage and reporting |
 
-These are existing component behaviors, not writes performed during this audit. No upload was submitted and no database change was made.
+These were existing component behaviors discovered during the audit. A follow-up feature-branch patch has now replaced the three legacy submit buttons with explicit V1-disabled notices. The underlying legacy RPC functions remain in source as unused handlers but are no longer reachable through those upload screens. No upload was submitted and no database change was made.
 
-**Required implementation gate:** For the new portal's V1 workflow, do not invoke those legacy RPCs for the new source contracts. Replace them only after approved V1 RPCs exist and have been independently security-reviewed. Until then, present Cement, Scrap and dispatch-cancellation imports as validation/export-only or disable their database submit actions with a clear notice. Do not alter the legacy RPCs or old portal.
+**Safety patch applied:** The visible submit controls for Cement, Scrap and dispatch-cancellation uploads are now replaced with warning notices on the feature branch. This prevents normal UI submission to the legacy RPCs. The legacy handler functions remain dead code and should be removed in a later cleanup after review. Do not alter the legacy RPCs or old portal.
 
 ## 3. Component-specific gaps
 
@@ -162,3 +162,13 @@ This audit did not:
 - create an executable migration.
 
 **Conclusion:** The new portal has useful preview foundations, but the Cement, Scrap and cancellation submit buttons still target legacy production RPCs. The next safe code change should remove that legacy write path from the new V1 workflow before adding any V1 persistence.
+
+
+## 8. Follow-up safety patch
+
+After this audit, the following feature-branch UI controls were changed:
+- `CementDispatchUpload.jsx`: legacy Cement submit button replaced by a V1-disabled notice.
+- `ScrapSalesUpload.jsx`: legacy Scrap submit button replaced by a V1-disabled notice.
+- `CancelledInvoicesUpload.jsx`: legacy cancellation submit button replaced by a V1-disabled notice.
+
+The Clinker screen was already preview/export-only. This patch is a UI safety boundary, not a security boundary: it does not remove or revoke legacy RPC permissions and does not change backend functions. Future V1 upload functionality must use separately approved server-side RPCs and authorization checks.
