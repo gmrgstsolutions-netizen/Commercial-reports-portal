@@ -1244,10 +1244,10 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         });
         const last = rowNo-1;
         for(const col of [10,11,12]) ws.mergeCells(first,col,last,col);
-        ws.getCell(first,10).value=group.dayStoppageHours==null?null:Number(group.dayStoppageHours);
-        ws.getCell(first,11).value=group.dayRunningHours==null?null:Number(group.dayRunningHours);
+        ws.getCell(first,10).value=group.dayStoppageHours==null?null:Math.round(Number(group.dayStoppageHours)*60)/1440;
+        ws.getCell(first,11).value=group.dayRunningHours==null?null:Math.round(Number(group.dayRunningHours)*60)/1440;
         ws.getCell(first,12).value=group.dayProductionMt==null?null:Number(group.dayProductionMt);
-        ws.getCell(first,10).numFmt="0.00"; ws.getCell(first,11).numFmt="0.00"; ws.getCell(first,12).numFmt="0.00";
+        ws.getCell(first,10).numFmt="[h]:mm"; ws.getCell(first,11).numFmt="[h]:mm"; ws.getCell(first,12).numFmt="0.00";
         for(const col of [10,11,12]){
           const cell=ws.getCell(first,col);
           cell.font={name:"Calibri",size:9,bold:false,color:{argb:"FF000000"}};
@@ -1597,7 +1597,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
                     })())}</td>
                     <td>{item?.reason??(Number(summary.day_stoppage_hours)>0?"Reason not yet entered":"No stoppage recorded")}</td>
                     <td>{displayStoppageCategory(item?.category??item?.stoppage_classification??"")}</td>
-                    {i===0&&<><td rowSpan={items.length}>{group.dayStoppageHours==null?"—":reportNumber(group.dayStoppageHours)}</td><td rowSpan={items.length}>{group.dayRunningHours==null?"—":reportNumber(group.dayRunningHours)}</td><td rowSpan={items.length}>{group.dayProductionMt==null?"—":Number(group.dayProductionMt).toFixed(2)}</td></>}
+                    {i===0&&<><td rowSpan={items.length}>{group.dayStoppageHours==null?"—":hourClock(group.dayStoppageHours)}</td><td rowSpan={items.length}>{group.dayRunningHours==null?"—":hourClock(group.dayRunningHours)}</td><td rowSpan={items.length}>{group.dayProductionMt==null?"—":Number(group.dayProductionMt).toFixed(2)}</td></>}
                   </tr>)}
                 </React.Fragment>;
               })}
