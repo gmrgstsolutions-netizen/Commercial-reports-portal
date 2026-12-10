@@ -1,7 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
 
 export type AuthorizedAdmin = {
-  admin: ReturnType<typeof createClient>;
   userId: string;
   requestId: string;
 };
@@ -71,7 +70,7 @@ export async function requireActiveAdmin(req: Request): Promise<AuthorizedAdmin 
     if (!profile || profile.is_active !== true || profile.role !== "admin") {
       return response(req, 403, { error: { code: "FORBIDDEN", message: "Active administrator access is required.", request_id: requestId } });
     }
-    return { admin, userId: authData.user.id, requestId };
+    return { userId: authData.user.id, requestId };
   } catch (error) {
     console.error("Diagnostics authorization failed", { requestId, message: error instanceof Error ? error.message : "unknown" });
     return response(req, 500, { error: { code: "AUTHORIZATION_UNAVAILABLE", message: "Administrator authorization could not be verified.", request_id: requestId } });
@@ -79,6 +78,10 @@ export async function requireActiveAdmin(req: Request): Promise<AuthorizedAdmin 
 }
 
 export async function readJsonBody(req: Request): Promise<Record<string, unknown> | Response> {
+  const contentType = req.headers.get("Content-Type") ?? "";
+  if (!contentType.toLowerCase().startsWith("application/json")) {
+    return response(req, 415, { error: { code: "UNSUPPORTED_MEDIA_TYPE", message: "Content-Type must be application/json." } });
+  }
   const contentLength = Number(req.headers.get("Content-Length") ?? "0");
   if (Number.isFinite(contentLength) && contentLength > 16 * 1024) {
     return response(req, 413, { error: { code: "BODY_TOO_LARGE", message: "Request body exceeds the allowed size." } });
