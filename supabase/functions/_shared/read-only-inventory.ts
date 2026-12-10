@@ -159,7 +159,7 @@ export async function loadMonthlyInventory(filters: InventoryFilters): Promise<I
     for (const [kind, sourceKey] of [["invoiced", "saved_invoice_lines"], ["allocated", "saved_allocations"]] as const) {
       if (!wants(sourceKey)) continue;
       const result = await tx.unsafe(SAVED_SQL, [kind, from, to]);
-      rows.push(asInventoryRow(result[0] as Record<string, unknown>, {
+      rows.push(mapInventoryRow(result[0] as Record<string, unknown>, {
         source_key: sourceKey, physical_source: "private.report_saved_lines",
         grain: kind === "invoiced" ? "legacy invoice line" : "allocation record",
         date_field: "report_date", unit: "MT",
@@ -168,7 +168,7 @@ export async function loadMonthlyInventory(filters: InventoryFilters): Promise<I
 
     if (wants("clinker")) {
       const result = await tx.unsafe(CLINKER_SQL, [from, to]);
-      rows.push(asInventoryRow(result[0] as Record<string, unknown>, {
+      rows.push(mapInventoryRow(result[0] as Record<string, unknown>, {
         source_key: "clinker", physical_source: "private.clinker_dispatch_invoices",
         grain: "invoice", date_field: "invoice_date", unit: "MT",
       }));
@@ -176,7 +176,7 @@ export async function loadMonthlyInventory(filters: InventoryFilters): Promise<I
 
     if (wants("scrap")) {
       const result = await tx.unsafe(SCRAP_SQL, [from, to]);
-      rows.push(asInventoryRow(result[0] as Record<string, unknown>, {
+      rows.push(mapInventoryRow(result[0] as Record<string, unknown>, {
         source_key: "scrap", physical_source: "private.scrap_sales",
         grain: "invoice item line", date_field: "invoice_date", unit: "Item UOM unresolved",
       }));
@@ -184,7 +184,7 @@ export async function loadMonthlyInventory(filters: InventoryFilters): Promise<I
 
     if (wants("dispatch_cancellations")) {
       const result = await tx.unsafe(CANCELLATION_SQL, [from, to]);
-      rows.push(asInventoryRow(result[0] as Record<string, unknown>, {
+      rows.push(mapInventoryRow(result[0] as Record<string, unknown>, {
         source_key: "dispatch_cancellations", physical_source: "private.cancelled_dispatch_invoices",
         grain: "cancellation event", date_field: "invoice_date", unit: "Not applicable",
       }));
