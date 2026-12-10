@@ -2,7 +2,7 @@
 
 **Date:** 10 December 2026  
 **Branch:** feature/legacy-dispatch-weighbridge-rebuild  
-**Status:** Source-code review and implementation decision; no backend endpoint or Supabase object created.
+**Status:** Authorization review plus protected, non-deployed Edge Function source scaffold; no live Supabase function or object changed.
 
 ## 1. Existing portal authentication pattern inspected
 
@@ -30,7 +30,7 @@ Therefore:
 - The future endpoint must validate the Supabase access token and resolve the current profile/active status/role server-side on every request.
 - The endpoint must return only the allow-listed diagnostics contract fields.
 
-## 3. Preferred implementation boundary for review
+## 3. Implemented source boundary (not deployed)
 
 Before implementation, select one server-side boundary and review it explicitly:
 
@@ -46,7 +46,7 @@ Before implementation, select one server-side boundary and review it explicitly:
 - Minimize fields and omit actor IDs, raw payloads, and unrelated profile/customer data.
 - Apply rate/timeout controls and log a non-sensitive audit event for access and failures.
 
-This is a candidate design, not a claim that the existing Supabase project is configured for it. Exact Edge Function deployment, secrets, grants, and runtime behavior require a separate review and explicit approval.
+The feature branch now contains the two endpoint entrypoints, a shared active-admin guard, strict request validation, and a server-only Postgres read path. The summary endpoint runs monthly inventory and raw-exact overlap queries in bounded read-only transactions; it marks the result incomplete while normalized comparisons and exception pages remain pending. The exceptions endpoint remains fail-closed. These files are not deployed, and the required Edge Function secrets/origin allow-list have not been configured.
 
 ## 4. Alternative: narrowly scoped read-only RPC
 
@@ -85,8 +85,17 @@ The backend must enforce this matrix even if the client has stale profile state 
 - Do not show stale cached data as live; include snapshot time, query version, partition completion state, and explicit incomplete status.
 - Do not auto-retry an unbounded or timed-out historical scan from the browser.
 
-## 7. Decision for this branch
+## 7. Current branch decision and deployment boundary
 
-No server endpoint is being created yet. The current app is a browser-only Vite portal; adding a browser-side RPC call now would not satisfy the required server-side review. The next safe implementation work is to prepare the Edge Function/RPC request and response interface plus security test cases, then review the actual Supabase project configuration and function deployment capabilities before requesting approval for any production object or deployment.
+The browser portal remains unconnected to live diagnostics. The admin-only Historical Diagnostics shell is still static. The protected Edge Function source exists only on the feature branch; neither endpoint is deployed.
 
-No Supabase schema, policies, grants, functions, data, legacy RPCs, old portal, or APK were changed during this review.
+The summary endpoint currently returns:
+- bounded monthly source inventory;
+- M1–M6 raw-exact overlap buckets;
+- M7 explicitly unavailable because the current private schema has no Scrap cancellation source;
+- explicit `not_run` statuses for normalized candidate analysis and exception counts/pages; and
+- `complete=false` so partial diagnostics cannot be mistaken for a completed reconciliation.
+
+The next safe work is signed filter-bound keyset cursors, normalized candidate comparisons, and exception query families. Before any production deployment, separately verify the required function secrets and allowed-origin configuration and obtain explicit approval.
+
+No Supabase schema, policies, grants, live functions, data, legacy RPCs, old portal, or APK were changed during this review.
