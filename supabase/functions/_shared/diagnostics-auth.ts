@@ -1,4 +1,5 @@
 import { createClient } from "npm:@supabase/supabase-js@2.57.0";
+import { isActiveAdminProfile } from "./request-contract.js";
 
 export type AuthorizedAdmin = {
   userId: string;
@@ -67,7 +68,7 @@ export async function requireActiveAdmin(req: Request): Promise<AuthorizedAdmin 
       .maybeSingle();
 
     if (profileError) throw profileError;
-    if (!profile || profile.is_active !== true || profile.role !== "admin") {
+    if (!isActiveAdminProfile(profile)) {
       return response(req, 403, { error: { code: "FORBIDDEN", message: "Active administrator access is required.", request_id: requestId } });
     }
     return { userId: authData.user.id, requestId };
