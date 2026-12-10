@@ -61,28 +61,10 @@ export default function CancelledInvoicesUpload({ supabase, isAdmin, onUploaded 
   const invalid=rows.filter(x=>x._issues.length).length;
   const duplicates=rows.filter(x=>x._duplicate).length;
 
-  async function submit(){
-    if(!isAdmin){setError("Only an administrator can upload cancelled invoices.");return;}
-    if(!valid.length||invalid)return;
-    setBusy(true);setError("");setMessage("");
-    try{
-      let saved=0,matched=0,unmatched=0;
-      for(let i=0;i<valid.length;i+=1000){
-        const batch=valid.slice(i,i+1000).map(({_row,_issues,_duplicate,...x})=>x);
-        const {data,error:e}=await supabase.rpc("save_cancelled_dispatch_invoices",{p_rows:batch});
-        if(e)throw e;
-        saved+=Number(data?.saved||0);matched=Number(data?.matched||0);unmatched=Number(data?.unmatched||0);
-      }
-      setMessage("Saved "+saved+" cancellation records. Current matched invoice count: "+matched+" · unmatched cancellation count: "+unmatched+" · duplicate rows skipped: "+duplicates+". Cancellation is applied by invoice number.");
-      setRows([]);setFile(null);if(onUploaded)await onUploaded();
-    }catch(e){setError(e.message||"Cancelled invoice upload failed.");}
-    finally{setBusy(false);}
-  }
-
   if(!isAdmin)return <div className="panel"><div className="panel-title"><h3>Cancelled Invoices upload</h3><span className="pill">Administrator only</span></div><p className="muted">Cancellation uploads are restricted to an active administrator.</p></div>;
 
   return <div className="panel">
-    <div className="panel-title"><h3>Cancelled invoices upload</h3><span className="pill">Admin only · Preview before save</span></div>
+    <div className="panel-title"><h3>Cancelled invoices upload</h3><span className="pill">Admin only · Preview only</span></div>
     <p className="muted">Reads the ReversedInvoice workbook. Duplicate cancellation invoice numbers are skipped; re-uploading an existing invoice refreshes its cancellation reference through the existing database function.</p>
     <label>Choose Cancelled Invoices File<input type="file" accept=".xls,.xlsx" onChange={e=>readFile(e.target.files?.[0]||null)}/></label>
     {file&&<p className="muted">Selected: {file.name}</p>}
