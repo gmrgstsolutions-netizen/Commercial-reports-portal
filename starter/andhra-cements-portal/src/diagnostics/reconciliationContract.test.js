@@ -191,3 +191,42 @@ test("rejects Scrap duplicate group counters that exceed the group size", () => 
   });
   assert.ok(errors.some(error => error.includes("cannot exceed")));
 });
+
+
+test("accepts Scrap invoice total conflict details with exact decimal strings", () => {
+  assert.deepEqual(validateExceptionPage({
+    contract_version: "v1.reconciliation.1",
+    rows: [{
+      source_key: "scrap",
+      source_record_id: "scrap_total_conflict:0123456789abcdef0123456789abcdef",
+      reason_code: "SCRAP_INVOICE_TOTAL_CONFLICT",
+      severity: "review",
+      source_date: "2026-11-18",
+      line_count: 3,
+      total_value_variant_count: 2,
+      minimum_total_value: "1200.00",
+      maximum_total_value: "1300.50"
+    }],
+    page: { limit: 100, next_cursor: null }
+  }), []);
+});
+
+test("rejects invalid Scrap invoice total conflict counters and amounts", () => {
+  const errors = validateExceptionPage({
+    contract_version: "v1.reconciliation.1",
+    rows: [{
+      source_key: "scrap",
+      source_record_id: "scrap_total_conflict:0123456789abcdef0123456789abcdef",
+      reason_code: "SCRAP_INVOICE_TOTAL_CONFLICT",
+      severity: "review",
+      line_count: 2,
+      total_value_variant_count: 3,
+      minimum_total_value: 1200,
+      maximum_total_value: "unknown"
+    }],
+    page: { limit: 100, next_cursor: null }
+  });
+  assert.ok(errors.some(error => error.includes("cannot exceed")));
+  assert.ok(errors.some(error => error.includes("minimum_total_value")));
+  assert.ok(errors.some(error => error.includes("maximum_total_value")));
+});
