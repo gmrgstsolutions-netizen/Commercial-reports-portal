@@ -958,3 +958,11 @@ footer{margin-top:28px;color:#8796a4}
 .login-card input,.login-card select{border-color:#d9e3ea;border-radius:9px}
 @media(max-width:900px){.sidebar{width:218px;flex-basis:218px}.main{padding:0 20px}.workspace-switcher{margin:12px 0 18px}}
 @media(max-width:650px){.app-shell{display:block}.sidebar{width:100%;padding:12px 13px 10px}.side-brand{min-height:54px;padding:0 5px 10px;margin-bottom:5px}.side-logo{width:42px;height:42px;flex-basis:42px}.sidebar .nav-label{padding:8px 7px 4px}.sidebar .nav{display:inline-flex;width:auto;min-height:38px;padding:8px 10px;margin:2px 2px 2px 0;font-size:11px}.sidebar-bottom{display:none}.main{padding:0 13px}.topbar{height:auto;min-height:72px;padding:10px 0}.topbar-brand img{width:40px;height:40px}.topbar-brand h2{font-size:15px}.topbar-brand .eyebrow{font-size:8px}.user-area span{max-width:100px}.workspace-switcher{align-items:flex-start;flex-wrap:wrap;padding:10px;margin:10px 0 17px}.workspace-switcher select{min-width:100%;width:100%}.workspace-caption{margin-left:0}.section-head h1{font-size:20px!important}.report-picker{align-items:stretch;flex-direction:column}.report-picker select,.workspace-subselect select{min-width:0;width:100%}.workspace-subselect{display:flex;width:100%}}
+
+
+/* Keep the Reports category selector compact and visually consistent with the other workspaces. */
+.report-category-select{display:flex;align-items:center;flex-direction:row;gap:18px;max-width:100%;margin:0 0 16px;padding:12px 15px}
+.report-category-select label{display:flex;flex-direction:column;gap:6px;min-width:min(100%,360px);color:#62768a;font-size:10px;font-weight:750;letter-spacing:.35px}
+.report-category-select select{min-width:min(100%,360px)}
+.report-category-select .workspace-caption{margin-left:auto}
+@media(max-width:650px){.report-category-select{align-items:stretch;flex-direction:column;gap:8px}.report-category-select label,.report-category-select select{min-width:0;width:100%}.report-category-select .workspace-caption{margin-left:0}}
