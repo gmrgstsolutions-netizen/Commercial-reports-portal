@@ -1,5 +1,5 @@
 import { assertEquals, assertThrows } from "jsr:@std/assert@1.0.10";
-import { mapBlankReferenceException } from "./exception-queries.ts";
+import { mapBlankReferenceException, mapScrapDuplicateException } from "./exception-queries.ts";
 
 Deno.test("blank-reference exception mapper exposes stable hashed IDs only", () => {
   const mapped = mapBlankReferenceException({
@@ -22,5 +22,43 @@ Deno.test("blank-reference exception mapper rejects untrusted source IDs", () =>
     source_record_hash: "not-a-hash",
     source_date: null,
     cursor_key: "profiles:bad",
+  }));
+});
+
+
+Deno.test("Scrap duplicate exception mapper preserves pair counts without raw invoice data", () => {
+  const mapped = mapScrapDuplicateException({
+    source_record_hash: "abcdef0123456789abcdef0123456789",
+    source_date: "2026-11-18",
+    duplicate_count: "2",
+    raw_pair_variant_count: "1",
+    cursor_key: "scrap_duplicate:abcdef0123456789abcdef0123456789",
+  });
+  assertEquals(mapped.source_key, "scrap");
+  assertEquals(mapped.source_record_id, "scrap_duplicate:abcdef0123456789abcdef0123456789");
+  assertEquals(mapped.duplicate_count, 2);
+  assertEquals(mapped.raw_pair_variant_count, 1);
+  assertEquals(mapped.severity, "warning");
+  assertEquals(mapped.reason_code, "DUPLICATE_SCRAP_INVOICE_ITEM_KEY");
+});
+
+Deno.test("Scrap duplicate exception mapper marks normalized multi-pair groups for review", () => {
+  const mapped = mapScrapDuplicateException({
+    source_record_hash: "abcdef0123456789abcdef0123456789",
+    source_date: null,
+    duplicate_count: "3",
+    raw_pair_variant_count: "2",
+    cursor_key: "scrap_duplicate:abcdef0123456789abcdef0123456789",
+  });
+  assertEquals(mapped.severity, "review");
+});
+
+Deno.test("Scrap duplicate exception mapper rejects invalid duplicate counters", () => {
+  assertThrows(() => mapScrapDuplicateException({
+    source_record_hash: "abcdef0123456789abcdef0123456789",
+    source_date: null,
+    duplicate_count: "1",
+    raw_pair_variant_count: "1",
+    cursor_key: "scrap_duplicate:abcdef0123456789abcdef0123456789",
   }));
 });
