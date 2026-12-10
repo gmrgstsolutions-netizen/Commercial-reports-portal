@@ -46,7 +46,7 @@ export function mapInventoryRow(row: Record<string, unknown>, spec: Pick<Invento
   };
 }
 
-const CEMENT_SQL = \`with base as materialized (
+const CEMENT_SQL = `with base as materialized (
   select invoice_no as candidate_key, dispatch_date as date_value, qty as quantity
   from private.cement_dispatch_details
   where dispatch_date >= $1::date and dispatch_date < ($2::date + 1)
@@ -62,9 +62,9 @@ select (select count(*)::bigint from base) as row_count,
   (select coalesce(sum(group_rows - 1), 0)::bigint from key_groups where normalized_key is not null and group_rows > 1) as duplicate_excess_row_count,
   (select min(date_value)::text from base) as min_date,
   (select max(date_value)::text from base) as max_date,
-  (select coalesce(sum(quantity), 0)::text from base) as quantity_total\`;
+  (select coalesce(sum(quantity), 0)::text from base) as quantity_total`;
 
-const SAVED_SQL = \`with base as materialized (
+const SAVED_SQL = `with base as materialized (
   select source_ref as candidate_key, report_date as date_value, qty as quantity
   from private.report_saved_lines
   where kind = $1 and report_date >= $2::date and report_date < ($3::date + 1)
@@ -80,9 +80,9 @@ select (select count(*)::bigint from base) as row_count,
   (select coalesce(sum(group_rows - 1), 0)::bigint from key_groups where normalized_key is not null and group_rows > 1) as duplicate_excess_row_count,
   (select min(date_value)::text from base) as min_date,
   (select max(date_value)::text from base) as max_date,
-  (select coalesce(sum(quantity), 0)::text from base) as quantity_total\`;
+  (select coalesce(sum(quantity), 0)::text from base) as quantity_total`;
 
-const CLINKER_SQL = \`with base as materialized (
+const CLINKER_SQL = `with base as materialized (
   select invoice_no as candidate_key, invoice_date as date_value, qty as quantity
   from private.clinker_dispatch_invoices
   where invoice_date >= $1::date and invoice_date < ($2::date + 1)
@@ -98,9 +98,9 @@ select (select count(*)::bigint from base) as row_count,
   (select coalesce(sum(group_rows - 1), 0)::bigint from key_groups where normalized_key is not null and group_rows > 1) as duplicate_excess_row_count,
   (select min(date_value)::text from base) as min_date,
   (select max(date_value)::text from base) as max_date,
-  (select coalesce(sum(quantity), 0)::text from base) as quantity_total\`;
+  (select coalesce(sum(quantity), 0)::text from base) as quantity_total`;
 
-const SCRAP_SQL = \`with base as materialized (
+const SCRAP_SQL = `with base as materialized (
   select invoice_no, item_code, invoice_date as date_value
   from private.scrap_sales
   where invoice_date >= $1::date and invoice_date < ($2::date + 1)
@@ -117,9 +117,9 @@ select (select count(*)::bigint from base) as row_count,
   (select coalesce(sum(group_rows - 1), 0)::bigint from key_groups where invoice_key is not null and item_key is not null and group_rows > 1) as duplicate_excess_row_count,
   (select min(date_value)::text from base) as min_date,
   (select max(date_value)::text from base) as max_date,
-  null::text as quantity_total\`;
+  null::text as quantity_total`;
 
-const CANCELLATION_SQL = \`with base as materialized (
+const CANCELLATION_SQL = `with base as materialized (
   select invoice_no as candidate_key, invoice_date as date_value
   from private.cancelled_dispatch_invoices
   where invoice_date >= $1::date and invoice_date < ($2::date + 1)
@@ -135,7 +135,7 @@ select (select count(*)::bigint from base) as row_count,
   (select coalesce(sum(group_rows - 1), 0)::bigint from key_groups where normalized_key is not null and group_rows > 1) as duplicate_excess_row_count,
   (select min(date_value)::text from base) as min_date,
   (select max(date_value)::text from base) as max_date,
-  null::text as quantity_total\`;
+  null::text as quantity_total`;
 
 export async function loadMonthlyInventory(filters: InventoryFilters): Promise<InventoryRow[]> {
   const db = getClient();
