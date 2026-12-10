@@ -228,7 +228,7 @@ function downloadCommonReasonAnnexureTemplate() {
   XLSX.writeFile(wb,"Andhra_Cements_Common_Stoppage_Reasons_Annexure.xlsx");
 }
 
-export default function PackingPlantReportsConnected({ supabase, isAdmin = false }) {
+export default function PackingPlantReportsConnected({ supabase, isAdmin = false, initialTab = "reports", workspaceMode = "all" }) {
   const [reportKey, setReportKey] = useState("shift_production");
   const [selectedPacker, setSelectedPacker] = useState("All Packers");
   const [fromDate, setFromDate] = useState(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toLocaleDateString("en-CA"));
@@ -253,7 +253,8 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
   const [reasonMessage, setReasonMessage] = useState("");
   const [editingReasonId, setEditingReasonId] = useState(null);
   const [reasonAdminAccess, setReasonAdminAccess] = useState(Boolean(isAdmin));
-  const [activeTab, setActiveTab] = useState("reports");
+  const [activeTab, setActiveTab] = useState(initialTab);
+  useEffect(() => { setActiveTab(initialTab); }, [initialTab]);
   const [reasonListFromDate, setReasonListFromDate] = useState("2024-04-01");
   const [reasonListToDate, setReasonListToDate] = useState(new Date().toLocaleDateString("en-CA"));
   const [allReasons, setAllReasons] = useState([]);
@@ -1502,7 +1503,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         <button className="primary" onClick={() => loadReport()} disabled={busy}><RefreshCw size={16}/>{busy ? "Generating…" : "Generate Report"}</button>{!busy && (rows.length > 0 || (reportKey === "packer_stoppage" && stoppageGroups.length > 0)) && <button className="secondary" onClick={downloadExcel}>Download Excel</button>}
       </div>}
     </div>
-    <div className="panel report-picker">
+    {workspaceMode === "all" && <div className="panel report-picker">
       <label>Choose Packing Plant workspace
         <select value={activeTab} onChange={e=>setActiveTab(e.target.value)}>
           <option value="reports">Reports</option>
@@ -1513,7 +1514,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           <option value="all_reasons">All Stoppage Reasons</option>
         </select>
       </label>
-    </div>
+    </div>}
     {activeTab==="reports" && <>
     <div className="panel">
       <div className="panel-title"><h3>Select report</h3><span className="pill">{fromDate} to {toDate}</span></div>
