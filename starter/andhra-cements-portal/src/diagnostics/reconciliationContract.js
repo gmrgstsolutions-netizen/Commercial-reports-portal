@@ -101,6 +101,11 @@ export function validateExceptionPage(value) {
       if (row.duplicate_count !== undefined && (!isNonNegativeInteger(row.duplicate_count) || row.duplicate_count < 2)) errors.push(`rows[${index}].duplicate_count must be an integer of at least 2.`);
       if (row.raw_pair_variant_count !== undefined && (!isNonNegativeInteger(row.raw_pair_variant_count) || row.raw_pair_variant_count < 1)) errors.push(`rows[${index}].raw_pair_variant_count must be a positive integer.`);
       if (row.duplicate_count !== undefined && row.raw_pair_variant_count !== undefined && row.raw_pair_variant_count > row.duplicate_count) errors.push(`rows[${index}].raw_pair_variant_count cannot exceed duplicate_count.`);
+      if (row.line_count !== undefined && (!isNonNegativeInteger(row.line_count) || row.line_count < 2)) errors.push(`rows[${index}].line_count must be an integer of at least 2.`);
+      if (row.total_value_variant_count !== undefined && (!isNonNegativeInteger(row.total_value_variant_count) || row.total_value_variant_count < 2)) errors.push(`rows[${index}].total_value_variant_count must be an integer of at least 2.`);
+      if (row.line_count !== undefined && row.total_value_variant_count !== undefined && row.total_value_variant_count > row.line_count) errors.push(`rows[${index}].total_value_variant_count cannot exceed line_count.`);
+      if (row.minimum_total_value !== undefined && !isNullableDecimalString(row.minimum_total_value)) errors.push(`rows[${index}].minimum_total_value must be a decimal string.`);
+      if (row.maximum_total_value !== undefined && !isNullableDecimalString(row.maximum_total_value)) errors.push(`rows[${index}].maximum_total_value must be a decimal string.`);
     }
   });
   if (!isObject(value.page) || !Number.isSafeInteger(value.page.limit) || value.page.limit < 1 || value.page.limit > MAX_DIAGNOSTIC_PAGE_SIZE) errors.push("page.limit is invalid.");
