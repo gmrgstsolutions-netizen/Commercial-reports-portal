@@ -61,13 +61,13 @@ Observed behavior:
 - It correctly retains Cement nonblank values, fills blank shared columns and retains Trade-only columns in the export.
 - It checks duplicate and unmatched invoice numbers and keeps Cement Qty authoritative.
 - It is preview/export-only; no DB save is attempted.
-- **Invoice key function removes every non-alphanumeric character** using `toUpperCase()` after the generic header-style normalization is applied. This is broader than the approved identity rule and can collapse distinct invoice numbers containing punctuation.
+- The inspected `invoiceKey()` function uses `clean(v).toUpperCase()`, which correctly trims outer whitespace and uppercases while preserving punctuation and internal characters. Header matching separately uses punctuation-insensitive `norm()`. This distinction is correct and should be preserved; do not replace invoiceKey with norm().
 - It validates Qty as numeric but does not verify exact source decimal precision or numeric-cell semantics for every field.
 - The exported workbook does not include a complete row-level source payload/checksum provenance for every original column and source sheet metadata.
 
 Required V1 behavior:
-- Introduce a dedicated invoice-key normalizer: trim outer whitespace + uppercase only.
-- Keep header-name normalization separate from invoice-key normalization.
+- Preserve the existing dedicated invoice-key normalizer: trim outer whitespace + uppercase only.
+- Keep punctuation-insensitive header-name normalization separate from invoice-key normalization; add regression tests for punctuation-bearing invoice numbers.
 - Retain raw source rows, exact source headings, worksheet names, row numbers and source file metadata.
 - Keep the current strict one-to-one match gate and Cement-authoritative Qty rule.
 - Include row-level differences and unmatched/duplicate diagnostics in reconciliation output.
@@ -172,3 +172,8 @@ After this audit, the following feature-branch UI controls were changed:
 - `CancelledInvoicesUpload.jsx`: legacy cancellation submit button replaced by a V1-disabled notice.
 
 The Clinker screen was already preview/export-only. This patch is a UI safety boundary, not a security boundary: it does not remove or revoke legacy RPC permissions and does not change backend functions. Future V1 upload functionality must use separately approved server-side RPCs and authorization checks.
+
+
+## 9. Audit correction after direct source reinspection
+
+A prior audit bullet incorrectly stated that Cement/Trade invoice identity removed punctuation. Direct inspection of the current feature-branch `CementTradeReconciliation.jsx` confirms `invoiceKey(v)` is `clean(v).toUpperCase()`, so punctuation is preserved and only outer whitespace is trimmed. Header matching uses a separate punctuation-insensitive normalizer. No code change was needed for this rule. The audit's implementation action is corrected accordingly; a regression test should lock this behavior in.
