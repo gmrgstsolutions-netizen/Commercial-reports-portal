@@ -183,3 +183,12 @@ The `duplicate_cement_invoice_key` and `duplicate_clinker_invoice_key` families 
 Rows contain only a source-prefixed hash of the normalized key, source date, row count, raw-reference variant count, reason code, and review severity. Raw invoice references are not returned. The page uses stable keyset pagination and the encrypted cursor binding already used by the other exception families.
 
 Read-only November 2026 verification returned zero duplicate groups for both Cement and Clinker. These counts are month-specific; the entire 2023-onward history still requires partition-by-partition execution. The summary now returns these counts as complete only when the selected dataset includes the respective source. The query version is `v1-monthly-reconciliation-2026-12-10.11`; exception pages use `v1-exception-page-2026-12-10.8`.
+
+
+## 17. CI verification for the expanded invoice-key exception set
+
+Build #208 passed after enabling normalized duplicate invoice-key pages for Cement and Clinker. The run completed Deno Edge Function type-checking, Deno unit tests, Node response-contract tests, and the Vite portal build.
+
+Run: https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/actions/runs/48595154901
+
+The November 2026 read-only verification returned zero normalized duplicate groups in Cement and zero in Clinker. No production changes or deployment were made.
