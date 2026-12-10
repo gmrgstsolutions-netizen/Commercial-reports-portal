@@ -2,6 +2,7 @@ import { withSupabase } from "npm:@supabase/server@1.10.0";
 import { validateExceptionPageRequest } from "../_shared/request-contract.js";
 import { decodeCursor, encodeCursor } from "../_shared/cursor-crypto.ts";
 import { loadBlankReferenceExceptionPage, loadScrapDuplicateExceptionPage, loadScrapInvoiceTotalConflictPage, loadDuplicateInvoiceKeyPage } from "../_shared/exception-queries.ts";
+import type { DuplicateInvoiceKeyFilters } from "../_shared/exception-queries.ts";
 import { isResponse, preflight, readJsonBody, requireActiveAdmin, response } from "../_shared/diagnostics-auth.ts";
 
 Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
@@ -31,9 +32,9 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
       : page.exception_family === "scrap_invoice_total_conflict"
         ? loadScrapInvoiceTotalConflictPage
         : page.exception_family === "duplicate_cement_invoice_key"
-          ? (filters) => loadDuplicateInvoiceKeyPage({ ...filters, source: "cement" })
+          ? (filters: Omit<DuplicateInvoiceKeyFilters, "source">) => loadDuplicateInvoiceKeyPage({ ...filters, source: "cement" })
           : page.exception_family === "duplicate_clinker_invoice_key"
-            ? (filters) => loadDuplicateInvoiceKeyPage({ ...filters, source: "clinker" })
+            ? (filters: Omit<DuplicateInvoiceKeyFilters, "source">) => loadDuplicateInvoiceKeyPage({ ...filters, source: "clinker" })
             : null;
   if (!loadPage) {
     return response(req, 503, { error: { code: "DIAGNOSTICS_QUERY_NOT_READY", message: "This diagnostics exception family is not enabled yet.", request_id: auth.requestId } });
