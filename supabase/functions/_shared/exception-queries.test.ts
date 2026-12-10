@@ -1,5 +1,5 @@
 import { assertEquals, assertThrows } from "jsr:@std/assert@1.0.10";
-import { mapBlankReferenceException, mapScrapDuplicateException, mapScrapInvoiceTotalConflictException, mapDuplicateInvoiceKeyException, mapCancellationMatchException } from "./exception-queries.ts";
+import { mapBlankReferenceException, mapScrapDuplicateException, mapScrapInvoiceTotalConflictException, mapDuplicateInvoiceKeyException, mapCancellationMatchException, mapInvalidQuantityException } from "./exception-queries.ts";
 
 Deno.test("blank-reference exception mapper exposes stable hashed IDs only", () => {
   const mapped = mapBlankReferenceException({
@@ -198,4 +198,40 @@ Deno.test("cancellation exception mapper rejects raw identifiers and invalid mat
     matched_saved_invoice_line: true,
     cursor_key: "cement_cancel_unmatched:not-a-hash",
   }, "cement"));
+});
+
+
+Deno.test("invalid quantity mapper preserves exact decimal strings", () => {
+  const mapped = mapInvalidQuantityException({
+    source_key: "cement",
+    source_record_hash: "abcdef0123456789abcdef0123456789",
+    source_date: "2026-11-18",
+    quantity: "-0.250",
+    cursor_key: "invalid_qty:cement:abcdef0123456789abcdef0123456789",
+  });
+  assertEquals(mapped.reason_code, "INVALID_DISPATCH_QUANTITY");
+  assertEquals(mapped.source_key, "cement");
+  assertEquals(mapped.quantity, "-0.250");
+  assertEquals(mapped.severity, "review");
+});
+
+Deno.test("invalid quantity mapper allows null quantity for a nullable source field", () => {
+  const mapped = mapInvalidQuantityException({
+    source_key: "cement",
+    source_record_hash: "abcdef0123456789abcdef0123456789",
+    source_date: "2026-11-18",
+    quantity: null,
+    cursor_key: "invalid_qty:cement:abcdef0123456789abcdef0123456789",
+  });
+  assertEquals(mapped.quantity, null);
+});
+
+Deno.test("invalid quantity mapper rejects unsupported source and malformed quantity", () => {
+  assertThrows(() => mapInvalidQuantityException({
+    source_key: "scrap",
+    source_record_hash: "abcdef0123456789abcdef0123456789",
+    source_date: null,
+    quantity: "NaN",
+    cursor_key: "invalid_qty:scrap:abcdef0123456789abcdef0123456789",
+  }));
 });
