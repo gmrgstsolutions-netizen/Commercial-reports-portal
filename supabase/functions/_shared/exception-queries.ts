@@ -1,0 +1,146 @@
+import postgres from "npm:postgres@3.4.3";
+
+export type BlankReferenceFilters = {
+  date_from: string;
+  date_to: string;
+  limit: number;
+  last_key: string | null;
+};
+
+export type BlankReferenceException = {
+  source_key: string;
+  source_record_id: string;
+  source_date: string | null;
+  reason_code: "BLANK_INVOICE_REFERENCE";
+  severity: "warning";
+  cursor_key: string;
+};
+
+let client: ReturnType<typeof postgres> | null = null;
+
+function getClient() {
+  const connectionString = Deno.env.get("SUPABASE_DB_URL");
+  if (!connectionString) throw new Error("DATABASE_NOT_CONFIGURED");
+  if (!client) {
+    client = postgres(connectionString, {
+      max: 1, idle_timeout: 5, connect_timeout: 10, prepare: false, onnotice: () => {},
+    });
+  }
+  return client;
+}
+
+const BLANK_REFERENCE_CTE = \`with exceptions as (
+  select 'cement'::text as source_key,
+    md5(invoice_no) as source_record_hash,
+    dispatch_date as source_date,
+    'cement:' || md5(invoice_no) as cursor_key
+  from private.cement_dispatch_details
+  where dispatch_date >= $1::date and dispatch_date < ($2::date + 1)
+    and nullif(btrim(invoice_no), '') is null
+
+  union all
+
+  select 'saved_invoice_lines'::text as source_key,
+    md5(line_key) as source_record_hash,
+    report_date as source_date,
+    'saved_invoice_lines:' || md5(line_key) as cursor_key
+  from private.report_saved_lines
+  where kind = 'invoiced'
+    and report_date >= $1::date and report_date < ($2::date + 1)
+    and nullif(btrim(source_ref), '') is null
+
+  union all
+
+  select 'clinker'::text as source_key,
+    md5(invoice_no) as source_record_hash,
+    invoice_date as source_date,
+    'clinker:' || md5(invoice_no) as cursor_key
+  from private.clinker_dispatch_invoices
+  where invoice_date >= $1::date and invoice_date < ($2::date + 1)
+    and nullif(btrim(invoice_no), '') is null
+
+  union all
+
+  select 'scrap'::text as source_key,
+    md5(line_key) as source_record_hash,
+    invoice_date as source_date,
+    'scrap:' || md5(line_key) as cursor_key
+  from private.scrap_sales
+  where invoice_date >= $1::date and invoice_date < ($2::date + 1)
+    and nullif(btrim(invoice_no), '') is null
+
+  union all
+
+  select 'dispatch_cancellations'::text as source_key,
+    md5(invoice_no) as source_record_hash,
+    invoice_date as source_date,
+    'dispatch_cancellations:' || md5(invoice_no) as cursor_key
+  from private.cancelled_dispatch_invoices
+  where invoice_date >= $1::date and invoice_date < ($2::date + 1)
+    and nullif(btrim(invoice_no), '') is null
+)\`;
+
+export function mapBlankReferenceException(row: Record<string, unknown>): BlankReferenceException {
+  const sourceKey = String(row.source_key ?? "");
+  const sourceRecordHash = String(row.source_record_hash ?? "");
+  const cursorKey = String(row.cursor_key ?? "");
+  if (!["cement", "saved_invoice_lines", "clinker", "scrap", "dispatch_cancellations"].includes(sourceKey) ||
+      !/^[a-f0-9]{32}$/.test(sourceRecordHash) ||
+      !cursorKey.startsWith(sourceKey + ":") ||
+      !/^[a-f0-9]{32}$/.test(cursorKey.slice(sourceKey.length + 1))) {
+    throw new Error("INVALID_EXCEPTION_ROW");
+  }
+  return {
+    source_key: sourceKey,
+    source_record_id: sourceKey + ":" + sourceRecordHash,
+    source_date: row.source_date == null ? null : String(row.source_date),
+    reason_code: "BLANK_INVOICE_REFERENCE",
+    severity: "warning",
+    cursor_key: cursorKey,
+  };
+}
+
+export async function loadBlankReferenceExceptionCount(dateFrom: string, dateTo: string): Promise<number> {
+  const db = getClient();
+  return await db.begin(async (tx) => {
+    await tx.unsafe("set transaction isolation level repeatable read, read only");
+    await tx.unsafe("set local statement_timeout = '8000ms'");
+    await tx.unsafe("set local lock_timeout = '1000ms'");
+    const rows = await tx.unsafe(
+      BLANK_REFERENCE_CTE + " select count(*)::bigint as exception_count from exceptions",
+      [dateFrom, dateTo],
+    );
+    const count = Number(rows[0]?.exception_count ?? 0);
+    if (!Number.isSafeInteger(count) || count < 0) throw new Error("INVALID_EXCEPTION_COUNT");
+    return count;
+  });
+}
+
+export async function loadBlankReferenceExceptionPage(filters: BlankReferenceFilters) {
+  if (!Number.isSafeInteger(filters.limit) || filters.limit < 1 || filters.limit > 500) {
+    throw new Error("INVALID_EXCEPTION_PAGE_LIMIT");
+  }
+  const db = getClient();
+  return await db.begin(async (tx) => {
+    await tx.unsafe("set transaction isolation level repeatable read, read only");
+    await tx.unsafe("set local statement_timeout = '8000ms'");
+    await tx.unsafe("set local lock_timeout = '1000ms'");
+    const rows = await tx.unsafe(
+      BLANK_REFERENCE_CTE + \`
+        select source_key, source_record_hash, source_date::text as source_date, cursor_key
+        from exceptions
+        where ($3::text is null or cursor_key > $3::text)
+        order by cursor_key
+        limit $4::integer\`,
+      [filters.date_from, filters.date_to, filters.last_key, filters.limit + 1],
+    );
+    const hasMore = rows.length > filters.limit;
+    const selected = rows.slice(0, filters.limit).map((row) => mapBlankReferenceException(row as Record<string, unknown>));
+    const lastKey = hasMore && selected.length ? selected[selected.length - 1].cursor_key : null;
+    return {
+      rows: selected.map(({ cursor_key: _cursorKey, ...safeRow }) => safeRow),
+      has_more: hasMore,
+      next_last_key: lastKey,
+    };
+  });
+}
