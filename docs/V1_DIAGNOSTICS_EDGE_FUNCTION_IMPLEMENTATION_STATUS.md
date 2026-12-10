@@ -37,7 +37,7 @@ No service-role API key is used by the diagnostics authorization helper. The ver
 
 ## 4. Deliberate partial state
 
-The summary endpoint now returns monthly inventory, M1–M6 raw-exact overlap buckets, and separate normalized candidate comparison buckets for M1 Cement and M2 Clinker. It explicitly sets `complete=false`; exception counts remain `not_run`. M7 is `unavailable` because the current private schema has no Scrap cancellation source. The separate exception-page endpoint still returns `503 DIAGNOSTICS_QUERY_NOT_READY` until stable exception row queries are implemented.
+The summary endpoint now returns monthly inventory, M1–M6 raw-exact overlap buckets, normalized candidate comparison buckets for M1 Cement and M2 Clinker, and a completed count for `blank_invoice_reference`. It explicitly sets `complete=false`; other exception counts remain `not_run`. M7 is `unavailable` because the current private schema has no Scrap cancellation source. The exception-page endpoint serves only `blank_invoice_reference`; all other families remain fail-closed.
 
 ## 5. Automated validation
 
@@ -54,7 +54,7 @@ The request validator tests cover valid requests, impossible and reversed dates,
 - No SQL, RPC, policy, grant, table, or index has been created or changed.
 - The new summary endpoint performs only bounded read-only queries against private Cement, saved-line, Clinker, Scrap, and cancellation sources. No write path is present.
 - No historical import, production data write, old portal update, or APK update has occurred.
-- Exception row queries and counts, rate limits, timeout integration tests, and full authorization integration tests remain to be implemented and reviewed.
+- Remaining exception families and counts, rate limits, timeout integration tests, and full authorization integration tests remain to be implemented and reviewed.
 
 ## 7. Supabase reference guidance checked
 
@@ -104,7 +104,7 @@ The feature branch now contains `cursor-crypto.ts`:
 - The exception endpoint validates any supplied cursor against the exact request filters and rejects tampered, expired, or mismatched cursors.
 - The runtime secret name is `DIAGNOSTICS_CURSOR_ENCRYPTION_SECRET`; it has not been created or set in Supabase. No cursor can be issued or consumed in a deployed function until that secret is configured.
 
-The exception endpoint still returns `503 DIAGNOSTICS_QUERY_NOT_READY` after request/cursor validation because the stable exception row queries have not yet been implemented. CI now runs cursor round-trip, tampering, expiry, filter-binding, secret-strength, and key-length tests. Build #150 passed the complete workflow: Edge Function type-check, Deno tests, Node contract tests, and Vite build.
+The exception endpoint now serves the `blank_invoice_reference` family using a stable, hashed source-row identity and encrypted keyset cursor. Other exception families remain fail-closed with `503 DIAGNOSTICS_QUERY_NOT_READY`. CI now runs cursor round-trip, tampering, expiry, filter-binding, secret-strength, and key-length tests. Build #150 passed the complete workflow: Edge Function type-check, Deno tests, Node contract tests, and Vite build.
 
 
 ## 11. Normalized reference candidate stage
@@ -128,3 +128,18 @@ Read-only November 2026 verification returned:
 - Clinker vs saved Clinker lines: 56 normalized exact matches, 0 left-only, 1,190 right-only, 0 one-to-one formatting candidates, 0 ambiguous groups.
 
 The normalized queries were executed read-only against the live project for validation only. No data or schema was changed. Query-plan review remains required before broad historical orchestration.
+
+
+## 12. First exception family: blank invoice reference
+
+The summary endpoint now returns the date-bounded count for `blank_invoice_reference`. The exception-page endpoint serves this family across Cement, saved invoiced lines, Clinker, Scrap, and dispatch cancellations.
+
+Stable row IDs are source-prefixed MD5 hashes of the source table's verified primary key:
+- Cement, Clinker, and cancellations: `invoice_no` primary key.
+- Saved invoiced lines and Scrap: `line_key` primary key.
+
+The API does not expose raw invoice references, uploader IDs, or uploaded-by metadata in these exception rows. The cursor uses the same stable source-prefixed hash key, encrypted and bound to family, date range, contract/query version, and page size. Ordering is keyset-based; no OFFSET is used.
+
+The live November 2026 read-only count query returned zero blank-reference rows across the five source sets. This validates the SQL shape, not the historical completeness of other months. Null-date cancellations remain outside this date-filtered family and are intended for a separate missing-canonical-date family.
+
+The endpoint remains gated by the unconfigured `DIAGNOSTICS_CURSOR_ENCRYPTION_SECRET`; no deployment has been performed.
