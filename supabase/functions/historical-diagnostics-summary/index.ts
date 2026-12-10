@@ -1,3 +1,4 @@
+import { withSupabase } from "npm:@supabase/server@1.10.0";
 import { validateSummaryRequest } from "../_shared/request-contract.js";
 import { isResponse, preflight, readJsonBody, requireActiveAdmin, response } from "../_shared/diagnostics-auth.ts";
 import { loadMonthlyInventory, loadMonthlyOverlaps } from "../_shared/read-only-inventory.ts";
@@ -10,7 +11,7 @@ const EXCEPTION_FAMILIES = [
   "ambiguous_normalized_invoice_reference"
 ];
 
-Deno.serve(async (req: Request) => {
+Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
   if (req.method === "OPTIONS") return preflight(req);
   if (req.method !== "POST") return response(req, 405, { error: { code: "METHOD_NOT_ALLOWED", message: "Use POST." } });
 
@@ -20,7 +21,7 @@ Deno.serve(async (req: Request) => {
     if (check.status !== 204) return check;
   }
 
-  const auth = await requireActiveAdmin(req);
+  const auth = await requireActiveAdmin(req, ctx);
   if (isResponse(auth)) return auth;
 
   const body = await readJsonBody(req);
@@ -68,4 +69,4 @@ Deno.serve(async (req: Request) => {
       }
     });
   }
-});
+}));
