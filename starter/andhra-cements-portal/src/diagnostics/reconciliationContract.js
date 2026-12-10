@@ -113,6 +113,11 @@ export function validateExceptionPage(value) {
       if (row.matched_other_direct_source !== undefined && typeof row.matched_other_direct_source !== "boolean") errors.push(`rows[${index}].matched_other_direct_source must be boolean.`);
       if (row.matched_saved_invoice_line !== undefined && typeof row.matched_saved_invoice_line !== "boolean") errors.push(`rows[${index}].matched_saved_invoice_line must be boolean.`);
       if (row.quantity !== undefined && !isNullableDecimalString(row.quantity)) errors.push(`rows[${index}].quantity must be a decimal string or null.`);
+      for (const key of ["left_row_count", "right_row_count", "left_raw_variant_count", "right_raw_variant_count"]) {
+        if (row[key] !== undefined && (!isNonNegativeInteger(row[key]) || row[key] < 1)) errors.push(`rows[${index}].${key} must be a positive integer.`);
+      }
+      if (row.left_raw_variant_count !== undefined && row.left_row_count !== undefined && row.left_raw_variant_count > row.left_row_count) errors.push(`rows[${index}].left_raw_variant_count cannot exceed left_row_count.`);
+      if (row.right_raw_variant_count !== undefined && row.right_row_count !== undefined && row.right_raw_variant_count > row.right_row_count) errors.push(`rows[${index}].right_raw_variant_count cannot exceed right_row_count.`);
     }
   });
   if (!isObject(value.page) || !Number.isSafeInteger(value.page.limit) || value.page.limit < 1 || value.page.limit > MAX_DIAGNOSTIC_PAGE_SIZE) errors.push("page.limit is invalid.");
