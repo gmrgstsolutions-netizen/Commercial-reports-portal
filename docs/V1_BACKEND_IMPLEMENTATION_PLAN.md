@@ -229,3 +229,17 @@ A read-only query of the existing live tables was performed after this plan was 
 - Scrap: normalized invoice number + item code remains the appropriate candidate key for the observed data. The 8 duplicate pairs should be represented once in V1 source totals, while both source occurrences are recorded in import audit as duplicate/skipped rows. Do not delete or deduplicate the legacy table.
 - Before a production historical import, compare the actual source workbooks to these findings and check for legitimate repeated same-item invoice lines. If such lines exist, identify a stable source line discriminator and revise the key before migration/import.
 - The current-table counts observed in this audit are 121,398 Cement, 7,770 Clinker, and 371 Scrap. These are not import targets until reconciled against the complete 2023+ source files.
+
+
+## 9. Feature-branch source call-path spot check — 10-Dec-2026
+
+A targeted read-only inspection was made of the current feature-branch UI source while reviewing the independent Packer Cleaning security finding:
+
+- `starter/andhra-cements-portal/src/main.jsx` (SHA `5739202229f252624aa3a98f8b0d8187b5a10eb4`): no literal reference to `pp_auto_packer_cleaning_adjustments`, `sync_auto_packer_cleaning_for_date`, or `run_auto_packer_cleaning_sync` was found.
+- `starter/andhra-cements-portal/src/PackingPlantConnected.jsx` (SHA `3febe3c671892da8df9fde23f733dfb2eb60ec5d`): no literal reference to those database object names was found.
+- `starter/andhra-cements-portal/src/PackingPlantRegistersConnected.jsx` (SHA `cb630fc0cf750af2e55e0938fc4c6f4eddecba29`): no literal reference to those database object names was found.
+- `starter/andhra-cements-portal/src/PackingPlantReportsConnected.jsx` (SHA `5be3bb048c88509bc716bc40dda82e909c5dd3a3`): contains Packer Cleaning report reconciliation and display logic, including treatment of automatically generated cleaning rows, but no literal reference to those database object names was found.
+
+**Limit:** This is a targeted spot check of four UI files, not a repository-wide dependency proof. Indirect RPC wrappers, dynamically constructed function names, SQL-side callers, and other source files have not yet been ruled out. Therefore it does not establish that the database maintenance functions are unused. Do not revoke EXECUTE or change the public adjustment table based on this spot check alone.
+
+**Next security gate:** Complete a repository-wide search of every feature-branch source file for the adjustment table, both maintenance function names, and all Supabase RPC call sites; then trace the Packer Cleaning data flow from the running-hours save path through the report query. Only after that, prepare a separate, reviewed remediation proposal and regression test plan. No database permissions or rows were changed during this inspection.
