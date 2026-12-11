@@ -12,7 +12,7 @@ test("preserves punctuation as part of invoice identity", () => {
 });
 
 test("preserves internal spaces and replaces non-breaking outer spaces", () => {
-  assert.equal(normalizeInvoiceKey("\\u00a0 inv 001 \\u00a0"), "INV 001");
+  assert.equal(normalizeInvoiceKey(String.fromCharCode(160) + " inv 001 " + String.fromCharCode(160)), "INV 001");
 });
 
 test("returns an empty key for nullish values", () => {
