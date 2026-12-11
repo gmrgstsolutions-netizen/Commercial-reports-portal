@@ -4,6 +4,13 @@ import { readFile } from "node:fs/promises";
 
 const migration = await readFile(new URL("../../../../supabase/migrations/20261211090000_dispatch_weighted_tph_and_dynamic_cleaning.sql", import.meta.url), "utf8");
 
+function adjustedMinutes(quantity, rawMinutes, minTph, maxTph) {
+  const rawTph = quantity / (rawMinutes / 60);
+  if (rawTph < minTph) return quantity / minTph * 60;
+  if (rawTph > maxTph) return quantity / maxTph * 60;
+  return rawMinutes;
+}
+
 function allocateByRawRunMinutes({ opc, ppc, p1Minutes, p2Minutes, p3Minutes }) {
   const totalMinutes = p1Minutes + p2Minutes + p3Minutes;
   const p1Share = (opc + ppc) * p1Minutes / totalMinutes;
@@ -28,6 +35,22 @@ test("10-Dec dispatch-weighted packer allocation reconciles to all bagged dispat
   assert.equal(Number(a.p3Ppc.toFixed(2)), 675.76);
   assert.equal(Number(a.p2Opc.toFixed(2)), 941.04);
   assert.equal(Number(a.p2Ppc.toFixed(2)), 813.74);
+});
+
+test("10-Dec adjusted running hours respect each asset's TPH band without forcing the upper limit", () => {
+  const a = allocateByRawRunMinutes({ opc: 1540.5, ppc: 1489.5, p1Minutes: 275, p2Minutes: 805, p3Minutes: 310 });
+  const p1Run = adjustedMinutes(a.p1Total, 275, 95, 102);
+  const p2Run = adjustedMinutes(a.p2Total, 805, 95, 102);
+  const p3Run = adjustedMinutes(a.p3Total, 310, 130, 140);
+  const bulkRun = adjustedMinutes(1875.18, 940, 115, 120);
+  assert.equal(Math.round(p1Run), 353);
+  assert.equal(Math.round(p2Run), 1032);
+  assert.equal(p3Run, 310);
+  assert.equal(bulkRun, 940);
+  assert.equal(Number((a.p1Total / (p1Run / 60)).toFixed(2)), 102);
+  assert.equal(Number((a.p2Total / (p2Run / 60)).toFixed(2)), 102);
+  assert.equal(Number((a.p3Total / (p3Run / 60)).toFixed(2)), 130.79);
+  assert.equal(Number((1875.18 / (bulkRun / 60)).toFixed(2)), 119.69);
 });
 
 test("migration removes running-minute production ceilings and hard-coded Shift C cleaning time", () => {
