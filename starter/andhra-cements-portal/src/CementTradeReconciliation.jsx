@@ -1,6 +1,6 @@
 import React,{useMemo,useState} from "react";
 import * as XLSX from "xlsx";
-import { normalizeInvoiceKey } from "./dispatch/invoiceKey.js";
+import { reconcileInvoiceRows } from "./dispatch/reconcileInvoiceRows.js";
 
 const clean=v=>String(v??"").replace(/\u00a0/g," ").trim();
 const norm=v=>clean(v).toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -56,28 +56,8 @@ export default function CementTradeReconciliation(){
     readSheet(cementFile,["InvNo","Dispatchdate","ItemCode","Qty"],"Cement Dispatch"),
     readSheet(tradeFile,["Invno","Dispatchdate","Itemcode","Qty"],"Trade/Non-Trade")
    ]);
-   const cIndex=new Map(),tIndex=new Map(),issues=[];
-   for(const row of cement.rows){const key=normalizeInvoiceKey(row.record[cement.headers.find(h=>norm(h)==="invno")]);if(!key){issues.push("Cement row "+row.excelRow+": invoice number missing.");continue;}if(cIndex.has(key))issues.push("Cement workbook has duplicate invoice "+key+" at rows "+cIndex.get(key).excelRow+" and "+row.excelRow+".");else cIndex.set(key,row);const date=row.record[cement.headers.find(h=>norm(h)==="dispatchdate")],item=row.record[cement.headers.find(h=>norm(h)==="itemcode")],qty=row.record[cement.headers.find(h=>norm(h)==="qty")];if(!validDate(date))issues.push("Cement row "+row.excelRow+": Dispatchdate is blank or invalid.");if(empty(item))issues.push("Cement row "+row.excelRow+": ItemCode is blank.");if(numeric(qty)===null||numeric(qty)<=0)issues.push("Cement row "+row.excelRow+": Qty must be a valid positive number.");}
-   for(const row of trade.rows){const key=normalizeInvoiceKey(row.record[trade.headers.find(h=>norm(h)==="invno")]);if(!key){issues.push("Trade/Non-Trade row "+row.excelRow+": invoice number missing.");continue;}if(tIndex.has(key))issues.push("Trade/Non-Trade workbook has duplicate invoice "+key+" at rows "+tIndex.get(key).excelRow+" and "+row.excelRow+".");else tIndex.set(key,row);const date=row.record[trade.headers.find(h=>norm(h)==="dispatchdate")],item=row.record[trade.headers.find(h=>norm(h)==="itemcode")],qty=row.record[trade.headers.find(h=>norm(h)==="qty")];if(!validDate(date))issues.push("Trade/Non-Trade row "+row.excelRow+": Dispatchdate is blank or invalid.");if(empty(item))issues.push("Trade/Non-Trade row "+row.excelRow+": Itemcode is blank.");if(numeric(qty)===null||numeric(qty)<=0)issues.push("Trade/Non-Trade row "+row.excelRow+": Qty must be a valid positive number.");}
-   const unmatchedC=[...cIndex.keys()].filter(k=>!tIndex.has(k)),unmatchedT=[...tIndex.keys()].filter(k=>!cIndex.has(k));
-   if(unmatchedC.length)issues.push(unmatchedC.length+" Cement invoices have no Trade/Non-Trade match: "+unmatchedC.slice(0,12).join(", ")+(unmatchedC.length>12?" …":""));
-   if(unmatchedT.length)issues.push(unmatchedT.length+" Trade/Non-Trade invoices have no Cement match: "+unmatchedT.slice(0,12).join(", ")+(unmatchedT.length>12?" …":""));
-   const cementNorm=new Map(cement.headers.map(h=>[norm(h),h]));
-   const tradeOnly=trade.headers.filter(h=>!cementNorm.has(norm(h)));
-   const outputHeaders=[...cement.headers,...tradeOnly.map(h=>cement.headers.some(c=>norm(c)===norm(h))?"TradeNonTrade_"+h:h)];
-   const enriched=[];let filledFieldCount=0,quantityDifferenceCount=0;
-   for(const [key,cRow] of cIndex){
-    const tRow=tIndex.get(key);if(!tRow)continue;
-    const merged={...cRow.record};
-    for(const th of trade.headers){
-      const ch=cementNorm.get(norm(th));
-      if(ch){if(empty(merged[ch])&&!empty(tRow.record[th])){merged[ch]=tRow.record[th];filledFieldCount++;}}
-      else merged[th]=tRow.record[th]??"";
-    }
-    const output={};cement.headers.forEach(h=>output[h]=merged[h]??"");
-    tradeOnly.forEach(h=>output[h]=merged[h]??"");
-    const cq=numeric(cRow.record[cement.headers.find(h=>norm(h)==="qty")]),tq=numeric(tRow.record[trade.headers.find(h=>norm(h)==="qty")]);if(cq!==null&&tq!==null&&cq!==tq)quantityDifferenceCount++;enriched.push({key,cementRow:cRow.excelRow,tradeRow:tRow.excelRow,cementQty:cRow.record[cement.headers.find(h=>norm(h)==="qty")],tradeQty:tRow.record[trade.headers.find(h=>norm(h)==="qty")],record:output});
-   }
+   const reconciliation = reconcileInvoiceRows(cement, trade, validDate);
+   const { issues, unmatchedC, unmatchedT, tradeOnly, outputHeaders, rows: enriched, filledFieldCount, quantityDifferenceCount } = reconciliation;
    setResult({cementHeaders:cement.headers,tradeHeaders:trade.headers,outputHeaders,rows:enriched,rawCementRows:cement.rows,rawTradeRows:trade.rows,issues,unmatchedC,unmatchedT,tradeOnly,cementCount:cement.rows.length,tradeCount:trade.rows.length,matched:enriched.length,filledFieldCount,quantityDifferenceCount,cementSheet:cement.sheetName,tradeSheet:trade.sheetName});
   }catch(e){setError(e.message||"Reconciliation failed.");}
   finally{setBusy(false);}
