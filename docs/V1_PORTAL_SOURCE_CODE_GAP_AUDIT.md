@@ -299,3 +299,51 @@ Feature-branch build and regression workflow passed: [Build run 48714442453](htt
 
 
 Additional feasibility safeguard (11-Dec): when the calculated running time exceeds the available 24-hour day, the report retains the full dispatch-derived production quantity, marks the day `INFEASIBLE - REQUIRED RUNNING TIME EXCEEDS 24-HOUR DAY`, and returns a blank TPH rather than displaying a false out-of-range rate. The same TPH suppression is applied to the running-interval report rows. The feature-branch build for this correction passed (60 tests, zero failures): [run 48715034187](https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/actions/runs/48715034187).
+
+
+## 11-Dec production application and 10-Dec report verification (supersedes earlier pending-status notes)
+
+The approved production migrations were applied successfully to the live Supabase project. The repository migration filenames are aligned to the versions recorded by Supabase:
+
+- `20261211045444_dispatch_weighted_tph_and_dynamic_cleaning.sql`
+- `20261211045541_fix_stoppage_report_calendar_date_replacement.sql`
+- `20261211045858_ignore_stale_whole_day_stoppages_for_cleaning.sql`
+
+The second migration repairs the historical-summary JSON projection so `calendar_date` is added only to stoppage rows. The third migration prevents stale full-day No-trucks placeholders from blocking valid cleaning windows or being double-counted when detailed intervals exist. Original source stoppage rows remain retained for audit; raw dispatch and running-interval source rows were not modified.
+
+Security verification after application:
+- `public.pp_auto_packer_cleaning_adjustments` has RLS enabled; direct `anon` and `authenticated` table privileges are revoked.
+- `public.replace_packing_plant_shift_stoppages(uuid,jsonb)` is executable by `authenticated`, not by `anon`.
+- The Supabase issue scan no longer reports RLS disabled for the cleaning archive or anonymous execution for the shift-replacement RPC.
+
+### Regenerated 10-Dec-2026 report
+
+The live RPCs were re-run and cross-checked:
+- `get_packing_plant_stoppage_report`
+- `get_packing_plant_performance_report`
+- `get_packing_plant_integrated_report('shift_production')`
+- `get_packing_plant_integrated_report('daily_summary')`
+
+Dispatch reconciliation is exact: bagged dispatch 3,030.00 MT + bulk dispatch 1,875.18 MT = **4,905.18 MT**.
+
+| Unit | Production (MT) | Adjusted running minutes | Display running time | TPH |
+|---|---:|---:|---:|---:|
+| Packer 1 | 599.46 | 352.62 | 05:53 | 102.00 |
+| Packer 2 | 1,754.78 | 1,032.23 | 17:12 | 102.00 |
+| Packer 3 | 675.76 | 310.00 | 05:10 | 130.79 |
+| Bulk Loading | 1,875.18 | 937.59 | 15:38 | 120.00 |
+| **Total** | **4,905.18** | **2,632.44** | **43:53** | — |
+
+The live Daily Summary reports 43.88 running hours and 52.12 stoppage hours across the four sections. TPH values remain within each asset's agreed range. The earlier read-only estimate that retained Bulk at 15:40 / 119.69 TPH is superseded by the regenerated live result, which correctly adjusts Bulk to the 120.00 TPH upper bound.
+
+Automatic cleaning now appears after the last qualifying run interval:
+- Packer 1 — A: 10:50–11:20.
+- Packer 2 — A: 13:30–14:00; B: 19:05–19:35; C: 11-Dec 00:00–00:30.
+- Packer 3 — B: 19:30–20:00; C: 11-Dec 00:00–00:30.
+- Bulk Loading — no automatic cleaning.
+
+The C-shift cleaning rows retain originating shift date 10-Dec and display their actual calendar date, 11-Dec. No cleaning is fabricated for a shift without a qualifying run. The report UI maps `calendar_date` into the Date column.
+
+The feature-branch source build and regression checks passed after the migration files and tests were synchronized: [workflow run 48717489991](https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/actions/runs/48717489991) — 65 tests passed, zero failed. This is a source build check, not a portal deployment.
+
+The old portal and APK were not changed or deployed as part of this work.
