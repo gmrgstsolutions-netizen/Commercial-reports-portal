@@ -1,0 +1,35 @@
+[
+  {
+    "schema_name": "private",
+    "sequencename": "weighbridge_upload_log_id_seq",
+    "sequenceowner": "postgres",
+    "data_type": "bigint",
+    "start_value": 1,
+    "min_value": 1,
+    "max_value": "9223372036854775807",
+    "increment_by": 1,
+    "cycle": false
+  },
+  {
+    "schema_name": "public",
+    "sequencename": "app_report_activity_id_seq",
+    "sequenceowner": "postgres",
+    "data_type": "bigint",
+    "start_value": 1,
+    "min_value": 1,
+    "max_value": "9223372036854775807",
+    "increment_by": 1,
+    "cycle": false
+  },
+  {
+    "schema_name": "public",
+    "sequencename": "report_summaries_id_seq",
+    "sequenceowner": "postgres",
+    "data_type": "bigint",
+    "start_value": 1,
+    "min_value": 1,
+    "max_value": "9223372036854775807",
+    "increment_by": 1,
+    "cycle": false
+  }
+]
