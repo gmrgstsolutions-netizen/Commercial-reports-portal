@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const migration = await readFile(new URL("../../../../supabase/migrations/20261211090000_dispatch_weighted_tph_and_dynamic_cleaning.sql", import.meta.url), "utf8");
+const reportSource = await readFile(new URL("../PackingPlantReportsConnected.jsx", import.meta.url), "utf8");
 
 function adjustedMinutes(quantity, rawMinutes, minTph, maxTph) {
   const rawTph = quantity / (rawMinutes / 60);
@@ -63,4 +64,11 @@ test("migration removes running-minute production ceilings and hard-coded Shift 
   assert.match(migration, /select distinct on/);
   assert.ok(migration.includes("v_source_ids := v_source_ids || array"));
   assert.ok(migration.includes("if v_idx = 1 and v_stoppage.end_minute > v_segment_end then"));
+});
+
+test("Daily Stoppage Report preserves adjusted minute-level running and stoppage totals", () => {
+  assert.match(reportSource, /group\.dayRunningHours = rawDayRunningHours;/);
+  assert.doesNotMatch(reportSource, /Math\.round\(rawDayRunningHours \* 60 \/ 5\)/);
+  assert.match(reportSource, /function normalizeClockMinute\(value\)/);
+  assert.doesNotMatch(reportSource, /Math\.round\(Number\(group\.dayRunningHours\)\*60\/5\)\*5/);
 });
