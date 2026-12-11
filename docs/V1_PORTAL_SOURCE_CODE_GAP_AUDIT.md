@@ -296,3 +296,6 @@ The isolated migration now also:
 The UI now calls the atomic stoppage replacement RPC instead of separate client-side DELETE and INSERT requests. Regression tests cover the 10-Dec allocation, permitted TPH bands, overnight cleaning calendar date, duplicate-safe cleaning, atomic save wiring, and minute-level report display.
 
 Feature-branch build and regression workflow passed: [Build run 48714442453](https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/actions/runs/48714442453). This verifies the source build and static/regression tests; it does not apply the Supabase migration or regenerate the live report.
+
+
+Additional feasibility safeguard (11-Dec): when the calculated running time exceeds the available 24-hour day, the report retains the full dispatch-derived production quantity, marks the day `INFEASIBLE - REQUIRED RUNNING TIME EXCEEDS 24-HOUR DAY`, and returns a blank TPH rather than displaying a false out-of-range rate. The same TPH suppression is applied to the running-interval report rows. The feature-branch build for this correction passed (60 tests, zero failures): [run 48715034187](https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/actions/runs/48715034187).
