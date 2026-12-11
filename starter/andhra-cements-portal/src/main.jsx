@@ -545,7 +545,7 @@ function App() {
   </form></div>;
 
   return <div className="app-shell">
-    {previewReadOnly && <div className="alert warning" role="status">PREVIEW MODE · READ ONLY — Report viewing and workbook validation are available. All database writes and uploads are blocked in this environment.</div>
+    {previewReadOnly && <div className="alert warning" role="status">PREVIEW MODE · READ ONLY — Report viewing and workbook validation are available. All database writes and uploads are blocked in this environment.</div>}
     <aside className="sidebar"><div className="side-brand"><img className="side-logo" src={`data:image/png;base64,${logoBase64.trim()}`} alt="Andhra Cements logo"/><div><b>ANDHRA CEMENTS</b><small>COMMERCIAL OPERATIONS</small></div></div>
       <div className="nav-label">WORKSPACE</div>
       <button className={mainSection==="Data Entry"?"nav active":"nav"} onClick={()=>{setMainSection("Data Entry");setEntryTab("Running Hours & Stoppage");}}><FileSpreadsheet size={17}/>Data Entry</button>
