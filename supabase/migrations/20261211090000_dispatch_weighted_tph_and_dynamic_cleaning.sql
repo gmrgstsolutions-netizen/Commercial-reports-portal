@@ -2,6 +2,7 @@
 -- as allocation weights, not as production-capacity ceilings.
 -- Historical grade-wise actuals through 03-Dec-2026 remain unchanged.
 -- No source data rows are modified by this migration.
+-- Shift C cleaning uses the last qualifying run end, including overnight placement.
 
 do $migration$
 declare
