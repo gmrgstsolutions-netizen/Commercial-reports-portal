@@ -111,6 +111,9 @@ The target range is the approved operating TPH band. Dispatch data supplies prod
 ### Stoppage entry and interval report
 - Stoppage reasons are entered day-wise in the portal. Existing recorded running hours remain the starting input; remaining daily time is treated as stoppage time.
 - No bulk-loading stoppage intervals are assumed unless entered/available.
+- Automatic **Packer Cleaning** is a separate 30-minute Planned stoppage in each eligible A/B/C shift for Packers 1, 2, and 3 only; never generate it for Bulk Loading. It starts immediately after that packer's last qualifying running interval in the shift and must not overlap running time or another stoppage.
+- C-shift cleaning occurs on the next calendar date, but remains attributed to the C shift's starting business date for daily totals. Display the actual next-calendar date on the cleaning row in both the portal and Excel; sort it after the preceding business-date intervals. Keep the daily summary totals grouped under the shift-start business date.
+- Generate cleaning only where the shift has qualifying running time and eligible time for the full 30-minute entry. Do not invent cleaning for a shift with no qualifying run.
 - Stoppage categories: Mechanical, Electrical, Instrumentation, Operational, Planned. Reason is mandatory for a manually entered stoppage.
 - The Daily Stoppage report is interval-wise and grouped by asset (Packer 1, Bulk Loading, Packer 2, Packer 3).
 - Exact approved column order:
