@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const migration = await readFile(new URL("../../../../supabase/migrations/20261211090000_dispatch_weighted_tph_and_dynamic_cleaning.sql", import.meta.url), "utf8");
+const repairMigration = await readFile(new URL("../../../../supabase/migrations/20261211090001_fix_stoppage_report_calendar_date_replacement.sql", import.meta.url), "utf8");
 const reportSource = await readFile(new URL("../PackingPlantReportsConnected.jsx", import.meta.url), "utf8");
 const packingSource = await readFile(new URL("../PackingPlantConnected.jsx", import.meta.url), "utf8");
 
@@ -76,6 +77,14 @@ test("automatic Packer Cleaning follows the last qualifying run in A, B and C sh
   const newCPlacement = migration.match(/v_new_c_clean text := \$newc\$([\s\S]*?)\$newc\$;/)?.[1] || "";
   assert.ok(newCPlacement.includes("last qualifying running interval's end"));
   assert.doesNotMatch(newCPlacement, /v_shift_end\s*-\s*30|05:30/);
+});
+
+test("calendar_date is added only to stoppage rows, not running or historical JSON", () => {
+  assert.match(migration, /overlay\(v_stop placing v_new_json from v_start for length\(v_old_json\)\)/);
+  assert.doesNotMatch(migration, /replace\(v_stop,\s*v_old_json,\s*v_new_json\)/);
+  assert.match(repairMigration, /v_count = 3/);
+  assert.match(repairMigration, /overlay\(v_stop placing v_old_json from v_third for length\(v_new_json\)\)/);
+  assert.match(repairMigration, /overlay\(v_stop placing v_old_json from v_second for length\(v_new_json\)\)/);
 });
 
 test("internal automatic-cleaning archive is not exposed through the public Data API", () => {
