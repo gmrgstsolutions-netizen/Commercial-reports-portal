@@ -1,15 +1,10 @@
 -- Staging-only baseline reconstructed from production schema metadata.
-
 -- No production rows, auth users, secrets, or storage objects are included.
-
 -- Review security grants and Edge Function secrets separately before portal testing.
-
 create schema if not exists private;
 
 create sequence "private"."weighbridge_upload_log_id_seq" as bigint increment by 1 minvalue 1 maxvalue 9223372036854775807 start with 1 cache 1 no cycle;
-
 create sequence "public"."app_report_activity_id_seq" as bigint increment by 1 minvalue 1 maxvalue 9223372036854775807 start with 1 cache 1 no cycle;
-
 create sequence "public"."report_summaries_id_seq" as bigint increment by 1 minvalue 1 maxvalue 9223372036854775807 start with 1 cache 1 no cycle;
 
 create table "private"."app_flash_messages" (
@@ -687,501 +682,255 @@ create table "public"."report_uploads" (
 );
 
 alter table "private"."app_flash_messages" add constraint "app_flash_messages_pkey" PRIMARY KEY (id);
-
 alter table "private"."app_flash_settings" add constraint "app_flash_settings_pkey" PRIMARY KEY (id);
-
 alter table "private"."cancelled_dispatch_invoices" add constraint "cancelled_dispatch_invoices_pkey" PRIMARY KEY (invoice_no);
-
 alter table "private"."cement_dispatch_details" add constraint "cement_dispatch_details_pkey" PRIMARY KEY (invoice_no);
-
 alter table "private"."clinker_dispatch_invoices" add constraint "clinker_dispatch_invoices_pkey" PRIMARY KEY (invoice_no);
-
 alter table "private"."clinker_dispatch_source_files" add constraint "clinker_dispatch_source_files_pkey" PRIMARY KEY (source_key);
-
 alter table "private"."packing_bag_stock_baselines" add constraint "packing_bag_stock_baselines_pkey" PRIMARY KEY (bag_type_id);
-
 alter table "private"."packing_plant_quantity_reconciliation_audit" add constraint "packing_plant_quantity_reconc_batch_id_business_date_asset__key" UNIQUE (batch_id, business_date, asset_name, grade);
-
 alter table "private"."packing_plant_quantity_reconciliation_audit" add constraint "packing_plant_quantity_reconciliation_audit_pkey" PRIMARY KEY (id);
-
 alter table "private"."report_import_lines" add constraint "report_import_lines_pkey" PRIMARY KEY (import_id, line_key);
-
 alter table "private"."report_saved_lines" add constraint "report_saved_lines_pkey" PRIMARY KEY (line_key);
-
 alter table "private"."scrap_sales" add constraint "scrap_sales_pkey" PRIMARY KEY (line_key);
-
 alter table "private"."shift_incharge_signoffs" add constraint "shift_incharge_signoffs_pkey" PRIMARY KEY (report_type, report_date);
-
 alter table "private"."viewer_app_permissions" add constraint "viewer_app_permissions_pkey" PRIMARY KEY (user_id);
-
 alter table "private"."viewer_device_sessions" add constraint "viewer_device_sessions_pkey" PRIMARY KEY (user_id);
-
 alter table "private"."viewer_report_permissions" add constraint "viewer_report_permissions_pkey" PRIMARY KEY (user_id, report_key);
-
 alter table "private"."weighbridge_completed" add constraint "weighbridge_completed_pkey" PRIMARY KEY (line_key);
-
 alter table "private"."weighbridge_outside_gate" add constraint "weighbridge_outside_gate_pkey" PRIMARY KEY (line_key);
-
 alter table "private"."weighbridge_under_loading" add constraint "weighbridge_under_loading_pkey" PRIMARY KEY (line_key);
-
 alter table "private"."weighbridge_upload_log" add constraint "weighbridge_upload_log_pkey" PRIMARY KEY (id);
-
 alter table "public"."app_login_security" add constraint "app_login_security_pkey" PRIMARY KEY (user_id);
-
 alter table "public"."app_report_activity" add constraint "app_report_activity_pkey" PRIMARY KEY (id);
-
 alter table "public"."app_user_sessions" add constraint "app_user_sessions_pkey" PRIMARY KEY (id);
-
 alter table "public"."packing_bag_opening_balances" add constraint "packing_bag_opening_balances_bag_type_id_financial_year_sta_key" UNIQUE (bag_type_id, financial_year_start);
-
 alter table "public"."packing_bag_opening_balances" add constraint "packing_bag_opening_balances_pkey" PRIMARY KEY (id);
-
 alter table "public"."packing_bag_receipts" add constraint "packing_bag_receipts_pkey" PRIMARY KEY (id);
-
 alter table "public"."packing_bag_types" add constraint "packing_bag_types_code_key" UNIQUE (code);
-
 alter table "public"."packing_bag_types" add constraint "packing_bag_types_pkey" PRIMARY KEY (id);
-
 alter table "public"."packing_bag_usage_uploads" add constraint "packing_bag_usage_uploads_bag_type_id_usage_date_key" UNIQUE (bag_type_id, usage_date);
-
 alter table "public"."packing_bag_usage_uploads" add constraint "packing_bag_usage_uploads_pkey" PRIMARY KEY (id);
-
 alter table "public"."packing_plant_grade_performance_daily" add constraint "packing_plant_grade_performance_daily_pkey" PRIMARY KEY (business_date, asset_name, grade);
-
 alter table "public"."packing_plant_historical_stoppage_reason_daily" add constraint "packing_plant_hist_stop_reason_daily_unique" UNIQUE (business_date, asset_name, stoppage_reason);
-
 alter table "public"."packing_plant_historical_stoppage_reason_daily" add constraint "packing_plant_historical_stoppage_reason_daily_pkey" PRIMARY KEY (id);
-
 alter table "public"."packing_plant_historical_stoppage_summary_daily" add constraint "packing_plant_hist_stop_summary_daily_unique" UNIQUE (business_date, asset_name);
-
 alter table "public"."packing_plant_historical_stoppage_summary_daily" add constraint "packing_plant_historical_stoppage_summary_daily_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_attendance" add constraint "pp_attendance_business_date_shift_code_employee_id_key" UNIQUE (business_date, shift_code, employee_id);
-
 alter table "public"."pp_attendance" add constraint "pp_attendance_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_auto_packer_cleaning_adjustments" add constraint "pp_auto_packer_cleaning_adjustments_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_sessions_import_key_key" UNIQUE (import_key);
-
 alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_sessions_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_daily_stoppage_reasons" add constraint "pp_daily_stoppage_reasons_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_employees" add constraint "pp_employees_employee_code_key" UNIQUE (employee_code);
-
 alter table "public"."pp_employees" add constraint "pp_employees_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_holidays" add constraint "pp_holidays_holiday_date_key" UNIQUE (holiday_date);
-
 alter table "public"."pp_holidays" add constraint "pp_holidays_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_overtime_entries" add constraint "pp_overtime_entries_employee_date_unique" UNIQUE (business_date, employee_id);
-
 alter table "public"."pp_overtime_entries" add constraint "pp_overtime_entries_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_packslip_timestamps" add constraint "pp_packslip_timestamps_company_packslip_key" UNIQUE (company_code, packslip_no);
-
 alter table "public"."pp_packslip_timestamps" add constraint "pp_packslip_timestamps_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_production" add constraint "pp_production_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_running_intervals" add constraint "pp_running_intervals_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_shift_staff" add constraint "pp_shift_staff_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_shift_staff" add constraint "pp_shift_staff_shift_id_key" UNIQUE (shift_id);
-
 alter table "public"."pp_shifts" add constraint "pp_shifts_business_date_shift_code_key" UNIQUE (business_date, shift_code);
-
 alter table "public"."pp_shifts" add constraint "pp_shifts_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_stoppage_reasons" add constraint "pp_stoppage_reasons_category_reason_key" UNIQUE (category, reason);
-
 alter table "public"."pp_stoppage_reasons" add constraint "pp_stoppage_reasons_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_stoppages" add constraint "pp_stoppages_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_truck_loading" add constraint "pp_truck_loading_pkey" PRIMARY KEY (id);
-
 alter table "public"."profiles" add constraint "profiles_pkey" PRIMARY KEY (id);
-
 alter table "public"."report_summaries" add constraint "report_summaries_pkey" PRIMARY KEY (id);
-
 alter table "public"."report_summaries" add constraint "report_summaries_upload_id_product_code_key" UNIQUE (upload_id, product_code);
-
 alter table "public"."report_uploads" add constraint "report_uploads_pkey" PRIMARY KEY (id);
-
 alter table "private"."app_flash_messages" add constraint "app_flash_messages_check" CHECK (ends_at IS NULL OR ends_at > starts_at);
-
 alter table "private"."app_flash_messages" add constraint "app_flash_messages_message_check" CHECK (length(TRIM(BOTH FROM message)) >= 1 AND length(TRIM(BOTH FROM message)) <= 500);
-
 alter table "private"."app_flash_messages" add constraint "app_flash_messages_priority_check" CHECK (priority >= 1 AND priority <= 100);
-
 alter table "private"."app_flash_messages" add constraint "app_flash_messages_style_check" CHECK (style = ANY (ARRAY['info'::text, 'success'::text, 'warning'::text, 'urgent'::text]));
-
 alter table "private"."app_flash_settings" add constraint "app_flash_settings_cement_daily_target_qty_check" CHECK (cement_daily_target_qty >= 0::numeric);
-
 alter table "private"."app_flash_settings" add constraint "app_flash_settings_clinker_daily_target_qty_check" CHECK (clinker_daily_target_qty >= 0::numeric);
-
 alter table "private"."app_flash_settings" add constraint "app_flash_settings_daily_target_qty_check" CHECK (daily_target_qty >= 0::numeric);
-
 alter table "private"."app_flash_settings" add constraint "app_flash_settings_id_check" CHECK (id);
-
 alter table "private"."clinker_dispatch_invoices" add constraint "clinker_dispatch_invoices_product_code_check" CHECK (product_code = 'CLN'::text);
-
 alter table "private"."clinker_dispatch_invoices" add constraint "clinker_dispatch_invoices_qty_check" CHECK (qty > 0::numeric);
-
 alter table "private"."packing_bag_stock_baselines" add constraint "packing_bag_stock_baselines_asof_check" CHECK (as_of_date = '2026-11-18'::date);
-
 alter table "private"."packing_bag_stock_baselines" add constraint "packing_bag_stock_baselines_closing_balance_check" CHECK (closing_balance >= 0::numeric);
-
 alter table "private"."packing_bag_stock_baselines" add constraint "packing_bag_stock_baselines_opening_balance_check" CHECK (opening_balance >= 0::numeric);
-
 alter table "private"."packing_plant_quantity_reconciliation_audit" add constraint "packing_plant_quantity_reconciliation_audit_asset_name_check" CHECK (asset_name = ANY (ARRAY['Packer 1'::text, 'Packer 2'::text, 'Packer 3'::text, 'Bulk Loading'::text]));
-
 alter table "private"."packing_plant_quantity_reconciliation_audit" add constraint "packing_plant_quantity_reconciliation_audit_dispatch_mode_check" CHECK (dispatch_mode = ANY (ARRAY['Bag'::text, 'Bulk'::text]));
-
 alter table "private"."packing_plant_quantity_reconciliation_audit" add constraint "packing_plant_quantity_reconciliation_audit_grade_check" CHECK (grade = ANY (ARRAY['OPC53'::text, 'PPC'::text]));
-
 alter table "private"."packing_plant_quantity_reconciliation_audit" add constraint "packing_plant_quantity_reconciliation_audit_status_check" CHECK (status = ANY (ARRAY['adjusted'::text, 'manual_review'::text]));
-
 alter table "private"."report_import_lines" add constraint "report_import_lines_kind_check" CHECK (kind = ANY (ARRAY['invoiced'::text, 'allocated'::text]));
-
 alter table "private"."report_saved_lines" add constraint "report_saved_lines_kind_check" CHECK (kind = ANY (ARRAY['invoiced'::text, 'allocated'::text]));
-
 alter table "private"."shift_incharge_signoffs" add constraint "shift_incharge_signoffs_report_type_check" CHECK (report_type = ANY (ARRAY['dispatch'::text, 'weighbridge'::text]));
-
 alter table "private"."shift_incharge_signoffs" add constraint "shift_incharge_signoffs_shift_incharge_name_check" CHECK (length(TRIM(BOTH FROM shift_incharge_name)) >= 1 AND length(TRIM(BOTH FROM shift_incharge_name)) <= 200);
-
 alter table "private"."viewer_app_permissions" add constraint "viewer_app_permissions_check" CHECK (custom_from_date IS NULL OR custom_to_date IS NULL OR custom_from_date <= custom_to_date);
-
 alter table "private"."viewer_app_permissions" add constraint "viewer_app_permissions_date_access_check" CHECK (date_access = ANY (ARRAY['current_day'::text, 'last_2_days'::text, 'last_7_days'::text, 'last_30_days'::text, 'custom_range'::text, 'all_dates'::text]));
-
 alter table "private"."viewer_report_permissions" add constraint "viewer_report_permissions_report_key_check" CHECK (report_key = ANY (ARRAY['product'::text, 'under_loading'::text, 'state'::text, 'trade'::text, 'invoice'::text, 'monthly_yearly'::text, 'weighbridge'::text, 'scrap'::text, 'scrap_invoice'::text, 'weighbridge_transaction'::text, 'clinker_customer'::text, 'transporter_dispatch'::text, 'transporter_day_wise'::text, 'weighbridge_raw_material'::text]));
-
 alter table "private"."weighbridge_upload_log" add constraint "weighbridge_upload_log_dataset_check" CHECK (dataset = ANY (ARRAY['completed'::text, 'under_loading'::text, 'outside_gate'::text]));
-
 alter table "public"."app_login_security" add constraint "app_login_security_failed_attempts_check" CHECK (failed_attempts >= 0 AND failed_attempts <= 5);
-
 alter table "public"."packing_bag_opening_balances" add constraint "packing_bag_opening_balances_financial_year_start_check" CHECK (EXTRACT(month FROM financial_year_start) = 4::numeric AND EXTRACT(day FROM financial_year_start) = 1::numeric);
-
 alter table "public"."packing_bag_opening_balances" add constraint "packing_bag_opening_balances_quantity_check" CHECK (quantity >= 0::numeric);
-
 alter table "public"."packing_bag_receipts" add constraint "packing_bag_receipts_quantity_check" CHECK (quantity > 0::numeric);
-
 alter table "public"."packing_bag_types" add constraint "packing_bag_types_bags_per_mt_check" CHECK (bags_per_mt > 0::numeric);
-
 alter table "public"."packing_bag_types" add constraint "packing_bag_types_damage_rate_check" CHECK (damage_rate >= 0::numeric AND damage_rate <= 0.05);
-
 alter table "public"."packing_bag_usage_uploads" add constraint "packing_bag_usage_uploads_consumption_qty_check" CHECK (consumption_qty >= 0::numeric);
-
 alter table "public"."packing_bag_usage_uploads" add constraint "packing_bag_usage_uploads_damages_qty_check" CHECK (damages_qty >= 0::numeric);
-
 alter table "public"."packing_plant_grade_performance_daily" add constraint "packing_plant_grade_performance_daily_asset_name_check" CHECK (asset_name = ANY (ARRAY['Packer 1'::text, 'Packer 2'::text, 'Packer 3'::text, 'Bulk Loading'::text]));
-
 alter table "public"."packing_plant_grade_performance_daily" add constraint "packing_plant_grade_performance_daily_grade_check" CHECK (grade = ANY (ARRAY['OPC53'::text, 'PPC'::text]));
-
 alter table "public"."packing_plant_grade_performance_daily" add constraint "packing_plant_grade_performance_daily_production_mt_check" CHECK (production_mt >= 0::numeric);
-
 alter table "public"."packing_plant_grade_performance_daily" add constraint "packing_plant_grade_performance_daily_running_hours_check" CHECK (running_hours >= 0::numeric AND running_hours <= 24::numeric);
-
 alter table "public"."packing_plant_historical_stoppage_reason_daily" add constraint "packing_plant_historical_stoppage_reason_d_stoppage_hours_check" CHECK (stoppage_hours >= 0::numeric);
-
 alter table "public"."packing_plant_historical_stoppage_reason_daily" add constraint "packing_plant_historical_stoppage_reason_daily_asset_name_check" CHECK (asset_name = ANY (ARRAY['Packer 1'::text, 'Packer 2'::text, 'Packer 3'::text]));
-
 alter table "public"."packing_plant_historical_stoppage_summary_daily" add constraint "packing_plant_historical_stoppage_su_total_stoppage_hours_check" CHECK (total_stoppage_hours >= 0::numeric);
-
 alter table "public"."packing_plant_historical_stoppage_summary_daily" add constraint "packing_plant_historical_stoppage_sum_utilisation_percent_check" CHECK (utilisation_percent >= 0::numeric);
-
 alter table "public"."packing_plant_historical_stoppage_summary_daily" add constraint "packing_plant_historical_stoppage_summary__avg_packer_tph_check" CHECK (avg_packer_tph >= 0::numeric);
-
 alter table "public"."packing_plant_historical_stoppage_summary_daily" add constraint "packing_plant_historical_stoppage_summary_available_hours_check" CHECK (available_hours >= 0::numeric);
-
 alter table "public"."packing_plant_historical_stoppage_summary_daily" add constraint "packing_plant_historical_stoppage_summary_d_running_hours_check" CHECK (running_hours >= 0::numeric);
-
 alter table "public"."packing_plant_historical_stoppage_summary_daily" add constraint "packing_plant_historical_stoppage_summary_dai_dispatch_mt_check" CHECK (dispatch_mt >= 0::numeric);
-
 alter table "public"."packing_plant_historical_stoppage_summary_daily" add constraint "packing_plant_historical_stoppage_summary_dail_asset_name_check" CHECK (asset_name = ANY (ARRAY['Packer 1'::text, 'Packer 2'::text, 'Packer 3'::text]));
-
 alter table "public"."pp_attendance" add constraint "pp_attendance_attendance_status_check" CHECK (attendance_status = ANY (ARRAY['present'::text, 'absent'::text]));
-
 alter table "public"."pp_attendance" add constraint "pp_attendance_duty_classification_check" CHECK (duty_classification = ANY (ARRAY['actual_duty'::text, 'extra_duty'::text]));
-
 alter table "public"."pp_attendance" add constraint "pp_attendance_overtime_hours_nonnegative" CHECK (overtime_hours >= 0::numeric);
-
 alter table "public"."pp_attendance" add constraint "pp_attendance_shift_code_check" CHECK (shift_code = ANY (ARRAY['A'::text, 'B'::text, 'C'::text, 'G'::text]));
-
 alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_bag_type_check" CHECK (bag_type IS NULL OR (bag_type = ANY (ARRAY['YELLOW'::text, 'WHITE'::text, 'LAMINATED'::text])));
-
 alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_grade_check" CHECK (grade IS NULL OR (grade = ANY (ARRAY['OPC'::text, 'PPC'::text])));
-
 alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_sessions_check" CHECK (loading_end >= loading_start);
-
 alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_sessions_counter_no_check" CHECK (counter_no >= 1 AND counter_no <= 4);
-
 alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_sessions_duration_seconds_check" CHECK (duration_seconds >= 0);
-
 alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_sessions_packer_code_check" CHECK (packer_code = ANY (ARRAY['P1'::text, 'P2'::text, 'P3'::text]));
-
 alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_sessions_shift_code_check" CHECK (shift_code = ANY (ARRAY['A'::text, 'B'::text, 'C'::text]));
-
 alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_target_bags_check" CHECK (target_bags IS NULL OR target_bags > 0::numeric);
-
 alter table "public"."pp_daily_stoppage_reasons" add constraint "pp_daily_stoppage_reasons_asset_name_check" CHECK (asset_name = ANY (ARRAY['Packer 1'::text, 'Packer 2'::text, 'Packer 3'::text, 'Bulk Loading'::text]));
-
 alter table "public"."pp_daily_stoppage_reasons" add constraint "pp_daily_stoppage_reasons_category_check" CHECK (category = ANY (ARRAY['Mechanical'::text, 'Electrical'::text, 'Instrumentation'::text, 'Process'::text, 'Planned'::text]));
-
 alter table "public"."pp_daily_stoppage_reasons" add constraint "pp_daily_stoppage_reasons_classification_check" CHECK (stoppage_classification = ANY (ARRAY['Planned'::text, 'Unplanned'::text]));
-
 alter table "public"."pp_daily_stoppage_reasons" add constraint "pp_daily_stoppage_reasons_reason_check" CHECK (length(btrim(reason)) > 0);
-
 alter table "public"."pp_daily_stoppage_reasons" add constraint "pp_daily_stoppage_reasons_stoppage_hours_check" CHECK (stoppage_hours > 0::numeric AND stoppage_hours <= 24::numeric);
-
 alter table "public"."pp_employees" add constraint "pp_employees_staff_category_check" CHECK (staff_category = ANY (ARRAY['Packer Operator'::text, 'Loading Operator'::text, 'Bulk Loading Operator'::text, 'Belt Helper'::text, 'Packing PLC Operator'::text, 'Truck Loading Supervisor'::text, 'Shift Incharge'::text, 'Housekeeping Helper'::text]));
-
 alter table "public"."pp_overtime_entries" add constraint "pp_overtime_entries_overtime_minutes_check" CHECK (overtime_minutes >= 5 AND overtime_minutes <= 1435 AND (overtime_minutes % 5) = 0);
-
 alter table "public"."pp_overtime_entries" add constraint "pp_overtime_entries_time_diff" CHECK (from_time <> to_time);
-
 alter table "public"."pp_production" add constraint "pp_production_packer_code_check" CHECK (packer_code = ANY (ARRAY['P1'::text, 'P2'::text, 'P3'::text, 'BULK'::text]));
-
 alter table "public"."pp_production" add constraint "pp_production_product_code_check" CHECK (product_code = ANY (ARRAY['PPC'::text, 'OPC'::text]));
-
 alter table "public"."pp_production" add constraint "pp_production_quantity_mt_check" CHECK (quantity_mt >= 0::numeric);
-
 alter table "public"."pp_running_intervals" add constraint "pp_running_intervals_check" CHECK (end_minute > 0 AND end_minute <= 1440 AND end_minute > start_minute);
-
 alter table "public"."pp_running_intervals" add constraint "pp_running_intervals_packer_code_check" CHECK (packer_code = ANY (ARRAY['P1'::text, 'P2'::text, 'P3'::text, 'BULK'::text]));
-
 alter table "public"."pp_running_intervals" add constraint "pp_running_intervals_product_code_check" CHECK (product_code = ANY (ARRAY['PPC'::text, 'OPC'::text, 'BULK'::text]));
-
 alter table "public"."pp_running_intervals" add constraint "pp_running_intervals_start_minute_check" CHECK (start_minute >= 0 AND start_minute < 1440);
-
 alter table "public"."pp_shifts" add constraint "pp_shifts_shift_code_check" CHECK (shift_code = ANY (ARRAY['A'::text, 'B'::text, 'C'::text, 'D'::text]));
-
 alter table "public"."pp_shifts" add constraint "pp_shifts_status_check" CHECK (status = ANY (ARRAY['draft'::text, 'submitted'::text, 'approved'::text]));
-
 alter table "public"."pp_stoppage_reasons" add constraint "pp_stoppage_reasons_category_check" CHECK (category = ANY (ARRAY['Mechanical'::text, 'Electrical'::text, 'Instrumentation'::text, 'Process'::text, 'Planned'::text]));
-
 alter table "public"."pp_stoppages" add constraint "pp_stoppages_category_check" CHECK (category = ANY (ARRAY['Mechanical'::text, 'Electrical'::text, 'Instrumentation'::text, 'Process'::text, 'Planned'::text]));
-
 alter table "public"."pp_stoppages" add constraint "pp_stoppages_check" CHECK (end_minute > 0 AND end_minute <= 1440 AND end_minute > start_minute);
-
 alter table "public"."pp_stoppages" add constraint "pp_stoppages_classification_check" CHECK (stoppage_classification = ANY (ARRAY['Planned'::text, 'Unplanned'::text]));
-
 alter table "public"."pp_stoppages" add constraint "pp_stoppages_packer_code_check" CHECK (packer_code = ANY (ARRAY['P1'::text, 'P2'::text, 'P3'::text, 'BULK'::text]));
-
 alter table "public"."pp_stoppages" add constraint "pp_stoppages_start_minute_check" CHECK (start_minute >= 0 AND start_minute < 1440);
-
 alter table "public"."pp_truck_loading" add constraint "pp_truck_loading_product_code_check" CHECK (product_code = ANY (ARRAY['PPC'::text, 'OPC'::text]));
-
 alter table "public"."pp_truck_loading" add constraint "pp_truck_loading_quantity_mt_check" CHECK (quantity_mt > 0::numeric);
-
 alter table "public"."pp_truck_loading" add constraint "pp_truck_loading_shift_code_check" CHECK (shift_code = ANY (ARRAY['A'::text, 'B'::text, 'C'::text]));
-
 alter table "public"."profiles" add constraint "profiles_role_check" CHECK (role = ANY (ARRAY['admin'::text, 'dispatch_uploader'::text, 'weighbridge_uploader'::text, 'uploader'::text, 'viewer'::text]));
-
 alter table "public"."report_summaries" add constraint "report_summaries_loading_truck_count_check" CHECK (loading_truck_count >= 0);
-
 alter table "public"."report_uploads" add constraint "report_uploads_source_row_count_check" CHECK (source_row_count >= 0);
-
 alter table "public"."report_uploads" add constraint "report_uploads_year_type_check" CHECK (year_type = ANY (ARRAY['financial'::text, 'calendar'::text]));
-
 alter table "private"."app_flash_messages" add constraint "app_flash_messages_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
 alter table "private"."app_flash_settings" add constraint "app_flash_settings_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id);
-
 alter table "private"."packing_bag_stock_baselines" add constraint "packing_bag_stock_baselines_bag_type_id_fkey" FOREIGN KEY (bag_type_id) REFERENCES packing_bag_types(id) ON DELETE RESTRICT;
-
 alter table "private"."shift_incharge_signoffs" add constraint "shift_incharge_signoffs_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id);
-
 alter table "private"."viewer_app_permissions" add constraint "viewer_app_permissions_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id);
-
 alter table "private"."viewer_app_permissions" add constraint "viewer_app_permissions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
 alter table "private"."viewer_device_sessions" add constraint "viewer_device_sessions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE;
-
 alter table "private"."viewer_report_permissions" add constraint "viewer_report_permissions_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id);
-
 alter table "private"."viewer_report_permissions" add constraint "viewer_report_permissions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
 alter table "public"."app_login_security" add constraint "app_login_security_user_id_fkey" FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE;
-
 alter table "public"."app_report_activity" add constraint "app_report_activity_session_id_fkey" FOREIGN KEY (session_id) REFERENCES app_user_sessions(id) ON DELETE SET NULL;
-
 alter table "public"."app_report_activity" add constraint "app_report_activity_user_id_fkey" FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE;
-
 alter table "public"."app_user_sessions" add constraint "app_user_sessions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE;
-
 alter table "public"."packing_bag_opening_balances" add constraint "packing_bag_opening_balances_bag_type_id_fkey" FOREIGN KEY (bag_type_id) REFERENCES packing_bag_types(id);
-
 alter table "public"."packing_bag_opening_balances" add constraint "packing_bag_opening_balances_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
 alter table "public"."packing_bag_receipts" add constraint "packing_bag_receipts_bag_type_id_fkey" FOREIGN KEY (bag_type_id) REFERENCES packing_bag_types(id);
-
 alter table "public"."packing_bag_receipts" add constraint "packing_bag_receipts_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
 alter table "public"."packing_bag_usage_uploads" add constraint "packing_bag_usage_uploads_bag_type_id_fkey" FOREIGN KEY (bag_type_id) REFERENCES packing_bag_types(id);
-
 alter table "public"."packing_bag_usage_uploads" add constraint "packing_bag_usage_uploads_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
 alter table "public"."packing_plant_historical_stoppage_reason_daily" add constraint "packing_plant_historical_stop_reason_description_uploaded__fkey" FOREIGN KEY (reason_description_uploaded_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 alter table "public"."packing_plant_historical_stoppage_reason_daily" add constraint "packing_plant_historical_stoppage_reason_daily_uploaded_by_fkey" FOREIGN KEY (uploaded_by) REFERENCES auth.users(id);
-
 alter table "public"."packing_plant_historical_stoppage_summary_daily" add constraint "packing_plant_historical_stoppage_summary_dail_uploaded_by_fkey" FOREIGN KEY (uploaded_by) REFERENCES auth.users(id);
-
 alter table "public"."pp_attendance" add constraint "pp_attendance_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
 alter table "public"."pp_attendance" add constraint "pp_attendance_employee_id_fkey" FOREIGN KEY (employee_id) REFERENCES pp_employees(id);
-
 alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_sessions_imported_by_fkey" FOREIGN KEY (imported_by) REFERENCES auth.users(id);
-
 alter table "public"."pp_daily_stoppage_reasons" add constraint "pp_daily_stoppage_reasons_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id);
-
 alter table "public"."pp_employees" add constraint "pp_employees_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
 alter table "public"."pp_holidays" add constraint "pp_holidays_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
 alter table "public"."pp_overtime_entries" add constraint "pp_overtime_entries_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
 alter table "public"."pp_overtime_entries" add constraint "pp_overtime_entries_employee_id_fkey" FOREIGN KEY (employee_id) REFERENCES pp_employees(id) ON DELETE RESTRICT;
-
 alter table "public"."pp_packslip_timestamps" add constraint "pp_packslip_timestamps_imported_by_fkey" FOREIGN KEY (imported_by) REFERENCES auth.users(id);
-
 alter table "public"."pp_production" add constraint "pp_production_shift_id_fkey" FOREIGN KEY (shift_id) REFERENCES pp_shifts(id) ON DELETE CASCADE;
-
 alter table "public"."pp_running_intervals" add constraint "pp_running_intervals_shift_id_fkey" FOREIGN KEY (shift_id) REFERENCES pp_shifts(id) ON DELETE CASCADE;
-
 alter table "public"."pp_shift_staff" add constraint "pp_shift_staff_shift_id_fkey" FOREIGN KEY (shift_id) REFERENCES pp_shifts(id) ON DELETE CASCADE;
-
 alter table "public"."pp_shifts" add constraint "pp_shifts_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
 alter table "public"."pp_stoppage_reasons" add constraint "pp_stoppage_reasons_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
 alter table "public"."pp_stoppages" add constraint "pp_stoppages_reason_id_fkey" FOREIGN KEY (reason_id) REFERENCES pp_stoppage_reasons(id) ON DELETE SET NULL;
-
 alter table "public"."pp_stoppages" add constraint "pp_stoppages_shift_id_fkey" FOREIGN KEY (shift_id) REFERENCES pp_shifts(id) ON DELETE CASCADE;
-
 alter table "public"."pp_truck_loading" add constraint "pp_truck_loading_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
 alter table "public"."profiles" add constraint "profiles_id_fkey" FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
 alter table "public"."report_summaries" add constraint "report_summaries_upload_id_fkey" FOREIGN KEY (upload_id) REFERENCES report_uploads(id) ON DELETE CASCADE;
-
 alter table "public"."report_uploads" add constraint "report_uploads_uploaded_by_fkey" FOREIGN KEY (uploaded_by) REFERENCES auth.users(id);
 
 alter sequence "public"."report_summaries_id_seq" owned by "public"."report_summaries"."id";
-
 alter sequence "private"."weighbridge_upload_log_id_seq" owned by "private"."weighbridge_upload_log"."id";
-
 alter sequence "public"."app_report_activity_id_seq" owned by "public"."app_report_activity"."id";
 
 CREATE INDEX app_flash_messages_active_idx ON private.app_flash_messages USING btree (is_active, starts_at, ends_at, priority DESC);
-
 CREATE INDEX cement_dispatch_details_line_key_updated_cover_idx ON private.cement_dispatch_details USING btree (line_key, updated_at DESC NULLS LAST) INCLUDE (transporter_name) WHERE ((line_key IS NOT NULL) AND (line_key <> ''::text));
-
 CREATE INDEX cement_dispatch_details_line_key_updated_idx ON private.cement_dispatch_details USING btree (line_key, updated_at DESC) WHERE ((line_key IS NOT NULL) AND (line_key <> ''::text));
-
 CREATE INDEX cement_dispatch_details_packing_bag_channel_idx ON private.cement_dispatch_details USING btree (line_key, sales_channel) WHERE ((line_key IS NOT NULL) AND (line_key <> ''::text));
-
 CREATE INDEX clinker_dispatch_invoice_vehicle_date_idx ON private.clinker_dispatch_invoices USING btree (regexp_replace(upper(COALESCE(vehicle_no, ''::text)), '[^A-Z0-9]'::text, ''::text, 'g'::text), dispatch_date);
-
 CREATE INDEX packing_plant_qty_recon_audit_batch_date_idx ON private.packing_plant_quantity_reconciliation_audit USING btree (batch_id, business_date);
-
 CREATE INDEX report_import_lines_created ON private.report_import_lines USING btree (created_at);
-
 CREATE INDEX report_saved_lines_date_kind ON private.report_saved_lines USING btree (report_date, kind);
-
 CREATE INDEX report_saved_lines_packing_bag_date_product_idx ON private.report_saved_lines USING btree (report_date, product_code) WHERE (kind = 'invoiced'::text);
-
 CREATE UNIQUE INDEX report_saved_lines_source_ref_uidx ON private.report_saved_lines USING btree (kind, report_date, product_code, source_ref) WHERE ((source_ref IS NOT NULL) AND (source_ref <> ''::text));
-
 CREATE INDEX report_saved_lines_vehicle_date_invoiced_idx ON private.report_saved_lines USING btree (regexp_replace(upper(COALESCE(truck, ''::text)), '[^A-Z0-9]'::text, ''::text, 'g'::text), report_date) WHERE (kind = 'invoiced'::text);
-
 CREATE INDEX viewer_report_permissions_updated_by_idx ON private.viewer_report_permissions USING btree (updated_by);
-
 CREATE INDEX weighbridge_completed_dc_date_idx ON private.weighbridge_completed USING btree (dc_date);
-
 CREATE INDEX weighbridge_completed_material_date_idx ON private.weighbridge_completed USING btree (material, second_date);
-
 CREATE INDEX weighbridge_completed_second_date_idx ON private.weighbridge_completed USING btree (second_date);
-
 CREATE INDEX weighbridge_completed_vehicle_idx ON private.weighbridge_completed USING btree (vehicle_no);
-
 CREATE INDEX weighbridge_outside_gate_dc_date_idx ON private.weighbridge_outside_gate USING btree (dc_date);
-
 CREATE INDEX weighbridge_outside_gate_rf_idx ON private.weighbridge_outside_gate USING btree (rf_code);
-
 CREATE INDEX weighbridge_outside_gate_vehicle_idx ON private.weighbridge_outside_gate USING btree (vehicle_no);
-
 CREATE INDEX weighbridge_under_loading_dc_date_idx ON private.weighbridge_under_loading USING btree (dc_date);
-
 CREATE INDEX weighbridge_under_loading_rf_idx ON private.weighbridge_under_loading USING btree (rf_code);
-
 CREATE INDEX weighbridge_under_loading_vehicle_idx ON private.weighbridge_under_loading USING btree (vehicle_no);
-
 CREATE INDEX app_report_activity_opened_idx ON public.app_report_activity USING btree (opened_at DESC);
-
 CREATE INDEX app_report_activity_report_opened_idx ON public.app_report_activity USING btree (report_key, opened_at DESC);
-
 CREATE INDEX app_report_activity_session_idx ON public.app_report_activity USING btree (session_id);
-
 CREATE INDEX app_report_activity_user_opened_idx ON public.app_report_activity USING btree (user_id, opened_at DESC);
-
 CREATE INDEX app_user_sessions_active_last_seen_idx ON public.app_user_sessions USING btree (is_active, last_seen_at DESC);
-
 CREATE INDEX app_user_sessions_user_last_seen_idx ON public.app_user_sessions USING btree (user_id, last_seen_at DESC);
-
 CREATE INDEX packing_bag_opening_balances_created_by_idx ON public.packing_bag_opening_balances USING btree (created_by);
-
 CREATE INDEX packing_bag_receipts_created_by_idx ON public.packing_bag_receipts USING btree (created_by);
-
 CREATE INDEX packing_bag_receipts_date_type_idx ON public.packing_bag_receipts USING btree (receipt_date, bag_type_id);
-
 CREATE UNIQUE INDEX packing_bag_receipts_source_ref_uidx ON public.packing_bag_receipts USING btree (bag_type_id, receipt_date, source_ref) WHERE (source_ref IS NOT NULL);
-
 CREATE UNIQUE INDEX packing_bag_types_item_code_uidx ON public.packing_bag_types USING btree (item_code) WHERE (item_code IS NOT NULL);
-
 CREATE INDEX packing_plant_hist_stop_reason_date_asset_idx ON public.packing_plant_historical_stoppage_reason_daily USING btree (business_date, asset_name);
-
 CREATE INDEX packing_plant_hist_stop_summary_date_asset_idx ON public.packing_plant_historical_stoppage_summary_daily USING btree (business_date, asset_name);
-
 CREATE INDEX pp_attendance_date_idx ON public.pp_attendance USING btree (business_date DESC, shift_code, employee_id);
-
 CREATE INDEX pp_auto_packer_cleaning_adjustments_shift_idx ON public.pp_auto_packer_cleaning_adjustments USING btree (auto_shift_date, auto_shift_code, packer_code);
-
 CREATE INDEX pp_bag_counting_sessions_business_date_idx ON public.pp_bag_counting_sessions USING btree (business_date, shift_code, packer_code);
-
 CREATE INDEX pp_bag_counting_sessions_vehicle_idx ON public.pp_bag_counting_sessions USING btree (vehicle_number, source_report_date);
-
 CREATE UNIQUE INDEX pp_daily_stoppage_reasons_auto_shift_unique ON public.pp_daily_stoppage_reasons USING btree (auto_shift_date, auto_shift_code, asset_name) WHERE (auto_generated = true);
-
 CREATE INDEX pp_daily_stoppage_reasons_date_asset_idx ON public.pp_daily_stoppage_reasons USING btree (business_date, asset_name);
-
 CREATE INDEX pp_overtime_entries_date_employee_idx ON public.pp_overtime_entries USING btree (business_date, employee_id);
-
 CREATE INDEX pp_packslip_timestamps_packslip_idx ON public.pp_packslip_timestamps USING btree (packslip_no);
-
 CREATE INDEX pp_packslip_timestamps_vehicle_created_idx ON public.pp_packslip_timestamps USING btree (upper(regexp_replace(COALESCE(vehicle_no, ''::text), '[^A-Z0-9]'::text, ''::text, 'g'::text)), created_date);
-
 CREATE INDEX pp_production_shift_idx ON public.pp_production USING btree (shift_id);
-
 CREATE UNIQUE INDEX pp_production_shift_packer_product_period_key ON public.pp_production USING btree (shift_id, packer_code, product_code, period_code);
-
 CREATE INDEX pp_intervals_shift_packer_idx ON public.pp_running_intervals USING btree (shift_id, packer_code, start_minute);
-
 CREATE INDEX pp_shifts_business_date_idx ON public.pp_shifts USING btree (business_date DESC);
-
 CREATE INDEX pp_stoppages_shift_packer_idx ON public.pp_stoppages USING btree (shift_id, packer_code, start_minute);
-
 CREATE INDEX pp_truck_loading_date_idx ON public.pp_truck_loading USING btree (business_date DESC, shift_code);
-
 CREATE INDEX report_summaries_upload_idx ON public.report_summaries USING btree (upload_id, product_code);
-
 CREATE INDEX report_uploads_date_idx ON public.report_uploads USING btree (report_date DESC, uploaded_at DESC);
-
 CREATE UNIQUE INDEX report_uploads_date_year_unique ON public.report_uploads USING btree (report_date, year_type);
 
 CREATE OR REPLACE FUNCTION private.is_active_user()
@@ -1194,7 +943,7 @@ AS $function$
     select 1 from public.profiles
     where id = (select auth.uid()) and is_active
   );
-$function$;
+$function$
 
 CREATE OR REPLACE FUNCTION private.is_admin()
  RETURNS boolean
@@ -1206,7 +955,7 @@ AS $function$
     select 1 from public.profiles
     where id = (select auth.uid()) and is_active and role = 'admin'
   );
-$function$;
+$function$
 
 CREATE OR REPLACE FUNCTION private.handle_new_user()
  RETURNS trigger
@@ -1220,7 +969,7 @@ begin
   on conflict (id) do nothing;
   return new;
 end;
-$function$;
+$function$
 
 CREATE OR REPLACE FUNCTION public.save_report_upload(p_report_date date, p_year_type text, p_source_file_name text, p_source_row_count integer, p_source_checksum text, p_summaries jsonb)
  RETURNS uuid
@@ -1237,7 +986,7 @@ begin
   where report_date=p_report_date and year_type=p_year_type;
   return upload_id;
 end;
-$function$;
+$function$
 
 CREATE OR REPLACE FUNCTION public.save_report_history(p_year_type text, p_source_file_name text, p_source_row_count integer, p_source_checksum text, p_reports jsonb)
  RETURNS integer
@@ -1279,7 +1028,7 @@ begin
   end loop;
   return saved_count;
 end
-$function$;
+$function$
 
 CREATE OR REPLACE FUNCTION public.stage_report_lines(p_import_id uuid, p_lines jsonb)
  RETURNS integer
@@ -1303,7 +1052,7 @@ begin
  from jsonb_to_recordset(p_lines) as x(line_key text,source_ref text,report_date date,product_code text,product_name text,kind text,qty numeric,truck text,truck_count integer,carrier_code text,state_name text,district_name text,order_no text,customer_name text)
  on conflict(import_id,line_key) do nothing;
  get diagnostics n=row_count;return n;
-end $function$;
+end $function$
 
 CREATE OR REPLACE FUNCTION public.commit_report_lines(p_import_id uuid, p_expected_count integer)
  RETURNS jsonb
@@ -1375,7 +1124,7 @@ begin
  delete from private.report_import_lines where created_at<now()-interval '7 days';
  return jsonb_build_object('staged',staged,'added',affected,'duplicates',greatest(staged-affected,0),'allocated_replaced',replaced);
 end
-$function$;
+$function$
 
 CREATE OR REPLACE FUNCTION public.get_report_daily_totals()
  RETURNS jsonb
@@ -1404,7 +1153,7 @@ begin
     group by s.report_date,s.product_code
   ) x;
   return result;
-end $function$;
+end $function$
 
 CREATE OR REPLACE FUNCTION private.can_upload()
  RETURNS boolean
@@ -1418,7 +1167,7 @@ AS $function$
       and is_active
       and role in ('admin','dispatch_uploader','uploader')
   );
-$function$;
+$function$
 
 CREATE OR REPLACE FUNCTION public.save_cement_dispatch_details(p_rows jsonb)
  RETURNS integer
@@ -1432,6 +1181,62 @@ begin
     select 1 from public.profiles
     where id=(select auth.uid()) and is_active and role in ('admin','dispatch_uploader','uploader')
   ) then raise exception 'Uploader or administrator access required'; end if;
+
+  if jsonb_typeof(p_rows)<>'array' or jsonb_array_length(p_rows) not between 1 and 500 then
+    raise exception 'Upload a batch of 1 to 500 cement invoice details';
+  end if;
+
+  if exists (
+    select 1 from jsonb_to_recordset(p_rows) as r(invoice_no text,qty numeric)
+    where length(coalesce(trim(r.invoice_no),'')) not between 1 and 100 or r.qty is null or r.qty<0
+  ) then raise exception 'Invalid cement invoice details'; end if;
+
+  insert into private.cement_dispatch_details
+    (invoice_no,dispatch_date,customer_name,warehouse,product_code,sales_channel,oa_no,packslip_no,
+     vehicle_no,state_name,district_name,transporter_code,transporter_name,qty,invoice_amount,
+     taxable_value,igst,cgst,sgst,total_tax,total_value,line_key,updated_by)
+  select upper(trim(r.invoice_no)),r.dispatch_date,
+    left(coalesce(nullif(trim(r.customer_name),''),nullif(trim(r.warehouse),''),''),250),
+    left(coalesce(r.warehouse,''),100),left(coalesce(r.product_code,''),100),
+    left(coalesce(r.sales_channel,''),100),left(coalesce(r.oa_no,''),100),
+    left(coalesce(r.packslip_no,''),100),left(coalesce(r.vehicle_no,''),100),
+    left(coalesce(r.state_name,''),100),left(coalesce(r.district_name,''),100),
+    left(coalesce(r.transporter_code,''),100),left(coalesce(r.transporter_name,''),200),
+    r.qty,coalesce(r.total_value,r.invoice_amount),r.taxable_value,r.igst,r.cgst,r.sgst,r.total_tax,
+    coalesce(r.total_value,r.invoice_amount),left(coalesce(r.line_key,''),300),auth.uid()
+  from jsonb_to_recordset(p_rows) as r(
+    invoice_no text,dispatch_date date,customer_name text,warehouse text,product_code text,
+    sales_channel text,oa_no text,packslip_no text,vehicle_no text,state_name text,district_name text,
+    transporter_code text,transporter_name text,qty numeric,invoice_amount numeric,taxable_value numeric,
+    igst numeric,cgst numeric,sgst numeric,total_tax numeric,total_value numeric,line_key text
+  )
+  on conflict(invoice_no) do update set
+    dispatch_date=excluded.dispatch_date,
+    customer_name=coalesce(nullif(excluded.customer_name,''),nullif(excluded.warehouse,''),private.cement_dispatch_details.customer_name),
+    warehouse=case when excluded.warehouse<>'' then excluded.warehouse else private.cement_dispatch_details.warehouse end,
+    product_code=case when excluded.product_code<>'' then excluded.product_code else private.cement_dispatch_details.product_code end,
+    sales_channel=case when excluded.sales_channel<>'' then excluded.sales_channel else private.cement_dispatch_details.sales_channel end,
+    oa_no=case when excluded.oa_no<>'' then excluded.oa_no else private.cement_dispatch_details.oa_no end,
+    packslip_no=case when excluded.packslip_no<>'' then excluded.packslip_no else private.cement_dispatch_details.packslip_no end,
+    vehicle_no=case when excluded.vehicle_no<>'' then excluded.vehicle_no else private.cement_dispatch_details.vehicle_no end,
+    state_name=case when excluded.state_name<>'' then excluded.state_name else private.cement_dispatch_details.state_name end,
+    district_name=case when excluded.district_name<>'' then excluded.district_name else private.cement_dispatch_details.district_name end,
+    transporter_code=case when excluded.transporter_code<>'' then excluded.transporter_code else private.cement_dispatch_details.transporter_code end,
+    transporter_name=case when excluded.transporter_name<>'' then excluded.transporter_name else private.cement_dispatch_details.transporter_name end,
+    qty=excluded.qty,invoice_amount=excluded.invoice_amount,
+    taxable_value=coalesce(excluded.taxable_value,private.cement_dispatch_details.taxable_value),
+    igst=coalesce(excluded.igst,private.cement_dispatch_details.igst),
+    cgst=coalesce(excluded.cgst,private.cement_dispatch_details.cgst),
+    sgst=coalesce(excluded.sgst,private.cement_dispatch_details.sgst),
+    total_tax=coalesce(excluded.total_tax,private.cement_dispatch_details.total_tax),
+    total_value=coalesce(excluded.total_value,private.cement_dispatch_details.total_value),
+    line_key=case when excluded.line_key<>'' then excluded.line_key else private.cement_dispatch_details.line_key end,
+    updated_at=now(),updated_by=auth.uid();
+
+  get diagnostics saved=row_count;
+  return saved;
+end
+$function$
 
 CREATE OR REPLACE FUNCTION public.get_state_district_report(p_date date)
  RETURNS jsonb
@@ -1448,6 +1253,68 @@ begin
     where id=(select auth.uid()) and is_active and role in ('viewer','admin')
   ) then raise exception 'Viewer or administrator access required'; end if;
 
+  fy_start=make_date(extract(year from p_date)::integer-case when extract(month from p_date)<4 then 1 else 0 end,4,1);
+  month_start=date_trunc('month',p_date)::date;
+
+  select jsonb_build_object(
+    'report_date',p_date,
+    'regions',coalesce((
+      select jsonb_agg(to_jsonb(x) order by x.state_name,x.district_name)
+      from (
+        select
+          coalesce(nullif(upper(btrim(dl.state_name)),''),nullif(upper(btrim(di.state_name)),''),nullif(upper(btrim(s.state_name)),''),'UNMAPPED STATE') state_name,
+          coalesce(nullif(upper(btrim(dl.district_name)),''),nullif(upper(btrim(di.district_name)),''),nullif(upper(btrim(s.district_name)),''),'UNMAPPED DISTRICT') district_name,
+          coalesce(sum(s.qty) filter(where s.report_date=p_date),0) on_date_qty,
+          coalesce(sum(s.qty) filter(where s.report_date>=month_start),0) mtd_qty,
+          coalesce(sum(s.qty),0) ytd_qty
+        from private.report_saved_lines s
+        left join private.cement_dispatch_details dl on dl.line_key=s.line_key
+        left join private.cement_dispatch_details di on di.invoice_no=s.source_ref and dl.invoice_no is null
+        where s.kind='invoiced' and s.report_date between fy_start and p_date
+          and upper(btrim(s.product_code)) not in ('CLN','CLINKER')
+          and not exists (
+            select 1 from private.cancelled_dispatch_invoices c
+            where c.invoice_no=coalesce(nullif(upper(btrim(s.source_ref)),''),dl.invoice_no,di.invoice_no)
+          )
+        group by 1,2
+      ) x
+    ),'[]'::jsonb),
+    'products',coalesce((
+      select jsonb_agg(to_jsonb(x) order by x.product_code)
+      from (
+        select upper(btrim(s.product_code)) product_code,
+          coalesce(sum(s.qty) filter(where s.report_date=p_date),0) on_date_qty,
+          coalesce(sum(s.qty) filter(where s.report_date>=month_start),0) mtd_qty,
+          coalesce(sum(s.qty),0) ytd_qty
+        from private.report_saved_lines s
+        where s.kind='invoiced' and s.report_date between fy_start and p_date
+          and upper(btrim(s.product_code)) not in ('CLN','CLINKER')
+          and not exists (
+            select 1 from private.cancelled_dispatch_invoices c
+            where c.invoice_no=upper(coalesce(btrim(s.source_ref),''))
+          )
+        group by upper(btrim(s.product_code))
+      ) x
+    ),'[]'::jsonb),
+    'clinker',coalesce((
+      select to_jsonb(x) from (
+        select coalesce(sum(s.qty) filter(where s.report_date=p_date),0) on_date_qty,
+          coalesce(sum(s.qty) filter(where s.report_date>=month_start),0) mtd_qty,
+          coalesce(sum(s.qty),0) ytd_qty
+        from private.report_saved_lines s
+        where s.kind='invoiced' and s.report_date between fy_start and p_date
+          and (upper(btrim(s.product_code))='CLN' or upper(btrim(s.product_code)) like 'CLINKER%')
+          and not exists (
+            select 1 from private.cancelled_dispatch_invoices c
+            where c.invoice_no=upper(coalesce(btrim(s.source_ref),''))
+          )
+      ) x
+    ),'{}'::jsonb)
+  ) into result;
+  return result;
+end
+$function$
+
 CREATE OR REPLACE FUNCTION public.get_trade_non_dispatches(p_month date)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -1462,6 +1329,48 @@ begin
     select 1 from public.profiles
     where id=(select auth.uid()) and is_active and role in ('viewer','admin')
   ) then raise exception 'Viewer or administrator access required'; end if;
+
+  v_month=date_trunc('month',p_month)::date;
+  v_end=(v_month+interval '1 month')::date;
+
+  with base as (
+    select s.*
+    from private.report_saved_lines s
+    where s.kind='invoiced'
+      and s.report_date>=v_month and s.report_date<v_end
+      and upper(btrim(s.product_code)) not in ('CLN','CLINKER')
+      and not exists (
+        select 1 from private.cancelled_dispatch_invoices c
+        where c.invoice_no=upper(coalesce(btrim(s.source_ref),''))
+      )
+  ),
+  resolved as (
+    select s.qty,
+      coalesce(nullif(upper(btrim(dl.state_name)),''),nullif(upper(btrim(di.state_name)),''),nullif(upper(btrim(s.state_name)),''),'UNMAPPED STATE') state_name,
+      coalesce(nullif(upper(btrim(dl.district_name)),''),nullif(upper(btrim(di.district_name)),''),nullif(upper(btrim(s.district_name)),''),'UNMAPPED DISTRICT') district_name,
+      coalesce(nullif(upper(btrim(dl.sales_channel)),''),nullif(upper(btrim(di.sales_channel)),''),'UNMAPPED CHANNEL') sales_channel
+    from base s
+    left join private.cement_dispatch_details dl on dl.line_key=s.line_key
+    left join private.cement_dispatch_details di
+      on di.invoice_no=s.source_ref and dl.invoice_no is null
+  )
+  select coalesce(jsonb_agg(to_jsonb(r) order by r.state_name,r.district_name),'[]'::jsonb)
+  into v_rows
+  from (
+    select state_name,district_name,
+      coalesce(sum(qty) filter(where sales_channel='DLR'),0) dlr,
+      coalesce(sum(qty) filter(where sales_channel='DTR'),0) dtr,
+      coalesce(sum(qty) filter(where sales_channel='GODOWN'),0) godown,
+      coalesce(sum(qty) filter(where sales_channel='INS'),0) ins,
+      coalesce(sum(qty) filter(where sales_channel='MSP'),0) msp,
+      coalesce(sum(qty),0) grand_total
+    from resolved
+    group by state_name,district_name
+  ) r;
+
+  return jsonb_build_object('month',v_month,'regions',v_rows);
+end
+$function$
 
 CREATE OR REPLACE FUNCTION public.get_invoice_wise_report(p_month date, p_invno text DEFAULT ''::text, p_dispatchdate text DEFAULT ''::text, p_customer text DEFAULT ''::text, p_warehouse text DEFAULT ''::text, p_itemcode text DEFAULT ''::text, p_saleschannel text DEFAULT ''::text, p_oano text DEFAULT ''::text, p_packslipno text DEFAULT ''::text, p_vehicleno text DEFAULT ''::text, p_shippingstate text DEFAULT ''::text, p_district text DEFAULT ''::text, p_transporter text DEFAULT ''::text, p_limit integer DEFAULT 500)
  RETURNS jsonb
@@ -1512,7 +1421,7 @@ begin
       and (coalesce(p_transporter,'')='' or d.transporter_name ilike '%'||p_transporter||'%')
     order by d.dispatch_date,d.invoice_no limit v_limit) x;
   return jsonb_build_object('month',v_start,'total_count',v_count,'limit',v_limit,'rows',v_rows);
-end $function$;
+end $function$
 
 CREATE OR REPLACE FUNCTION public.get_invoice_wise_report_v2(p_months jsonb DEFAULT '[]'::jsonb, p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date, p_invno text DEFAULT ''::text, p_dispatchdate text DEFAULT ''::text, p_customer text DEFAULT ''::text, p_warehouse text DEFAULT ''::text, p_itemcode text DEFAULT ''::text, p_saleschannel text DEFAULT ''::text, p_oano text DEFAULT ''::text, p_packslipno text DEFAULT ''::text, p_vehicleno text DEFAULT ''::text, p_shippingstate text DEFAULT ''::text, p_district text DEFAULT ''::text, p_transporter text DEFAULT ''::text, p_limit integer DEFAULT 500)
  RETURNS jsonb
@@ -1564,7 +1473,7 @@ begin
       and (coalesce(p_transporter,'')='' or d.transporter_name ilike '%'||p_transporter||'%')
     order by d.dispatch_date,d.invoice_no limit v_limit)x;
   return jsonb_build_object('total_count',v_count,'limit',v_limit,'rows',v_rows);
-end $function$;
+end $function$
 
 CREATE OR REPLACE FUNCTION public.get_invoice_filter_suggestions(p_field text, p_query text DEFAULT ''::text, p_months jsonb DEFAULT '[]'::jsonb, p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date)
  RETURNS jsonb
@@ -1592,7 +1501,7 @@ begin
       and (p_date_from is null or d.dispatch_date>=p_date_from) and (p_date_to is null or d.dispatch_date<=p_date_to)
   )s where coalesce(value,'')<>'' and value ilike '%'||coalesce(p_query,'')||'%' limit 20;
   return result;
-end $function$;
+end $function$
 
 CREATE OR REPLACE FUNCTION public.save_weighbridge_completed(p_rows jsonb, p_source_file text DEFAULT ''::text)
  RETURNS jsonb
@@ -1639,7 +1548,7 @@ begin
   insert into private.weighbridge_upload_log(dataset,source_file_name,source_row_count,inserted_row_count,duplicate_row_count,uploaded_by)
   values('completed',left(coalesce(p_source_file,''),250),v_input,v_inserted,v_input-v_inserted,(select auth.uid()));
   return jsonb_build_object('received',v_input,'inserted',v_inserted,'duplicates_skipped',v_input-v_inserted);
-end $function$;
+end $function$
 
 CREATE OR REPLACE FUNCTION public.replace_weighbridge_snapshot(p_kind text, p_rows jsonb, p_source_file text DEFAULT ''::text)
  RETURNS jsonb
@@ -1704,7 +1613,7 @@ begin
   values(p_kind,left(coalesce(p_source_file,''),250),v_input,v_saved,v_removed,(select auth.uid()));
   return jsonb_build_object('received',v_input,'saved',v_saved,'overlaps_removed',v_removed);
 end
-$function$;
+$function$
 
 CREATE OR REPLACE FUNCTION public.get_weighbridge_product_summary(p_date date)
  RETURNS jsonb
@@ -1738,7 +1647,7 @@ begin
   select max(uploaded_at) into v_latest from private.weighbridge_upload_log;
   return jsonb_build_object('report_date',p_date,'financial_year_start',v_fy,'completed_products',v_products,
     'trucks_under_loading',v_under,'outside_main_gate',v_outside,'last_uploaded_at',v_latest);
-end $function$;
+end $function$
 
 CREATE OR REPLACE FUNCTION public.get_weighbridge_report_base(p_date date)
  RETURNS jsonb
@@ -1798,7 +1707,7 @@ begin
  select coalesce(jsonb_agg(jsonb_build_object('category',category,'material',material,'uom','MT','on_date_qty',on_date_qty,'on_date_trucks',on_date_trucks,'mtd_qty',mtd_qty,'mtd_trucks',mtd_trucks,'ytd_qty',ytd_qty,'ytd_trucks',ytd_trucks) order by case category when 'raw' then 1 when 'cement' then 2 when 'clinker' then 3 else 4 end,material),'[]'::jsonb) into v_rows from grouped;
  select max(uploaded_at) into v_last from private.weighbridge_upload_log;
  return jsonb_build_object('report_date',p_date,'financial_year_start',v_fy_start,'rows',v_rows,'last_upload_at',v_last);
-end $function$;
+end $function$
 
 CREATE OR REPLACE FUNCTION public.get_weighbridge_report(p_date date)
  RETURNS jsonb
@@ -1851,7 +1760,7 @@ begin
   order by case category when 'raw' then 1 when 'cement' then 2 else 3 end,material),'[]'::jsonb)
  into v_rows from grouped;
  return jsonb_set(v_base,'{rows}',v_rows,true);
-end $function$;
+end $function$
 
 CREATE OR REPLACE FUNCTION public.get_weighbridge_pending_report(p_date date)
  RETURNS TABLE(category text, material text, qty numeric, trucks bigint)
@@ -1918,7 +1827,7 @@ begin
  from ik left join ag on ag.cat=ik.cat and ag.mat=ik.mat
  order by case ik.cat when 'raw' then 1 else 2 end,ik.mat;
 end
-$function$;
+$function$
 
 CREATE OR REPLACE FUNCTION public.get_weighbridge_outside_report(p_date date)
  RETURNS TABLE(category text, material text, qty numeric, trucks bigint)
@@ -1959,7 +1868,7 @@ AS $function$
  select k.category,k.material,coalesce(a.qty,0),coalesce(a.trucks,0)
  from item_keys k left join agg a on a.category=k.category and a.material=k.material
  order by case k.category when 'raw' then 1 else 2 end,k.material
-$function$;
+$function$
 
 CREATE OR REPLACE FUNCTION public.get_my_app_access()
  RETURNS jsonb
@@ -1976,6 +1885,31 @@ begin
   if p.id is null or not p.is_active or p.role not in ('admin','viewer') then
     raise exception 'Active APK viewer or administrator access required';
   end if;
+
+  if p.role = 'admin' then
+    keys='["product","under_loading","state","trade","invoice","monthly_yearly","weighbridge","scrap","scrap_invoice","weighbridge_transaction","clinker_customer","transporter_dispatch","transporter_day_wise","weighbridge_raw_material","attendance_register"]'::jsonb;
+    return jsonb_build_object('user_id',p.id,'name',coalesce(nullif(p.full_name,''),'Official User'),'role',p.role,'is_active',p.is_active,'must_change_password',p.must_change_password,'allowed_reports',keys,'date_access','all_dates','allow_whatsapp',true,'allow_csv',true);
+  end if;
+
+  select coalesce(jsonb_agg(report_key order by report_key),'[]'::jsonb)
+  into keys
+  from private.viewer_report_permissions
+  where user_id = p.id and allowed;
+
+  select date_access,allow_whatsapp,allow_csv,custom_from_date,custom_to_date
+  into app_perm
+  from private.viewer_app_permissions
+  where user_id = p.id;
+
+  return jsonb_build_object(
+    'user_id',p.id,'name',coalesce(nullif(p.full_name,''),'Official User'),
+    'role',p.role,'is_active',p.is_active,'must_change_password',p.must_change_password,
+    'allowed_reports',keys,'date_access',coalesce(app_perm.date_access,'all_dates'),
+    'allow_whatsapp',coalesce(app_perm.allow_whatsapp,true),'allow_csv',coalesce(app_perm.allow_csv,true),
+    'custom_from_date',app_perm.custom_from_date,'custom_to_date',app_perm.custom_to_date
+  );
+end
+$function$
 
 CREATE OR REPLACE FUNCTION public.admin_list_app_users()
  RETURNS jsonb
@@ -2013,7 +1947,7 @@ begin
  where p.role in ('admin','viewer');
  return result;
 end
-$function$;
+$function$
 
 CREATE OR REPLACE FUNCTION public.admin_update_viewer(p_user_id uuid, p_full_name text, p_is_active boolean, p_report_keys jsonb)
  RETURNS jsonb
@@ -2034,7 +1968,7 @@ begin
   on conflict(user_id,report_key) do update set allowed=true,updated_at=now(),updated_by=(select auth.uid());
  end loop;
  return jsonb_build_object('success',true);
-end $function$;
+end $function$
 
 CREATE OR REPLACE FUNCTION public.complete_initial_password_change()
  RETURNS jsonb
@@ -2048,7 +1982,7 @@ begin
   where id=(select auth.uid()) and is_active;
   if not found then raise exception 'Active user profile not found'; end if;
   return jsonb_build_object('success',true);
-end $function$;
+end $function$
 
 CREATE OR REPLACE FUNCTION public.save_shift_incharge(p_report_type text, p_shift_incharge_name text)
  RETURNS jsonb
@@ -2068,6 +2002,31 @@ begin
   ) then
     raise exception 'Uploader access required';
   end if;
+
+  if p_report_type not in ('dispatch','weighbridge') then
+    raise exception 'Invalid report type';
+  end if;
+  if length(clean_name) not between 1 and 200 then
+    raise exception 'Shift Incharge Name is required';
+  end if;
+
+  insert into private.shift_incharge_signoffs(
+    report_type, report_date, shift_incharge_name, updated_by, updated_at
+  ) values (
+    p_report_type, report_day, clean_name, (select auth.uid()), now()
+  )
+  on conflict (report_type, report_date) do update set
+    shift_incharge_name = excluded.shift_incharge_name,
+    updated_by = excluded.updated_by,
+    updated_at = excluded.updated_at;
+
+  return jsonb_build_object(
+    'report_type', p_report_type,
+    'report_date', report_day,
+    'shift_incharge_name', clean_name
+  );
+end
+$function$
 
 CREATE OR REPLACE FUNCTION public.get_shift_incharge(p_report_type text, p_report_date date)
  RETURNS text
@@ -2093,7 +2052,7 @@ begin
   where report_type = p_report_type and report_date = p_report_date;
   return result;
 end
-$function$;
+$function$
 
 CREATE OR REPLACE FUNCTION public.get_latest_data_upload()
  RETURNS timestamp with time zone
@@ -2111,6 +2070,15 @@ begin
     raise exception 'Active report access required';
   end if;
 
+  select greatest(
+    coalesce((select max(uploaded_at) from public.report_uploads), '-infinity'::timestamptz),
+    coalesce((select max(uploaded_at) from private.weighbridge_upload_log), '-infinity'::timestamptz)
+  ) into v_latest;
+
+  return nullif(v_latest, '-infinity'::timestamptz);
+end
+$function$
+
 CREATE OR REPLACE FUNCTION public.get_weighbridge_latest_dates(p_date date)
  RETURNS jsonb
  LANGUAGE sql
@@ -2127,7 +2095,7 @@ AS $function$
   'pending_date',(select max(w.dc_date) from private.weighbridge_under_loading w where w.dc_date<=p_date),
   'outside_date',(select max(w.dc_date) from private.weighbridge_outside_gate w where w.dc_date<=p_date)
  ) from allowed
-$function$;
+$function$
 
 CREATE OR REPLACE FUNCTION public.get_latest_data_upload_details()
  RETURNS jsonb
@@ -2147,6 +2115,29 @@ begin
   ) then
     raise exception 'Active report access required';
   end if;
+
+  select max(uploaded_at) into v_dispatch from public.report_uploads;
+  select max(uploaded_at) into v_weighbridge from private.weighbridge_upload_log;
+
+  if v_dispatch is null and v_weighbridge is null then
+    v_latest := null;
+    v_report_type := '';
+  elsif v_weighbridge is not null and (v_dispatch is null or v_weighbridge > v_dispatch) then
+    v_latest := v_weighbridge;
+    v_report_type := 'Weighbridge Report';
+  else
+    v_latest := v_dispatch;
+    v_report_type := 'Dispatch Report';
+  end if;
+
+  return jsonb_build_object(
+    'uploaded_at', v_latest,
+    'report_type', v_report_type,
+    'dispatch_uploaded_at', v_dispatch,
+    'weighbridge_uploaded_at', v_weighbridge
+  );
+end
+$function$
 
 CREATE OR REPLACE FUNCTION public.get_month_wise_yearly_report(p_fy_start integer)
  RETURNS jsonb
@@ -2197,7 +2188,7 @@ begin
  return jsonb_build_object('fy_start',p_fy_start,'fy_end',p_fy_start+1,
  'title','DISPATCH SUMMARY FY '||right(p_fy_start::text,2)||'-'||right((p_fy_start+1)::text,2),'rows',v_rows,'totals',v_totals);
 end
-$function$;
+$function$
 
 CREATE OR REPLACE FUNCTION public.save_cancelled_dispatch_invoices(p_rows jsonb)
  RETURNS jsonb
@@ -2213,6 +2204,23 @@ begin
   if exists(select 1 from jsonb_to_recordset(p_rows) x(invoice_no text,invoice_date date)
     where nullif(trim(x.invoice_no),'') is null or x.invoice_date is null) then
     raise exception 'Each cancellation requires Invoiceno and Invoicedate'; end if;
+
+  insert into private.cancelled_dispatch_invoices(invoice_no,invoice_date,invoice_type,uploaded_at,uploaded_by)
+  select upper(trim(x.invoice_no)),x.invoice_date,trim(coalesce(x.invoice_type,'')),now(),auth.uid()
+  from jsonb_to_recordset(p_rows) x(invoice_no text,invoice_date date,invoice_type text)
+  on conflict(invoice_no) do update set invoice_date=excluded.invoice_date,invoice_type=excluded.invoice_type,
+    uploaded_at=now(),uploaded_by=auth.uid();
+  get diagnostics saved=row_count;
+
+  select count(*) into matched from private.cancelled_dispatch_invoices c
+  where c.invoice_no in (select upper(coalesce(nullif(trim(s.source_ref),''),d.invoice_no))
+    from private.report_saved_lines s
+    left join private.cement_dispatch_details d on d.line_key=s.line_key
+    where s.kind='invoiced');
+  result:=jsonb_build_object('saved',saved,'matched',matched,
+    'unmatched',(select count(*) from private.cancelled_dispatch_invoices)-matched);
+  return result;
+end $function$
 
 CREATE OR REPLACE FUNCTION public.save_scrap_sales(p_rows jsonb)
  RETURNS jsonb
@@ -2251,7 +2259,7 @@ begin
     uploaded_at=now(),uploaded_by=auth.uid();
   get diagnostics saved=row_count;
   return jsonb_build_object('saved',saved);
-end $function$;
+end $function$
 
 CREATE OR REPLACE FUNCTION public.get_scrap_sales_report(p_date date)
  RETURNS jsonb
@@ -2277,7 +2285,7 @@ begin
     group by item_code
   ) x;
   return result;
-end $function$;
+end $function$
 
 CREATE OR REPLACE FUNCTION public.get_scrap_invoice_wise_report(p_date date)
  RETURNS jsonb
@@ -2311,7 +2319,7 @@ begin
  ) into result;
  return result;
 end
-$function$;
+$function$
 
 CREATE OR REPLACE FUNCTION public.get_scrap_invoice_wise_report_v2(p_months jsonb DEFAULT '[]'::jsonb, p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date, p_invno text DEFAULT ''::text, p_invoicedate text DEFAULT ''::text, p_itemcode text DEFAULT ''::text, p_customercode text DEFAULT ''::text, p_customer text DEFAULT ''::text, p_vehicleno text DEFAULT ''::text, p_destination text DEFAULT ''::text, p_state text DEFAULT ''::text, p_limit integer DEFAULT 500)
  RETURNS jsonb
@@ -2326,1804 +2334,6 @@ begin
    select 1 from public.profiles p
    where p.id=(select auth.uid()) and p.is_active and p.role in ('viewer','admin')
  ) then raise exception 'Not authorized'; end if;
-
-CREATE OR REPLACE FUNCTION public.get_scrap_invoice_filter_suggestions(p_field text, p_query text DEFAULT ''::text, p_months jsonb DEFAULT '[]'::jsonb, p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date)
- RETURNS TABLE(value text)
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-begin
- if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin') then select date_from,date_to into p_date_from,p_date_to from private.apply_viewer_date_range(p_date_from,p_date_to); end if;
- if auth.uid() is null or not exists(
-  select 1 from public.profiles p
-  where p.id=(select auth.uid()) and p.is_active and p.role in ('viewer','admin')
- ) then raise exception 'Not authorized'; end if;
- if p_field not in('p_invno','p_invoicedate','p_itemcode','p_customercode','p_customer','p_vehicleno','p_destination','p_state')
- then raise exception 'Invalid field'; end if;
- return query execute format(
-  'select distinct %1$s::text from private.scrap_sales
-   where %1$s is not null and %1$s::text ilike $1
-   and($3 is not null or $4 is not null or jsonb_array_length(coalesce($2,''[]''::jsonb))=0
-       or to_char(invoice_date,''YYYY-MM'') in(select jsonb_array_elements_text($2)))
-   and($3 is null or invoice_date >= $3) and($4 is null or invoice_date <= $4)
-   order by 1 limit 20',
-  case p_field when 'p_invno' then 'invoice_no'
-   when 'p_invoicedate' then 'to_char(invoice_date,''DD-MM-YYYY'')'
-   when 'p_itemcode' then 'item_code' when 'p_customercode' then 'customer_code'
-   when 'p_customer' then 'customer_name' when 'p_vehicleno' then 'vehicle_no'
-   when 'p_destination' then 'destination_name' when 'p_state' then 'state_name' end
- ) using '%'||coalesce(p_query,'')||'%',p_months,p_date_from,p_date_to;
-end
-$function$;
-
-CREATE OR REPLACE FUNCTION public.get_app_flash_messages()
- RETURNS jsonb
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare
-  d date := (now() at time zone 'Asia/Kolkata')::date;
-  month_start date := date_trunc('month',(now() at time zone 'Asia/Kolkata'))::date;
-  fy_start date;
-  fy_end date;
-  automatic jsonb := '[]'::jsonb;
-  manual jsonb := '[]'::jsonb;
-  enabled boolean;
-  cement_target numeric;
-  clinker_target numeric;
-  rec record;
-  total numeric;
-  target numeric;
-  high_date date;
-  high_qty numeric;
-  low_date date;
-  low_qty numeric;
-  high_month date;
-  high_month_qty numeric;
-  low_month date;
-  low_month_qty numeric;
-  label text;
-  class_filter text;
-begin
-  if not exists (
-    select 1 from public.profiles
-    where id=(select auth.uid()) and is_active
-  ) then
-    raise exception 'Active account required';
-  end if;
-
-CREATE OR REPLACE FUNCTION public.admin_list_flash_messages()
- RETURNS jsonb
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$begin if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required';end if;return jsonb_build_object('settings',(select to_jsonb(s)-'id'-'updated_by' from private.app_flash_settings s where id),'messages',coalesce((select jsonb_agg(to_jsonb(x)-'created_by' order by priority desc,created_at desc) from private.app_flash_messages x),'[]'));end$function$;
-
-CREATE OR REPLACE FUNCTION public.admin_delete_flash_message(p_id uuid)
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$begin if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required';end if;delete from private.app_flash_messages where id=p_id;end$function$;
-
-CREATE OR REPLACE FUNCTION public.admin_save_flash_message(p_id uuid, p_message text, p_priority integer DEFAULT 50, p_style text DEFAULT 'info'::text, p_starts_at timestamp with time zone DEFAULT now(), p_ends_at timestamp with time zone DEFAULT NULL::timestamp with time zone, p_is_active boolean DEFAULT true)
- RETURNS uuid
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$declare x uuid;begin if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required';end if;if length(trim(coalesce(p_message,''))) not between 1 and 500 then raise exception 'Message must contain 1 to 500 characters';end if;if p_priority not between 1 and 100 or p_style not in('info','success','warning','urgent') then raise exception 'Invalid priority or style';end if;if p_ends_at is not null and p_ends_at<=p_starts_at then raise exception 'Expiry must be after start';end if;if p_id is null then insert into private.app_flash_messages(message,priority,style,starts_at,ends_at,is_active,created_by) values(trim(p_message),p_priority,p_style,coalesce(p_starts_at,now()),p_ends_at,coalesce(p_is_active,true),(select auth.uid())) returning id into x;else update private.app_flash_messages set message=trim(p_message),priority=p_priority,style=p_style,starts_at=coalesce(p_starts_at,starts_at),ends_at=p_ends_at,is_active=coalesce(p_is_active,true),updated_at=now() where id=p_id returning id into x;if x is null then raise exception 'Message not found';end if;end if;return x;end$function$;
-
-CREATE OR REPLACE FUNCTION public.admin_save_flash_settings(p_cement_daily_target_qty numeric, p_clinker_daily_target_qty numeric, p_automatic_enabled boolean DEFAULT true)
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-begin
-  if not exists (
-    select 1 from public.profiles
-    where id = (select auth.uid()) and is_active and role = 'admin'
-  ) then
-    raise exception 'Administrator access required';
-  end if;
-  if coalesce(p_cement_daily_target_qty,0) < 0 or coalesce(p_clinker_daily_target_qty,0) < 0 then
-    raise exception 'Targets cannot be negative';
-  end if;
-  update private.app_flash_settings
-  set cement_daily_target_qty = coalesce(p_cement_daily_target_qty,0),
-      clinker_daily_target_qty = coalesce(p_clinker_daily_target_qty,0),
-      daily_target_qty = coalesce(p_cement_daily_target_qty,0) + coalesce(p_clinker_daily_target_qty,0),
-      automatic_enabled = coalesce(p_automatic_enabled,true),
-      updated_by = (select auth.uid()),
-      updated_at = now()
-  where id;
-end
-$function$;
-
-CREATE OR REPLACE FUNCTION public.get_under_loading_report(p_date date)
- RETURNS jsonb
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-DECLARE
-  result jsonb;
-BEGIN
-  IF p_date IS NULL THEN
-    RAISE EXCEPTION 'Select a report date';
-  END IF;
-
-CREATE OR REPLACE FUNCTION public.get_weighbridge_transaction_report(p_date_from date, p_date_to date)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare
-  w record;
-  v_phase integer;
-  i record;
-  v_rows jsonb := '[]'::jsonb;
-  v_invoices jsonb;
-  v_candidate_keys text[];
-  v_invoice_nos text[];
-  v_invoice_qtys numeric[];
-  v_invoice_dates date[];
-  v_item_codes text[];
-  v_total numeric;
-  v_diff numeric;
-  v_tolerance numeric;
-  v_count integer;
-  v_matched boolean;
-  v_status text;
-  v_reason text;
-  v_duplicate_count integer;
-  v_qty_matched_count integer:=0;
-  v_invoice_missing boolean;
-begin
- if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin') then select date_from,date_to into p_date_from,p_date_to from private.apply_viewer_date_range(p_date_from,p_date_to); end if;
-  if p_date_from is null or p_date_to is null or p_date_from > p_date_to then
-    raise exception 'Select a valid transaction date range';
-  end if;
-  if p_date_to - p_date_from > 92 then
-    raise exception 'Select a date range of 93 days or less';
-  end if;
-  if not exists(
-    select 1 from public.profiles
-    where id=(select auth.uid()) and is_active and role in ('viewer','admin')
-  ) then
-    raise exception 'Viewer or administrator access required';
-  end if;
-
-CREATE OR REPLACE FUNCTION private.clinker_customer_report_data(p_date date)
- RETURNS jsonb
- LANGUAGE sql
- STABLE
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-with bounds as (
- select p_date as report_date,date_trunc('month',p_date)::date as month_start,
- make_date(extract(year from p_date)::integer-case when extract(month from p_date)<4 then 1 else 0 end,4,1) as fy_start
-), lines as (
- select s.report_date as sale_date,s.qty,
- coalesce(nullif(btrim(s.customer_name),''),nullif(btrim(d.customer_name),''),exact_match.customer_name,split_match.customer_name,'Customer unspecified') as customer_name
- from private.report_saved_lines s cross join bounds b
- left join private.clinker_dispatch_invoices d on d.invoice_no=nullif(btrim(s.source_ref),'')
- left join lateral (
-  select case when count(distinct upper(btrim(x.customer_name)))=1 then min(btrim(x.customer_name)) else null end as customer_name
-  from private.clinker_dispatch_invoices x
-  where x.dispatch_date=s.report_date and x.qty=s.qty
-    and regexp_replace(upper(coalesce(x.vehicle_no,'')),'[^A-Z0-9]','','g')=regexp_replace(upper(coalesce(s.truck,'')),'[^A-Z0-9]','','g')
-    and nullif(btrim(x.customer_name),'') is not null
- ) exact_match on true
- left join lateral (
-  select case when count(*)=1 then min(customer_name) else null end as customer_name
-  from (
-   select min(btrim(x.customer_name)) as customer_name
-   from private.clinker_dispatch_invoices x
-   where x.dispatch_date=s.report_date
-     and regexp_replace(upper(coalesce(x.vehicle_no,'')),'[^A-Z0-9]','','g')=regexp_replace(upper(coalesce(s.truck,'')),'[^A-Z0-9]','','g')
-     and nullif(btrim(x.customer_name),'') is not null
-   group by upper(btrim(x.customer_name))
-   having abs(sum(x.qty)-s.qty)<0.01
-  ) matched_customers
- ) split_match on true
- where s.kind='invoiced' and upper(btrim(s.product_code)) in ('CLN','CLINKER')
- and s.report_date between b.fy_start and b.report_date
- and not exists(select 1 from private.cancelled_dispatch_invoices c where c.invoice_no=upper(btrim(coalesce(s.source_ref,''))))
-), grouped as (
- select min(l.customer_name) as customer_name,
- coalesce(sum(l.qty) filter(where l.sale_date=b.report_date),0) as on_date_qty,
- coalesce(sum(l.qty) filter(where l.sale_date>=b.month_start),0) as mtd_qty,
- coalesce(sum(l.qty),0) as ytd_qty
- from lines l cross join bounds b
- group by upper(btrim(l.customer_name))
-)
-select jsonb_build_object('report_date',p_date,'fy_start',(select fy_start from bounds),'uom','MT',
- 'rows',coalesce((select jsonb_agg(to_jsonb(g) order by customer_name) from grouped g),'[]'::jsonb),
- 'totals',jsonb_build_object('on_date_qty',coalesce((select sum(on_date_qty) from grouped),0),
- 'mtd_qty',coalesce((select sum(mtd_qty) from grouped),0),'ytd_qty',coalesce((select sum(ytd_qty) from grouped),0)))
-$function$;
-
-CREATE OR REPLACE FUNCTION public.get_clinker_customer_report(p_date date)
- RETURNS jsonb
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-begin
- perform private.assert_viewer_date_access(p_date);
- if p_date is null then raise exception 'Select a valid report date'; end if;
- if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active
-   and (p.role='admin' or (p.role='viewer' and exists(select 1 from private.viewer_report_permissions v
-     where v.user_id=p.id and v.report_key='clinker_customer' and v.allowed))))
- then raise exception 'Clinker customer report permission required'; end if;
- return private.clinker_customer_report_data(p_date);
-end $function$;
-
-CREATE OR REPLACE FUNCTION public.admin_update_viewer_v2(p_user_id uuid, p_full_name text, p_is_active boolean, p_report_keys jsonb)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare result jsonb; legacy_keys jsonb;
-begin
- if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required'; end if;
- if exists(select 1 from jsonb_array_elements_text(coalesce(p_report_keys,'[]'::jsonb)) x(key)
- where key not in ('product','under_loading','state','trade','invoice','monthly_yearly','weighbridge','scrap','scrap_invoice','weighbridge_transaction','clinker_customer','transporter_dispatch','transporter_day_wise','weighbridge_raw_material','attendance_register'))
- then raise exception 'Unsupported report permission'; end if;
- select coalesce(jsonb_agg(key),'[]'::jsonb) into legacy_keys from jsonb_array_elements_text(coalesce(p_report_keys,'[]'::jsonb)) x(key)
- where key not in ('clinker_customer','weighbridge_transaction','transporter_dispatch','transporter_day_wise','weighbridge_raw_material','attendance_register');
- result:=public.admin_update_viewer(p_user_id,p_full_name,p_is_active,legacy_keys);
- insert into private.viewer_report_permissions(user_id,report_key,allowed,updated_by)
- select p_user_id,key,true,(select auth.uid()) from jsonb_array_elements_text(coalesce(p_report_keys,'[]'::jsonb)) x(key)
- where key in ('clinker_customer','weighbridge_transaction','transporter_dispatch','transporter_day_wise','weighbridge_raw_material','attendance_register')
- on conflict(user_id,report_key) do update set allowed=true,updated_at=now(),updated_by=(select auth.uid());
- return result;
-end $function$;
-
-CREATE OR REPLACE FUNCTION public.get_transporter_dispatch_report(p_date date)
- RETURNS jsonb
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare
-  v_fy_start date; v_cement jsonb; v_clinker jsonb; v_cement_total jsonb; v_clinker_total jsonb;
-begin
- perform private.assert_viewer_date_access(p_date);
-  if p_date is null then raise exception 'Select a valid report date'; end if;
-  if not exists (
-    select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active
-    and (p.role='admin' or (p.role='viewer' and exists (
-      select 1 from private.viewer_report_permissions v
-      where v.user_id=p.id and v.report_key='transporter_dispatch' and v.allowed
-    )))
-  ) then raise exception 'Transporter-wise dispatch report permission required'; end if;
-  v_fy_start := make_date(case when extract(month from p_date)>=4 then extract(year from p_date)::int else extract(year from p_date)::int-1 end,4,1);
-  with transporter_lookup as materialized (
-    select distinct on (d.line_key) d.line_key,d.transporter_name
-    from private.cement_dispatch_details d
-    where d.line_key is not null and d.line_key <> ''
-    order by d.line_key,d.updated_at desc nulls last
-  ), source_rows as (
-    select s.report_date,s.qty,coalesce(nullif(trim(c.transporter_name),''),nullif(trim(s.carrier_code),''),'Not Available') raw_transporter
-    from private.report_saved_lines s left join transporter_lookup c on c.line_key=s.line_key
-    where s.kind='invoiced' and upper(coalesce(s.product_code,'')) not like 'CLN%'
-      and s.report_date between v_fy_start and p_date
-  ), normalized as (
-    select report_date,qty,case
-      when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('OWN','OWNTRANSPORT','OWNOWNTRANSPORT','OWNANDOWNTRANSPORT') then 'OWN'
-      when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('PARTHASARATHITRANSPORTS','PARTHASARATHYTRANSPORTS','PST') then 'PST'
-      when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('PARTHASARATHITRANSPORTSPVTLTD','PARTHASARATHYTRANSPORTSPVTLTD','PSTPL') then 'PSTPL'
-      when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('RAGAVENDRATRANSPORT','RAGHAVENDRATRANSPORT','RVT') then 'RVT'
-      when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('SBTK','SRIBALAJITRANSPORT','SRIBALJITRANSPORT') then 'SBT-K'
-      when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('SBTP','SRIBHUPATHITRANSPORT','SRIBHUPATHITRANSPORTS') then 'SBTP'
-      when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('SRILALITHATRANSPORT','SLT') then 'SLT'
-      else raw_transporter end transporter
-    from source_rows
-  ), grouped as (
-    select transporter,coalesce(sum(qty) filter(where report_date=p_date),0) on_date_qty,
-      coalesce(sum(qty) filter(where report_date>=date_trunc('month',p_date)::date),0) mtd_qty,
-      coalesce(sum(qty),0) ytd_qty
-    from normalized group by transporter
-  )
-  select coalesce(jsonb_agg(jsonb_build_object('transporter',transporter,'on_date_qty',on_date_qty,'mtd_qty',mtd_qty,'ytd_qty',ytd_qty) order by transporter)
-       filter (where upper(btrim(transporter)) <> 'NOT AVAILABLE'),'[]'::jsonb),
-    jsonb_build_object('on_date_qty',coalesce(sum(on_date_qty),0),'mtd_qty',coalesce(sum(mtd_qty),0),'ytd_qty',coalesce(sum(ytd_qty),0))
-  into v_cement,v_cement_total from grouped;
-  with base as (
-    select s.report_date,s.qty,coalesce(nullif(trim(s.carrier_code),''),'Not Available') transporter_code
-    from private.report_saved_lines s
-    where s.kind='invoiced' and upper(coalesce(s.product_code,'')) like 'CLN%'
-      and s.report_date between v_fy_start and p_date
-  ), grouped as (
-    select transporter_code,coalesce(sum(qty) filter(where report_date=p_date),0) on_date_qty,
-      coalesce(sum(qty) filter(where report_date>=date_trunc('month',p_date)::date),0) mtd_qty,
-      coalesce(sum(qty),0) ytd_qty from base group by transporter_code
-  )
-  select coalesce(jsonb_agg(jsonb_build_object('transporter_code',transporter_code,'on_date_qty',on_date_qty,'mtd_qty',mtd_qty,'ytd_qty',ytd_qty) order by transporter_code)
-       filter (where upper(btrim(transporter_code)) <> 'NOT AVAILABLE'),'[]'::jsonb),
-    jsonb_build_object('on_date_qty',coalesce(sum(on_date_qty),0),'mtd_qty',coalesce(sum(mtd_qty),0),'ytd_qty',coalesce(sum(ytd_qty),0))
-  into v_clinker,v_clinker_total from grouped;
-  return jsonb_build_object('report_date',p_date,'fy_start',v_fy_start,'cement_rows',v_cement,'cement_totals',v_cement_total,'clinker_rows',v_clinker,'clinker_totals',v_clinker_total);
-end
-$function$;
-
-CREATE OR REPLACE FUNCTION public.get_weighbridge_raw_material_report(p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date, p_pass_no text DEFAULT ''::text, p_rf_code text DEFAULT ''::text, p_vehicle_no text DEFAULT ''::text, p_dc_no text DEFAULT ''::text, p_material text DEFAULT ''::text, p_supplier text DEFAULT ''::text, p_transporter text DEFAULT ''::text, p_shift text DEFAULT ''::text, p_limit integer DEFAULT 1000)
- RETURNS jsonb
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare v_limit integer; v_count integer; v_rows jsonb;
-begin
- if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin') then select date_from,date_to into p_date_from,p_date_to from private.apply_viewer_date_range(p_date_from,p_date_to); end if;
- if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role in ('viewer','admin'))
- then raise exception 'Viewer or administrator access required'; end if;
- if p_date_from is null and p_date_to is null then raise exception 'Select a from date or to date'; end if;
- if p_date_from is not null and p_date_to is not null and p_date_from>p_date_to then raise exception 'From date must be before To date'; end if;
- if p_date_from is not null and p_date_to is not null and p_date_to-p_date_from>365 then raise exception 'Select a date range of 366 days or less'; end if;
- v_limit:=least(greatest(coalesce(p_limit,1000),1),2000);
- select count(*) into v_count from private.weighbridge_completed w
- where upper(btrim(coalesce(w.weigh_type,'')))='EXTERNAL'
- and w.first_weight is not null and w.first_date is not null and w.first_time is not null
- and w.second_weight is not null and w.second_date is not null and w.second_time is not null
- and w.net_weight is not null
- and (p_date_from is null or w.second_date>=p_date_from) and (p_date_to is null or w.second_date<=p_date_to)
- and (coalesce(p_pass_no,'')='' or w.pass_no ilike '%'||p_pass_no||'%')
- and (coalesce(p_rf_code,'')='' or w.rf_code ilike '%'||p_rf_code||'%')
- and (coalesce(p_vehicle_no,'')='' or w.vehicle_no ilike '%'||p_vehicle_no||'%')
- and (coalesce(p_dc_no,'')='' or w.dc_no ilike '%'||p_dc_no||'%')
- and (coalesce(p_material,'')='' or w.material ilike '%'||p_material||'%')
- and (coalesce(p_supplier,'')='' or w.supplier ilike '%'||p_supplier||'%')
- and (coalesce(p_transporter,'')='' or w.transporter ilike '%'||p_transporter||'%')
- and (coalesce(p_shift,'')='' or w.shift ilike '%'||p_shift||'%');
- select coalesce(jsonb_agg(to_jsonb(x) order by x.second_date,x.second_time,x.pass_no),'[]'::jsonb)
- into v_rows from (
- select w.pass_no,w.rf_code,w.vehicle_no,w.dc_no,to_char(w.dc_date,'DD-MM-YYYY') dc_date,
- w.dc_qty,w.material,w.supplier,w.from_place,w.to_place,w.transporter,w.shift,
- w.first_weight,to_char(w.first_date,'DD-MM-YYYY') first_date,to_char(w.first_time,'HH24:MI:SS') first_time,
- w.second_weight,to_char(w.second_date,'DD-MM-YYYY') second_date,to_char(w.second_time,'HH24:MI:SS') second_time,
- w.net_weight,w.time_diff,w.weigh_type,w.second_date sort_date,w.second_time sort_time
- from private.weighbridge_completed w
- where upper(btrim(coalesce(w.weigh_type,'')))='EXTERNAL'
- and w.first_weight is not null and w.first_date is not null and w.first_time is not null
- and w.second_weight is not null and w.second_date is not null and w.second_time is not null and w.net_weight is not null
- and (p_date_from is null or w.second_date>=p_date_from) and (p_date_to is null or w.second_date<=p_date_to)
- and (coalesce(p_pass_no,'')='' or w.pass_no ilike '%'||p_pass_no||'%')
- and (coalesce(p_rf_code,'')='' or w.rf_code ilike '%'||p_rf_code||'%')
- and (coalesce(p_vehicle_no,'')='' or w.vehicle_no ilike '%'||p_vehicle_no||'%')
- and (coalesce(p_dc_no,'')='' or w.dc_no ilike '%'||p_dc_no||'%')
- and (coalesce(p_material,'')='' or w.material ilike '%'||p_material||'%')
- and (coalesce(p_supplier,'')='' or w.supplier ilike '%'||p_supplier||'%')
- and (coalesce(p_transporter,'')='' or w.transporter ilike '%'||p_transporter||'%')
- and (coalesce(p_shift,'')='' or w.shift ilike '%'||p_shift||'%')
- order by w.second_date,w.second_time,w.pass_no limit v_limit
- ) x;
- return jsonb_build_object('total_count',v_count,'limit',v_limit,'rows',v_rows);
-end $function$;
-
-CREATE OR REPLACE FUNCTION public.get_transporter_day_wise_report(p_date date)
- RETURNS jsonb
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare v_products jsonb; v_rows jsonb; v_totals jsonb;
-begin
- perform private.assert_viewer_date_access(p_date);
- if p_date is null then raise exception 'Select a valid report date'; end if;
- if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active
-   and (p.role='admin' or exists(select 1 from private.viewer_report_permissions v where v.user_id=p.id and v.report_key='transporter_day_wise' and v.allowed)))
- then raise exception 'Transporter day-wise report permission required'; end if;
- with source_rows as (
-   select s.product_code,
-     coalesce(nullif(trim(s.product_name),''),nullif(trim(s.product_code),''),'Unknown Product') product_name,
-     coalesce(nullif(trim(s.state_name),''),nullif(trim(dl.state_name),''),nullif(trim(di.state_name),''),'Not Available') state_name,
-     coalesce(nullif(trim(s.district_name),''),nullif(trim(dl.district_name),''),nullif(trim(di.district_name),''),'Not Available') district_name,
-     case when upper(coalesce(s.product_code,'')) like 'CLN%'
-       then coalesce(nullif(trim(s.carrier_code),''),'Not Available')
-       else coalesce(nullif(trim(dl.transporter_name),''),nullif(trim(di.transporter_name),''),nullif(trim(s.carrier_code),''),'Not Available') end raw_transporter,
-     s.qty, case when upper(coalesce(s.product_code,'')) like 'CLN%' then 'CLINKER' else 'CEMENT' end category
-   from private.report_saved_lines s
-   left join lateral (
-     select d.invoice_no,d.transporter_name,d.state_name,d.district_name
-     from private.cement_dispatch_details d
-     where d.line_key=s.line_key and d.line_key <> ''
-     order by d.updated_at desc nulls last limit 1
-   ) dl on true
-   left join lateral (
-     select d.transporter_name,d.state_name,d.district_name
-     from private.cement_dispatch_details d
-     where dl.invoice_no is null and d.invoice_no=s.source_ref
-     limit 1
-   ) di on true
-   where s.kind='invoiced' and s.report_date=p_date
- ), normalized as (
-   select product_code,product_name,state_name,district_name,qty,category,
-     case
-       when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('OWN','OWNTRANSPORT','OWNOWNTRANSPORT','OWNANDOWNTRANSPORT') then 'OWN'
-       when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('PARTHASARATHITRANSPORTS','PARTHASARATHYTRANSPORTS','PST') then 'PST'
-       when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('PARTHASARATHITRANSPORTSPVTLTD','PARTHASARATHYTRANSPORTSPVTLTD','PSTPL') then 'PSTPL'
-       when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('RAGAVENDRATRANSPORT','RAGHAVENDRATRANSPORT','RVT') then 'RVT'
-       when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('SBTK','SRIBALAJITRANSPORT','SRIBALJITRANSPORT') then 'SBT-K'
-       when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('SBTP','SRIBHUPATHITRANSPORT','SRIBHUPATHITRANSPORTS') then 'SBTP'
-       when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('SRILALITHATRANSPORT','SLT') then 'SLT'
-       else raw_transporter end transporter
-   from source_rows
- ), product_list as (
-   select distinct product_code,product_name from normalized where category='CEMENT'
- ), row_matrix as (
-   select state_name,district_name,transporter,
-     coalesce(jsonb_object_agg(product_code,qty_sum) filter(where category='CEMENT'),'{}'::jsonb) cement_quantities,
-     coalesce(sum(qty_sum) filter(where category='CEMENT'),0) cement_total,
-     coalesce(sum(qty_sum) filter(where category='CLINKER'),0) clinker_qty
-   from (select state_name,district_name,transporter,category,product_code,sum(qty) qty_sum
-         from normalized where upper(btrim(transporter))<>'NOT AVAILABLE'
-         group by state_name,district_name,transporter,category,product_code) x
-   group by state_name,district_name,transporter
- )
- select
-  (select coalesce(jsonb_agg(jsonb_build_object('product_code',product_code,'product_name',product_name) order by product_code),'[]'::jsonb) from product_list),
-  coalesce((select jsonb_agg(jsonb_build_object('state',state_name,'district',district_name,'transporter',transporter,'cement_quantities',cement_quantities,'cement_total',cement_total,'clinker_qty',clinker_qty) order by state_name,district_name,transporter) from row_matrix),'[]'::jsonb),
-  (select jsonb_build_object('cement_total',coalesce(sum(qty) filter(where category='CEMENT'),0),'clinker_total',coalesce(sum(qty) filter(where category='CLINKER'),0)) from normalized)
- into v_products,v_rows,v_totals;
- return jsonb_build_object('report_date',p_date,'products',v_products,'rows',v_rows,'totals',v_totals);
-end $function$;
-
-CREATE OR REPLACE FUNCTION public.admin_update_viewer_access_v3(p_user_id uuid, p_full_name text, p_is_active boolean, p_report_keys jsonb, p_date_access text, p_allow_whatsapp boolean, p_allow_csv boolean, p_custom_from_date date DEFAULT NULL::date, p_custom_to_date date DEFAULT NULL::date)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare result jsonb;
-begin
- if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required'; end if;
- if p_date_access not in ('current_day','last_2_days','last_7_days','last_30_days','custom_range','all_dates') then raise exception 'Invalid date access option'; end if;
- if p_date_access='custom_range' and (p_custom_from_date is null or p_custom_to_date is null) then raise exception 'Select both Custom From and To dates'; end if;
- if p_date_access='custom_range' and p_custom_from_date>p_custom_to_date then raise exception 'Custom From date must be before To date'; end if;
- result:=public.admin_update_viewer_v2(p_user_id,p_full_name,p_is_active,p_report_keys);
- insert into private.viewer_app_permissions(user_id,date_access,allow_whatsapp,allow_csv,custom_from_date,custom_to_date,updated_by,updated_at)
- values(p_user_id,p_date_access,coalesce(p_allow_whatsapp,true),coalesce(p_allow_csv,true),p_custom_from_date,p_custom_to_date,(select auth.uid()),now())
- on conflict(user_id) do update set date_access=excluded.date_access,allow_whatsapp=excluded.allow_whatsapp,allow_csv=excluded.allow_csv,
- custom_from_date=excluded.custom_from_date,custom_to_date=excluded.custom_to_date,updated_by=excluded.updated_by,updated_at=now();
- return result || jsonb_build_object('success',true);
-end $function$;
-
-CREATE OR REPLACE FUNCTION private.viewer_date_bounds()
- RETURNS TABLE(min_date date, max_date date)
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare mode text; from_d date; to_d date; today_d date := (now() at time zone 'Asia/Kolkata')::date;
-begin
- if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active and p.role='viewer') then
-   return query select null::date,null::date; return;
- end if;
- select a.date_access,a.custom_from_date,a.custom_to_date into mode,from_d,to_d
- from private.viewer_app_permissions a where a.user_id=(select auth.uid());
- mode:=coalesce(mode,'all_dates');
- if mode='current_day' then return query select today_d,today_d;
- elsif mode='last_2_days' then return query select today_d-1,today_d;
- elsif mode='last_7_days' then return query select today_d-6,today_d;
- elsif mode='last_30_days' then return query select today_d-29,today_d;
- elsif mode='custom_range' then return query select from_d,to_d;
- else return query select null::date,null::date;
- end if;
-end
-$function$;
-
-CREATE OR REPLACE FUNCTION private.assert_viewer_date_access(p_date date)
- RETURNS void
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare bounds record;
-begin
-  if not exists (
-    select 1 from public.profiles p
-    where p.id = (select auth.uid()) and p.is_active and p.role in ('admin','viewer')
-  ) then
-    raise exception 'Active viewer or administrator access required';
-  end if;
-
-CREATE OR REPLACE FUNCTION private.apply_viewer_date_range(p_date_from date, p_date_to date)
- RETURNS TABLE(date_from date, date_to date)
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare bounds record; is_admin boolean; mode text;
-begin
- select exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active and p.role='admin') into is_admin;
- if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active and p.role in ('admin','viewer')) then
-   raise exception 'Active viewer or administrator access required';
- end if;
- if is_admin then return query select p_date_from,p_date_to; return; end if;
- select coalesce(a.date_access,'all_dates') into mode from private.viewer_app_permissions a where a.user_id=(select auth.uid());
- mode:=coalesce(mode,'all_dates');
- if mode='all_dates' and p_date_from is null and p_date_to is null then return query select null::date,null::date; return; end if;
- select * into bounds from private.viewer_date_bounds();
- if p_date_from is null or p_date_to is null then raise exception 'A From date and To date are required for this report'; end if;
- if p_date_from>p_date_to then raise exception 'From date must be before To date'; end if;
- if (bounds.min_date is not null and p_date_from<bounds.min_date) or (bounds.max_date is not null and p_date_to>bounds.max_date) then
-   raise exception 'Requested date range is outside the date access assigned by the administrator';
- end if;
- return query select p_date_from,p_date_to;
-end
-$function$;
-
-CREATE OR REPLACE FUNCTION private.assert_viewer_month_access(p_month date)
- RETURNS void
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare bounds record; month_start date; month_end date;
-begin
- if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active and p.role in ('admin','viewer')) then
-  raise exception 'Active viewer or administrator access required';
- end if;
- if exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin') then return; end if;
- if p_month is null then raise exception 'Select a valid report month'; end if;
- select * into bounds from private.viewer_date_bounds();
- month_start:=date_trunc('month',p_month)::date;
- month_end:=(month_start+interval '1 month-1 day')::date;
- if (bounds.min_date is not null and month_start<bounds.min_date) or (bounds.max_date is not null and month_end>bounds.max_date) then
-  raise exception 'This monthly report requires date access covering the full month';
- end if;
-end
-$function$;
-
-CREATE OR REPLACE FUNCTION private.assert_viewer_device_session()
- RETURNS void
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-begin
-  -- Device/session binding intentionally disabled. Active account authorization
-  -- and per-user report/date permissions remain enforced by the calling functions.
-  return;
-end
-$function$;
-
-CREATE OR REPLACE FUNCTION public.release_my_viewer_device()
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare v_session_id uuid;
-begin
-  if not exists (
-    select 1 from public.profiles p
-    where p.id = (select auth.uid()) and p.role = 'viewer'
-  ) then
-    return;
-  end if;
-
-CREATE OR REPLACE FUNCTION public.admin_reset_viewer_device(p_user_id uuid)
- RETURNS boolean
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-begin
-  if not exists (
-    select 1 from public.profiles p
-    where p.id = (select auth.uid()) and p.is_active and p.role = 'admin'
-  ) then
-    raise exception 'Active administrator access required';
-  end if;
-
-CREATE OR REPLACE FUNCTION private.can_manage_packing_bags()
- RETURNS boolean
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public'
-AS $function$
-  select exists (
-    select 1
-    from public.profiles
-    where id = (select auth.uid())
-      and is_active
-      and role = 'admin'
-  );
-$function$;
-
-CREATE OR REPLACE FUNCTION public.save_packing_bag_type(p_code text, p_name text, p_product_codes text[], p_sales_channels text[], p_bags_per_mt numeric DEFAULT 20, p_damage_rate numeric DEFAULT 0.0004, p_sort_order integer DEFAULT 100)
- RETURNS uuid
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare v_id uuid;
-begin
-  if not private.is_admin() then raise exception 'Administrator access required'; end if;
-  if nullif(btrim(p_code),'') is null or nullif(btrim(p_name),'') is null then
-    raise exception 'Bag code and name are required';
-  end if;
-  if p_bags_per_mt is null or p_bags_per_mt <= 0 then raise exception 'Bags per MT must be greater than zero'; end if;
-  if p_damage_rate is null or p_damage_rate < 0 or p_damage_rate > 0.05 then raise exception 'Invalid damage rate'; end if;
-  insert into public.packing_bag_types(code,name,product_codes,sales_channels,bags_per_mt,damage_rate,sort_order)
-  values (upper(btrim(p_code)),btrim(p_name),coalesce(p_product_codes,'{}'),coalesce(p_sales_channels,'{}'),p_bags_per_mt,p_damage_rate,coalesce(p_sort_order,100))
-  on conflict(code) do update set name=excluded.name,product_codes=excluded.product_codes,
-    sales_channels=excluded.sales_channels,bags_per_mt=excluded.bags_per_mt,
-    damage_rate=excluded.damage_rate,sort_order=excluded.sort_order,is_active=true,updated_at=now()
-  returning id into v_id;
-  return v_id;
-end;
-$function$;
-
-CREATE OR REPLACE FUNCTION public.save_packing_bag_opening_balance(p_bag_type_id uuid, p_financial_year_start date, p_quantity numeric)
- RETURNS uuid
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare v_id uuid;
-begin
-  if not private.is_admin() then raise exception 'Administrator access required'; end if;
-  if p_financial_year_start is null or extract(month from p_financial_year_start) <> 4
-     or extract(day from p_financial_year_start) <> 1 then
-    raise exception 'Opening balance date must be 1 April of the financial year';
-  end if;
-  if p_quantity is null or p_quantity < 0 then raise exception 'Opening balance cannot be negative'; end if;
-  insert into public.packing_bag_opening_balances(bag_type_id,financial_year_start,quantity,created_by)
-  values (p_bag_type_id,p_financial_year_start,p_quantity,auth.uid())
-  on conflict(bag_type_id,financial_year_start) do update
-    set quantity=excluded.quantity,updated_at=now()
-  returning id into v_id;
-  return v_id;
-end;
-$function$;
-
-CREATE OR REPLACE FUNCTION public.save_packing_bag_receipts(p_entries jsonb)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare
-  v_added integer := 0;
-  v_count integer := 0;
-begin
-  if not private.can_manage_packing_bags() then
-    raise exception 'Only an active admin can enter packing bag receipts';
-  end if;
-
-CREATE OR REPLACE FUNCTION public.get_packing_bag_stock_statement(p_date date)
- RETURNS jsonb
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare
-  v_fy_start date;
-  v_month_start date;
-  v_anchor_date date;
-  v_result jsonb;
-begin
-  if p_date is null then
-    raise exception 'Select a report date';
-  end if;
-
-CREATE OR REPLACE FUNCTION public.record_app_login_failure(p_user_id uuid)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public'
-AS $function$
-declare v_result jsonb;
-begin
-  insert into public.app_login_security(user_id, failed_attempts, is_locked, updated_at)
-  values (p_user_id, 1, false, now())
-  on conflict (user_id) do update
-    set failed_attempts = least(public.app_login_security.failed_attempts + 1, 5),
-        is_locked = (public.app_login_security.failed_attempts + 1 >= 5),
-        updated_at = now()
-  returning jsonb_build_object('failed_attempts', failed_attempts, 'is_locked', is_locked)
-  into v_result;
-  return v_result;
-end
-$function$;
-
-CREATE OR REPLACE FUNCTION public.reset_app_login_security(p_user_id uuid)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public'
-AS $function$
-begin
-  insert into public.app_login_security(user_id, failed_attempts, is_locked, updated_at)
-  values (p_user_id, 0, false, now())
-  on conflict (user_id) do update
-    set failed_attempts = 0, is_locked = false, updated_at = now();
-  return jsonb_build_object('success', true, 'failed_attempts', 0, 'is_locked', false);
-end
-$function$;
-
-CREATE OR REPLACE FUNCTION public.get_packing_plant_integrated_report(p_report_key text, p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare
-  v_from date := coalesce(p_date_from, date_trunc('month', current_date)::date);
-  v_to date := coalesce(p_date_to, current_date);
-  v_rows jsonb;
-begin
-  if not private.is_active_user() then
-    raise exception 'Active portal account required';
-  end if;
-  if v_from > v_to then raise exception 'From date must not be after To date'; end if;
-  if v_to - v_from > (case when p_report_key = 'daily_summary' then 2000 else 1096 end) then raise exception 'Date range exceeds the configured report limit'; end if;
-
-CREATE OR REPLACE FUNCTION public.save_clinker_dispatch_details(p_rows jsonb)
- RETURNS integer
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare saved integer;
-begin
-  if not exists (
-    select 1 from public.profiles
-    where id=(select auth.uid()) and is_active and role in ('admin','dispatch_uploader','uploader')
-  ) then raise exception 'Dispatch uploader or administrator access required'; end if;
-
-CREATE OR REPLACE FUNCTION public.pp_check_running_interval_overlap()
- RETURNS trigger
- LANGUAGE plpgsql
- SET search_path TO 'public', 'pg_temp'
-AS $function$
-begin
-  perform pg_advisory_xact_lock(hashtext(new.shift_id::text), hashtext(new.packer_code));
-
-CREATE OR REPLACE FUNCTION public.get_pp_dispatch_matches(p_date_from date, p_date_to date)
- RETURNS TABLE(invoice_no text, dispatch_date date, vehicle_no text, product_code text, qty numeric, packslip_no text, customer_name text)
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-begin
- if (select auth.uid()) is null or not exists (
-   select 1 from public.profiles p where p.id=auth.uid() and p.is_active and p.role in ('admin','uploader')
- ) then raise exception 'Active Packing Plant uploader or administrator access required'; end if;
- if p_date_from is null or p_date_to is null or p_date_to < p_date_from or p_date_to-p_date_from > 3 then
-   raise exception 'Dispatch match date range must be 1 to 4 consecutive days';
- end if;
- return query
- select d.invoice_no,d.dispatch_date,d.vehicle_no,d.product_code,d.qty,d.packslip_no,d.customer_name
- from private.cement_dispatch_details d
- where d.dispatch_date between p_date_from and p_date_to
-   and nullif(trim(d.vehicle_no),'') is not null
- order by d.dispatch_date,d.vehicle_no,d.invoice_no;
-end;
-$function$;
-
-CREATE OR REPLACE FUNCTION public.get_pp_bulk_loading_transactions(p_date_from date, p_date_to date)
- RETURNS TABLE(line_key text, pass_no text, vehicle_no text, product_code text, completion_date date, completion_time text, net_weight numeric)
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-begin
-  if (select auth.uid()) is null or not exists (
-    select 1
-    from public.profiles p
-    where p.id = auth.uid()
-      and p.is_active
-      and p.role in ('admin','uploader')
-  ) then
-    raise exception 'Active Packing Plant uploader or administrator access required';
-  end if;
-
-CREATE OR REPLACE FUNCTION public.get_packing_plant_stoppage_report(p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare
-  v_from date := coalesce(p_date_from, date_trunc('month', current_date)::date);
-  v_to date := coalesce(p_date_to, current_date);
-  v_rows jsonb;
-  v_running_rows jsonb;
-begin
-  if not private.is_active_user() then raise exception 'Active portal account required'; end if;
-  if v_from > v_to then raise exception 'From Date must not be after To Date'; end if;
-  if v_to - v_from > 1096 then raise exception 'Date range cannot exceed 3 years'; end if;
-
-CREATE OR REPLACE FUNCTION public.replace_pp_attendance_range(p_date_from date, p_date_to date, p_rows jsonb, p_expected_count integer)
- RETURNS integer
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public'
-AS $function$
-declare
-  v_count integer;
-  v_distinct integer;
-begin
-  if auth.uid() is null or not exists (
-    select 1 from public.profiles
-    where id = auth.uid() and role = 'admin' and is_active = true
-  ) then
-    raise exception 'Administrator access required';
-  end if;
-
-CREATE OR REPLACE FUNCTION public.delete_packing_bag_receipt(p_receipt_id uuid)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$ declare v_deleted integer := 0; begin if not private.can_manage_packing_bags() then raise exception 'Only an active admin can remove packing bag receipts'; end if; if p_receipt_id is null then raise exception 'Receipt ID is required'; end if; delete from public.packing_bag_receipts where id=p_receipt_id; get diagnostics v_deleted = row_count; if v_deleted=0 then raise exception 'Receipt not found; it may already have been removed'; end if; return jsonb_build_object('deleted',v_deleted,'receipt_id',p_receipt_id); end; $function$;
-
-CREATE OR REPLACE FUNCTION public.update_packing_bag_receipt(p_receipt_id uuid, p_bag_type_id uuid, p_receipt_date date, p_quantity numeric, p_source_ref text DEFAULT NULL::text, p_remarks text DEFAULT NULL::text)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare v_updated integer := 0;
-begin
-  if not private.can_manage_packing_bags() then
-    raise exception 'Only an active admin can modify packing bag receipts';
-  end if;
-  if p_receipt_id is null or p_bag_type_id is null or p_receipt_date is null or p_quantity is null or p_quantity <= 0 then
-    raise exception 'Receipt ID, bag type, date and positive quantity are required';
-  end if;
-  if not exists(select 1 from public.packing_bag_types where id=p_bag_type_id and is_active) then
-    raise exception 'Selected bag type is invalid or inactive';
-  end if;
-  if exists (
-    select 1 from public.packing_bag_receipts r
-    where r.id <> p_receipt_id
-      and r.bag_type_id=p_bag_type_id
-      and r.receipt_date=p_receipt_date
-      and nullif(btrim(r.source_ref),'') is not distinct from nullif(btrim(p_source_ref),'')
-  ) then
-    raise exception 'Another receipt already uses this bag type, date and receipt reference';
-  end if;
-  update public.packing_bag_receipts
-  set bag_type_id=p_bag_type_id,
-      receipt_date=p_receipt_date,
-      quantity=p_quantity,
-      source_ref=nullif(btrim(p_source_ref),''),
-      remarks=nullif(btrim(p_remarks),'')
-  where id=p_receipt_id;
-  get diagnostics v_updated = row_count;
-  if v_updated=0 then raise exception 'Receipt not found; it may have been removed'; end if;
-  return jsonb_build_object('updated',v_updated,'receipt_id',p_receipt_id);
-end;
-$function$;
-
-CREATE OR REPLACE FUNCTION public.save_packing_bag_usage_upload(p_entries jsonb)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public', 'private', 'pg_temp'
-AS $function$
-declare v_saved integer := 0; v_count integer := 0;
-begin
-  if not private.is_admin() then raise exception 'Only an active administrator can upload consumption and damages'; end if;
-  if jsonb_typeof(p_entries) <> 'array' or jsonb_array_length(p_entries)=0 then
-    raise exception 'Upload must contain at least one data row';
-  end if;
-  if jsonb_array_length(p_entries)>10000 then raise exception 'Maximum 10000 rows per upload'; end if;
-  if exists (
-    select 1 from jsonb_to_recordset(p_entries) as x(bag_type_id uuid, usage_date date, consumption_qty numeric, damages_qty numeric)
-    where bag_type_id is null or usage_date is null or usage_date < date '2026-04-01'
-      or usage_date > current_date or consumption_qty is null or consumption_qty < 0
-      or damages_qty is null or damages_qty < 0
-  ) then raise exception 'Each row requires a valid bag type, date from 01-Apr-2026, and non-negative consumption and damages'; end if;
-  select count(*) into v_count
-  from jsonb_to_recordset(p_entries) as x(bag_type_id uuid)
-  left join public.packing_bag_types b on b.id=x.bag_type_id and b.is_active
-  where b.id is null;
-  if v_count>0 then raise exception 'One or more bag types are invalid or inactive'; end if;
-  if exists (
-    select 1 from jsonb_to_recordset(p_entries) as x(bag_type_id uuid, usage_date date)
-    group by bag_type_id,usage_date having count(*)>1
-  ) then raise exception 'Duplicate bag type and date rows found in this workbook. Combine them before upload.'; end if;
-  insert into public.packing_bag_usage_uploads(bag_type_id,usage_date,consumption_qty,damages_qty,remarks,created_by)
-  select x.bag_type_id,x.usage_date,x.consumption_qty,x.damages_qty,nullif(btrim(x.remarks),''),auth.uid()
-  from jsonb_to_recordset(p_entries) as x(bag_type_id uuid,usage_date date,consumption_qty numeric,damages_qty numeric,remarks text)
-  on conflict (bag_type_id,usage_date) do update set
-    consumption_qty=excluded.consumption_qty,damages_qty=excluded.damages_qty,
-    remarks=excluded.remarks,created_by=auth.uid(),updated_at=now();
-  get diagnostics v_saved=row_count;
-  return jsonb_build_object('saved',v_saved,'submitted',jsonb_array_length(p_entries),'mode','upsert');
-end; $function$;
-
-CREATE OR REPLACE FUNCTION private.packing_bag_usage_daily(p_from date, p_to date)
- RETURNS TABLE(bag_type_id uuid, usage_date date, dispatch_consumption numeric, dispatch_damages numeric, consumption_qty numeric, damages_qty numeric, has_upload boolean)
- LANGUAGE sql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-  with dispatch_daily as (
-    select b.id as bag_type_id, s.report_date as usage_date,
-           sum(s.qty*b.bags_per_mt)::numeric as dispatch_consumption,
-           round(sum(s.qty*b.bags_per_mt)*b.damage_rate)::numeric as dispatch_damages
-    from public.packing_bag_types b
-    join private.report_saved_lines s on s.kind='invoiced'
-      and s.report_date between p_from and p_to
-      and upper(btrim(s.product_code))=any(b.product_codes)
-    left join private.cement_dispatch_details d on upper(btrim(d.invoice_no))=upper(btrim(s.source_ref))
-    left join private.cancelled_dispatch_invoices c on upper(btrim(c.invoice_no))=upper(btrim(s.source_ref))
-    where b.is_active and c.invoice_no is null
-      and (cardinality(b.sales_channels)=0 or upper(btrim(coalesce(d.sales_channel,'')))=any(b.sales_channels))
-    group by b.id,s.report_date,b.damage_rate
-  ),
-  combined as (
-    select coalesce(d.bag_type_id,u.bag_type_id) as bag_type_id,
-           coalesce(d.usage_date,u.usage_date) as usage_date,
-           d.dispatch_consumption,d.dispatch_damages,
-           u.consumption_qty as uploaded_consumption,
-           u.damages_qty as uploaded_damages,
-           (u.id is not null) as has_upload
-    from dispatch_daily d
-    full outer join public.packing_bag_usage_uploads u
-      on u.bag_type_id=d.bag_type_id and u.usage_date=d.usage_date
-  )
-  select c.bag_type_id,c.usage_date,
-         c.dispatch_consumption,c.dispatch_damages,
-         case
-           when c.usage_date <= date '2026-11-18'
-             then coalesce(c.uploaded_consumption,0)::numeric
-           else coalesce(c.uploaded_consumption,c.dispatch_consumption,0)::numeric
-         end,
-         case
-           when c.usage_date <= date '2026-11-18'
-             then coalesce(c.uploaded_damages,0)::numeric
-           else coalesce(c.uploaded_damages,c.dispatch_damages,0)::numeric
-         end,
-         coalesce(c.has_upload,false)
-  from combined c
-  where c.usage_date between p_from and p_to;
-$function$;
-
-CREATE OR REPLACE FUNCTION public.get_packing_plant_performance_report(p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare
-  v_from date := coalesce(p_date_from, date_trunc('month', current_date)::date);
-  v_to date := coalesce(p_date_to, current_date);
-  v_fy_start date;
-  v_rows jsonb;
-begin
-  if not private.is_active_user() then raise exception 'Active portal account required'; end if;
-  if v_from > v_to then raise exception 'From Date must not be after To Date'; end if;
-  if v_to - v_from > 1096 then raise exception 'Date range cannot exceed 3 years'; end if;
-  v_fy_start := case when extract(month from v_from)>=4
-    then make_date(extract(year from v_from)::int,4,1)
-    else make_date(extract(year from v_from)::int-1,4,1) end;
-
-CREATE OR REPLACE FUNCTION public.get_packing_plant_historical_stoppage_report(p_date_from date, p_date_to date)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare
-  v_rows jsonb;
-begin
-  if not private.is_active_user() then raise exception 'Active portal account required'; end if;
-  if p_date_from is null or p_date_to is null or p_date_from > p_date_to then
-    raise exception 'Valid From Date and To Date are required';
-  end if;
-  with reason_rows as (
-    select r.business_date, r.asset_name, r.stoppage_reason,
-      r.stoppage_hours, s.total_stoppage_hours, s.running_hours,
-      s.dispatch_mt, s.utilisation_percent,
-      row_number() over (partition by r.business_date,r.asset_name order by r.stoppage_reason) as stop_number
-    from public.packing_plant_historical_stoppage_reason_daily r
-    left join public.packing_plant_historical_stoppage_summary_daily s
-      on s.business_date=r.business_date and s.asset_name=r.asset_name
-    where r.business_date between p_date_from and p_date_to
-      and not exists (
-        select 1 from public.pp_shifts sh
-        join public.pp_stoppages st on st.shift_id=sh.id
-        where sh.business_date=r.business_date
-          and sh.shift_code in ('A','B','C','D')
-          and st.packer_code=case r.asset_name when 'Packer 1' then 'P1' when 'Packer 2' then 'P2' else 'P3' end
-      )
-  )
-  select coalesce(jsonb_agg(jsonb_build_object(
-    'business_date',business_date,'asset_name',asset_name,'stop_number',stop_number,
-    'stop_time',null,'start_time',null,'duration_hours',round(stoppage_hours,2),
-    'category','Historical Aggregate','stoppage_classification','Historical Aggregate',
-    'reason',stoppage_reason,
-    'day_stoppage_hours',case when stop_number=1 then round(coalesce(total_stoppage_hours,0),2) else 0 end,
-    'day_running_hours',case when stop_number=1 then round(coalesce(running_hours,0),2) else 0 end,
-    'day_production_mt',case when stop_number=1 then round(coalesce(dispatch_mt,0),2) else 0 end,
-    'historical_aggregate',true,'utilisation_percent',utilisation_percent
-  ) order by business_date,asset_name,stop_number),'[]'::jsonb)
-  into v_rows from reason_rows;
-  return jsonb_build_object('report_key','historical_stoppage_aggregate','rows',v_rows);
-end;
-$function$;
-
-CREATE OR REPLACE FUNCTION public.get_packing_plant_daily_stoppage_report(p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date)
- RETURNS jsonb
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare
-  v_from date := coalesce(p_date_from,date_trunc('month',current_date)::date);
-  v_to date := coalesce(p_date_to,current_date);
-  v_source jsonb;
-  v_rows jsonb;
-begin
-  if not private.is_active_user() then
-    raise exception 'Active portal account required';
-  end if;
-  if v_from > v_to then raise exception 'From Date must not be after To Date'; end if;
-  if v_to-v_from > 1096 then raise exception 'Date range cannot exceed 3 years'; end if;
-
-CREATE OR REPLACE FUNCTION public.get_packing_bag_ledger(p_from date, p_to date)
- RETURNS TABLE(usage_date date, bag_type_id uuid, bag_code text, bag_name text, item_code text, uom text, opening_balance numeric, receipts_qty numeric, consumption_qty numeric, damages_qty numeric, closing_balance numeric, consumption_source text)
- LANGUAGE plpgsql
- STABLE SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare
-  v_fy_start date;
-begin
-  if p_from is null or p_to is null or p_from > p_to then
-    raise exception 'Select a valid ledger date range';
-  end if;
-  if p_to - p_from > 370 then
-    raise exception 'Ledger date range cannot exceed 371 days';
-  end if;
-  if not exists (
-    select 1 from public.profiles p
-    where p.id = auth.uid()
-      and p.is_active
-      and p.role in ('admin','viewer','uploader','dispatch_uploader')
-  ) then
-    raise exception 'Authorized packing bag access required';
-  end if;
-
-CREATE OR REPLACE FUNCTION private.touch_pp_daily_stoppage_reason()
- RETURNS trigger
- LANGUAGE plpgsql
- SET search_path TO 'pg_catalog'
-AS $function$
-begin
-  new.updated_at := now();
-  new.updated_by := (select auth.uid());
-  return new;
-end;
-$function$;
-
-CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_for_date(p_shift_date date)
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare
-  v_shift_id uuid;
-  v_shift_creator uuid;
-  v_packer text;
-  v_asset text;
-  v_shift_code text;
-  v_shift_start integer;
-  v_shift_end integer;
-  v_candidate integer;
-  v_cursor integer;
-  v_remaining integer;
-  v_day date;
-  v_day_offset integer;
-  v_segment_start integer;
-  v_segment_end integer;
-  v_segment_minutes integer;
-  v_start_date date;
-  v_start_minute integer;
-  v_start_time time;
-  v_end_time time;
-  v_start_creator uuid;
-  v_overlap boolean;
-  v_stoppage record;
-  v_original_rows jsonb[];
-  v_source_ids uuid[];
-  v_idx integer;
-begin
-  if p_shift_date is null or p_shift_date < date '2026-11-24' then
-    return;
-  end if;
-
-CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_from_running_interval()
- RETURNS trigger
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare
-  v_old_date date;
-  v_new_date date;
-begin
-  if current_setting('app.auto_packer_cleaning_internal', true) = 'on' then
-    if tg_op = 'DELETE' then return old; else return new; end if;
-  end if;
-  if tg_op in ('UPDATE','DELETE') then
-    select business_date into v_old_date from public.pp_shifts where id = old.shift_id;
-    if v_old_date is not null then perform private.run_auto_packer_cleaning_sync(v_old_date); end if;
-  end if;
-  if tg_op in ('INSERT','UPDATE') then
-    select business_date into v_new_date from public.pp_shifts where id = new.shift_id;
-    if v_new_date is not null and v_new_date is distinct from v_old_date then
-      perform private.run_auto_packer_cleaning_sync(v_new_date);
-    elsif v_new_date is not null and tg_op = 'INSERT' then
-      perform private.run_auto_packer_cleaning_sync(v_new_date);
-    end if;
-  end if;
-  if tg_op = 'DELETE' then return old; end if;
-  return new;
-end;
-$function$;
-
-CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_from_shift()
- RETURNS trigger
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-begin
-  if current_setting('app.auto_packer_cleaning_internal', true) = 'on' then
-    if tg_op = 'DELETE' then return old; else return new; end if;
-  end if;
-  if tg_op in ('UPDATE','DELETE') then
-    perform private.run_auto_packer_cleaning_sync(old.business_date);
-  end if;
-  if tg_op in ('INSERT','UPDATE') then
-    if tg_op = 'INSERT' or new.business_date is distinct from old.business_date or new.shift_code is distinct from old.shift_code then
-      perform private.run_auto_packer_cleaning_sync(new.business_date);
-    end if;
-  end if;
-  if tg_op = 'DELETE' then return old; end if;
-  return new;
-end;
-$function$;
-
-CREATE OR REPLACE FUNCTION private.run_auto_packer_cleaning_sync(p_business_date date)
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare
-  v_previous_guard text;
-begin
-  if p_business_date is null or current_setting('app.auto_packer_cleaning_internal', true) = 'on' then
-    return;
-  end if;
-  v_previous_guard := coalesce(current_setting('app.auto_packer_cleaning_internal', true), 'off');
-  perform set_config('app.auto_packer_cleaning_internal', 'on', true);
-  perform private.sync_auto_packer_cleaning_for_date(p_business_date);
-  perform private.sync_auto_packer_cleaning_for_date(p_business_date - 1);
-  perform set_config('app.auto_packer_cleaning_internal', v_previous_guard, true);
-end;
-$function$;
-
-CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_from_stoppage()
- RETURNS trigger
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare
-  v_old_date date;
-  v_new_date date;
-begin
-  if current_setting('app.auto_packer_cleaning_internal', true) = 'on' then
-    if tg_op = 'DELETE' then return old; else return new; end if;
-  end if;
-  if tg_op in ('UPDATE','DELETE') then
-    select business_date into v_old_date from public.pp_shifts where id = old.shift_id;
-    if v_old_date is not null then perform private.run_auto_packer_cleaning_sync(v_old_date); end if;
-  end if;
-  if tg_op in ('INSERT','UPDATE') then
-    select business_date into v_new_date from public.pp_shifts where id = new.shift_id;
-    if v_new_date is not null and v_new_date is distinct from v_old_date then
-      perform private.run_auto_packer_cleaning_sync(v_new_date);
-    elsif v_new_date is not null and tg_op = 'INSERT' then
-      perform private.run_auto_packer_cleaning_sync(v_new_date);
-    end if;
-  end if;
-  if tg_op = 'DELETE' then return old; end if;
-  return new;
-end;
-$function$;
-
-CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_from_daily_reason()
- RETURNS trigger
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-begin
-  if current_setting('app.auto_packer_cleaning_internal', true) = 'on' then
-    if tg_op = 'DELETE' then return old; else return new; end if;
-  end if;
-  if tg_op in ('UPDATE','DELETE') then
-    perform private.run_auto_packer_cleaning_sync(old.business_date);
-  end if;
-  if tg_op in ('INSERT','UPDATE') then
-    if tg_op = 'INSERT' or new.business_date is distinct from old.business_date then
-      perform private.run_auto_packer_cleaning_sync(new.business_date);
-    end if;
-  end if;
-  if tg_op = 'DELETE' then return old; end if;
-  return new;
-end;
-$function$;
-
-CREATE OR REPLACE FUNCTION private.reject_overlapping_pp_daily_stoppage_reason()
- RETURNS trigger
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-declare
-  v_start timestamp without time zone;
-  v_end timestamp without time zone;
-  v_other record;
-  v_lock_date date;
-begin
-  if current_setting('app.auto_packer_cleaning_internal', true) = 'on'
-     or coalesce(new.auto_generated, false) then
-    return new;
-  end if;
-
-CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_from_stoppage_statement()
- RETURNS trigger
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
-    declare
-      v_date record;
-    begin
-      if current_setting('app.auto_packer_cleaning_internal', true) = 'on' then
-        return null;
-      end if;
-
-CREATE OR REPLACE FUNCTION public.replace_packing_plant_shift_stoppages(p_shift_id uuid, p_stoppages jsonb)
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'pg_catalog', 'public', 'private', 'auth'
-AS $function$
-    declare
-      v_business_date date;
-      v_previous_guard text;
-    begin
-      if not private.is_active_user() then
-        raise exception 'Active portal account required';
-      end if;
-      if not exists (
-        select 1 from public.profiles
-        where id=auth.uid() and role in ('admin','uploader')
-      ) then
-        raise exception 'Uploader or administrator access required';
-      end if;
-      if jsonb_typeof(coalesce(p_stoppages,'[]'::jsonb)) <> 'array' then
-        raise exception 'Stoppage rows must be supplied as a JSON array';
-      end if;
-
-alter table "private"."clinker_dispatch_invoices" enable row level security;
-
-alter table "private"."clinker_dispatch_source_files" enable row level security;
-
-alter table "private"."packing_plant_quantity_reconciliation_audit" enable row level security;
-
-alter table "private"."viewer_app_permissions" enable row level security;
-
-alter table "private"."viewer_device_sessions" enable row level security;
-
-alter table "private"."viewer_report_permissions" enable row level security;
-
-alter table "private"."weighbridge_completed" enable row level security;
-
-alter table "private"."weighbridge_outside_gate" enable row level security;
-
-alter table "private"."weighbridge_under_loading" enable row level security;
-
-alter table "private"."weighbridge_upload_log" enable row level security;
-
-alter table "public"."app_login_security" enable row level security;
-
-alter table "public"."app_report_activity" enable row level security;
-
-alter table "public"."app_user_sessions" enable row level security;
-
-alter table "public"."packing_bag_opening_balances" enable row level security;
-
-alter table "public"."packing_bag_receipts" enable row level security;
-
-alter table "public"."packing_bag_types" enable row level security;
-
-alter table "public"."packing_bag_usage_uploads" enable row level security;
-
-alter table "public"."packing_plant_grade_performance_daily" enable row level security;
-
-alter table "public"."packing_plant_historical_stoppage_reason_daily" enable row level security;
-
-alter table "public"."packing_plant_historical_stoppage_summary_daily" enable row level security;
-
-alter table "public"."pp_attendance" enable row level security;
-
-alter table "public"."pp_auto_packer_cleaning_adjustments" enable row level security;
-
-alter table "public"."pp_bag_counting_sessions" enable row level security;
-
-alter table "public"."pp_daily_stoppage_reasons" enable row level security;
-
-alter table "public"."pp_employees" enable row level security;
-
-alter table "public"."pp_holidays" enable row level security;
-
-alter table "public"."pp_overtime_entries" enable row level security;
-
-alter table "public"."pp_packslip_timestamps" enable row level security;
-
-alter table "public"."pp_production" enable row level security;
-
-alter table "public"."pp_running_intervals" enable row level security;
-
-alter table "public"."pp_shift_staff" enable row level security;
-
-alter table "public"."pp_shifts" enable row level security;
-
-alter table "public"."pp_stoppage_reasons" enable row level security;
-
-alter table "public"."pp_stoppages" enable row level security;
-
-alter table "public"."pp_truck_loading" enable row level security;
-
-alter table "public"."profiles" enable row level security;
-
-alter table "public"."report_summaries" enable row level security;
-
-alter table "public"."report_uploads" enable row level security;
-
-create policy "Active users read packing bag opening balances" on "public"."packing_bag_opening_balances" as permissive for select to "authenticated" using (( SELECT private.is_active_user() AS is_active_user));
-
-create policy "Active users read packing bag receipts" on "public"."packing_bag_receipts" as permissive for select to "authenticated" using (( SELECT private.is_active_user() AS is_active_user));
-
-create policy "Active users read packing bag types" on "public"."packing_bag_types" as permissive for select to "authenticated" using (( SELECT private.is_active_user() AS is_active_user));
-
-create policy "Admins manage packing bag usage uploads" on "public"."packing_bag_usage_uploads" as permissive for all to "authenticated" using (private.is_admin()) with check (private.is_admin());
-
-create policy "Admins manage historical packing performance" on "public"."packing_plant_grade_performance_daily" as permissive for all to "authenticated" using (private.is_admin()) with check (private.is_admin());
-
-create policy "Active users read historical stoppage reasons" on "public"."packing_plant_historical_stoppage_reason_daily" as permissive for select to "authenticated" using (private.is_active_user());
-
-create policy "Admins manage historical stoppage reasons" on "public"."packing_plant_historical_stoppage_reason_daily" as permissive for all to "authenticated" using (private.is_admin()) with check (private.is_admin());
-
-create policy "Admins manage historical stoppage summaries" on "public"."packing_plant_historical_stoppage_summary_daily" as permissive for all to "authenticated" using (private.is_admin()) with check (private.is_admin());
-
-create policy "Active users read pp attendance" on "public"."pp_attendance" as permissive for select to "authenticated" using (private.is_active_user());
-
-create policy "Admins and uploaders submit attendance" on "public"."pp_attendance" as permissive for insert to "authenticated" with check ((private.is_active_user() AND (created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))));
-
-create policy "Only admins delete attendance" on "public"."pp_attendance" as permissive for delete to "authenticated" using ((private.is_active_user() AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.role = 'admin'::text))))));
-
-create policy "Only admins update attendance" on "public"."pp_attendance" as permissive for update to "authenticated" using ((private.is_active_user() AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.role = 'admin'::text)))))) with check ((private.is_active_user() AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.role = 'admin'::text))))));
-
-create policy "Active users read pp bag counting sessions" on "public"."pp_bag_counting_sessions" as permissive for select to "authenticated" using (private.is_active_user());
-
-create policy "Operators manage pp bag counting sessions" on "public"."pp_bag_counting_sessions" as permissive for all to "authenticated" using ((private.is_active_user() AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text]))))))) with check ((private.is_active_user() AND (imported_by = auth.uid()) AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))));
-
-create policy "Active users read daily stoppage reasons" on "public"."pp_daily_stoppage_reasons" as permissive for select to "authenticated" using (private.is_active_user());
-
-create policy "Administrators delete daily stoppage reasons" on "public"."pp_daily_stoppage_reasons" as permissive for delete to "authenticated" using (( SELECT private.is_admin() AS is_admin));
-
-create policy "Administrators update daily stoppage reasons" on "public"."pp_daily_stoppage_reasons" as permissive for update to "authenticated" using (( SELECT private.is_admin() AS is_admin)) with check (( SELECT private.is_admin() AS is_admin));
-
-create policy "Operators add daily stoppage reasons" on "public"."pp_daily_stoppage_reasons" as permissive for insert to "authenticated" with check ((private.is_active_user() AND (created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))));
-
-create policy "Active users read pp employees" on "public"."pp_employees" as permissive for select to "authenticated" using (private.is_active_user());
-
-create policy "Admins manage pp employees" on "public"."pp_employees" as permissive for all to "authenticated" using ((private.is_active_user() AND private.is_admin())) with check ((private.is_active_user() AND private.is_admin() AND (created_by = auth.uid())));
-
-create policy "Active users read pp holidays" on "public"."pp_holidays" as permissive for select to "authenticated" using (private.is_active_user());
-
-create policy "Admins manage pp holidays" on "public"."pp_holidays" as permissive for all to "authenticated" using ((private.is_active_user() AND private.is_admin())) with check ((private.is_active_user() AND private.is_admin() AND (created_by = auth.uid())));
-
-create policy "Active users read pp overtime entries" on "public"."pp_overtime_entries" as permissive for select to "authenticated" using (private.is_active_user());
-
-create policy "Admins and uploaders insert pp overtime entries" on "public"."pp_overtime_entries" as permissive for insert to "authenticated" with check ((private.is_active_user() AND (created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))));
-
-create policy "Only admins delete pp overtime entries" on "public"."pp_overtime_entries" as permissive for delete to "authenticated" using ((private.is_active_user() AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.role = 'admin'::text))))));
-
-create policy "Only admins update pp overtime entries" on "public"."pp_overtime_entries" as permissive for update to "authenticated" using ((private.is_active_user() AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.role = 'admin'::text)))))) with check ((private.is_active_user() AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.role = 'admin'::text))))));
-
-create policy "pp_packslip_timestamps_read" on "public"."pp_packslip_timestamps" as permissive for select to "authenticated" using ((EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = auth.uid()) AND (p.is_active = true) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text, 'viewer'::text]))))));
-
-create policy "pp_packslip_timestamps_update" on "public"."pp_packslip_timestamps" as permissive for update to "authenticated" using ((EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = auth.uid()) AND (p.is_active = true) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))) with check ((EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = auth.uid()) AND (p.is_active = true) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text]))))));
-
-create policy "pp_packslip_timestamps_write" on "public"."pp_packslip_timestamps" as permissive for insert to "authenticated" with check ((EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = auth.uid()) AND (p.is_active = true) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text]))))));
-
-create policy "Active users read pp production" on "public"."pp_production" as permissive for select to "authenticated" using (private.is_active_user());
-
-create policy "Operators manage pp production" on "public"."pp_production" as permissive for all to "authenticated" using ((private.is_active_user() AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text]))))))) with check ((private.is_active_user() AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))));
-
-create policy "Active users read pp intervals" on "public"."pp_running_intervals" as permissive for select to "authenticated" using (private.is_active_user());
-
-create policy "Operators manage pp intervals" on "public"."pp_running_intervals" as permissive for all to "authenticated" using ((private.is_active_user() AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text]))))))) with check ((private.is_active_user() AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))));
-
-create policy "Active users read pp shift staff" on "public"."pp_shift_staff" as permissive for select to "authenticated" using (private.is_active_user());
-
-create policy "Operators manage pp shift staff" on "public"."pp_shift_staff" as permissive for all to "authenticated" using ((private.is_active_user() AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text]))))))) with check ((private.is_active_user() AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))));
-
-create policy "Active users read pp shifts" on "public"."pp_shifts" as permissive for select to "authenticated" using (private.is_active_user());
-
-create policy "Operators manage pp shifts" on "public"."pp_shifts" as permissive for all to "authenticated" using ((private.is_active_user() AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text]))))))) with check ((private.is_active_user() AND (created_by = auth.uid()) AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))));
-
-create policy "Active users read pp reasons" on "public"."pp_stoppage_reasons" as permissive for select to "authenticated" using (private.is_active_user());
-
-create policy "Admins manage pp reasons" on "public"."pp_stoppage_reasons" as permissive for all to "authenticated" using ((private.is_active_user() AND private.is_admin())) with check ((private.is_active_user() AND private.is_admin() AND (created_by = auth.uid())));
-
-create policy "Active users read pp stoppages" on "public"."pp_stoppages" as permissive for select to "authenticated" using (private.is_active_user());
-
-create policy "Administrators delete pp stoppages" on "public"."pp_stoppages" as permissive for delete to "authenticated" using (private.is_admin());
-
-create policy "Administrators update pp stoppages" on "public"."pp_stoppages" as permissive for update to "authenticated" using (private.is_admin()) with check (private.is_admin());
-
-create policy "Operators insert pp stoppages" on "public"."pp_stoppages" as permissive for insert to "authenticated" with check ((private.is_active_user() AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))));
-
-create policy "Active users read pp truck loading" on "public"."pp_truck_loading" as permissive for select to "authenticated" using (private.is_active_user());
-
-create policy "Operators manage pp truck loading" on "public"."pp_truck_loading" as permissive for all to "authenticated" using ((private.is_active_user() AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text]))))))) with check ((private.is_active_user() AND (created_by = auth.uid()) AND (EXISTS ( SELECT 1
-   FROM profiles p
-  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))));
-
-create policy "Admins manage profiles" on "public"."profiles" as permissive for update to "authenticated" using (( SELECT private.is_admin() AS is_admin)) with check (( SELECT private.is_admin() AS is_admin));
-
-create policy "Profiles visible to self or admin" on "public"."profiles" as permissive for select to "authenticated" using (((id = ( SELECT auth.uid() AS uid)) OR ( SELECT private.is_admin() AS is_admin)));
-
-create policy "Active users read summaries within assigned date range" on "public"."report_summaries" as permissive for select to public using ((private.is_active_user() AND (private.is_admin() OR (EXISTS ( SELECT 1
-   FROM (report_uploads u
-     CROSS JOIN LATERAL private.viewer_date_bounds() b(min_date, max_date))
-  WHERE ((u.id = report_summaries.upload_id) AND ((b.min_date IS NULL) OR (u.report_date >= b.min_date)) AND ((b.max_date IS NULL) OR (u.report_date <= b.max_date))))))));
-
-create policy "Admins insert summaries" on "public"."report_summaries" as permissive for insert to "authenticated" with check ((( SELECT private.is_admin() AS is_admin) AND (EXISTS ( SELECT 1
-   FROM report_uploads u
-  WHERE ((u.id = report_summaries.upload_id) AND (u.uploaded_by = ( SELECT auth.uid() AS uid)))))));
-
-create policy "Active users read uploads within assigned date range" on "public"."report_uploads" as permissive for select to public using ((private.is_active_user() AND (private.is_admin() OR (EXISTS ( SELECT 1
-   FROM private.viewer_date_bounds() b(min_date, max_date)
-  WHERE (((b.min_date IS NULL) OR (report_uploads.report_date >= b.min_date)) AND ((b.max_date IS NULL) OR (report_uploads.report_date <= b.max_date))))))));
-
-create policy "Admins delete uploads" on "public"."report_uploads" as permissive for delete to "authenticated" using (( SELECT private.is_admin() AS is_admin));
-
-create policy "Admins insert uploads" on "public"."report_uploads" as permissive for insert to "authenticated" with check ((( SELECT private.is_admin() AS is_admin) AND (uploaded_by = ( SELECT auth.uid() AS uid))));
-
-  if jsonb_typeof(p_rows)<>'array' or jsonb_array_length(p_rows) not between 1 and 500 then
-    raise exception 'Upload a batch of 1 to 500 cement invoice details';
-  end if;
-
-  if exists (
-    select 1 from jsonb_to_recordset(p_rows) as r(invoice_no text,qty numeric)
-    where length(coalesce(trim(r.invoice_no),'')) not between 1 and 100 or r.qty is null or r.qty<0
-  ) then raise exception 'Invalid cement invoice details'; end if;
-
-  insert into private.cement_dispatch_details
-    (invoice_no,dispatch_date,customer_name,warehouse,product_code,sales_channel,oa_no,packslip_no,
-     vehicle_no,state_name,district_name,transporter_code,transporter_name,qty,invoice_amount,
-     taxable_value,igst,cgst,sgst,total_tax,total_value,line_key,updated_by)
-  select upper(trim(r.invoice_no)),r.dispatch_date,
-    left(coalesce(nullif(trim(r.customer_name),''),nullif(trim(r.warehouse),''),''),250),
-    left(coalesce(r.warehouse,''),100),left(coalesce(r.product_code,''),100),
-    left(coalesce(r.sales_channel,''),100),left(coalesce(r.oa_no,''),100),
-    left(coalesce(r.packslip_no,''),100),left(coalesce(r.vehicle_no,''),100),
-    left(coalesce(r.state_name,''),100),left(coalesce(r.district_name,''),100),
-    left(coalesce(r.transporter_code,''),100),left(coalesce(r.transporter_name,''),200),
-    r.qty,coalesce(r.total_value,r.invoice_amount),r.taxable_value,r.igst,r.cgst,r.sgst,r.total_tax,
-    coalesce(r.total_value,r.invoice_amount),left(coalesce(r.line_key,''),300),auth.uid()
-  from jsonb_to_recordset(p_rows) as r(
-    invoice_no text,dispatch_date date,customer_name text,warehouse text,product_code text,
-    sales_channel text,oa_no text,packslip_no text,vehicle_no text,state_name text,district_name text,
-    transporter_code text,transporter_name text,qty numeric,invoice_amount numeric,taxable_value numeric,
-    igst numeric,cgst numeric,sgst numeric,total_tax numeric,total_value numeric,line_key text
-  )
-  on conflict(invoice_no) do update set
-    dispatch_date=excluded.dispatch_date,
-    customer_name=coalesce(nullif(excluded.customer_name,''),nullif(excluded.warehouse,''),private.cement_dispatch_details.customer_name),
-    warehouse=case when excluded.warehouse<>'' then excluded.warehouse else private.cement_dispatch_details.warehouse end,
-    product_code=case when excluded.product_code<>'' then excluded.product_code else private.cement_dispatch_details.product_code end,
-    sales_channel=case when excluded.sales_channel<>'' then excluded.sales_channel else private.cement_dispatch_details.sales_channel end,
-    oa_no=case when excluded.oa_no<>'' then excluded.oa_no else private.cement_dispatch_details.oa_no end,
-    packslip_no=case when excluded.packslip_no<>'' then excluded.packslip_no else private.cement_dispatch_details.packslip_no end,
-    vehicle_no=case when excluded.vehicle_no<>'' then excluded.vehicle_no else private.cement_dispatch_details.vehicle_no end,
-    state_name=case when excluded.state_name<>'' then excluded.state_name else private.cement_dispatch_details.state_name end,
-    district_name=case when excluded.district_name<>'' then excluded.district_name else private.cement_dispatch_details.district_name end,
-    transporter_code=case when excluded.transporter_code<>'' then excluded.transporter_code else private.cement_dispatch_details.transporter_code end,
-    transporter_name=case when excluded.transporter_name<>'' then excluded.transporter_name else private.cement_dispatch_details.transporter_name end,
-    qty=excluded.qty,invoice_amount=excluded.invoice_amount,
-    taxable_value=coalesce(excluded.taxable_value,private.cement_dispatch_details.taxable_value),
-    igst=coalesce(excluded.igst,private.cement_dispatch_details.igst),
-    cgst=coalesce(excluded.cgst,private.cement_dispatch_details.cgst),
-    sgst=coalesce(excluded.sgst,private.cement_dispatch_details.sgst),
-    total_tax=coalesce(excluded.total_tax,private.cement_dispatch_details.total_tax),
-    total_value=coalesce(excluded.total_value,private.cement_dispatch_details.total_value),
-    line_key=case when excluded.line_key<>'' then excluded.line_key else private.cement_dispatch_details.line_key end,
-    updated_at=now(),updated_by=auth.uid();
-
-  get diagnostics saved=row_count;
-  return saved;
-end
-$function$;
-
-  fy_start=make_date(extract(year from p_date)::integer-case when extract(month from p_date)<4 then 1 else 0 end,4,1);
-  month_start=date_trunc('month',p_date)::date;
-
-  select jsonb_build_object(
-    'report_date',p_date,
-    'regions',coalesce((
-      select jsonb_agg(to_jsonb(x) order by x.state_name,x.district_name)
-      from (
-        select
-          coalesce(nullif(upper(btrim(dl.state_name)),''),nullif(upper(btrim(di.state_name)),''),nullif(upper(btrim(s.state_name)),''),'UNMAPPED STATE') state_name,
-          coalesce(nullif(upper(btrim(dl.district_name)),''),nullif(upper(btrim(di.district_name)),''),nullif(upper(btrim(s.district_name)),''),'UNMAPPED DISTRICT') district_name,
-          coalesce(sum(s.qty) filter(where s.report_date=p_date),0) on_date_qty,
-          coalesce(sum(s.qty) filter(where s.report_date>=month_start),0) mtd_qty,
-          coalesce(sum(s.qty),0) ytd_qty
-        from private.report_saved_lines s
-        left join private.cement_dispatch_details dl on dl.line_key=s.line_key
-        left join private.cement_dispatch_details di on di.invoice_no=s.source_ref and dl.invoice_no is null
-        where s.kind='invoiced' and s.report_date between fy_start and p_date
-          and upper(btrim(s.product_code)) not in ('CLN','CLINKER')
-          and not exists (
-            select 1 from private.cancelled_dispatch_invoices c
-            where c.invoice_no=coalesce(nullif(upper(btrim(s.source_ref)),''),dl.invoice_no,di.invoice_no)
-          )
-        group by 1,2
-      ) x
-    ),'[]'::jsonb),
-    'products',coalesce((
-      select jsonb_agg(to_jsonb(x) order by x.product_code)
-      from (
-        select upper(btrim(s.product_code)) product_code,
-          coalesce(sum(s.qty) filter(where s.report_date=p_date),0) on_date_qty,
-          coalesce(sum(s.qty) filter(where s.report_date>=month_start),0) mtd_qty,
-          coalesce(sum(s.qty),0) ytd_qty
-        from private.report_saved_lines s
-        where s.kind='invoiced' and s.report_date between fy_start and p_date
-          and upper(btrim(s.product_code)) not in ('CLN','CLINKER')
-          and not exists (
-            select 1 from private.cancelled_dispatch_invoices c
-            where c.invoice_no=upper(coalesce(btrim(s.source_ref),''))
-          )
-        group by upper(btrim(s.product_code))
-      ) x
-    ),'[]'::jsonb),
-    'clinker',coalesce((
-      select to_jsonb(x) from (
-        select coalesce(sum(s.qty) filter(where s.report_date=p_date),0) on_date_qty,
-          coalesce(sum(s.qty) filter(where s.report_date>=month_start),0) mtd_qty,
-          coalesce(sum(s.qty),0) ytd_qty
-        from private.report_saved_lines s
-        where s.kind='invoiced' and s.report_date between fy_start and p_date
-          and (upper(btrim(s.product_code))='CLN' or upper(btrim(s.product_code)) like 'CLINKER%')
-          and not exists (
-            select 1 from private.cancelled_dispatch_invoices c
-            where c.invoice_no=upper(coalesce(btrim(s.source_ref),''))
-          )
-      ) x
-    ),'{}'::jsonb)
-  ) into result;
-  return result;
-end
-$function$;
-
-  v_month=date_trunc('month',p_month)::date;
-  v_end=(v_month+interval '1 month')::date;
-
-  with base as (
-    select s.*
-    from private.report_saved_lines s
-    where s.kind='invoiced'
-      and s.report_date>=v_month and s.report_date<v_end
-      and upper(btrim(s.product_code)) not in ('CLN','CLINKER')
-      and not exists (
-        select 1 from private.cancelled_dispatch_invoices c
-        where c.invoice_no=upper(coalesce(btrim(s.source_ref),''))
-      )
-  ),
-  resolved as (
-    select s.qty,
-      coalesce(nullif(upper(btrim(dl.state_name)),''),nullif(upper(btrim(di.state_name)),''),nullif(upper(btrim(s.state_name)),''),'UNMAPPED STATE') state_name,
-      coalesce(nullif(upper(btrim(dl.district_name)),''),nullif(upper(btrim(di.district_name)),''),nullif(upper(btrim(s.district_name)),''),'UNMAPPED DISTRICT') district_name,
-      coalesce(nullif(upper(btrim(dl.sales_channel)),''),nullif(upper(btrim(di.sales_channel)),''),'UNMAPPED CHANNEL') sales_channel
-    from base s
-    left join private.cement_dispatch_details dl on dl.line_key=s.line_key
-    left join private.cement_dispatch_details di
-      on di.invoice_no=s.source_ref and dl.invoice_no is null
-  )
-  select coalesce(jsonb_agg(to_jsonb(r) order by r.state_name,r.district_name),'[]'::jsonb)
-  into v_rows
-  from (
-    select state_name,district_name,
-      coalesce(sum(qty) filter(where sales_channel='DLR'),0) dlr,
-      coalesce(sum(qty) filter(where sales_channel='DTR'),0) dtr,
-      coalesce(sum(qty) filter(where sales_channel='GODOWN'),0) godown,
-      coalesce(sum(qty) filter(where sales_channel='INS'),0) ins,
-      coalesce(sum(qty) filter(where sales_channel='MSP'),0) msp,
-      coalesce(sum(qty),0) grand_total
-    from resolved
-    group by state_name,district_name
-  ) r;
-
-  return jsonb_build_object('month',v_month,'regions',v_rows);
-end
-$function$;
-
-  if p.role = 'admin' then
-    keys='["product","under_loading","state","trade","invoice","monthly_yearly","weighbridge","scrap","scrap_invoice","weighbridge_transaction","clinker_customer","transporter_dispatch","transporter_day_wise","weighbridge_raw_material","attendance_register"]'::jsonb;
-    return jsonb_build_object('user_id',p.id,'name',coalesce(nullif(p.full_name,''),'Official User'),'role',p.role,'is_active',p.is_active,'must_change_password',p.must_change_password,'allowed_reports',keys,'date_access','all_dates','allow_whatsapp',true,'allow_csv',true);
-  end if;
-
-  select coalesce(jsonb_agg(report_key order by report_key),'[]'::jsonb)
-  into keys
-  from private.viewer_report_permissions
-  where user_id = p.id and allowed;
-
-  select date_access,allow_whatsapp,allow_csv,custom_from_date,custom_to_date
-  into app_perm
-  from private.viewer_app_permissions
-  where user_id = p.id;
-
-  return jsonb_build_object(
-    'user_id',p.id,'name',coalesce(nullif(p.full_name,''),'Official User'),
-    'role',p.role,'is_active',p.is_active,'must_change_password',p.must_change_password,
-    'allowed_reports',keys,'date_access',coalesce(app_perm.date_access,'all_dates'),
-    'allow_whatsapp',coalesce(app_perm.allow_whatsapp,true),'allow_csv',coalesce(app_perm.allow_csv,true),
-    'custom_from_date',app_perm.custom_from_date,'custom_to_date',app_perm.custom_to_date
-  );
-end
-$function$;
-
-  if p_report_type not in ('dispatch','weighbridge') then
-    raise exception 'Invalid report type';
-  end if;
-  if length(clean_name) not between 1 and 200 then
-    raise exception 'Shift Incharge Name is required';
-  end if;
-
-  insert into private.shift_incharge_signoffs(
-    report_type, report_date, shift_incharge_name, updated_by, updated_at
-  ) values (
-    p_report_type, report_day, clean_name, (select auth.uid()), now()
-  )
-  on conflict (report_type, report_date) do update set
-    shift_incharge_name = excluded.shift_incharge_name,
-    updated_by = excluded.updated_by,
-    updated_at = excluded.updated_at;
-
-  return jsonb_build_object(
-    'report_type', p_report_type,
-    'report_date', report_day,
-    'shift_incharge_name', clean_name
-  );
-end
-$function$;
-
-  select greatest(
-    coalesce((select max(uploaded_at) from public.report_uploads), '-infinity'::timestamptz),
-    coalesce((select max(uploaded_at) from private.weighbridge_upload_log), '-infinity'::timestamptz)
-  ) into v_latest;
-
-  return nullif(v_latest, '-infinity'::timestamptz);
-end
-$function$;
-
-  select max(uploaded_at) into v_dispatch from public.report_uploads;
-  select max(uploaded_at) into v_weighbridge from private.weighbridge_upload_log;
-
-  if v_dispatch is null and v_weighbridge is null then
-    v_latest := null;
-    v_report_type := '';
-  elsif v_weighbridge is not null and (v_dispatch is null or v_weighbridge > v_dispatch) then
-    v_latest := v_weighbridge;
-    v_report_type := 'Weighbridge Report';
-  else
-    v_latest := v_dispatch;
-    v_report_type := 'Dispatch Report';
-  end if;
-
-  return jsonb_build_object(
-    'uploaded_at', v_latest,
-    'report_type', v_report_type,
-    'dispatch_uploaded_at', v_dispatch,
-    'weighbridge_uploaded_at', v_weighbridge
-  );
-end
-$function$;
-
-  insert into private.cancelled_dispatch_invoices(invoice_no,invoice_date,invoice_type,uploaded_at,uploaded_by)
-  select upper(trim(x.invoice_no)),x.invoice_date,trim(coalesce(x.invoice_type,'')),now(),auth.uid()
-  from jsonb_to_recordset(p_rows) x(invoice_no text,invoice_date date,invoice_type text)
-  on conflict(invoice_no) do update set invoice_date=excluded.invoice_date,invoice_type=excluded.invoice_type,
-    uploaded_at=now(),uploaded_by=auth.uid();
-  get diagnostics saved=row_count;
-
-  select count(*) into matched from private.cancelled_dispatch_invoices c
-  where c.invoice_no in (select upper(coalesce(nullif(trim(s.source_ref),''),d.invoice_no))
-    from private.report_saved_lines s
-    left join private.cement_dispatch_details d on d.line_key=s.line_key
-    where s.kind='invoiced');
-  result:=jsonb_build_object('saved',saved,'matched',matched,
-    'unmatched',(select count(*) from private.cancelled_dispatch_invoices)-matched);
-  return result;
-end $function$;
 
  with filtered as (
   select s.* from private.scrap_sales s where
@@ -4172,7 +2382,74 @@ end $function$;
  ) into result;
  return result;
 end
-$function$;
+$function$
+
+CREATE OR REPLACE FUNCTION public.get_scrap_invoice_filter_suggestions(p_field text, p_query text DEFAULT ''::text, p_months jsonb DEFAULT '[]'::jsonb, p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date)
+ RETURNS TABLE(value text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+begin
+ if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin') then select date_from,date_to into p_date_from,p_date_to from private.apply_viewer_date_range(p_date_from,p_date_to); end if;
+ if auth.uid() is null or not exists(
+  select 1 from public.profiles p
+  where p.id=(select auth.uid()) and p.is_active and p.role in ('viewer','admin')
+ ) then raise exception 'Not authorized'; end if;
+ if p_field not in('p_invno','p_invoicedate','p_itemcode','p_customercode','p_customer','p_vehicleno','p_destination','p_state')
+ then raise exception 'Invalid field'; end if;
+ return query execute format(
+  'select distinct %1$s::text from private.scrap_sales
+   where %1$s is not null and %1$s::text ilike $1
+   and($3 is not null or $4 is not null or jsonb_array_length(coalesce($2,''[]''::jsonb))=0
+       or to_char(invoice_date,''YYYY-MM'') in(select jsonb_array_elements_text($2)))
+   and($3 is null or invoice_date >= $3) and($4 is null or invoice_date <= $4)
+   order by 1 limit 20',
+  case p_field when 'p_invno' then 'invoice_no'
+   when 'p_invoicedate' then 'to_char(invoice_date,''DD-MM-YYYY'')'
+   when 'p_itemcode' then 'item_code' when 'p_customercode' then 'customer_code'
+   when 'p_customer' then 'customer_name' when 'p_vehicleno' then 'vehicle_no'
+   when 'p_destination' then 'destination_name' when 'p_state' then 'state_name' end
+ ) using '%'||coalesce(p_query,'')||'%',p_months,p_date_from,p_date_to;
+end
+$function$
+
+CREATE OR REPLACE FUNCTION public.get_app_flash_messages()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare
+  d date := (now() at time zone 'Asia/Kolkata')::date;
+  month_start date := date_trunc('month',(now() at time zone 'Asia/Kolkata'))::date;
+  fy_start date;
+  fy_end date;
+  automatic jsonb := '[]'::jsonb;
+  manual jsonb := '[]'::jsonb;
+  enabled boolean;
+  cement_target numeric;
+  clinker_target numeric;
+  rec record;
+  total numeric;
+  target numeric;
+  high_date date;
+  high_qty numeric;
+  low_date date;
+  low_qty numeric;
+  high_month date;
+  high_month_qty numeric;
+  low_month date;
+  low_month_qty numeric;
+  label text;
+  class_filter text;
+begin
+  if not exists (
+    select 1 from public.profiles
+    where id=(select auth.uid()) and is_active
+  ) then
+    raise exception 'Active account required';
+  end if;
 
   if extract(month from d) >= 4 then
     fy_start := make_date(extract(year from d)::int,4,1);
@@ -4279,7 +2556,68 @@ $function$;
 
   return automatic || manual;
 end
-$function$;
+$function$
+
+CREATE OR REPLACE FUNCTION public.admin_list_flash_messages()
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$begin if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required';end if;return jsonb_build_object('settings',(select to_jsonb(s)-'id'-'updated_by' from private.app_flash_settings s where id),'messages',coalesce((select jsonb_agg(to_jsonb(x)-'created_by' order by priority desc,created_at desc) from private.app_flash_messages x),'[]'));end$function$
+
+CREATE OR REPLACE FUNCTION public.admin_delete_flash_message(p_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$begin if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required';end if;delete from private.app_flash_messages where id=p_id;end$function$
+
+CREATE OR REPLACE FUNCTION public.admin_save_flash_message(p_id uuid, p_message text, p_priority integer DEFAULT 50, p_style text DEFAULT 'info'::text, p_starts_at timestamp with time zone DEFAULT now(), p_ends_at timestamp with time zone DEFAULT NULL::timestamp with time zone, p_is_active boolean DEFAULT true)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$declare x uuid;begin if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required';end if;if length(trim(coalesce(p_message,''))) not between 1 and 500 then raise exception 'Message must contain 1 to 500 characters';end if;if p_priority not between 1 and 100 or p_style not in('info','success','warning','urgent') then raise exception 'Invalid priority or style';end if;if p_ends_at is not null and p_ends_at<=p_starts_at then raise exception 'Expiry must be after start';end if;if p_id is null then insert into private.app_flash_messages(message,priority,style,starts_at,ends_at,is_active,created_by) values(trim(p_message),p_priority,p_style,coalesce(p_starts_at,now()),p_ends_at,coalesce(p_is_active,true),(select auth.uid())) returning id into x;else update private.app_flash_messages set message=trim(p_message),priority=p_priority,style=p_style,starts_at=coalesce(p_starts_at,starts_at),ends_at=p_ends_at,is_active=coalesce(p_is_active,true),updated_at=now() where id=p_id returning id into x;if x is null then raise exception 'Message not found';end if;end if;return x;end$function$
+
+CREATE OR REPLACE FUNCTION public.admin_save_flash_settings(p_cement_daily_target_qty numeric, p_clinker_daily_target_qty numeric, p_automatic_enabled boolean DEFAULT true)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+begin
+  if not exists (
+    select 1 from public.profiles
+    where id = (select auth.uid()) and is_active and role = 'admin'
+  ) then
+    raise exception 'Administrator access required';
+  end if;
+  if coalesce(p_cement_daily_target_qty,0) < 0 or coalesce(p_clinker_daily_target_qty,0) < 0 then
+    raise exception 'Targets cannot be negative';
+  end if;
+  update private.app_flash_settings
+  set cement_daily_target_qty = coalesce(p_cement_daily_target_qty,0),
+      clinker_daily_target_qty = coalesce(p_clinker_daily_target_qty,0),
+      daily_target_qty = coalesce(p_cement_daily_target_qty,0) + coalesce(p_clinker_daily_target_qty,0),
+      automatic_enabled = coalesce(p_automatic_enabled,true),
+      updated_by = (select auth.uid()),
+      updated_at = now()
+  where id;
+end
+$function$
+
+CREATE OR REPLACE FUNCTION public.get_under_loading_report(p_date date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+DECLARE
+  result jsonb;
+BEGIN
+  IF p_date IS NULL THEN
+    RAISE EXCEPTION 'Select a report date';
+  END IF;
 
   PERFORM private.assert_viewer_date_access(p_date);
 
@@ -4342,7 +2680,49 @@ $function$;
 
   RETURN result;
 END
-$function$;
+$function$
+
+CREATE OR REPLACE FUNCTION public.get_weighbridge_transaction_report(p_date_from date, p_date_to date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare
+  w record;
+  v_phase integer;
+  i record;
+  v_rows jsonb := '[]'::jsonb;
+  v_invoices jsonb;
+  v_candidate_keys text[];
+  v_invoice_nos text[];
+  v_invoice_qtys numeric[];
+  v_invoice_dates date[];
+  v_item_codes text[];
+  v_total numeric;
+  v_diff numeric;
+  v_tolerance numeric;
+  v_count integer;
+  v_matched boolean;
+  v_status text;
+  v_reason text;
+  v_duplicate_count integer;
+  v_qty_matched_count integer:=0;
+  v_invoice_missing boolean;
+begin
+ if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin') then select date_from,date_to into p_date_from,p_date_to from private.apply_viewer_date_range(p_date_from,p_date_to); end if;
+  if p_date_from is null or p_date_to is null or p_date_from > p_date_to then
+    raise exception 'Select a valid transaction date range';
+  end if;
+  if p_date_to - p_date_from > 92 then
+    raise exception 'Select a date range of 93 days or less';
+  end if;
+  if not exists(
+    select 1 from public.profiles
+    where id=(select auth.uid()) and is_active and role in ('viewer','admin')
+  ) then
+    raise exception 'Viewer or administrator access required';
+  end if;
 
   create temporary table wb_txn_used(
     line_key text primary key
@@ -4354,6 +2734,7 @@ $function$;
     match_level integer not null,
     payload jsonb not null
   ) on commit drop;
+
 
   -- Keep uploaded records intact. Select the newest copy only when the full
   -- operational identity agrees and copies are at most one day apart.
@@ -4576,7 +2957,344 @@ $function$;
     'duplicate_rows_excluded',v_duplicate_count,'quantity_matched_count',v_qty_matched_count
   );
 end
-$function$;
+$function$
+
+CREATE OR REPLACE FUNCTION private.clinker_customer_report_data(p_date date)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+with bounds as (
+ select p_date as report_date,date_trunc('month',p_date)::date as month_start,
+ make_date(extract(year from p_date)::integer-case when extract(month from p_date)<4 then 1 else 0 end,4,1) as fy_start
+), lines as (
+ select s.report_date as sale_date,s.qty,
+ coalesce(nullif(btrim(s.customer_name),''),nullif(btrim(d.customer_name),''),exact_match.customer_name,split_match.customer_name,'Customer unspecified') as customer_name
+ from private.report_saved_lines s cross join bounds b
+ left join private.clinker_dispatch_invoices d on d.invoice_no=nullif(btrim(s.source_ref),'')
+ left join lateral (
+  select case when count(distinct upper(btrim(x.customer_name)))=1 then min(btrim(x.customer_name)) else null end as customer_name
+  from private.clinker_dispatch_invoices x
+  where x.dispatch_date=s.report_date and x.qty=s.qty
+    and regexp_replace(upper(coalesce(x.vehicle_no,'')),'[^A-Z0-9]','','g')=regexp_replace(upper(coalesce(s.truck,'')),'[^A-Z0-9]','','g')
+    and nullif(btrim(x.customer_name),'') is not null
+ ) exact_match on true
+ left join lateral (
+  select case when count(*)=1 then min(customer_name) else null end as customer_name
+  from (
+   select min(btrim(x.customer_name)) as customer_name
+   from private.clinker_dispatch_invoices x
+   where x.dispatch_date=s.report_date
+     and regexp_replace(upper(coalesce(x.vehicle_no,'')),'[^A-Z0-9]','','g')=regexp_replace(upper(coalesce(s.truck,'')),'[^A-Z0-9]','','g')
+     and nullif(btrim(x.customer_name),'') is not null
+   group by upper(btrim(x.customer_name))
+   having abs(sum(x.qty)-s.qty)<0.01
+  ) matched_customers
+ ) split_match on true
+ where s.kind='invoiced' and upper(btrim(s.product_code)) in ('CLN','CLINKER')
+ and s.report_date between b.fy_start and b.report_date
+ and not exists(select 1 from private.cancelled_dispatch_invoices c where c.invoice_no=upper(btrim(coalesce(s.source_ref,''))))
+), grouped as (
+ select min(l.customer_name) as customer_name,
+ coalesce(sum(l.qty) filter(where l.sale_date=b.report_date),0) as on_date_qty,
+ coalesce(sum(l.qty) filter(where l.sale_date>=b.month_start),0) as mtd_qty,
+ coalesce(sum(l.qty),0) as ytd_qty
+ from lines l cross join bounds b
+ group by upper(btrim(l.customer_name))
+)
+select jsonb_build_object('report_date',p_date,'fy_start',(select fy_start from bounds),'uom','MT',
+ 'rows',coalesce((select jsonb_agg(to_jsonb(g) order by customer_name) from grouped g),'[]'::jsonb),
+ 'totals',jsonb_build_object('on_date_qty',coalesce((select sum(on_date_qty) from grouped),0),
+ 'mtd_qty',coalesce((select sum(mtd_qty) from grouped),0),'ytd_qty',coalesce((select sum(ytd_qty) from grouped),0)))
+$function$
+
+CREATE OR REPLACE FUNCTION public.get_clinker_customer_report(p_date date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+begin
+ perform private.assert_viewer_date_access(p_date);
+ if p_date is null then raise exception 'Select a valid report date'; end if;
+ if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active
+   and (p.role='admin' or (p.role='viewer' and exists(select 1 from private.viewer_report_permissions v
+     where v.user_id=p.id and v.report_key='clinker_customer' and v.allowed))))
+ then raise exception 'Clinker customer report permission required'; end if;
+ return private.clinker_customer_report_data(p_date);
+end $function$
+
+CREATE OR REPLACE FUNCTION public.admin_update_viewer_v2(p_user_id uuid, p_full_name text, p_is_active boolean, p_report_keys jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare result jsonb; legacy_keys jsonb;
+begin
+ if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required'; end if;
+ if exists(select 1 from jsonb_array_elements_text(coalesce(p_report_keys,'[]'::jsonb)) x(key)
+ where key not in ('product','under_loading','state','trade','invoice','monthly_yearly','weighbridge','scrap','scrap_invoice','weighbridge_transaction','clinker_customer','transporter_dispatch','transporter_day_wise','weighbridge_raw_material','attendance_register'))
+ then raise exception 'Unsupported report permission'; end if;
+ select coalesce(jsonb_agg(key),'[]'::jsonb) into legacy_keys from jsonb_array_elements_text(coalesce(p_report_keys,'[]'::jsonb)) x(key)
+ where key not in ('clinker_customer','weighbridge_transaction','transporter_dispatch','transporter_day_wise','weighbridge_raw_material','attendance_register');
+ result:=public.admin_update_viewer(p_user_id,p_full_name,p_is_active,legacy_keys);
+ insert into private.viewer_report_permissions(user_id,report_key,allowed,updated_by)
+ select p_user_id,key,true,(select auth.uid()) from jsonb_array_elements_text(coalesce(p_report_keys,'[]'::jsonb)) x(key)
+ where key in ('clinker_customer','weighbridge_transaction','transporter_dispatch','transporter_day_wise','weighbridge_raw_material','attendance_register')
+ on conflict(user_id,report_key) do update set allowed=true,updated_at=now(),updated_by=(select auth.uid());
+ return result;
+end $function$
+
+CREATE OR REPLACE FUNCTION public.get_transporter_dispatch_report(p_date date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare
+  v_fy_start date; v_cement jsonb; v_clinker jsonb; v_cement_total jsonb; v_clinker_total jsonb;
+begin
+ perform private.assert_viewer_date_access(p_date);
+  if p_date is null then raise exception 'Select a valid report date'; end if;
+  if not exists (
+    select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active
+    and (p.role='admin' or (p.role='viewer' and exists (
+      select 1 from private.viewer_report_permissions v
+      where v.user_id=p.id and v.report_key='transporter_dispatch' and v.allowed
+    )))
+  ) then raise exception 'Transporter-wise dispatch report permission required'; end if;
+  v_fy_start := make_date(case when extract(month from p_date)>=4 then extract(year from p_date)::int else extract(year from p_date)::int-1 end,4,1);
+  with transporter_lookup as materialized (
+    select distinct on (d.line_key) d.line_key,d.transporter_name
+    from private.cement_dispatch_details d
+    where d.line_key is not null and d.line_key <> ''
+    order by d.line_key,d.updated_at desc nulls last
+  ), source_rows as (
+    select s.report_date,s.qty,coalesce(nullif(trim(c.transporter_name),''),nullif(trim(s.carrier_code),''),'Not Available') raw_transporter
+    from private.report_saved_lines s left join transporter_lookup c on c.line_key=s.line_key
+    where s.kind='invoiced' and upper(coalesce(s.product_code,'')) not like 'CLN%'
+      and s.report_date between v_fy_start and p_date
+  ), normalized as (
+    select report_date,qty,case
+      when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('OWN','OWNTRANSPORT','OWNOWNTRANSPORT','OWNANDOWNTRANSPORT') then 'OWN'
+      when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('PARTHASARATHITRANSPORTS','PARTHASARATHYTRANSPORTS','PST') then 'PST'
+      when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('PARTHASARATHITRANSPORTSPVTLTD','PARTHASARATHYTRANSPORTSPVTLTD','PSTPL') then 'PSTPL'
+      when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('RAGAVENDRATRANSPORT','RAGHAVENDRATRANSPORT','RVT') then 'RVT'
+      when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('SBTK','SRIBALAJITRANSPORT','SRIBALJITRANSPORT') then 'SBT-K'
+      when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('SBTP','SRIBHUPATHITRANSPORT','SRIBHUPATHITRANSPORTS') then 'SBTP'
+      when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('SRILALITHATRANSPORT','SLT') then 'SLT'
+      else raw_transporter end transporter
+    from source_rows
+  ), grouped as (
+    select transporter,coalesce(sum(qty) filter(where report_date=p_date),0) on_date_qty,
+      coalesce(sum(qty) filter(where report_date>=date_trunc('month',p_date)::date),0) mtd_qty,
+      coalesce(sum(qty),0) ytd_qty
+    from normalized group by transporter
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('transporter',transporter,'on_date_qty',on_date_qty,'mtd_qty',mtd_qty,'ytd_qty',ytd_qty) order by transporter)
+       filter (where upper(btrim(transporter)) <> 'NOT AVAILABLE'),'[]'::jsonb),
+    jsonb_build_object('on_date_qty',coalesce(sum(on_date_qty),0),'mtd_qty',coalesce(sum(mtd_qty),0),'ytd_qty',coalesce(sum(ytd_qty),0))
+  into v_cement,v_cement_total from grouped;
+  with base as (
+    select s.report_date,s.qty,coalesce(nullif(trim(s.carrier_code),''),'Not Available') transporter_code
+    from private.report_saved_lines s
+    where s.kind='invoiced' and upper(coalesce(s.product_code,'')) like 'CLN%'
+      and s.report_date between v_fy_start and p_date
+  ), grouped as (
+    select transporter_code,coalesce(sum(qty) filter(where report_date=p_date),0) on_date_qty,
+      coalesce(sum(qty) filter(where report_date>=date_trunc('month',p_date)::date),0) mtd_qty,
+      coalesce(sum(qty),0) ytd_qty from base group by transporter_code
+  )
+  select coalesce(jsonb_agg(jsonb_build_object('transporter_code',transporter_code,'on_date_qty',on_date_qty,'mtd_qty',mtd_qty,'ytd_qty',ytd_qty) order by transporter_code)
+       filter (where upper(btrim(transporter_code)) <> 'NOT AVAILABLE'),'[]'::jsonb),
+    jsonb_build_object('on_date_qty',coalesce(sum(on_date_qty),0),'mtd_qty',coalesce(sum(mtd_qty),0),'ytd_qty',coalesce(sum(ytd_qty),0))
+  into v_clinker,v_clinker_total from grouped;
+  return jsonb_build_object('report_date',p_date,'fy_start',v_fy_start,'cement_rows',v_cement,'cement_totals',v_cement_total,'clinker_rows',v_clinker,'clinker_totals',v_clinker_total);
+end
+$function$
+
+CREATE OR REPLACE FUNCTION public.get_weighbridge_raw_material_report(p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date, p_pass_no text DEFAULT ''::text, p_rf_code text DEFAULT ''::text, p_vehicle_no text DEFAULT ''::text, p_dc_no text DEFAULT ''::text, p_material text DEFAULT ''::text, p_supplier text DEFAULT ''::text, p_transporter text DEFAULT ''::text, p_shift text DEFAULT ''::text, p_limit integer DEFAULT 1000)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare v_limit integer; v_count integer; v_rows jsonb;
+begin
+ if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin') then select date_from,date_to into p_date_from,p_date_to from private.apply_viewer_date_range(p_date_from,p_date_to); end if;
+ if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role in ('viewer','admin'))
+ then raise exception 'Viewer or administrator access required'; end if;
+ if p_date_from is null and p_date_to is null then raise exception 'Select a from date or to date'; end if;
+ if p_date_from is not null and p_date_to is not null and p_date_from>p_date_to then raise exception 'From date must be before To date'; end if;
+ if p_date_from is not null and p_date_to is not null and p_date_to-p_date_from>365 then raise exception 'Select a date range of 366 days or less'; end if;
+ v_limit:=least(greatest(coalesce(p_limit,1000),1),2000);
+ select count(*) into v_count from private.weighbridge_completed w
+ where upper(btrim(coalesce(w.weigh_type,'')))='EXTERNAL'
+ and w.first_weight is not null and w.first_date is not null and w.first_time is not null
+ and w.second_weight is not null and w.second_date is not null and w.second_time is not null
+ and w.net_weight is not null
+ and (p_date_from is null or w.second_date>=p_date_from) and (p_date_to is null or w.second_date<=p_date_to)
+ and (coalesce(p_pass_no,'')='' or w.pass_no ilike '%'||p_pass_no||'%')
+ and (coalesce(p_rf_code,'')='' or w.rf_code ilike '%'||p_rf_code||'%')
+ and (coalesce(p_vehicle_no,'')='' or w.vehicle_no ilike '%'||p_vehicle_no||'%')
+ and (coalesce(p_dc_no,'')='' or w.dc_no ilike '%'||p_dc_no||'%')
+ and (coalesce(p_material,'')='' or w.material ilike '%'||p_material||'%')
+ and (coalesce(p_supplier,'')='' or w.supplier ilike '%'||p_supplier||'%')
+ and (coalesce(p_transporter,'')='' or w.transporter ilike '%'||p_transporter||'%')
+ and (coalesce(p_shift,'')='' or w.shift ilike '%'||p_shift||'%');
+ select coalesce(jsonb_agg(to_jsonb(x) order by x.second_date,x.second_time,x.pass_no),'[]'::jsonb)
+ into v_rows from (
+ select w.pass_no,w.rf_code,w.vehicle_no,w.dc_no,to_char(w.dc_date,'DD-MM-YYYY') dc_date,
+ w.dc_qty,w.material,w.supplier,w.from_place,w.to_place,w.transporter,w.shift,
+ w.first_weight,to_char(w.first_date,'DD-MM-YYYY') first_date,to_char(w.first_time,'HH24:MI:SS') first_time,
+ w.second_weight,to_char(w.second_date,'DD-MM-YYYY') second_date,to_char(w.second_time,'HH24:MI:SS') second_time,
+ w.net_weight,w.time_diff,w.weigh_type,w.second_date sort_date,w.second_time sort_time
+ from private.weighbridge_completed w
+ where upper(btrim(coalesce(w.weigh_type,'')))='EXTERNAL'
+ and w.first_weight is not null and w.first_date is not null and w.first_time is not null
+ and w.second_weight is not null and w.second_date is not null and w.second_time is not null and w.net_weight is not null
+ and (p_date_from is null or w.second_date>=p_date_from) and (p_date_to is null or w.second_date<=p_date_to)
+ and (coalesce(p_pass_no,'')='' or w.pass_no ilike '%'||p_pass_no||'%')
+ and (coalesce(p_rf_code,'')='' or w.rf_code ilike '%'||p_rf_code||'%')
+ and (coalesce(p_vehicle_no,'')='' or w.vehicle_no ilike '%'||p_vehicle_no||'%')
+ and (coalesce(p_dc_no,'')='' or w.dc_no ilike '%'||p_dc_no||'%')
+ and (coalesce(p_material,'')='' or w.material ilike '%'||p_material||'%')
+ and (coalesce(p_supplier,'')='' or w.supplier ilike '%'||p_supplier||'%')
+ and (coalesce(p_transporter,'')='' or w.transporter ilike '%'||p_transporter||'%')
+ and (coalesce(p_shift,'')='' or w.shift ilike '%'||p_shift||'%')
+ order by w.second_date,w.second_time,w.pass_no limit v_limit
+ ) x;
+ return jsonb_build_object('total_count',v_count,'limit',v_limit,'rows',v_rows);
+end $function$
+
+CREATE OR REPLACE FUNCTION public.get_transporter_day_wise_report(p_date date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare v_products jsonb; v_rows jsonb; v_totals jsonb;
+begin
+ perform private.assert_viewer_date_access(p_date);
+ if p_date is null then raise exception 'Select a valid report date'; end if;
+ if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active
+   and (p.role='admin' or exists(select 1 from private.viewer_report_permissions v where v.user_id=p.id and v.report_key='transporter_day_wise' and v.allowed)))
+ then raise exception 'Transporter day-wise report permission required'; end if;
+ with source_rows as (
+   select s.product_code,
+     coalesce(nullif(trim(s.product_name),''),nullif(trim(s.product_code),''),'Unknown Product') product_name,
+     coalesce(nullif(trim(s.state_name),''),nullif(trim(dl.state_name),''),nullif(trim(di.state_name),''),'Not Available') state_name,
+     coalesce(nullif(trim(s.district_name),''),nullif(trim(dl.district_name),''),nullif(trim(di.district_name),''),'Not Available') district_name,
+     case when upper(coalesce(s.product_code,'')) like 'CLN%'
+       then coalesce(nullif(trim(s.carrier_code),''),'Not Available')
+       else coalesce(nullif(trim(dl.transporter_name),''),nullif(trim(di.transporter_name),''),nullif(trim(s.carrier_code),''),'Not Available') end raw_transporter,
+     s.qty, case when upper(coalesce(s.product_code,'')) like 'CLN%' then 'CLINKER' else 'CEMENT' end category
+   from private.report_saved_lines s
+   left join lateral (
+     select d.invoice_no,d.transporter_name,d.state_name,d.district_name
+     from private.cement_dispatch_details d
+     where d.line_key=s.line_key and d.line_key <> ''
+     order by d.updated_at desc nulls last limit 1
+   ) dl on true
+   left join lateral (
+     select d.transporter_name,d.state_name,d.district_name
+     from private.cement_dispatch_details d
+     where dl.invoice_no is null and d.invoice_no=s.source_ref
+     limit 1
+   ) di on true
+   where s.kind='invoiced' and s.report_date=p_date
+ ), normalized as (
+   select product_code,product_name,state_name,district_name,qty,category,
+     case
+       when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('OWN','OWNTRANSPORT','OWNOWNTRANSPORT','OWNANDOWNTRANSPORT') then 'OWN'
+       when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('PARTHASARATHITRANSPORTS','PARTHASARATHYTRANSPORTS','PST') then 'PST'
+       when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('PARTHASARATHITRANSPORTSPVTLTD','PARTHASARATHYTRANSPORTSPVTLTD','PSTPL') then 'PSTPL'
+       when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('RAGAVENDRATRANSPORT','RAGHAVENDRATRANSPORT','RVT') then 'RVT'
+       when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('SBTK','SRIBALAJITRANSPORT','SRIBALJITRANSPORT') then 'SBT-K'
+       when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('SBTP','SRIBHUPATHITRANSPORT','SRIBHUPATHITRANSPORTS') then 'SBTP'
+       when regexp_replace(upper(raw_transporter),'[^A-Z0-9]+','','g') in ('SRILALITHATRANSPORT','SLT') then 'SLT'
+       else raw_transporter end transporter
+   from source_rows
+ ), product_list as (
+   select distinct product_code,product_name from normalized where category='CEMENT'
+ ), row_matrix as (
+   select state_name,district_name,transporter,
+     coalesce(jsonb_object_agg(product_code,qty_sum) filter(where category='CEMENT'),'{}'::jsonb) cement_quantities,
+     coalesce(sum(qty_sum) filter(where category='CEMENT'),0) cement_total,
+     coalesce(sum(qty_sum) filter(where category='CLINKER'),0) clinker_qty
+   from (select state_name,district_name,transporter,category,product_code,sum(qty) qty_sum
+         from normalized where upper(btrim(transporter))<>'NOT AVAILABLE'
+         group by state_name,district_name,transporter,category,product_code) x
+   group by state_name,district_name,transporter
+ )
+ select
+  (select coalesce(jsonb_agg(jsonb_build_object('product_code',product_code,'product_name',product_name) order by product_code),'[]'::jsonb) from product_list),
+  coalesce((select jsonb_agg(jsonb_build_object('state',state_name,'district',district_name,'transporter',transporter,'cement_quantities',cement_quantities,'cement_total',cement_total,'clinker_qty',clinker_qty) order by state_name,district_name,transporter) from row_matrix),'[]'::jsonb),
+  (select jsonb_build_object('cement_total',coalesce(sum(qty) filter(where category='CEMENT'),0),'clinker_total',coalesce(sum(qty) filter(where category='CLINKER'),0)) from normalized)
+ into v_products,v_rows,v_totals;
+ return jsonb_build_object('report_date',p_date,'products',v_products,'rows',v_rows,'totals',v_totals);
+end $function$
+
+CREATE OR REPLACE FUNCTION public.admin_update_viewer_access_v3(p_user_id uuid, p_full_name text, p_is_active boolean, p_report_keys jsonb, p_date_access text, p_allow_whatsapp boolean, p_allow_csv boolean, p_custom_from_date date DEFAULT NULL::date, p_custom_to_date date DEFAULT NULL::date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare result jsonb;
+begin
+ if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required'; end if;
+ if p_date_access not in ('current_day','last_2_days','last_7_days','last_30_days','custom_range','all_dates') then raise exception 'Invalid date access option'; end if;
+ if p_date_access='custom_range' and (p_custom_from_date is null or p_custom_to_date is null) then raise exception 'Select both Custom From and To dates'; end if;
+ if p_date_access='custom_range' and p_custom_from_date>p_custom_to_date then raise exception 'Custom From date must be before To date'; end if;
+ result:=public.admin_update_viewer_v2(p_user_id,p_full_name,p_is_active,p_report_keys);
+ insert into private.viewer_app_permissions(user_id,date_access,allow_whatsapp,allow_csv,custom_from_date,custom_to_date,updated_by,updated_at)
+ values(p_user_id,p_date_access,coalesce(p_allow_whatsapp,true),coalesce(p_allow_csv,true),p_custom_from_date,p_custom_to_date,(select auth.uid()),now())
+ on conflict(user_id) do update set date_access=excluded.date_access,allow_whatsapp=excluded.allow_whatsapp,allow_csv=excluded.allow_csv,
+ custom_from_date=excluded.custom_from_date,custom_to_date=excluded.custom_to_date,updated_by=excluded.updated_by,updated_at=now();
+ return result || jsonb_build_object('success',true);
+end $function$
+
+CREATE OR REPLACE FUNCTION private.viewer_date_bounds()
+ RETURNS TABLE(min_date date, max_date date)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare mode text; from_d date; to_d date; today_d date := (now() at time zone 'Asia/Kolkata')::date;
+begin
+ if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active and p.role='viewer') then
+   return query select null::date,null::date; return;
+ end if;
+ select a.date_access,a.custom_from_date,a.custom_to_date into mode,from_d,to_d
+ from private.viewer_app_permissions a where a.user_id=(select auth.uid());
+ mode:=coalesce(mode,'all_dates');
+ if mode='current_day' then return query select today_d,today_d;
+ elsif mode='last_2_days' then return query select today_d-1,today_d;
+ elsif mode='last_7_days' then return query select today_d-6,today_d;
+ elsif mode='last_30_days' then return query select today_d-29,today_d;
+ elsif mode='custom_range' then return query select from_d,to_d;
+ else return query select null::date,null::date;
+ end if;
+end
+$function$
+
+CREATE OR REPLACE FUNCTION private.assert_viewer_date_access(p_date date)
+ RETURNS void
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare bounds record;
+begin
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.is_active and p.role in ('admin','viewer')
+  ) then
+    raise exception 'Active viewer or administrator access required';
+  end if;
 
   if exists (select 1 from public.profiles p where p.id = (select auth.uid()) and p.role = 'admin') then
     return;
@@ -4594,7 +3312,83 @@ $function$;
     raise exception 'Requested date is outside the date access assigned by the administrator';
   end if;
 end
-$function$;
+$function$
+
+CREATE OR REPLACE FUNCTION private.apply_viewer_date_range(p_date_from date, p_date_to date)
+ RETURNS TABLE(date_from date, date_to date)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare bounds record; is_admin boolean; mode text;
+begin
+ select exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active and p.role='admin') into is_admin;
+ if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active and p.role in ('admin','viewer')) then
+   raise exception 'Active viewer or administrator access required';
+ end if;
+ if is_admin then return query select p_date_from,p_date_to; return; end if;
+ select coalesce(a.date_access,'all_dates') into mode from private.viewer_app_permissions a where a.user_id=(select auth.uid());
+ mode:=coalesce(mode,'all_dates');
+ if mode='all_dates' and p_date_from is null and p_date_to is null then return query select null::date,null::date; return; end if;
+ select * into bounds from private.viewer_date_bounds();
+ if p_date_from is null or p_date_to is null then raise exception 'A From date and To date are required for this report'; end if;
+ if p_date_from>p_date_to then raise exception 'From date must be before To date'; end if;
+ if (bounds.min_date is not null and p_date_from<bounds.min_date) or (bounds.max_date is not null and p_date_to>bounds.max_date) then
+   raise exception 'Requested date range is outside the date access assigned by the administrator';
+ end if;
+ return query select p_date_from,p_date_to;
+end
+$function$
+
+CREATE OR REPLACE FUNCTION private.assert_viewer_month_access(p_month date)
+ RETURNS void
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare bounds record; month_start date; month_end date;
+begin
+ if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active and p.role in ('admin','viewer')) then
+  raise exception 'Active viewer or administrator access required';
+ end if;
+ if exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin') then return; end if;
+ if p_month is null then raise exception 'Select a valid report month'; end if;
+ select * into bounds from private.viewer_date_bounds();
+ month_start:=date_trunc('month',p_month)::date;
+ month_end:=(month_start+interval '1 month-1 day')::date;
+ if (bounds.min_date is not null and month_start<bounds.min_date) or (bounds.max_date is not null and month_end>bounds.max_date) then
+  raise exception 'This monthly report requires date access covering the full month';
+ end if;
+end
+$function$
+
+CREATE OR REPLACE FUNCTION private.assert_viewer_device_session()
+ RETURNS void
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+begin
+  -- Device/session binding intentionally disabled. Active account authorization
+  -- and per-user report/date permissions remain enforced by the calling functions.
+  return;
+end
+$function$
+
+CREATE OR REPLACE FUNCTION public.release_my_viewer_device()
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare v_session_id uuid;
+begin
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.role = 'viewer'
+  ) then
+    return;
+  end if;
 
   v_session_id := nullif((select auth.jwt())->>'session_id', '')::uuid;
   if v_session_id is not null then
@@ -4602,7 +3396,21 @@ $function$;
     where user_id = (select auth.uid()) and session_id = v_session_id;
   end if;
 end
-$function$;
+$function$
+
+CREATE OR REPLACE FUNCTION public.admin_reset_viewer_device(p_user_id uuid)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+begin
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = (select auth.uid()) and p.is_active and p.role = 'admin'
+  ) then
+    raise exception 'Active administrator access required';
+  end if;
 
   delete from private.viewer_device_sessions s
   using public.profiles target
@@ -4610,7 +3418,83 @@ $function$;
 
   return found;
 end
-$function$;
+$function$
+
+CREATE OR REPLACE FUNCTION private.can_manage_packing_bags()
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+  select exists (
+    select 1
+    from public.profiles
+    where id = (select auth.uid())
+      and is_active
+      and role = 'admin'
+  );
+$function$
+
+CREATE OR REPLACE FUNCTION public.save_packing_bag_type(p_code text, p_name text, p_product_codes text[], p_sales_channels text[], p_bags_per_mt numeric DEFAULT 20, p_damage_rate numeric DEFAULT 0.0004, p_sort_order integer DEFAULT 100)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare v_id uuid;
+begin
+  if not private.is_admin() then raise exception 'Administrator access required'; end if;
+  if nullif(btrim(p_code),'') is null or nullif(btrim(p_name),'') is null then
+    raise exception 'Bag code and name are required';
+  end if;
+  if p_bags_per_mt is null or p_bags_per_mt <= 0 then raise exception 'Bags per MT must be greater than zero'; end if;
+  if p_damage_rate is null or p_damage_rate < 0 or p_damage_rate > 0.05 then raise exception 'Invalid damage rate'; end if;
+  insert into public.packing_bag_types(code,name,product_codes,sales_channels,bags_per_mt,damage_rate,sort_order)
+  values (upper(btrim(p_code)),btrim(p_name),coalesce(p_product_codes,'{}'),coalesce(p_sales_channels,'{}'),p_bags_per_mt,p_damage_rate,coalesce(p_sort_order,100))
+  on conflict(code) do update set name=excluded.name,product_codes=excluded.product_codes,
+    sales_channels=excluded.sales_channels,bags_per_mt=excluded.bags_per_mt,
+    damage_rate=excluded.damage_rate,sort_order=excluded.sort_order,is_active=true,updated_at=now()
+  returning id into v_id;
+  return v_id;
+end;
+$function$
+
+CREATE OR REPLACE FUNCTION public.save_packing_bag_opening_balance(p_bag_type_id uuid, p_financial_year_start date, p_quantity numeric)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare v_id uuid;
+begin
+  if not private.is_admin() then raise exception 'Administrator access required'; end if;
+  if p_financial_year_start is null or extract(month from p_financial_year_start) <> 4
+     or extract(day from p_financial_year_start) <> 1 then
+    raise exception 'Opening balance date must be 1 April of the financial year';
+  end if;
+  if p_quantity is null or p_quantity < 0 then raise exception 'Opening balance cannot be negative'; end if;
+  insert into public.packing_bag_opening_balances(bag_type_id,financial_year_start,quantity,created_by)
+  values (p_bag_type_id,p_financial_year_start,p_quantity,auth.uid())
+  on conflict(bag_type_id,financial_year_start) do update
+    set quantity=excluded.quantity,updated_at=now()
+  returning id into v_id;
+  return v_id;
+end;
+$function$
+
+CREATE OR REPLACE FUNCTION public.save_packing_bag_receipts(p_entries jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare
+  v_added integer := 0;
+  v_count integer := 0;
+begin
+  if not private.can_manage_packing_bags() then
+    raise exception 'Only an active admin can enter packing bag receipts';
+  end if;
 
   if jsonb_typeof(p_entries) <> 'array' then
     raise exception 'Receipt entries must be a JSON array';
@@ -4653,7 +3537,23 @@ $function$;
   get diagnostics v_added = row_count;
   return jsonb_build_object('inserted', v_added, 'submitted', jsonb_array_length(p_entries));
 end;
-$function$;
+$function$
+
+CREATE OR REPLACE FUNCTION public.get_packing_bag_stock_statement(p_date date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_fy_start date;
+  v_month_start date;
+  v_anchor_date date;
+  v_result jsonb;
+begin
+  if p_date is null then
+    raise exception 'Select a report date';
+  end if;
 
   if not exists (
     select 1 from public.profiles
@@ -4886,7 +3786,59 @@ $function$;
 
   return v_result;
 end;
-$function$;
+$function$
+
+CREATE OR REPLACE FUNCTION public.record_app_login_failure(p_user_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+declare v_result jsonb;
+begin
+  insert into public.app_login_security(user_id, failed_attempts, is_locked, updated_at)
+  values (p_user_id, 1, false, now())
+  on conflict (user_id) do update
+    set failed_attempts = least(public.app_login_security.failed_attempts + 1, 5),
+        is_locked = (public.app_login_security.failed_attempts + 1 >= 5),
+        updated_at = now()
+  returning jsonb_build_object('failed_attempts', failed_attempts, 'is_locked', is_locked)
+  into v_result;
+  return v_result;
+end
+$function$
+
+CREATE OR REPLACE FUNCTION public.reset_app_login_security(p_user_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public'
+AS $function$
+begin
+  insert into public.app_login_security(user_id, failed_attempts, is_locked, updated_at)
+  values (p_user_id, 0, false, now())
+  on conflict (user_id) do update
+    set failed_attempts = 0, is_locked = false, updated_at = now();
+  return jsonb_build_object('success', true, 'failed_attempts', 0, 'is_locked', false);
+end
+$function$
+
+CREATE OR REPLACE FUNCTION public.get_packing_plant_integrated_report(p_report_key text, p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare
+  v_from date := coalesce(p_date_from, date_trunc('month', current_date)::date);
+  v_to date := coalesce(p_date_to, current_date);
+  v_rows jsonb;
+begin
+  if not private.is_active_user() then
+    raise exception 'Active portal account required';
+  end if;
+  if v_from > v_to then raise exception 'From date must not be after To date'; end if;
+  if v_to - v_from > (case when p_report_key = 'daily_summary' then 2000 else 1096 end) then raise exception 'Date range exceeds the configured report limit'; end if;
 
   if p_report_key = 'shift_production' then
     with adjusted as (
@@ -5058,7 +4010,20 @@ $function$;
   end if;
   return jsonb_build_object('report_key',p_report_key,'date_from',v_from,'date_to',v_to,'rows',v_rows);
 end;
-$function$;
+$function$
+
+CREATE OR REPLACE FUNCTION public.save_clinker_dispatch_details(p_rows jsonb)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare saved integer;
+begin
+  if not exists (
+    select 1 from public.profiles
+    where id=(select auth.uid()) and is_active and role in ('admin','dispatch_uploader','uploader')
+  ) then raise exception 'Dispatch uploader or administrator access required'; end if;
 
   if jsonb_typeof(p_rows)<>'array' or jsonb_array_length(p_rows) not between 1 and 500 then
     raise exception 'Upload a batch of 1 to 500 clinker invoice details';
@@ -5128,7 +4093,15 @@ $function$;
   get diagnostics saved=row_count;
   return saved;
 end
-$function$;
+$function$
+
+CREATE OR REPLACE FUNCTION public.pp_check_running_interval_overlap()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+  perform pg_advisory_xact_lock(hashtext(new.shift_id::text), hashtext(new.packer_code));
 
   if exists (
     select 1
@@ -5145,7 +4118,46 @@ $function$;
 
   return new;
 end;
-$function$;
+$function$
+
+CREATE OR REPLACE FUNCTION public.get_pp_dispatch_matches(p_date_from date, p_date_to date)
+ RETURNS TABLE(invoice_no text, dispatch_date date, vehicle_no text, product_code text, qty numeric, packslip_no text, customer_name text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+begin
+ if (select auth.uid()) is null or not exists (
+   select 1 from public.profiles p where p.id=auth.uid() and p.is_active and p.role in ('admin','uploader')
+ ) then raise exception 'Active Packing Plant uploader or administrator access required'; end if;
+ if p_date_from is null or p_date_to is null or p_date_to < p_date_from or p_date_to-p_date_from > 3 then
+   raise exception 'Dispatch match date range must be 1 to 4 consecutive days';
+ end if;
+ return query
+ select d.invoice_no,d.dispatch_date,d.vehicle_no,d.product_code,d.qty,d.packslip_no,d.customer_name
+ from private.cement_dispatch_details d
+ where d.dispatch_date between p_date_from and p_date_to
+   and nullif(trim(d.vehicle_no),'') is not null
+ order by d.dispatch_date,d.vehicle_no,d.invoice_no;
+end;
+$function$
+
+CREATE OR REPLACE FUNCTION public.get_pp_bulk_loading_transactions(p_date_from date, p_date_to date)
+ RETURNS TABLE(line_key text, pass_no text, vehicle_no text, product_code text, completion_date date, completion_time text, net_weight numeric)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+begin
+  if (select auth.uid()) is null or not exists (
+    select 1
+    from public.profiles p
+    where p.id = auth.uid()
+      and p.is_active
+      and p.role in ('admin','uploader')
+  ) then
+    raise exception 'Active Packing Plant uploader or administrator access required';
+  end if;
 
   if p_date_from is null or p_date_to is null or p_date_to < p_date_from then
     raise exception 'Select a valid bulk loading date range';
@@ -5169,7 +4181,23 @@ $function$;
     and w.second_time is not null
   order by w.second_date, w.second_time, w.vehicle_no, w.pass_no;
 end;
-$function$;
+$function$
+
+CREATE OR REPLACE FUNCTION public.get_packing_plant_stoppage_report(p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare
+  v_from date := coalesce(p_date_from, date_trunc('month', current_date)::date);
+  v_to date := coalesce(p_date_to, current_date);
+  v_rows jsonb;
+  v_running_rows jsonb;
+begin
+  if not private.is_active_user() then raise exception 'Active portal account required'; end if;
+  if v_from > v_to then raise exception 'From Date must not be after To Date'; end if;
+  if v_to - v_from > 1096 then raise exception 'Date range cannot exceed 3 years'; end if;
 
   with assets(packer_code, asset_name, min_tph, max_tph, asset_order) as (
     values ('P1'::text,'Packer 1'::text,95.0::numeric,102.0::numeric,1),
@@ -5552,7 +4580,24 @@ $function$;
 
   return jsonb_build_object('report_key','daily_stoppage','date_from',v_from,'date_to',v_to,'rows',v_rows,'running_rows',v_running_rows);
 end;
-$function$;
+$function$
+
+CREATE OR REPLACE FUNCTION public.replace_pp_attendance_range(p_date_from date, p_date_to date, p_rows jsonb, p_expected_count integer)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_count integer;
+  v_distinct integer;
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.profiles
+    where id = auth.uid() and role = 'admin' and is_active = true
+  ) then
+    raise exception 'Administrator access required';
+  end if;
 
   if p_date_from is null or p_date_to is null or p_date_from > p_date_to then
     raise exception 'Invalid attendance replacement date range';
@@ -5630,7 +4675,158 @@ $function$;
   end if;
   return v_count;
 end;
-$function$;
+$function$
+
+CREATE OR REPLACE FUNCTION public.delete_packing_bag_receipt(p_receipt_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$ declare v_deleted integer := 0; begin if not private.can_manage_packing_bags() then raise exception 'Only an active admin can remove packing bag receipts'; end if; if p_receipt_id is null then raise exception 'Receipt ID is required'; end if; delete from public.packing_bag_receipts where id=p_receipt_id; get diagnostics v_deleted = row_count; if v_deleted=0 then raise exception 'Receipt not found; it may already have been removed'; end if; return jsonb_build_object('deleted',v_deleted,'receipt_id',p_receipt_id); end; $function$
+
+CREATE OR REPLACE FUNCTION public.update_packing_bag_receipt(p_receipt_id uuid, p_bag_type_id uuid, p_receipt_date date, p_quantity numeric, p_source_ref text DEFAULT NULL::text, p_remarks text DEFAULT NULL::text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare v_updated integer := 0;
+begin
+  if not private.can_manage_packing_bags() then
+    raise exception 'Only an active admin can modify packing bag receipts';
+  end if;
+  if p_receipt_id is null or p_bag_type_id is null or p_receipt_date is null or p_quantity is null or p_quantity <= 0 then
+    raise exception 'Receipt ID, bag type, date and positive quantity are required';
+  end if;
+  if not exists(select 1 from public.packing_bag_types where id=p_bag_type_id and is_active) then
+    raise exception 'Selected bag type is invalid or inactive';
+  end if;
+  if exists (
+    select 1 from public.packing_bag_receipts r
+    where r.id <> p_receipt_id
+      and r.bag_type_id=p_bag_type_id
+      and r.receipt_date=p_receipt_date
+      and nullif(btrim(r.source_ref),'') is not distinct from nullif(btrim(p_source_ref),'')
+  ) then
+    raise exception 'Another receipt already uses this bag type, date and receipt reference';
+  end if;
+  update public.packing_bag_receipts
+  set bag_type_id=p_bag_type_id,
+      receipt_date=p_receipt_date,
+      quantity=p_quantity,
+      source_ref=nullif(btrim(p_source_ref),''),
+      remarks=nullif(btrim(p_remarks),'')
+  where id=p_receipt_id;
+  get diagnostics v_updated = row_count;
+  if v_updated=0 then raise exception 'Receipt not found; it may have been removed'; end if;
+  return jsonb_build_object('updated',v_updated,'receipt_id',p_receipt_id);
+end;
+$function$
+
+CREATE OR REPLACE FUNCTION public.save_packing_bag_usage_upload(p_entries jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'private', 'pg_temp'
+AS $function$
+declare v_saved integer := 0; v_count integer := 0;
+begin
+  if not private.is_admin() then raise exception 'Only an active administrator can upload consumption and damages'; end if;
+  if jsonb_typeof(p_entries) <> 'array' or jsonb_array_length(p_entries)=0 then
+    raise exception 'Upload must contain at least one data row';
+  end if;
+  if jsonb_array_length(p_entries)>10000 then raise exception 'Maximum 10000 rows per upload'; end if;
+  if exists (
+    select 1 from jsonb_to_recordset(p_entries) as x(bag_type_id uuid, usage_date date, consumption_qty numeric, damages_qty numeric)
+    where bag_type_id is null or usage_date is null or usage_date < date '2026-04-01'
+      or usage_date > current_date or consumption_qty is null or consumption_qty < 0
+      or damages_qty is null or damages_qty < 0
+  ) then raise exception 'Each row requires a valid bag type, date from 01-Apr-2026, and non-negative consumption and damages'; end if;
+  select count(*) into v_count
+  from jsonb_to_recordset(p_entries) as x(bag_type_id uuid)
+  left join public.packing_bag_types b on b.id=x.bag_type_id and b.is_active
+  where b.id is null;
+  if v_count>0 then raise exception 'One or more bag types are invalid or inactive'; end if;
+  if exists (
+    select 1 from jsonb_to_recordset(p_entries) as x(bag_type_id uuid, usage_date date)
+    group by bag_type_id,usage_date having count(*)>1
+  ) then raise exception 'Duplicate bag type and date rows found in this workbook. Combine them before upload.'; end if;
+  insert into public.packing_bag_usage_uploads(bag_type_id,usage_date,consumption_qty,damages_qty,remarks,created_by)
+  select x.bag_type_id,x.usage_date,x.consumption_qty,x.damages_qty,nullif(btrim(x.remarks),''),auth.uid()
+  from jsonb_to_recordset(p_entries) as x(bag_type_id uuid,usage_date date,consumption_qty numeric,damages_qty numeric,remarks text)
+  on conflict (bag_type_id,usage_date) do update set
+    consumption_qty=excluded.consumption_qty,damages_qty=excluded.damages_qty,
+    remarks=excluded.remarks,created_by=auth.uid(),updated_at=now();
+  get diagnostics v_saved=row_count;
+  return jsonb_build_object('saved',v_saved,'submitted',jsonb_array_length(p_entries),'mode','upsert');
+end; $function$
+
+CREATE OR REPLACE FUNCTION private.packing_bag_usage_daily(p_from date, p_to date)
+ RETURNS TABLE(bag_type_id uuid, usage_date date, dispatch_consumption numeric, dispatch_damages numeric, consumption_qty numeric, damages_qty numeric, has_upload boolean)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  with dispatch_daily as (
+    select b.id as bag_type_id, s.report_date as usage_date,
+           sum(s.qty*b.bags_per_mt)::numeric as dispatch_consumption,
+           round(sum(s.qty*b.bags_per_mt)*b.damage_rate)::numeric as dispatch_damages
+    from public.packing_bag_types b
+    join private.report_saved_lines s on s.kind='invoiced'
+      and s.report_date between p_from and p_to
+      and upper(btrim(s.product_code))=any(b.product_codes)
+    left join private.cement_dispatch_details d on upper(btrim(d.invoice_no))=upper(btrim(s.source_ref))
+    left join private.cancelled_dispatch_invoices c on upper(btrim(c.invoice_no))=upper(btrim(s.source_ref))
+    where b.is_active and c.invoice_no is null
+      and (cardinality(b.sales_channels)=0 or upper(btrim(coalesce(d.sales_channel,'')))=any(b.sales_channels))
+    group by b.id,s.report_date,b.damage_rate
+  ),
+  combined as (
+    select coalesce(d.bag_type_id,u.bag_type_id) as bag_type_id,
+           coalesce(d.usage_date,u.usage_date) as usage_date,
+           d.dispatch_consumption,d.dispatch_damages,
+           u.consumption_qty as uploaded_consumption,
+           u.damages_qty as uploaded_damages,
+           (u.id is not null) as has_upload
+    from dispatch_daily d
+    full outer join public.packing_bag_usage_uploads u
+      on u.bag_type_id=d.bag_type_id and u.usage_date=d.usage_date
+  )
+  select c.bag_type_id,c.usage_date,
+         c.dispatch_consumption,c.dispatch_damages,
+         case
+           when c.usage_date <= date '2026-11-18'
+             then coalesce(c.uploaded_consumption,0)::numeric
+           else coalesce(c.uploaded_consumption,c.dispatch_consumption,0)::numeric
+         end,
+         case
+           when c.usage_date <= date '2026-11-18'
+             then coalesce(c.uploaded_damages,0)::numeric
+           else coalesce(c.uploaded_damages,c.dispatch_damages,0)::numeric
+         end,
+         coalesce(c.has_upload,false)
+  from combined c
+  where c.usage_date between p_from and p_to;
+$function$
+
+CREATE OR REPLACE FUNCTION public.get_packing_plant_performance_report(p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare
+  v_from date := coalesce(p_date_from, date_trunc('month', current_date)::date);
+  v_to date := coalesce(p_date_to, current_date);
+  v_fy_start date;
+  v_rows jsonb;
+begin
+  if not private.is_active_user() then raise exception 'Active portal account required'; end if;
+  if v_from > v_to then raise exception 'From Date must not be after To Date'; end if;
+  if v_to - v_from > 1096 then raise exception 'Date range cannot exceed 3 years'; end if;
+  v_fy_start := case when extract(month from v_from)>=4
+    then make_date(extract(year from v_from)::int,4,1)
+    else make_date(extract(year from v_from)::int-1,4,1) end;
 
   with dates as (
     select generate_series(v_from,v_to,interval '1 day')::date business_date
@@ -5790,7 +4986,70 @@ $function$;
   into v_rows from output_rows;
   return jsonb_build_object('report_key','packing_plant_performance_daywise','date_from',v_from,'date_to',v_to,'rows',v_rows);
 end;
-$function$;
+$function$
+
+CREATE OR REPLACE FUNCTION public.get_packing_plant_historical_stoppage_report(p_date_from date, p_date_to date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare
+  v_rows jsonb;
+begin
+  if not private.is_active_user() then raise exception 'Active portal account required'; end if;
+  if p_date_from is null or p_date_to is null or p_date_from > p_date_to then
+    raise exception 'Valid From Date and To Date are required';
+  end if;
+  with reason_rows as (
+    select r.business_date, r.asset_name, r.stoppage_reason,
+      r.stoppage_hours, s.total_stoppage_hours, s.running_hours,
+      s.dispatch_mt, s.utilisation_percent,
+      row_number() over (partition by r.business_date,r.asset_name order by r.stoppage_reason) as stop_number
+    from public.packing_plant_historical_stoppage_reason_daily r
+    left join public.packing_plant_historical_stoppage_summary_daily s
+      on s.business_date=r.business_date and s.asset_name=r.asset_name
+    where r.business_date between p_date_from and p_date_to
+      and not exists (
+        select 1 from public.pp_shifts sh
+        join public.pp_stoppages st on st.shift_id=sh.id
+        where sh.business_date=r.business_date
+          and sh.shift_code in ('A','B','C','D')
+          and st.packer_code=case r.asset_name when 'Packer 1' then 'P1' when 'Packer 2' then 'P2' else 'P3' end
+      )
+  )
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'business_date',business_date,'asset_name',asset_name,'stop_number',stop_number,
+    'stop_time',null,'start_time',null,'duration_hours',round(stoppage_hours,2),
+    'category','Historical Aggregate','stoppage_classification','Historical Aggregate',
+    'reason',stoppage_reason,
+    'day_stoppage_hours',case when stop_number=1 then round(coalesce(total_stoppage_hours,0),2) else 0 end,
+    'day_running_hours',case when stop_number=1 then round(coalesce(running_hours,0),2) else 0 end,
+    'day_production_mt',case when stop_number=1 then round(coalesce(dispatch_mt,0),2) else 0 end,
+    'historical_aggregate',true,'utilisation_percent',utilisation_percent
+  ) order by business_date,asset_name,stop_number),'[]'::jsonb)
+  into v_rows from reason_rows;
+  return jsonb_build_object('report_key','historical_stoppage_aggregate','rows',v_rows);
+end;
+$function$
+
+CREATE OR REPLACE FUNCTION public.get_packing_plant_daily_stoppage_report(p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare
+  v_from date := coalesce(p_date_from,date_trunc('month',current_date)::date);
+  v_to date := coalesce(p_date_to,current_date);
+  v_source jsonb;
+  v_rows jsonb;
+begin
+  if not private.is_active_user() then
+    raise exception 'Active portal account required';
+  end if;
+  if v_from > v_to then raise exception 'From Date must not be after To Date'; end if;
+  if v_to-v_from > 1096 then raise exception 'Date range cannot exceed 3 years'; end if;
 
   -- Use the adjusted stop intervals as the source of actual reason hours.
   -- Planned residual hours are added by the portal only after it has merged
@@ -5942,7 +5201,31 @@ $function$;
     'running_rows','[]'::jsonb
   );
 end;
-$function$;
+$function$
+
+CREATE OR REPLACE FUNCTION public.get_packing_bag_ledger(p_from date, p_to date)
+ RETURNS TABLE(usage_date date, bag_type_id uuid, bag_code text, bag_name text, item_code text, uom text, opening_balance numeric, receipts_qty numeric, consumption_qty numeric, damages_qty numeric, closing_balance numeric, consumption_source text)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_fy_start date;
+begin
+  if p_from is null or p_to is null or p_from > p_to then
+    raise exception 'Select a valid ledger date range';
+  end if;
+  if p_to - p_from > 370 then
+    raise exception 'Ledger date range cannot exceed 371 days';
+  end if;
+  if not exists (
+    select 1 from public.profiles p
+    where p.id = auth.uid()
+      and p.is_active
+      and p.role in ('admin','viewer','uploader','dispatch_uploader')
+  ) then
+    raise exception 'Authorized packing bag access required';
+  end if;
 
   v_fy_start := make_date(
     extract(year from p_from)::integer
@@ -6015,7 +5298,56 @@ $function$;
   where bl.ledger_day between p_from and p_to
   order by bl.ledger_day,bl.ledger_sort_order,bl.ledger_bag_name;
 end;
-$function$;
+$function$
+
+CREATE OR REPLACE FUNCTION private.touch_pp_daily_stoppage_reason()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog'
+AS $function$
+begin
+  new.updated_at := now();
+  new.updated_by := (select auth.uid());
+  return new;
+end;
+$function$
+
+CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_for_date(p_shift_date date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare
+  v_shift_id uuid;
+  v_shift_creator uuid;
+  v_packer text;
+  v_asset text;
+  v_shift_code text;
+  v_shift_start integer;
+  v_shift_end integer;
+  v_candidate integer;
+  v_cursor integer;
+  v_remaining integer;
+  v_day date;
+  v_day_offset integer;
+  v_segment_start integer;
+  v_segment_end integer;
+  v_segment_minutes integer;
+  v_start_date date;
+  v_start_minute integer;
+  v_start_time time;
+  v_end_time time;
+  v_start_creator uuid;
+  v_overlap boolean;
+  v_stoppage record;
+  v_original_rows jsonb[];
+  v_source_ids uuid[];
+  v_idx integer;
+begin
+  if p_shift_date is null or p_shift_date < date '2026-11-24' then
+    return;
+  end if;
 
   perform pg_advisory_xact_lock(hashtextextended('auto-packer-cleaning:' || p_shift_date::text, 0));
 
@@ -6297,7 +5629,150 @@ $function$;
     end loop;
   end loop;
 end;
-$function$;
+$function$
+
+CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_from_running_interval()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare
+  v_old_date date;
+  v_new_date date;
+begin
+  if current_setting('app.auto_packer_cleaning_internal', true) = 'on' then
+    if tg_op = 'DELETE' then return old; else return new; end if;
+  end if;
+  if tg_op in ('UPDATE','DELETE') then
+    select business_date into v_old_date from public.pp_shifts where id = old.shift_id;
+    if v_old_date is not null then perform private.run_auto_packer_cleaning_sync(v_old_date); end if;
+  end if;
+  if tg_op in ('INSERT','UPDATE') then
+    select business_date into v_new_date from public.pp_shifts where id = new.shift_id;
+    if v_new_date is not null and v_new_date is distinct from v_old_date then
+      perform private.run_auto_packer_cleaning_sync(v_new_date);
+    elsif v_new_date is not null and tg_op = 'INSERT' then
+      perform private.run_auto_packer_cleaning_sync(v_new_date);
+    end if;
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$function$
+
+CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_from_shift()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+begin
+  if current_setting('app.auto_packer_cleaning_internal', true) = 'on' then
+    if tg_op = 'DELETE' then return old; else return new; end if;
+  end if;
+  if tg_op in ('UPDATE','DELETE') then
+    perform private.run_auto_packer_cleaning_sync(old.business_date);
+  end if;
+  if tg_op in ('INSERT','UPDATE') then
+    if tg_op = 'INSERT' or new.business_date is distinct from old.business_date or new.shift_code is distinct from old.shift_code then
+      perform private.run_auto_packer_cleaning_sync(new.business_date);
+    end if;
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$function$
+
+CREATE OR REPLACE FUNCTION private.run_auto_packer_cleaning_sync(p_business_date date)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare
+  v_previous_guard text;
+begin
+  if p_business_date is null or current_setting('app.auto_packer_cleaning_internal', true) = 'on' then
+    return;
+  end if;
+  v_previous_guard := coalesce(current_setting('app.auto_packer_cleaning_internal', true), 'off');
+  perform set_config('app.auto_packer_cleaning_internal', 'on', true);
+  perform private.sync_auto_packer_cleaning_for_date(p_business_date);
+  perform private.sync_auto_packer_cleaning_for_date(p_business_date - 1);
+  perform set_config('app.auto_packer_cleaning_internal', v_previous_guard, true);
+end;
+$function$
+
+CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_from_stoppage()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare
+  v_old_date date;
+  v_new_date date;
+begin
+  if current_setting('app.auto_packer_cleaning_internal', true) = 'on' then
+    if tg_op = 'DELETE' then return old; else return new; end if;
+  end if;
+  if tg_op in ('UPDATE','DELETE') then
+    select business_date into v_old_date from public.pp_shifts where id = old.shift_id;
+    if v_old_date is not null then perform private.run_auto_packer_cleaning_sync(v_old_date); end if;
+  end if;
+  if tg_op in ('INSERT','UPDATE') then
+    select business_date into v_new_date from public.pp_shifts where id = new.shift_id;
+    if v_new_date is not null and v_new_date is distinct from v_old_date then
+      perform private.run_auto_packer_cleaning_sync(v_new_date);
+    elsif v_new_date is not null and tg_op = 'INSERT' then
+      perform private.run_auto_packer_cleaning_sync(v_new_date);
+    end if;
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$function$
+
+CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_from_daily_reason()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+begin
+  if current_setting('app.auto_packer_cleaning_internal', true) = 'on' then
+    if tg_op = 'DELETE' then return old; else return new; end if;
+  end if;
+  if tg_op in ('UPDATE','DELETE') then
+    perform private.run_auto_packer_cleaning_sync(old.business_date);
+  end if;
+  if tg_op in ('INSERT','UPDATE') then
+    if tg_op = 'INSERT' or new.business_date is distinct from old.business_date then
+      perform private.run_auto_packer_cleaning_sync(new.business_date);
+    end if;
+  end if;
+  if tg_op = 'DELETE' then return old; end if;
+  return new;
+end;
+$function$
+
+CREATE OR REPLACE FUNCTION private.reject_overlapping_pp_daily_stoppage_reason()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+declare
+  v_start timestamp without time zone;
+  v_end timestamp without time zone;
+  v_other record;
+  v_lock_date date;
+begin
+  if current_setting('app.auto_packer_cleaning_internal', true) = 'on'
+     or coalesce(new.auto_generated, false) then
+    return new;
+  end if;
 
   if new.start_time is null or new.end_time is null then
     return new;
@@ -6391,7 +5866,20 @@ $function$;
 
   return new;
 end;
-$function$;
+$function$
+
+CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_from_stoppage_statement()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+    declare
+      v_date record;
+    begin
+      if current_setting('app.auto_packer_cleaning_internal', true) = 'on' then
+        return null;
+      end if;
 
       if tg_op in ('UPDATE','DELETE') then
         for v_date in execute
@@ -6417,7 +5905,30 @@ $function$;
 
       return null;
     end;
-    $function$;
+    $function$
+
+CREATE OR REPLACE FUNCTION public.replace_packing_plant_shift_stoppages(p_shift_id uuid, p_stoppages jsonb)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'pg_catalog', 'public', 'private', 'auth'
+AS $function$
+    declare
+      v_business_date date;
+      v_previous_guard text;
+    begin
+      if not private.is_active_user() then
+        raise exception 'Active portal account required';
+      end if;
+      if not exists (
+        select 1 from public.profiles
+        where id=auth.uid() and role in ('admin','uploader')
+      ) then
+        raise exception 'Uploader or administrator access required';
+      end if;
+      if jsonb_typeof(coalesce(p_stoppages,'[]'::jsonb)) <> 'array' then
+        raise exception 'Stoppage rows must be supplied as a JSON array';
+      end if;
 
       select business_date into v_business_date
         from public.pp_shifts
@@ -6460,22 +5971,165 @@ $function$;
       perform set_config('app.auto_packer_cleaning_internal',v_previous_guard,true);
       perform private.run_auto_packer_cleaning_sync(v_business_date);
     end;
-    $function$;
+    $function$
+
+alter table "private"."clinker_dispatch_invoices" enable row level security;
+alter table "private"."clinker_dispatch_source_files" enable row level security;
+alter table "private"."packing_plant_quantity_reconciliation_audit" enable row level security;
+alter table "private"."viewer_app_permissions" enable row level security;
+alter table "private"."viewer_device_sessions" enable row level security;
+alter table "private"."viewer_report_permissions" enable row level security;
+alter table "private"."weighbridge_completed" enable row level security;
+alter table "private"."weighbridge_outside_gate" enable row level security;
+alter table "private"."weighbridge_under_loading" enable row level security;
+alter table "private"."weighbridge_upload_log" enable row level security;
+alter table "public"."app_login_security" enable row level security;
+alter table "public"."app_report_activity" enable row level security;
+alter table "public"."app_user_sessions" enable row level security;
+alter table "public"."packing_bag_opening_balances" enable row level security;
+alter table "public"."packing_bag_receipts" enable row level security;
+alter table "public"."packing_bag_types" enable row level security;
+alter table "public"."packing_bag_usage_uploads" enable row level security;
+alter table "public"."packing_plant_grade_performance_daily" enable row level security;
+alter table "public"."packing_plant_historical_stoppage_reason_daily" enable row level security;
+alter table "public"."packing_plant_historical_stoppage_summary_daily" enable row level security;
+alter table "public"."pp_attendance" enable row level security;
+alter table "public"."pp_auto_packer_cleaning_adjustments" enable row level security;
+alter table "public"."pp_bag_counting_sessions" enable row level security;
+alter table "public"."pp_daily_stoppage_reasons" enable row level security;
+alter table "public"."pp_employees" enable row level security;
+alter table "public"."pp_holidays" enable row level security;
+alter table "public"."pp_overtime_entries" enable row level security;
+alter table "public"."pp_packslip_timestamps" enable row level security;
+alter table "public"."pp_production" enable row level security;
+alter table "public"."pp_running_intervals" enable row level security;
+alter table "public"."pp_shift_staff" enable row level security;
+alter table "public"."pp_shifts" enable row level security;
+alter table "public"."pp_stoppage_reasons" enable row level security;
+alter table "public"."pp_stoppages" enable row level security;
+alter table "public"."pp_truck_loading" enable row level security;
+alter table "public"."profiles" enable row level security;
+alter table "public"."report_summaries" enable row level security;
+alter table "public"."report_uploads" enable row level security;
+
+create policy "Active users read packing bag opening balances" on "public"."packing_bag_opening_balances" as permissive for select to "authenticated" using (( SELECT private.is_active_user() AS is_active_user));
+create policy "Active users read packing bag receipts" on "public"."packing_bag_receipts" as permissive for select to "authenticated" using (( SELECT private.is_active_user() AS is_active_user));
+create policy "Active users read packing bag types" on "public"."packing_bag_types" as permissive for select to "authenticated" using (( SELECT private.is_active_user() AS is_active_user));
+create policy "Admins manage packing bag usage uploads" on "public"."packing_bag_usage_uploads" as permissive for all to "authenticated" using (private.is_admin()) with check (private.is_admin());
+create policy "Admins manage historical packing performance" on "public"."packing_plant_grade_performance_daily" as permissive for all to "authenticated" using (private.is_admin()) with check (private.is_admin());
+create policy "Active users read historical stoppage reasons" on "public"."packing_plant_historical_stoppage_reason_daily" as permissive for select to "authenticated" using (private.is_active_user());
+create policy "Admins manage historical stoppage reasons" on "public"."packing_plant_historical_stoppage_reason_daily" as permissive for all to "authenticated" using (private.is_admin()) with check (private.is_admin());
+create policy "Admins manage historical stoppage summaries" on "public"."packing_plant_historical_stoppage_summary_daily" as permissive for all to "authenticated" using (private.is_admin()) with check (private.is_admin());
+create policy "Active users read pp attendance" on "public"."pp_attendance" as permissive for select to "authenticated" using (private.is_active_user());
+create policy "Admins and uploaders submit attendance" on "public"."pp_attendance" as permissive for insert to "authenticated" with check ((private.is_active_user() AND (created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))));
+create policy "Only admins delete attendance" on "public"."pp_attendance" as permissive for delete to "authenticated" using ((private.is_active_user() AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.role = 'admin'::text))))));
+create policy "Only admins update attendance" on "public"."pp_attendance" as permissive for update to "authenticated" using ((private.is_active_user() AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.role = 'admin'::text)))))) with check ((private.is_active_user() AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.role = 'admin'::text))))));
+create policy "Active users read pp bag counting sessions" on "public"."pp_bag_counting_sessions" as permissive for select to "authenticated" using (private.is_active_user());
+create policy "Operators manage pp bag counting sessions" on "public"."pp_bag_counting_sessions" as permissive for all to "authenticated" using ((private.is_active_user() AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text]))))))) with check ((private.is_active_user() AND (imported_by = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))));
+create policy "Active users read daily stoppage reasons" on "public"."pp_daily_stoppage_reasons" as permissive for select to "authenticated" using (private.is_active_user());
+create policy "Administrators delete daily stoppage reasons" on "public"."pp_daily_stoppage_reasons" as permissive for delete to "authenticated" using (( SELECT private.is_admin() AS is_admin));
+create policy "Administrators update daily stoppage reasons" on "public"."pp_daily_stoppage_reasons" as permissive for update to "authenticated" using (( SELECT private.is_admin() AS is_admin)) with check (( SELECT private.is_admin() AS is_admin));
+create policy "Operators add daily stoppage reasons" on "public"."pp_daily_stoppage_reasons" as permissive for insert to "authenticated" with check ((private.is_active_user() AND (created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))));
+create policy "Active users read pp employees" on "public"."pp_employees" as permissive for select to "authenticated" using (private.is_active_user());
+create policy "Admins manage pp employees" on "public"."pp_employees" as permissive for all to "authenticated" using ((private.is_active_user() AND private.is_admin())) with check ((private.is_active_user() AND private.is_admin() AND (created_by = auth.uid())));
+create policy "Active users read pp holidays" on "public"."pp_holidays" as permissive for select to "authenticated" using (private.is_active_user());
+create policy "Admins manage pp holidays" on "public"."pp_holidays" as permissive for all to "authenticated" using ((private.is_active_user() AND private.is_admin())) with check ((private.is_active_user() AND private.is_admin() AND (created_by = auth.uid())));
+create policy "Active users read pp overtime entries" on "public"."pp_overtime_entries" as permissive for select to "authenticated" using (private.is_active_user());
+create policy "Admins and uploaders insert pp overtime entries" on "public"."pp_overtime_entries" as permissive for insert to "authenticated" with check ((private.is_active_user() AND (created_by = ( SELECT auth.uid() AS uid)) AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))));
+create policy "Only admins delete pp overtime entries" on "public"."pp_overtime_entries" as permissive for delete to "authenticated" using ((private.is_active_user() AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.role = 'admin'::text))))));
+create policy "Only admins update pp overtime entries" on "public"."pp_overtime_entries" as permissive for update to "authenticated" using ((private.is_active_user() AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.role = 'admin'::text)))))) with check ((private.is_active_user() AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = ( SELECT auth.uid() AS uid)) AND (p.role = 'admin'::text))))));
+create policy "pp_packslip_timestamps_read" on "public"."pp_packslip_timestamps" as permissive for select to "authenticated" using ((EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = auth.uid()) AND (p.is_active = true) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text, 'viewer'::text]))))));
+create policy "pp_packslip_timestamps_update" on "public"."pp_packslip_timestamps" as permissive for update to "authenticated" using ((EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = auth.uid()) AND (p.is_active = true) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))) with check ((EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = auth.uid()) AND (p.is_active = true) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text]))))));
+create policy "pp_packslip_timestamps_write" on "public"."pp_packslip_timestamps" as permissive for insert to "authenticated" with check ((EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = auth.uid()) AND (p.is_active = true) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text]))))));
+create policy "Active users read pp production" on "public"."pp_production" as permissive for select to "authenticated" using (private.is_active_user());
+create policy "Operators manage pp production" on "public"."pp_production" as permissive for all to "authenticated" using ((private.is_active_user() AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text]))))))) with check ((private.is_active_user() AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))));
+create policy "Active users read pp intervals" on "public"."pp_running_intervals" as permissive for select to "authenticated" using (private.is_active_user());
+create policy "Operators manage pp intervals" on "public"."pp_running_intervals" as permissive for all to "authenticated" using ((private.is_active_user() AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text]))))))) with check ((private.is_active_user() AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))));
+create policy "Active users read pp shift staff" on "public"."pp_shift_staff" as permissive for select to "authenticated" using (private.is_active_user());
+create policy "Operators manage pp shift staff" on "public"."pp_shift_staff" as permissive for all to "authenticated" using ((private.is_active_user() AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text]))))))) with check ((private.is_active_user() AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))));
+create policy "Active users read pp shifts" on "public"."pp_shifts" as permissive for select to "authenticated" using (private.is_active_user());
+create policy "Operators manage pp shifts" on "public"."pp_shifts" as permissive for all to "authenticated" using ((private.is_active_user() AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text]))))))) with check ((private.is_active_user() AND (created_by = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))));
+create policy "Active users read pp reasons" on "public"."pp_stoppage_reasons" as permissive for select to "authenticated" using (private.is_active_user());
+create policy "Admins manage pp reasons" on "public"."pp_stoppage_reasons" as permissive for all to "authenticated" using ((private.is_active_user() AND private.is_admin())) with check ((private.is_active_user() AND private.is_admin() AND (created_by = auth.uid())));
+create policy "Active users read pp stoppages" on "public"."pp_stoppages" as permissive for select to "authenticated" using (private.is_active_user());
+create policy "Administrators delete pp stoppages" on "public"."pp_stoppages" as permissive for delete to "authenticated" using (private.is_admin());
+create policy "Administrators update pp stoppages" on "public"."pp_stoppages" as permissive for update to "authenticated" using (private.is_admin()) with check (private.is_admin());
+create policy "Operators insert pp stoppages" on "public"."pp_stoppages" as permissive for insert to "authenticated" with check ((private.is_active_user() AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))));
+create policy "Active users read pp truck loading" on "public"."pp_truck_loading" as permissive for select to "authenticated" using (private.is_active_user());
+create policy "Operators manage pp truck loading" on "public"."pp_truck_loading" as permissive for all to "authenticated" using ((private.is_active_user() AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text]))))))) with check ((private.is_active_user() AND (created_by = auth.uid()) AND (EXISTS ( SELECT 1
+   FROM profiles p
+  WHERE ((p.id = auth.uid()) AND (p.role = ANY (ARRAY['admin'::text, 'uploader'::text])))))));
+create policy "Admins manage profiles" on "public"."profiles" as permissive for update to "authenticated" using (( SELECT private.is_admin() AS is_admin)) with check (( SELECT private.is_admin() AS is_admin));
+create policy "Profiles visible to self or admin" on "public"."profiles" as permissive for select to "authenticated" using (((id = ( SELECT auth.uid() AS uid)) OR ( SELECT private.is_admin() AS is_admin)));
+create policy "Active users read summaries within assigned date range" on "public"."report_summaries" as permissive for select to public using ((private.is_active_user() AND (private.is_admin() OR (EXISTS ( SELECT 1
+   FROM (report_uploads u
+     CROSS JOIN LATERAL private.viewer_date_bounds() b(min_date, max_date))
+  WHERE ((u.id = report_summaries.upload_id) AND ((b.min_date IS NULL) OR (u.report_date >= b.min_date)) AND ((b.max_date IS NULL) OR (u.report_date <= b.max_date))))))));
+create policy "Admins insert summaries" on "public"."report_summaries" as permissive for insert to "authenticated" with check ((( SELECT private.is_admin() AS is_admin) AND (EXISTS ( SELECT 1
+   FROM report_uploads u
+  WHERE ((u.id = report_summaries.upload_id) AND (u.uploaded_by = ( SELECT auth.uid() AS uid)))))));
+create policy "Active users read uploads within assigned date range" on "public"."report_uploads" as permissive for select to public using ((private.is_active_user() AND (private.is_admin() OR (EXISTS ( SELECT 1
+   FROM private.viewer_date_bounds() b(min_date, max_date)
+  WHERE (((b.min_date IS NULL) OR (report_uploads.report_date >= b.min_date)) AND ((b.max_date IS NULL) OR (report_uploads.report_date <= b.max_date))))))));
+create policy "Admins delete uploads" on "public"."report_uploads" as permissive for delete to "authenticated" using (( SELECT private.is_admin() AS is_admin));
+create policy "Admins insert uploads" on "public"."report_uploads" as permissive for insert to "authenticated" with check ((( SELECT private.is_admin() AS is_admin) AND (uploaded_by = ( SELECT auth.uid() AS uid))));
 
 CREATE TRIGGER pp_daily_reasons_auto_packer_cleaning AFTER INSERT OR DELETE OR UPDATE ON pp_daily_stoppage_reasons FOR EACH ROW EXECUTE FUNCTION private.sync_auto_packer_cleaning_from_daily_reason();
-
 CREATE TRIGGER pp_daily_reasons_reject_overlapping_intervals BEFORE INSERT OR UPDATE OF business_date, asset_name, start_time, end_time ON pp_daily_stoppage_reasons FOR EACH ROW EXECUTE FUNCTION private.reject_overlapping_pp_daily_stoppage_reason();
-
 CREATE TRIGGER touch_pp_daily_stoppage_reason BEFORE UPDATE ON pp_daily_stoppage_reasons FOR EACH ROW EXECUTE FUNCTION private.touch_pp_daily_stoppage_reason();
-
 CREATE TRIGGER pp_running_intervals_auto_packer_cleaning AFTER INSERT OR DELETE OR UPDATE ON pp_running_intervals FOR EACH ROW EXECUTE FUNCTION private.sync_auto_packer_cleaning_from_running_interval();
-
 CREATE TRIGGER pp_running_intervals_no_overlap BEFORE INSERT OR UPDATE OF shift_id, packer_code, start_minute, end_minute ON pp_running_intervals FOR EACH ROW EXECUTE FUNCTION pp_check_running_interval_overlap();
-
 CREATE TRIGGER pp_shifts_auto_packer_cleaning AFTER INSERT OR DELETE OR UPDATE OF business_date, shift_code ON pp_shifts FOR EACH ROW EXECUTE FUNCTION private.sync_auto_packer_cleaning_from_shift();
-
 CREATE TRIGGER pp_stoppages_auto_cleaning_delete AFTER DELETE ON pp_stoppages REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION private.sync_auto_packer_cleaning_from_stoppage_statement();
-
 CREATE TRIGGER pp_stoppages_auto_cleaning_insert AFTER INSERT ON pp_stoppages REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION private.sync_auto_packer_cleaning_from_stoppage_statement();
-
 CREATE TRIGGER pp_stoppages_auto_cleaning_update AFTER UPDATE ON pp_stoppages REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION private.sync_auto_packer_cleaning_from_stoppage_statement();
