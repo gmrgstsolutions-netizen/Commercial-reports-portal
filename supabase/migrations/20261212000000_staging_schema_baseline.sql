@@ -933,6 +933,8 @@ CREATE INDEX report_summaries_upload_idx ON public.report_summaries USING btree 
 CREATE INDEX report_uploads_date_idx ON public.report_uploads USING btree (report_date DESC, uploaded_at DESC);
 CREATE UNIQUE INDEX report_uploads_date_year_unique ON public.report_uploads USING btree (report_date, year_type);
 
+SET check_function_bodies = off;
+
 CREATE OR REPLACE FUNCTION private.is_active_user()
  RETURNS boolean
  LANGUAGE sql
@@ -5972,6 +5974,7 @@ AS $function$
       perform private.run_auto_packer_cleaning_sync(v_business_date);
     end;
     $function$;
+SET check_function_bodies = on;
 
 alter table "private"."clinker_dispatch_invoices" enable row level security;
 alter table "private"."clinker_dispatch_source_files" enable row level security;
