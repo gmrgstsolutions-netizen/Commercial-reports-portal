@@ -6,6 +6,28 @@
 do $migration$
 declare
   v_stop text;
+  v_cleaner text;
+  v_old_stop_join text := '    from targets t join public.pp_stoppages st on st.shift_id=t.shift_id and st.packer_code=t.packer_code';
+  v_new_stop_join text := $stopjoin$
+    from targets t
+    join (
+      select distinct on (shift_id,packer_code,start_minute,end_minute,category,reason_snapshot,stoppage_classification) *
+      from public.pp_stoppages
+      order by shift_id,packer_code,start_minute,end_minute,category,reason_snapshot,stoppage_classification,created_at,id
+    ) st on st.shift_id=t.shift_id and st.packer_code=t.packer_code
+$stopjoin$;
+  v_old_source_ids text := 'v_source_ids := array_append(v_source_ids, v_stoppage.id);';
+  v_new_source_ids text := $sourceids$
+v_source_ids := v_source_ids || array(
+  select st.id
+  from public.pp_stoppages st
+  where st.shift_id=v_stoppage.shift_id
+    and st.packer_code=v_packer
+    and st.start_minute=v_segment_start
+    and st.end_minute >= v_segment_end
+    and lower(st.reason_snapshot) like '%no trucks for loading%'
+);
+$sourceids$;
   v_start integer;
   v_end integer;
   v_new text;
@@ -75,6 +97,15 @@ $cte$;
   end if;
   v_stop := replace(v_stop, v_old_json, v_new_json);
 
+  -- Repeated identical No-trucks rows must not be treated as independent
+  -- blockers for a cleaning interval. Keep all source rows in storage, but
+  -- exclude every matching duplicate from the overlap guard and collapse
+  -- identical stoppage rows in the report projection.
+  if position(v_old_stop_join in v_stop) = 0 then
+    raise exception 'Expected stoppage source join not found; refusing partial update';
+  end if;
+  v_stop := replace(v_stop, v_old_stop_join, v_new_stop_join);
+
   v_start := strpos(v_stop, '  daily_adjustment as (');
   v_end := v_start + strpos(substr(v_stop, v_start), '  shift_targets as (') - 1;
   if v_start = 0 or v_end <= v_start then
@@ -130,5 +161,12 @@ $cte$;
   end if;
 
   execute v_stop;
+
+  v_cleaner := pg_get_functiondef('private.sync_auto_packer_cleaning_for_date(date)'::regprocedure);
+  if position(v_old_source_ids in v_cleaner) = 0 then
+    raise exception 'Expected cleaning duplicate-source selection not found; refusing partial update';
+  end if;
+  v_cleaner := replace(v_cleaner, v_old_source_ids, v_new_source_ids);
+  execute v_cleaner;
 end
 $migration$;
