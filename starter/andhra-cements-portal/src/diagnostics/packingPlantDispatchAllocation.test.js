@@ -78,6 +78,11 @@ test("automatic Packer Cleaning follows the last qualifying run in A, B and C sh
   assert.doesNotMatch(newCPlacement, /v_shift_end\s*-\s*30|05:30/);
 });
 
+test("internal automatic-cleaning archive is not exposed through the public Data API", () => {
+  assert.match(migration, /alter table public\.pp_auto_packer_cleaning_adjustments enable row level security/i);
+  assert.match(migration, /revoke all privileges on table public\.pp_auto_packer_cleaning_adjustments from public, anon, authenticated/i);
+});
+
 test("migration declares report TPH replacement variables only once", () => {
   assert.equal((migration.match(/v_old_tph text :=/g) || []).length, 1);
   assert.equal((migration.match(/v_new_tph text :=/g) || []).length, 1);
