@@ -68,7 +68,7 @@ test("migration removes running-minute production ceilings and hard-coded Shift 
 });
 
 test("Daily Stoppage Report preserves adjusted minute-level running and stoppage totals", () => {
-  assert.match(reportSource, /group\.dayRunningHours = rawDayRunningHours;/);
+  assert.match(reportSource, /group\.dayRunningHours = rawDayRunningHours == null \? null : rawDayRunningHours;/);
   assert.doesNotMatch(reportSource, /Math\.round\(rawDayRunningHours \* 60 \/ 5\)/);
   assert.match(reportSource, /function normalizeClockMinute\(value\)/);
   assert.doesNotMatch(reportSource, /Math\.round\(Number\(group\.dayRunningHours\)\*60\/5\)\*5/);
