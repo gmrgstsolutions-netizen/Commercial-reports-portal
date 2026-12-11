@@ -52,8 +52,9 @@ function hourClock(value) {
   return Math.floor(minutes / 60) + ":" + String(minutes % 60).padStart(2, "0");
 }
 
-// Daily Stoppage Report presentation: round recorded clock times to 5-minute
-// increments without changing the saved source intervals.
+// Daily Stoppage Report presentation keeps the adjusted report's minute
+// precision. Five-minute rounding here would make displayed stoppage duration
+// disagree with the shared adjusted running/stoppage calculation.
 function clockMinutes(value) {
   const match = String(value ?? "").trim().match(/^(\d{1,2}):(\d{2})(?::\d{2})?$/);
   if (!match) return null;
@@ -61,13 +62,12 @@ function clockMinutes(value) {
   if (minutes > 59 || hours > 24 || (hours === 24 && minutes !== 0)) return null;
   return hours * 60 + minutes;
 }
-function roundClockToFive(value) {
+function normalizeClockMinute(value) {
   if (value === null || value === undefined || value === "") return null;
   const minutes = clockMinutes(value);
   if (minutes === null) return String(value);
-  const rounded = Math.round(minutes / 5) * 5;
-  if (rounded >= 1440) return "24:00";
-  return String(Math.floor(rounded / 60)).padStart(2, "0") + ":" + String(rounded % 60).padStart(2, "0");
+  if (minutes >= 1440) return "24:00";
+  return String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
 }
 function reportDurationHours(item) {
   // Use the exact adjusted report clock times. Rounding both endpoints to
@@ -376,9 +376,9 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       const hasRunningRecord = intervalRunning > 0 || summaryRunning > 0;
       group.hasRunningRecord = hasRunningRecord;
       const rawDayRunningHours = intervalRunning > 0 ? intervalRunning : (hasRunningRecord ? summaryRunning : null);
-      // Daily summary hours must follow the same five-minute clock precision as operating entries.
-      // Round running time once to the nearest five minutes, then derive stoppage as the exact 24-hour balance.
-      group.dayRunningHours = rawDayRunningHours == null ? null : Math.round(rawDayRunningHours * 60 / 5) * 5 / 60;
+      // Preserve the adjusted minute-level runtime from the shared report RPC.
+      // Derive stoppage from the same exact 24-hour balance; never round to 5 minutes.
+      group.dayRunningHours = rawDayRunningHours == null ? null : rawDayRunningHours;
       group.dayStoppageHours = hasRunningRecord
         ? Math.max(0, 24 - group.dayRunningHours)
         : null;
@@ -1128,7 +1128,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       [2,3,4,5].forEach(r=>{const c=ws.getCell("C"+r);c.font={name:"Calibri",size:r===5?9:10,bold:true,color:{argb:r===4?"FFC00000":"FF000000"}};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFD2DCEB"}};c.alignment={horizontal:r===5?"right":"center",vertical:"middle"};c.border={top:{style:"thin"},bottom:{style:r===5?"medium":"thin"},left:{style:"thin"},right:{style:"thin"}};});
       const logo=workbook.addImage({base64:"data:image/png;base64,"+logoBase64.trim(),extension:"png"});ws.addImage(logo,{tl:{col:1,row:1},ext:{width:50,height:42}});
       ["Month","Date","STOPs in a Day","Stop","Start","Duration","Reason for Stoppage","Stoppage Category","Production"].forEach((h,i)=>{const c=ws.getCell(7,i+2);c.value=h;c.font={name:"Calibri",size:9,bold:true};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFDCE6F2"}};c.alignment={horizontal:"center",vertical:"middle",wrapText:true};c.border={top:{style:"medium"},bottom:{style:"medium"},left:{style:"thin"},right:{style:"thin"}};});
-      const clockText=v=>{const x=roundClockToFive(v);if(!x)return "";const m=String(x).match(/(\d{1,2}):(\d{2})/);return m?String(Number(m[1]))+"."+m[2]:String(x);};const durationText=v=>{const h=Number(v);if(!Number.isFinite(h))return "";const m=Math.max(0,Math.round(h*60));return String(Math.floor(m/60))+"."+String(m%60).padStart(2,"0");};const border={top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}};
+      const clockText=v=>{const x=normalizeClockMinute(v);if(!x)return "";const m=String(x).match(/(\d{1,2}):(\d{2})/);return m?String(Number(m[1]))+"."+m[2]:String(x);};const durationText=v=>{const h=Number(v);if(!Number.isFinite(h))return "";const m=Math.max(0,Math.round(h*60));return String(Math.floor(m/60))+"."+String(m%60).padStart(2,"0");};const border={top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}};
       let rn=8;const order={"Packer 1":1,"Packer 2":2,"Packer 3":3};const groups=visiblePackerStoppageGroups.filter(g=>order[g.asset]).sort((a,b)=>String(a.date).localeCompare(String(b.date))||order[a.asset]-order[b.asset]);
       for(const g of groups){const section=ws.getRow(rn);ws.mergeCells(rn,2,rn,10);section.getCell(2).value=g.asset.toUpperCase().replace("PACKER ","PACKER-");section.getCell(2).font={name:"Calibri",size:10,bold:true};section.getCell(2).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFD2DCEB"}};section.getCell(2).alignment={horizontal:"center"};section.getCell(2).border=border;rn++;
         const ds=g.rows.filter(x=>x.stop_number!==null&&x.stop_number!==undefined).sort((a,b)=>Number(a.stop_number)-Number(b.stop_number));const summary=g.rows.find(x=>x.day_production_mt!==null&&x.day_production_mt!==undefined)||g.rows[0]||{};const items=ds.length?ds:[null];
@@ -1220,8 +1220,8 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           row.getCell(2).value = item ? (item.stop_number??index+1) : "";
           row.getCell(3).value = group.date ? new Date(group.date+"T00:00:00Z") : "";
           row.getCell(4).value = details[0]?.category==="Historical Aggregate" ? "Historical" : details.length;
-          const exactStopTime = item?.stop_time ? roundClockToFive(item.stop_time) : null;
-          const exactStartTime = item?.start_time ? roundClockToFive(item.start_time) : null;
+          const exactStopTime = item?.stop_time ? normalizeClockMinute(item.stop_time) : null;
+          const exactStartTime = item?.start_time ? normalizeClockMinute(item.start_time) : null;
           const roundedStartMinute = exactStopTime ? clockMinutes(exactStopTime) : null;
           let roundedEndMinute = exactStartTime ? clockMinutes(exactStartTime) : null;
           if (roundedStartMinute != null && roundedEndMinute != null && roundedEndMinute < roundedStartMinute) roundedEndMinute += 1440;
@@ -1248,8 +1248,8 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         });
         const last = rowNo-1;
         for(const col of [10,11,12]) ws.mergeCells(first,col,last,col);
-        ws.getCell(first,10).value=group.dayStoppageHours==null?null:Math.round(Number(group.dayStoppageHours)*60/5)*5/1440;
-        ws.getCell(first,11).value=group.dayRunningHours==null?null:Math.round(Number(group.dayRunningHours)*60/5)*5/1440;
+        ws.getCell(first,10).value=group.dayStoppageHours==null?null:Number(group.dayStoppageHours)/24;
+        ws.getCell(first,11).value=group.dayRunningHours==null?null:Number(group.dayRunningHours)/24;
         ws.getCell(first,12).value=group.dayProductionMt==null?null:Number(group.dayProductionMt);
         ws.getCell(first,10).numFmt="[h]:mm"; ws.getCell(first,11).numFmt="[h]:mm"; ws.getCell(first,12).numFmt="0.00";
         for(const col of [10,11,12]){
@@ -1517,7 +1517,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     {busy && <div className="panel"><p>Loading report from Supabase…</p></div>}
     {!busy && data && <div className="panel">
       <div className="panel-title"><h3>{selected.label}</h3><span className="pill">{rows.length.toLocaleString("en-IN")} rows · MT where applicable</span></div>
-      {(rows.length || (["daily_stoppage","packer_stoppage"].includes(reportKey) && stoppageGroups.length)) ? reportKey === "packer_stoppage" ? <div className="stoppage-report"><div className="stoppage-report-heading"><img alt="Andhra Cements" src={"data:image/png;base64," + logoBase64.trim()} /><div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI</span><b>PACKER-WISE STOPPAGE REPORT</b><small>{fromDate===toDate?"Date: "+reportDate(fromDate):"Period: "+reportDate(fromDate)+" to "+reportDate(toDate)}</small></div></div><div className="table-scroll"><table className="stoppage-master-table"><colgroup>{["10%","12%","11%","8%","8%","9%","25%","10%","7%"].map((w,i)=><col key={i} style={{width:w}} />)}</colgroup><thead><tr>{["Month","Date","STOPs in a Day","Stop","Start","Duration","Reason for Stoppage","Stoppage Category","Production"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{(selectedPacker==="All Packers"?["Packer 1","Packer 2","Packer 3"]:[selectedPacker]).map(asset=><React.Fragment key={asset}><tr className="stoppage-asset-title"><td colSpan={9}>{asset.toUpperCase().replace("PACKER ","PACKER-")}</td></tr>{visiblePackerStoppageGroups.filter(g=>g.asset===asset).map((g,gi)=>{const ds=g.rows.filter(x=>x.stop_number!==null&&x.stop_number!==undefined).sort((a,b)=>Number(a.stop_number)-Number(b.stop_number));const summary=g.rows.find(x=>x.day_production_mt!==null&&x.day_production_mt!==undefined)||g.rows[0]||{};const items=ds.length?ds:[null];return items.map((item,i)=>{const dt=new Date(g.date+"T00:00:00");const month=dt.toLocaleDateString("en-GB",{month:"short",year:"2-digit"}).replace(" ","-");const clockText=v=>{const x=roundClockToFive(v);if(!x)return "";const m=String(x).match(/(\d{1,2}):(\d{2})/);return m?String(Number(m[1]))+"."+m[2]:String(x);};const durationText=v=>{const h=Number(v);if(!Number.isFinite(h))return "";const m=Math.max(0,Math.round(h*60));return String(Math.floor(m/60))+"."+String(m%60).padStart(2,"0");};return <tr key={g.date+"-"+gi+"-"+i}><td>{month}</td><td>{reportDate(g.date).replaceAll("-",".")}</td><td>{item?.reason?g.rows.filter(x=>String(x.reason||"").trim().toLowerCase()===String(item.reason).trim().toLowerCase()).length:""}</td><td>{clockText(item?.stop_time)}</td><td>{clockText(item?.start_time)}</td><td>{durationText(item?.duration_hours)}</td><td>{item?.reason??(Number(summary.day_stoppage_hours)>0?"Reason not yet entered":"No stoppage recorded")}</td><td>{displayStoppageCategory(item?.category??item?.stoppage_classification??"")}</td><td>{i===0?reportNumber(summary.day_production_mt||0):""}</td></tr>;});})}</React.Fragment>)}</tbody></table></div></div>: reportKey === "daily_running_hours" ? <div className="stoppage-report running-hours-report">
+      {(rows.length || (["daily_stoppage","packer_stoppage"].includes(reportKey) && stoppageGroups.length)) ? reportKey === "packer_stoppage" ? <div className="stoppage-report"><div className="stoppage-report-heading"><img alt="Andhra Cements" src={"data:image/png;base64," + logoBase64.trim()} /><div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI</span><b>PACKER-WISE STOPPAGE REPORT</b><small>{fromDate===toDate?"Date: "+reportDate(fromDate):"Period: "+reportDate(fromDate)+" to "+reportDate(toDate)}</small></div></div><div className="table-scroll"><table className="stoppage-master-table"><colgroup>{["10%","12%","11%","8%","8%","9%","25%","10%","7%"].map((w,i)=><col key={i} style={{width:w}} />)}</colgroup><thead><tr>{["Month","Date","STOPs in a Day","Stop","Start","Duration","Reason for Stoppage","Stoppage Category","Production"].map(h=><th key={h}>{h}</th>)}</tr></thead><tbody>{(selectedPacker==="All Packers"?["Packer 1","Packer 2","Packer 3"]:[selectedPacker]).map(asset=><React.Fragment key={asset}><tr className="stoppage-asset-title"><td colSpan={9}>{asset.toUpperCase().replace("PACKER ","PACKER-")}</td></tr>{visiblePackerStoppageGroups.filter(g=>g.asset===asset).map((g,gi)=>{const ds=g.rows.filter(x=>x.stop_number!==null&&x.stop_number!==undefined).sort((a,b)=>Number(a.stop_number)-Number(b.stop_number));const summary=g.rows.find(x=>x.day_production_mt!==null&&x.day_production_mt!==undefined)||g.rows[0]||{};const items=ds.length?ds:[null];return items.map((item,i)=>{const dt=new Date(g.date+"T00:00:00");const month=dt.toLocaleDateString("en-GB",{month:"short",year:"2-digit"}).replace(" ","-");const clockText=v=>{const x=normalizeClockMinute(v);if(!x)return "";const m=String(x).match(/(\d{1,2}):(\d{2})/);return m?String(Number(m[1]))+"."+m[2]:String(x);};const durationText=v=>{const h=Number(v);if(!Number.isFinite(h))return "";const m=Math.max(0,Math.round(h*60));return String(Math.floor(m/60))+"."+String(m%60).padStart(2,"0");};return <tr key={g.date+"-"+gi+"-"+i}><td>{month}</td><td>{reportDate(g.date).replaceAll("-",".")}</td><td>{item?.reason?g.rows.filter(x=>String(x.reason||"").trim().toLowerCase()===String(item.reason).trim().toLowerCase()).length:""}</td><td>{clockText(item?.stop_time)}</td><td>{clockText(item?.start_time)}</td><td>{durationText(item?.duration_hours)}</td><td>{item?.reason??(Number(summary.day_stoppage_hours)>0?"Reason not yet entered":"No stoppage recorded")}</td><td>{displayStoppageCategory(item?.category??item?.stoppage_classification??"")}</td><td>{i===0?reportNumber(summary.day_production_mt||0):""}</td></tr>;});})}</React.Fragment>)}</tbody></table></div></div>: reportKey === "daily_running_hours" ? <div className="stoppage-report running-hours-report">
         <div className="stoppage-report-heading">
           <img alt="Andhra Cements" src={"data:image/png;base64," + logoBase64.trim()} />
           <div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI</span><b>DAILY PACKER RUNNING HOURS REPORT</b><small>{fromDate === toDate ? "Date: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") : "Period: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") + " to " + new Date(toDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</small></div>
@@ -1584,11 +1584,11 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
                     <td>{item?.stop_number??""}</td>
                     <td>{new Date((item?.calendar_date || group.date)+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</td>
                     <td>{details[0]?.category==="Historical Aggregate"?"Historical":details.length}</td>
-                    <td>{item?.stop_time ? roundClockToFive(item.stop_time) : ""}</td>
-                    <td>{item?.start_time ? roundClockToFive(item.start_time) : ""}</td>
+                    <td>{item?.stop_time ? normalizeClockMinute(item.stop_time) : ""}</td>
+                    <td>{item?.start_time ? normalizeClockMinute(item.start_time) : ""}</td>
                     <td>{item?.duration_hours==null?"":hourClock((() => {
-                      const start = clockMinutes(roundClockToFive(item.stop_time));
-                      let end = clockMinutes(roundClockToFive(item.start_time));
+                      const start = clockMinutes(normalizeClockMinute(item.stop_time));
+                      let end = clockMinutes(normalizeClockMinute(item.start_time));
                       if (start == null || end == null) return reportDurationHours(item);
                       if (end < start) end += 1440;
                       return Math.max(0,end-start)/60;
