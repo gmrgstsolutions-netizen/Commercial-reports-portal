@@ -192,5 +192,10 @@ $cte$;
   v_cleaner := replace(v_cleaner, v_old_archive, v_new_archive);
   v_cleaner := replace(v_cleaner, v_old_tail_condition, v_new_tail_condition);
   execute v_cleaner;
+
+  -- Rebuild the affected 10-Dec-2026 shift cleanings after the new generator
+  -- is installed. The operation archives the exact original No-trucks rows
+  -- before replacing their cleaning windows and is transactionally reversible.
+  perform private.run_auto_packer_cleaning_sync(date '2026-12-10');
 end
 $migration$;
