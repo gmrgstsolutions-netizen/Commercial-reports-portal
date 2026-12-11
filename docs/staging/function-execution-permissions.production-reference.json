@@ -1,0 +1,730 @@
+[
+  {
+    "schema_name": "private",
+    "function_name": "apply_viewer_date_range",
+    "identity_arguments": "p_date_from date, p_date_to date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": false
+  },
+  {
+    "schema_name": "private",
+    "function_name": "assert_viewer_date_access",
+    "identity_arguments": "p_date date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": false
+  },
+  {
+    "schema_name": "private",
+    "function_name": "assert_viewer_device_session",
+    "identity_arguments": "",
+    "anon_execute": true,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "private",
+    "function_name": "assert_viewer_month_access",
+    "identity_arguments": "p_month date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": false
+  },
+  {
+    "schema_name": "private",
+    "function_name": "can_manage_packing_bags",
+    "identity_arguments": "",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": false
+  },
+  {
+    "schema_name": "private",
+    "function_name": "can_upload",
+    "identity_arguments": "",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": false
+  },
+  {
+    "schema_name": "private",
+    "function_name": "clinker_customer_report_data",
+    "identity_arguments": "p_date date",
+    "anon_execute": false,
+    "authenticated_execute": false,
+    "service_role_execute": false
+  },
+  {
+    "schema_name": "private",
+    "function_name": "handle_new_user",
+    "identity_arguments": "",
+    "anon_execute": false,
+    "authenticated_execute": false,
+    "service_role_execute": false
+  },
+  {
+    "schema_name": "private",
+    "function_name": "is_active_user",
+    "identity_arguments": "",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": false
+  },
+  {
+    "schema_name": "private",
+    "function_name": "is_admin",
+    "identity_arguments": "",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": false
+  },
+  {
+    "schema_name": "private",
+    "function_name": "packing_bag_usage_daily",
+    "identity_arguments": "p_from date, p_to date",
+    "anon_execute": false,
+    "authenticated_execute": false,
+    "service_role_execute": false
+  },
+  {
+    "schema_name": "private",
+    "function_name": "reject_overlapping_pp_daily_stoppage_reason",
+    "identity_arguments": "",
+    "anon_execute": false,
+    "authenticated_execute": false,
+    "service_role_execute": false
+  },
+  {
+    "schema_name": "private",
+    "function_name": "run_auto_packer_cleaning_sync",
+    "identity_arguments": "p_business_date date",
+    "anon_execute": true,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "private",
+    "function_name": "sync_auto_packer_cleaning_for_date",
+    "identity_arguments": "p_shift_date date",
+    "anon_execute": true,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "private",
+    "function_name": "sync_auto_packer_cleaning_from_daily_reason",
+    "identity_arguments": "",
+    "anon_execute": true,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "private",
+    "function_name": "sync_auto_packer_cleaning_from_running_interval",
+    "identity_arguments": "",
+    "anon_execute": true,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "private",
+    "function_name": "sync_auto_packer_cleaning_from_shift",
+    "identity_arguments": "",
+    "anon_execute": true,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "private",
+    "function_name": "sync_auto_packer_cleaning_from_stoppage",
+    "identity_arguments": "",
+    "anon_execute": true,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "private",
+    "function_name": "sync_auto_packer_cleaning_from_stoppage_statement",
+    "identity_arguments": "",
+    "anon_execute": true,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "private",
+    "function_name": "touch_pp_daily_stoppage_reason",
+    "identity_arguments": "",
+    "anon_execute": false,
+    "authenticated_execute": false,
+    "service_role_execute": false
+  },
+  {
+    "schema_name": "private",
+    "function_name": "viewer_date_bounds",
+    "identity_arguments": "",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": false
+  },
+  {
+    "schema_name": "public",
+    "function_name": "admin_delete_flash_message",
+    "identity_arguments": "p_id uuid",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "admin_list_app_users",
+    "identity_arguments": "",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "admin_list_flash_messages",
+    "identity_arguments": "",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "admin_reset_viewer_device",
+    "identity_arguments": "p_user_id uuid",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "admin_save_flash_message",
+    "identity_arguments": "p_id uuid, p_message text, p_priority integer, p_style text, p_starts_at timestamp with time zone, p_ends_at timestamp with time zone, p_is_active boolean",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "admin_save_flash_settings",
+    "identity_arguments": "p_cement_daily_target_qty numeric, p_clinker_daily_target_qty numeric, p_automatic_enabled boolean",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "admin_update_viewer",
+    "identity_arguments": "p_user_id uuid, p_full_name text, p_is_active boolean, p_report_keys jsonb",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "admin_update_viewer_access_v3",
+    "identity_arguments": "p_user_id uuid, p_full_name text, p_is_active boolean, p_report_keys jsonb, p_date_access text, p_allow_whatsapp boolean, p_allow_csv boolean, p_custom_from_date date, p_custom_to_date date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "admin_update_viewer_v2",
+    "identity_arguments": "p_user_id uuid, p_full_name text, p_is_active boolean, p_report_keys jsonb",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "commit_report_lines",
+    "identity_arguments": "p_import_id uuid, p_expected_count integer",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "complete_initial_password_change",
+    "identity_arguments": "",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "delete_packing_bag_receipt",
+    "identity_arguments": "p_receipt_id uuid",
+    "anon_execute": true,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_app_flash_messages",
+    "identity_arguments": "",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_clinker_customer_report",
+    "identity_arguments": "p_date date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_invoice_filter_suggestions",
+    "identity_arguments": "p_field text, p_query text, p_months jsonb, p_date_from date, p_date_to date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_invoice_wise_report",
+    "identity_arguments": "p_month date, p_invno text, p_dispatchdate text, p_customer text, p_warehouse text, p_itemcode text, p_saleschannel text, p_oano text, p_packslipno text, p_vehicleno text, p_shippingstate text, p_district text, p_transporter text, p_limit integer",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_invoice_wise_report_v2",
+    "identity_arguments": "p_months jsonb, p_date_from date, p_date_to date, p_invno text, p_dispatchdate text, p_customer text, p_warehouse text, p_itemcode text, p_saleschannel text, p_oano text, p_packslipno text, p_vehicleno text, p_shippingstate text, p_district text, p_transporter text, p_limit integer",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_latest_data_upload",
+    "identity_arguments": "",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_latest_data_upload_details",
+    "identity_arguments": "",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_month_wise_yearly_report",
+    "identity_arguments": "p_fy_start integer",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_my_app_access",
+    "identity_arguments": "",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_packing_bag_ledger",
+    "identity_arguments": "p_from date, p_to date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_packing_bag_stock_statement",
+    "identity_arguments": "p_date date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_packing_plant_daily_stoppage_report",
+    "identity_arguments": "p_date_from date, p_date_to date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_packing_plant_historical_stoppage_report",
+    "identity_arguments": "p_date_from date, p_date_to date",
+    "anon_execute": true,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_packing_plant_integrated_report",
+    "identity_arguments": "p_report_key text, p_date_from date, p_date_to date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_packing_plant_performance_report",
+    "identity_arguments": "p_date_from date, p_date_to date",
+    "anon_execute": true,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_packing_plant_stoppage_report",
+    "identity_arguments": "p_date_from date, p_date_to date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_pp_bulk_loading_transactions",
+    "identity_arguments": "p_date_from date, p_date_to date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_pp_dispatch_matches",
+    "identity_arguments": "p_date_from date, p_date_to date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_report_daily_totals",
+    "identity_arguments": "",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_scrap_invoice_filter_suggestions",
+    "identity_arguments": "p_field text, p_query text, p_months jsonb, p_date_from date, p_date_to date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_scrap_invoice_wise_report",
+    "identity_arguments": "p_date date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_scrap_invoice_wise_report_v2",
+    "identity_arguments": "p_months jsonb, p_date_from date, p_date_to date, p_invno text, p_invoicedate text, p_itemcode text, p_customercode text, p_customer text, p_vehicleno text, p_destination text, p_state text, p_limit integer",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_scrap_sales_report",
+    "identity_arguments": "p_date date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_shift_incharge",
+    "identity_arguments": "p_report_type text, p_report_date date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_state_district_report",
+    "identity_arguments": "p_date date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_trade_non_dispatches",
+    "identity_arguments": "p_month date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_transporter_day_wise_report",
+    "identity_arguments": "p_date date",
+    "anon_execute": true,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_transporter_dispatch_report",
+    "identity_arguments": "p_date date",
+    "anon_execute": true,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_under_loading_report",
+    "identity_arguments": "p_date date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_weighbridge_latest_dates",
+    "identity_arguments": "p_date date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_weighbridge_outside_report",
+    "identity_arguments": "p_date date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_weighbridge_pending_report",
+    "identity_arguments": "p_date date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_weighbridge_product_summary",
+    "identity_arguments": "p_date date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_weighbridge_raw_material_report",
+    "identity_arguments": "p_date_from date, p_date_to date, p_pass_no text, p_rf_code text, p_vehicle_no text, p_dc_no text, p_material text, p_supplier text, p_transporter text, p_shift text, p_limit integer",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_weighbridge_report",
+    "identity_arguments": "p_date date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_weighbridge_report_base",
+    "identity_arguments": "p_date date",
+    "anon_execute": false,
+    "authenticated_execute": false,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "get_weighbridge_transaction_report",
+    "identity_arguments": "p_date_from date, p_date_to date",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "pp_check_running_interval_overlap",
+    "identity_arguments": "",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "record_app_login_failure",
+    "identity_arguments": "p_user_id uuid",
+    "anon_execute": false,
+    "authenticated_execute": false,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "release_my_viewer_device",
+    "identity_arguments": "",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "replace_packing_plant_shift_stoppages",
+    "identity_arguments": "p_shift_id uuid, p_stoppages jsonb",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "replace_pp_attendance_range",
+    "identity_arguments": "p_date_from date, p_date_to date, p_rows jsonb, p_expected_count integer",
+    "anon_execute": true,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "replace_weighbridge_snapshot",
+    "identity_arguments": "p_kind text, p_rows jsonb, p_source_file text",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "reset_app_login_security",
+    "identity_arguments": "p_user_id uuid",
+    "anon_execute": false,
+    "authenticated_execute": false,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "save_cancelled_dispatch_invoices",
+    "identity_arguments": "p_rows jsonb",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "save_cement_dispatch_details",
+    "identity_arguments": "p_rows jsonb",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "save_clinker_dispatch_details",
+    "identity_arguments": "p_rows jsonb",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "save_packing_bag_opening_balance",
+    "identity_arguments": "p_bag_type_id uuid, p_financial_year_start date, p_quantity numeric",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "save_packing_bag_receipts",
+    "identity_arguments": "p_entries jsonb",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "save_packing_bag_type",
+    "identity_arguments": "p_code text, p_name text, p_product_codes text[], p_sales_channels text[], p_bags_per_mt numeric, p_damage_rate numeric, p_sort_order integer",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "save_packing_bag_usage_upload",
+    "identity_arguments": "p_entries jsonb",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "save_report_history",
+    "identity_arguments": "p_year_type text, p_source_file_name text, p_source_row_count integer, p_source_checksum text, p_reports jsonb",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "save_report_upload",
+    "identity_arguments": "p_report_date date, p_year_type text, p_source_file_name text, p_source_row_count integer, p_source_checksum text, p_summaries jsonb",
+    "anon_execute": true,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "save_scrap_sales",
+    "identity_arguments": "p_rows jsonb",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "save_shift_incharge",
+    "identity_arguments": "p_report_type text, p_shift_incharge_name text",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "save_weighbridge_completed",
+    "identity_arguments": "p_rows jsonb, p_source_file text",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "stage_report_lines",
+    "identity_arguments": "p_import_id uuid, p_lines jsonb",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  },
+  {
+    "schema_name": "public",
+    "function_name": "update_packing_bag_receipt",
+    "identity_arguments": "p_receipt_id uuid, p_bag_type_id uuid, p_receipt_date date, p_quantity numeric, p_source_ref text, p_remarks text",
+    "anon_execute": false,
+    "authenticated_execute": true,
+    "service_role_execute": true
+  }
+]
