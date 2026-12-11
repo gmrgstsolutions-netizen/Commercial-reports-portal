@@ -1,5 +1,6 @@
 import React,{useMemo,useState} from "react";
 import * as XLSX from "xlsx";
+import { normalizeInvoiceKey } from "./dispatch/invoiceKey.js";
 
 const clean=v=>String(v??"").replace(/\u00a0/g," ").trim();
 const norm=v=>clean(v).toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -26,7 +27,6 @@ async function readSheet(file,required,label){
   }
   throw new Error(label+" headers not found. Required: "+required.join(", "));
 }
-function invoiceKey(v){return clean(v).toUpperCase();}
 async function sha256(file){
  if(!globalThis.crypto?.subtle)return "Unavailable in this browser context";
  const bytes=await file.arrayBuffer();
@@ -57,8 +57,8 @@ export default function CementTradeReconciliation(){
     readSheet(tradeFile,["Invno","Dispatchdate","Itemcode","Qty"],"Trade/Non-Trade")
    ]);
    const cIndex=new Map(),tIndex=new Map(),issues=[];
-   for(const row of cement.rows){const key=invoiceKey(row.record[cement.headers.find(h=>norm(h)==="invno")]);if(!key){issues.push("Cement row "+row.excelRow+": invoice number missing.");continue;}if(cIndex.has(key))issues.push("Cement workbook has duplicate invoice "+key+" at rows "+cIndex.get(key).excelRow+" and "+row.excelRow+".");else cIndex.set(key,row);const date=row.record[cement.headers.find(h=>norm(h)==="dispatchdate")],item=row.record[cement.headers.find(h=>norm(h)==="itemcode")],qty=row.record[cement.headers.find(h=>norm(h)==="qty")];if(!validDate(date))issues.push("Cement row "+row.excelRow+": Dispatchdate is blank or invalid.");if(empty(item))issues.push("Cement row "+row.excelRow+": ItemCode is blank.");if(numeric(qty)===null||numeric(qty)<0)issues.push("Cement row "+row.excelRow+": Qty must be a valid non-negative number.");}
-   for(const row of trade.rows){const key=invoiceKey(row.record[trade.headers.find(h=>norm(h)==="invno")]);if(!key){issues.push("Trade/Non-Trade row "+row.excelRow+": invoice number missing.");continue;}if(tIndex.has(key))issues.push("Trade/Non-Trade workbook has duplicate invoice "+key+" at rows "+tIndex.get(key).excelRow+" and "+row.excelRow+".");else tIndex.set(key,row);const date=row.record[trade.headers.find(h=>norm(h)==="dispatchdate")],item=row.record[trade.headers.find(h=>norm(h)==="itemcode")],qty=row.record[trade.headers.find(h=>norm(h)==="qty")];if(!validDate(date))issues.push("Trade/Non-Trade row "+row.excelRow+": Dispatchdate is blank or invalid.");if(empty(item))issues.push("Trade/Non-Trade row "+row.excelRow+": Itemcode is blank.");if(numeric(qty)===null||numeric(qty)<0)issues.push("Trade/Non-Trade row "+row.excelRow+": Qty must be a valid non-negative number.");}
+   for(const row of cement.rows){const key=normalizeInvoiceKey(row.record[cement.headers.find(h=>norm(h)==="invno")]);if(!key){issues.push("Cement row "+row.excelRow+": invoice number missing.");continue;}if(cIndex.has(key))issues.push("Cement workbook has duplicate invoice "+key+" at rows "+cIndex.get(key).excelRow+" and "+row.excelRow+".");else cIndex.set(key,row);const date=row.record[cement.headers.find(h=>norm(h)==="dispatchdate")],item=row.record[cement.headers.find(h=>norm(h)==="itemcode")],qty=row.record[cement.headers.find(h=>norm(h)==="qty")];if(!validDate(date))issues.push("Cement row "+row.excelRow+": Dispatchdate is blank or invalid.");if(empty(item))issues.push("Cement row "+row.excelRow+": ItemCode is blank.");if(numeric(qty)===null||numeric(qty)<0)issues.push("Cement row "+row.excelRow+": Qty must be a valid non-negative number.");}
+   for(const row of trade.rows){const key=normalizeInvoiceKey(row.record[trade.headers.find(h=>norm(h)==="invno")]);if(!key){issues.push("Trade/Non-Trade row "+row.excelRow+": invoice number missing.");continue;}if(tIndex.has(key))issues.push("Trade/Non-Trade workbook has duplicate invoice "+key+" at rows "+tIndex.get(key).excelRow+" and "+row.excelRow+".");else tIndex.set(key,row);const date=row.record[trade.headers.find(h=>norm(h)==="dispatchdate")],item=row.record[trade.headers.find(h=>norm(h)==="itemcode")],qty=row.record[trade.headers.find(h=>norm(h)==="qty")];if(!validDate(date))issues.push("Trade/Non-Trade row "+row.excelRow+": Dispatchdate is blank or invalid.");if(empty(item))issues.push("Trade/Non-Trade row "+row.excelRow+": Itemcode is blank.");if(numeric(qty)===null||numeric(qty)<0)issues.push("Trade/Non-Trade row "+row.excelRow+": Qty must be a valid non-negative number.");}
    const unmatchedC=[...cIndex.keys()].filter(k=>!tIndex.has(k)),unmatchedT=[...tIndex.keys()].filter(k=>!cIndex.has(k));
    if(unmatchedC.length)issues.push(unmatchedC.length+" Cement invoices have no Trade/Non-Trade match: "+unmatchedC.slice(0,12).join(", ")+(unmatchedC.length>12?" …":""));
    if(unmatchedT.length)issues.push(unmatchedT.length+" Trade/Non-Trade invoices have no Cement match: "+unmatchedT.slice(0,12).join(", ")+(unmatchedT.length>12?" …":""));
