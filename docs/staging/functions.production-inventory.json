@@ -1,0 +1,1101 @@
+{
+  "functions": [
+    {
+      "schema_name": "private",
+      "function_name": "apply_viewer_date_range",
+      "identity_arguments": "p_date_from date, p_date_to date",
+      "return_type": "TABLE(date_from date, date_to date)",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "private",
+      "function_name": "assert_viewer_date_access",
+      "identity_arguments": "p_date date",
+      "return_type": "void",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "private",
+      "function_name": "assert_viewer_device_session",
+      "identity_arguments": "",
+      "return_type": "void",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "private",
+      "function_name": "assert_viewer_month_access",
+      "identity_arguments": "p_month date",
+      "return_type": "void",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "private",
+      "function_name": "can_manage_packing_bags",
+      "identity_arguments": "",
+      "return_type": "boolean",
+      "language": "sql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "private",
+      "function_name": "can_upload",
+      "identity_arguments": "",
+      "return_type": "boolean",
+      "language": "sql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "private",
+      "function_name": "clinker_customer_report_data",
+      "identity_arguments": "p_date date",
+      "return_type": "jsonb",
+      "language": "sql",
+      "security_definer": false,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "private",
+      "function_name": "handle_new_user",
+      "identity_arguments": "",
+      "return_type": "trigger",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "private",
+      "function_name": "is_active_user",
+      "identity_arguments": "",
+      "return_type": "boolean",
+      "language": "sql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "private",
+      "function_name": "is_admin",
+      "identity_arguments": "",
+      "return_type": "boolean",
+      "language": "sql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "private",
+      "function_name": "packing_bag_usage_daily",
+      "identity_arguments": "p_from date, p_to date",
+      "return_type": "TABLE(bag_type_id uuid, usage_date date, dispatch_consumption numeric, dispatch_damages numeric, consumption_qty numeric, damages_qty numeric, has_upload boolean)",
+      "language": "sql",
+      "security_definer": true,
+      "config": [
+        "search_path=\"\""
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "private",
+      "function_name": "reject_overlapping_pp_daily_stoppage_reason",
+      "identity_arguments": "",
+      "return_type": "trigger",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "private",
+      "function_name": "run_auto_packer_cleaning_sync",
+      "identity_arguments": "p_business_date date",
+      "return_type": "void",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "private",
+      "function_name": "sync_auto_packer_cleaning_for_date",
+      "identity_arguments": "p_shift_date date",
+      "return_type": "void",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "private",
+      "function_name": "sync_auto_packer_cleaning_from_daily_reason",
+      "identity_arguments": "",
+      "return_type": "trigger",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "private",
+      "function_name": "sync_auto_packer_cleaning_from_running_interval",
+      "identity_arguments": "",
+      "return_type": "trigger",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "private",
+      "function_name": "sync_auto_packer_cleaning_from_shift",
+      "identity_arguments": "",
+      "return_type": "trigger",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "private",
+      "function_name": "sync_auto_packer_cleaning_from_stoppage",
+      "identity_arguments": "",
+      "return_type": "trigger",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "private",
+      "function_name": "sync_auto_packer_cleaning_from_stoppage_statement",
+      "identity_arguments": "",
+      "return_type": "trigger",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "private",
+      "function_name": "touch_pp_daily_stoppage_reason",
+      "identity_arguments": "",
+      "return_type": "trigger",
+      "language": "plpgsql",
+      "security_definer": false,
+      "config": [
+        "search_path=pg_catalog"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "private",
+      "function_name": "viewer_date_bounds",
+      "identity_arguments": "",
+      "return_type": "TABLE(min_date date, max_date date)",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "admin_delete_flash_message",
+      "identity_arguments": "p_id uuid",
+      "return_type": "void",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "admin_list_app_users",
+      "identity_arguments": "",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "admin_list_flash_messages",
+      "identity_arguments": "",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "admin_reset_viewer_device",
+      "identity_arguments": "p_user_id uuid",
+      "return_type": "boolean",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "admin_save_flash_message",
+      "identity_arguments": "p_id uuid, p_message text, p_priority integer, p_style text, p_starts_at timestamp with time zone, p_ends_at timestamp with time zone, p_is_active boolean",
+      "return_type": "uuid",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "admin_save_flash_settings",
+      "identity_arguments": "p_cement_daily_target_qty numeric, p_clinker_daily_target_qty numeric, p_automatic_enabled boolean",
+      "return_type": "void",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "admin_update_viewer",
+      "identity_arguments": "p_user_id uuid, p_full_name text, p_is_active boolean, p_report_keys jsonb",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "admin_update_viewer_access_v3",
+      "identity_arguments": "p_user_id uuid, p_full_name text, p_is_active boolean, p_report_keys jsonb, p_date_access text, p_allow_whatsapp boolean, p_allow_csv boolean, p_custom_from_date date, p_custom_to_date date",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "admin_update_viewer_v2",
+      "identity_arguments": "p_user_id uuid, p_full_name text, p_is_active boolean, p_report_keys jsonb",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "commit_report_lines",
+      "identity_arguments": "p_import_id uuid, p_expected_count integer",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "complete_initial_password_change",
+      "identity_arguments": "",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "delete_packing_bag_receipt",
+      "identity_arguments": "p_receipt_id uuid",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_app_flash_messages",
+      "identity_arguments": "",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_clinker_customer_report",
+      "identity_arguments": "p_date date",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_invoice_filter_suggestions",
+      "identity_arguments": "p_field text, p_query text, p_months jsonb, p_date_from date, p_date_to date",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_invoice_wise_report",
+      "identity_arguments": "p_month date, p_invno text, p_dispatchdate text, p_customer text, p_warehouse text, p_itemcode text, p_saleschannel text, p_oano text, p_packslipno text, p_vehicleno text, p_shippingstate text, p_district text, p_transporter text, p_limit integer",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_invoice_wise_report_v2",
+      "identity_arguments": "p_months jsonb, p_date_from date, p_date_to date, p_invno text, p_dispatchdate text, p_customer text, p_warehouse text, p_itemcode text, p_saleschannel text, p_oano text, p_packslipno text, p_vehicleno text, p_shippingstate text, p_district text, p_transporter text, p_limit integer",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_latest_data_upload",
+      "identity_arguments": "",
+      "return_type": "timestamp with time zone",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_latest_data_upload_details",
+      "identity_arguments": "",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_month_wise_yearly_report",
+      "identity_arguments": "p_fy_start integer",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_my_app_access",
+      "identity_arguments": "",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_packing_bag_ledger",
+      "identity_arguments": "p_from date, p_to date",
+      "return_type": "TABLE(usage_date date, bag_type_id uuid, bag_code text, bag_name text, item_code text, uom text, opening_balance numeric, receipts_qty numeric, consumption_qty numeric, damages_qty numeric, closing_balance numeric, consumption_source text)",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=\"\""
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_packing_bag_stock_statement",
+      "identity_arguments": "p_date date",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=\"\""
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_packing_plant_daily_stoppage_report",
+      "identity_arguments": "p_date_from date, p_date_to date",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_packing_plant_historical_stoppage_report",
+      "identity_arguments": "p_date_from date, p_date_to date",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_packing_plant_integrated_report",
+      "identity_arguments": "p_report_key text, p_date_from date, p_date_to date",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_packing_plant_performance_report",
+      "identity_arguments": "p_date_from date, p_date_to date",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_packing_plant_stoppage_report",
+      "identity_arguments": "p_date_from date, p_date_to date",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_pp_bulk_loading_transactions",
+      "identity_arguments": "p_date_from date, p_date_to date",
+      "return_type": "TABLE(line_key text, pass_no text, vehicle_no text, product_code text, completion_date date, completion_time text, net_weight numeric)",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_pp_dispatch_matches",
+      "identity_arguments": "p_date_from date, p_date_to date",
+      "return_type": "TABLE(invoice_no text, dispatch_date date, vehicle_no text, product_code text, qty numeric, packslip_no text, customer_name text)",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_report_daily_totals",
+      "identity_arguments": "",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_scrap_invoice_filter_suggestions",
+      "identity_arguments": "p_field text, p_query text, p_months jsonb, p_date_from date, p_date_to date",
+      "return_type": "TABLE(value text)",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_scrap_invoice_wise_report",
+      "identity_arguments": "p_date date",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_scrap_invoice_wise_report_v2",
+      "identity_arguments": "p_months jsonb, p_date_from date, p_date_to date, p_invno text, p_invoicedate text, p_itemcode text, p_customercode text, p_customer text, p_vehicleno text, p_destination text, p_state text, p_limit integer",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_scrap_sales_report",
+      "identity_arguments": "p_date date",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_shift_incharge",
+      "identity_arguments": "p_report_type text, p_report_date date",
+      "return_type": "text",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_state_district_report",
+      "identity_arguments": "p_date date",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_trade_non_dispatches",
+      "identity_arguments": "p_month date",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_transporter_day_wise_report",
+      "identity_arguments": "p_date date",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_transporter_dispatch_report",
+      "identity_arguments": "p_date date",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_under_loading_report",
+      "identity_arguments": "p_date date",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_weighbridge_latest_dates",
+      "identity_arguments": "p_date date",
+      "return_type": "jsonb",
+      "language": "sql",
+      "security_definer": true,
+      "config": [
+        "search_path=\"\""
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_weighbridge_outside_report",
+      "identity_arguments": "p_date date",
+      "return_type": "TABLE(category text, material text, qty numeric, trucks bigint)",
+      "language": "sql",
+      "security_definer": true,
+      "config": [
+        "search_path=\"\""
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_weighbridge_pending_report",
+      "identity_arguments": "p_date date",
+      "return_type": "TABLE(category text, material text, qty numeric, trucks bigint)",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=\"\""
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_weighbridge_product_summary",
+      "identity_arguments": "p_date date",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_weighbridge_raw_material_report",
+      "identity_arguments": "p_date_from date, p_date_to date, p_pass_no text, p_rf_code text, p_vehicle_no text, p_dc_no text, p_material text, p_supplier text, p_transporter text, p_shift text, p_limit integer",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_weighbridge_report",
+      "identity_arguments": "p_date date",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_weighbridge_report_base",
+      "identity_arguments": "p_date date",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "get_weighbridge_transaction_report",
+      "identity_arguments": "p_date_from date, p_date_to date",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "pp_check_running_interval_overlap",
+      "identity_arguments": "",
+      "return_type": "trigger",
+      "language": "plpgsql",
+      "security_definer": false,
+      "config": [
+        "search_path=public, pg_temp"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "record_app_login_failure",
+      "identity_arguments": "p_user_id uuid",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "release_my_viewer_device",
+      "identity_arguments": "",
+      "return_type": "void",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "replace_packing_plant_shift_stoppages",
+      "identity_arguments": "p_shift_id uuid, p_stoppages jsonb",
+      "return_type": "void",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private, auth"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "replace_pp_attendance_range",
+      "identity_arguments": "p_date_from date, p_date_to date, p_rows jsonb, p_expected_count integer",
+      "return_type": "integer",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=public"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "replace_weighbridge_snapshot",
+      "identity_arguments": "p_kind text, p_rows jsonb, p_source_file text",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "reset_app_login_security",
+      "identity_arguments": "p_user_id uuid",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "save_cancelled_dispatch_invoices",
+      "identity_arguments": "p_rows jsonb",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "save_cement_dispatch_details",
+      "identity_arguments": "p_rows jsonb",
+      "return_type": "integer",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "save_clinker_dispatch_details",
+      "identity_arguments": "p_rows jsonb",
+      "return_type": "integer",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "save_packing_bag_opening_balance",
+      "identity_arguments": "p_bag_type_id uuid, p_financial_year_start date, p_quantity numeric",
+      "return_type": "uuid",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "save_packing_bag_receipts",
+      "identity_arguments": "p_entries jsonb",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "save_packing_bag_type",
+      "identity_arguments": "p_code text, p_name text, p_product_codes text[], p_sales_channels text[], p_bags_per_mt numeric, p_damage_rate numeric, p_sort_order integer",
+      "return_type": "uuid",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "save_packing_bag_usage_upload",
+      "identity_arguments": "p_entries jsonb",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=public, private, pg_temp"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "save_report_history",
+      "identity_arguments": "p_year_type text, p_source_file_name text, p_source_row_count integer, p_source_checksum text, p_reports jsonb",
+      "return_type": "integer",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "save_report_upload",
+      "identity_arguments": "p_report_date date, p_year_type text, p_source_file_name text, p_source_row_count integer, p_source_checksum text, p_summaries jsonb",
+      "return_type": "uuid",
+      "language": "plpgsql",
+      "security_definer": false,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "save_scrap_sales",
+      "identity_arguments": "p_rows jsonb",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "save_shift_incharge",
+      "identity_arguments": "p_report_type text, p_shift_incharge_name text",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "save_weighbridge_completed",
+      "identity_arguments": "p_rows jsonb, p_source_file text",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "stage_report_lines",
+      "identity_arguments": "p_import_id uuid, p_lines jsonb",
+      "return_type": "integer",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    },
+    {
+      "schema_name": "public",
+      "function_name": "update_packing_bag_receipt",
+      "identity_arguments": "p_receipt_id uuid, p_bag_type_id uuid, p_receipt_date date, p_quantity numeric, p_source_ref text, p_remarks text",
+      "return_type": "jsonb",
+      "language": "plpgsql",
+      "security_definer": true,
+      "config": [
+        "search_path=pg_catalog, public, private"
+      ],
+      "owner": "postgres"
+    }
+  ],
+  "stoppage_report_function": [
+    {
+      "definition": "CREATE OR REPLACE FUNCTION public.get_packing_plant_daily_stoppage_report(p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public', 'private'\nAS $function$\ndeclare\n  v_from date := coalesce(p_date_from,date_trunc('month',current_date)::date);\n  v_to date := coalesce(p_date_to,current_date);\n  v_source jsonb;\n  v_rows jsonb;\nbegin\n  if not private.is_active_user() then\n    raise exception 'Active portal account required';\n  end if;\n  if v_from > v_to then raise exception 'From Date must not be after To Date'; end if;\n  if v_to-v_from > 1096 then raise exception 'Date range cannot exceed 3 years'; end if;\n\n  -- Use the adjusted stop intervals as the source of actual reason hours.\n  -- Planned residual hours are added by the portal only after it has merged\n  -- shift, day-wise and historical reason sources.\n  v_source := public.get_packing_plant_stoppage_report(v_from,v_to)->'rows';\n\n  with src as (\n    select\n      (x->>'business_date')::date business_date,\n      x->>'asset_name' asset_name,\n      nullif(x->>'stop_number','')::integer source_stop_number,\n      nullif(x->>'stop_time','') stop_time,\n      nullif(x->>'start_time','') start_time,\n      -- Historical Aggregate rows carry a daily summary plus category totals.\n      -- Their detailed reason rows are loaded once by the portal from\n      -- packing_plant_historical_stoppage_reason_daily; exclude the aggregate\n      -- details here to prevent duplicate reason rows and double counting.\n      case when x->>'category'='Historical Aggregate' then 0::numeric\n           else coalesce(nullif(x->>'duration_hours','')::numeric,0) end source_duration,\n      nullif(x->>'category','') category,\n      nullif(x->>'stoppage_classification','') stoppage_classification,\n      nullif(x->>'reason','') reason,\n      nullif(x->>'day_stoppage_hours','')::numeric day_stoppage_hours,\n      nullif(x->>'day_running_hours','')::numeric day_running_hours,\n      nullif(x->>'day_production_mt','')::numeric day_production_mt,\n      nullif(x->>'target_tph','')::numeric target_tph,\n      nullif(x->>'adjustment_status','') adjustment_status\n    from jsonb_array_elements(coalesce(v_source,'[]'::jsonb)) x\n    where (x->>'business_date')::date between v_from and v_to\n  ),\n  daily_source as (\n    select business_date,asset_name,\n      round(sum(coalesce(day_stoppage_hours,0)) filter(where source_stop_number=1 or source_stop_number is null),2) day_stop,\n      round(sum(coalesce(day_running_hours,0)) filter(where source_stop_number=1 or source_stop_number is null),2) day_run,\n      round(sum(coalesce(day_production_mt,0)) filter(where source_stop_number=1 or source_stop_number is null),2) day_prod,\n      max(target_tph) target_tph,\n      string_agg(distinct adjustment_status,'; ') adjustment_status\n    from src\n    group by business_date,asset_name\n  ),\n  history_complete_dates as (\n    select business_date\n    from (\n      select business_date,asset_name,count(*) grade_count,sum(running_hours) section_run_hours\n      from public.packing_plant_grade_performance_daily\n      where business_date between v_from and v_to\n        and business_date < date '2026-12-04'\n      group by business_date,asset_name\n    ) section_checks\n    group by business_date\n    having count(*) = 4 and sum(grade_count) = 8 and max(section_run_hours) <= 24\n  ),\n  history_daily as (\n    select h.business_date,h.asset_name,\n      sum(h.running_hours)::numeric day_run,\n      greatest(0,24-sum(h.running_hours))::numeric day_stop,\n      sum(h.production_mt)::numeric day_prod\n    from public.packing_plant_grade_performance_daily h\n    join history_complete_dates d using (business_date)\n    group by h.business_date,h.asset_name\n  ),\n  daily as (\n    select coalesce(s.business_date,h.business_date) business_date,\n      coalesce(s.asset_name,h.asset_name) asset_name,\n      round(case when h.business_date is not null then h.day_stop else s.day_stop end,2) day_stop,\n      round(case when h.business_date is not null then h.day_run else s.day_run end,2) day_run,\n      round(case when h.business_date is not null then h.day_prod else s.day_prod end,2) day_prod,\n      case when h.business_date is not null then null else s.target_tph end target_tph,\n      case when h.business_date is not null then 'HISTORICAL ACTUAL - 24:00 LESS RUNNING HOURS' else s.adjustment_status end adjustment_status,\n      (h.business_date is not null) is_history\n    from daily_source s\n    full join history_daily h using (business_date,asset_name)\n  ),\n  intervals0 as (\n    select s.*,d.day_stop,d.day_run,d.day_prod,d.target_tph daily_target_tph,d.adjustment_status daily_status,d.is_history,\n      row_number() over(partition by s.business_date,s.asset_name order by s.stop_time nulls last,s.start_time nulls last,s.source_stop_number nulls last) rn,\n      count(*) over(partition by s.business_date,s.asset_name) cnt\n    from src s join daily d using(business_date,asset_name)\n    where s.source_duration>0.0001\n  ),\n  intervals1 as (\n    -- Preserve every recorded interval's actual duration. Never stretch the\n    -- final reason row to consume the day's entire stoppage balance.\n    select i.*,round(source_duration,2) duration_hours\n    from intervals0 i\n  ),\n  actual_rows as (\n    select business_date,asset_name,rn stop_number,cnt stop_count,\n      stop_time,start_time,duration_hours,\n      coalesce(category,'Planned') category,\n      coalesce(stoppage_classification,case when category='Planned' or category is null then 'Planned' else 'Unplanned' end) stoppage_classification,\n      coalesce(reason,'No trucks for loading') reason,\n      day_stop,day_run,day_prod,daily_target_tph target_tph,daily_status adjustment_status\n    from intervals1\n  ),\n  placeholders as (\n    -- Keep one zero-duration summary carrier when no interval exists so the\n    -- portal can still display running/stoppage/production totals. The\n    -- frontend adds any positive Planned residual after merging other sources.\n    select d.business_date,d.asset_name,1::bigint stop_number,1::bigint stop_count,\n      null::text stop_time,null::text start_time,\n      0::numeric duration_hours,\n      null::text category,\n      null::text stoppage_classification,\n      'No stoppage recorded'::text reason,\n      d.day_stop,d.day_run,d.day_prod,d.target_tph,d.adjustment_status\n    from daily d\n    where not exists(select 1 from intervals0 i where i.business_date=d.business_date and i.asset_name=d.asset_name)\n      and (d.day_run is not null or d.day_stop>0)\n  ),\n  combined as (\n    select * from actual_rows\n    union all\n    select * from placeholders\n  ),\n  numbered as (\n    select c.*,\n      row_number() over(partition by business_date,asset_name order by stop_time nulls last,start_time nulls last,stop_number) rn,\n      count(*) over(partition by business_date,asset_name) final_count\n    from combined c\n  )\n  select coalesce(jsonb_agg(jsonb_build_object(\n    'business_date',business_date,\n    'asset_name',asset_name,\n    'stop_number',case when stop_time is null and duration_hours=0 then null else rn end,\n    'stop_count',final_count,\n    'stop_time',stop_time,\n    'start_time',start_time,\n    'duration_hours',duration_hours,\n    'category',category,\n    'stoppage_classification',stoppage_classification,\n    'reason',reason,\n    'day_stoppage_hours',case when rn=1 then day_stop else 0 end,\n    'day_running_hours',case when rn=1 then day_run else 0 end,\n    'day_production_mt',case when rn=1 then day_prod else 0 end,\n    'reason_hours_entered',null,\n    'reason_balance_hours',case when rn=1 then 0 else null end,\n    'target_tph',target_tph,\n    'adjustment_status',adjustment_status\n  ) order by business_date,asset_name,rn),'[]'::jsonb)\n  into v_rows\n  from numbered;\n\n  return jsonb_build_object(\n    'report_key','daily_stoppage',\n    'date_from',v_from,\n    'date_to',v_to,\n    'rows',v_rows,\n    'running_rows','[]'::jsonb\n  );\nend;\n$function$\n"
+    }
+  ]
+}
