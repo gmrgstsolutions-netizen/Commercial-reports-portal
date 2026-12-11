@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const migration = await readFile(new URL("../../../../supabase/migrations/20261211090000_dispatch_weighted_tph_and_dynamic_cleaning.sql", import.meta.url), "utf8");
-const repairMigration = await readFile(new URL("../../../../supabase/migrations/20261211090001_fix_stoppage_report_calendar_date_replacement.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../../../../supabase/migrations/20261211045444_dispatch_weighted_tph_and_dynamic_cleaning.sql", import.meta.url), "utf8");
+const repairMigration = await readFile(new URL("../../../../supabase/migrations/20261211045541_fix_stoppage_report_calendar_date_replacement.sql", import.meta.url), "utf8");
+const placeholderMigration = await readFile(new URL("../../../../supabase/migrations/20261211045858_ignore_stale_whole_day_stoppages_for_cleaning.sql", import.meta.url), "utf8");
 const reportSource = await readFile(new URL("../PackingPlantReportsConnected.jsx", import.meta.url), "utf8");
 const packingSource = await readFile(new URL("../PackingPlantConnected.jsx", import.meta.url), "utf8");
 
@@ -85,6 +86,13 @@ test("calendar_date is added only to stoppage rows, not running or historical JS
   assert.match(repairMigration, /v_count = 3/);
   assert.match(repairMigration, /overlay\(v_stop placing v_old_json from v_third for length\(v_new_json\)\)/);
   assert.match(repairMigration, /overlay\(v_stop placing v_old_json from v_second for length\(v_new_json\)\)/);
+});
+
+test("stale whole-day No-trucks placeholders do not block cleaning when detailed intervals exist", () => {
+  assert.match(placeholderMigration, /v_new_overlap text/);
+  assert.match(placeholderMigration, /detailed\.start_minute>0 or detailed\.end_minute<1440/);
+  assert.match(placeholderMigration, /from public\.pp_stoppages st/);
+  assert.match(placeholderMigration, /revoke all on function public\.replace_packing_plant_shift_stoppages\(uuid,jsonb\) from public, anon/);
 });
 
 test("internal automatic-cleaning archive is not exposed through the public Data API", () => {
