@@ -11,8 +11,10 @@ test("preserves punctuation as part of invoice identity", () => {
   assert.notEqual(normalizeInvoiceKey("A/B-10"), normalizeInvoiceKey("AB10"));
 });
 
-test("preserves internal spaces and replaces non-breaking outer spaces", () => {
-  assert.equal(normalizeInvoiceKey(String.fromCharCode(160) + " inv 001 " + String.fromCharCode(160)), "INV 001");
+test("normalizes non-breaking spaces without removing internal spaces", () => {
+  const nbsp = String.fromCharCode(160);
+  assert.equal(normalizeInvoiceKey(nbsp + " inv 001 " + nbsp), "INV 001");
+  assert.equal(normalizeInvoiceKey("INV" + nbsp + "001"), "INV 001");
 });
 
 test("returns an empty key for nullish values", () => {
