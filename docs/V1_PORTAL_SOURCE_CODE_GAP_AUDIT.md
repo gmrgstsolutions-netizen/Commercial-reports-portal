@@ -184,3 +184,13 @@ A prior audit bullet incorrectly stated that Cement/Trade invoice identity remov
 The Scrap preview now exports the original source fields alongside normalized report fields, source worksheet/name, header list, row numbers, SHA-256 checksum when browser crypto is available, and a source provenance worksheet. It validates date values by calendar round-trip and flags nonnumeric nonblank financial source values rather than silently accepting them.
 
 Repeated Invoice No + Item Code keys are flagged with the first source row number, but all source rows remain in the preview export. This is intentionally conservative: the feature branch does not yet discard same-key rows or assume a unique source-line identity without validating the original historical workbooks. No UOM conversion, quantity aggregation, database save, or legacy RPC call is performed by this screen.
+
+## 11. Cement + Trade/Non-Trade source preservation and invoice-key regression coverage
+
+The feature branch now extracts invoice identity into the shared `src/dispatch/invoiceKey.js` helper. The normalization is deliberately limited to trimming outer whitespace (including non-breaking spaces) and uppercasing. It preserves punctuation and internal spaces; header-name normalization remains separate and punctuation-insensitive.
+
+Automated Node tests now cover case/outer-whitespace normalization, punctuation distinctions, internal spaces, non-breaking spaces, and nullish values. The feature-branch build workflow runs these tests with the diagnostics response-contract tests.
+
+The reconciliation export now includes separate `Cement Raw Source` and `Trade Non-Trade Raw` worksheets. Each retains the original source headings, source values and Excel row number, in addition to the consolidated invoice-wise sheet, reconciliation audit and source provenance sheet. This preserves supplementary values that are not selected into the consolidated row because a populated Cement field remains authoritative.
+
+The workflow remains preview/export-only. No V1 save RPC exists or is invoked, and no Supabase data is written. The latest code change is awaiting its feature-branch build result; this section records implemented source behavior, not production readiness.
