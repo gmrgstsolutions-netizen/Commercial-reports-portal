@@ -6,15 +6,11 @@
 
 create schema if not exists private;
 
-
-
 create sequence "private"."weighbridge_upload_log_id_seq" as bigint increment by 1 minvalue 1 maxvalue 9223372036854775807 start with 1 cache 1 no cycle;
 
 create sequence "public"."app_report_activity_id_seq" as bigint increment by 1 minvalue 1 maxvalue 9223372036854775807 start with 1 cache 1 no cycle;
 
 create sequence "public"."report_summaries_id_seq" as bigint increment by 1 minvalue 1 maxvalue 9223372036854775807 start with 1 cache 1 no cycle;
-
-
 
 create table "private"."app_flash_messages" (
   "id" uuid default gen_random_uuid() not null,
@@ -690,15 +686,135 @@ create table "public"."report_uploads" (
   "uploaded_at" timestamp with time zone default now() not null
 );
 
+alter table "private"."app_flash_messages" add constraint "app_flash_messages_pkey" PRIMARY KEY (id);
 
+alter table "private"."app_flash_settings" add constraint "app_flash_settings_pkey" PRIMARY KEY (id);
+
+alter table "private"."cancelled_dispatch_invoices" add constraint "cancelled_dispatch_invoices_pkey" PRIMARY KEY (invoice_no);
+
+alter table "private"."cement_dispatch_details" add constraint "cement_dispatch_details_pkey" PRIMARY KEY (invoice_no);
+
+alter table "private"."clinker_dispatch_invoices" add constraint "clinker_dispatch_invoices_pkey" PRIMARY KEY (invoice_no);
+
+alter table "private"."clinker_dispatch_source_files" add constraint "clinker_dispatch_source_files_pkey" PRIMARY KEY (source_key);
+
+alter table "private"."packing_bag_stock_baselines" add constraint "packing_bag_stock_baselines_pkey" PRIMARY KEY (bag_type_id);
+
+alter table "private"."packing_plant_quantity_reconciliation_audit" add constraint "packing_plant_quantity_reconc_batch_id_business_date_asset__key" UNIQUE (batch_id, business_date, asset_name, grade);
+
+alter table "private"."packing_plant_quantity_reconciliation_audit" add constraint "packing_plant_quantity_reconciliation_audit_pkey" PRIMARY KEY (id);
+
+alter table "private"."report_import_lines" add constraint "report_import_lines_pkey" PRIMARY KEY (import_id, line_key);
+
+alter table "private"."report_saved_lines" add constraint "report_saved_lines_pkey" PRIMARY KEY (line_key);
+
+alter table "private"."scrap_sales" add constraint "scrap_sales_pkey" PRIMARY KEY (line_key);
+
+alter table "private"."shift_incharge_signoffs" add constraint "shift_incharge_signoffs_pkey" PRIMARY KEY (report_type, report_date);
+
+alter table "private"."viewer_app_permissions" add constraint "viewer_app_permissions_pkey" PRIMARY KEY (user_id);
+
+alter table "private"."viewer_device_sessions" add constraint "viewer_device_sessions_pkey" PRIMARY KEY (user_id);
+
+alter table "private"."viewer_report_permissions" add constraint "viewer_report_permissions_pkey" PRIMARY KEY (user_id, report_key);
+
+alter table "private"."weighbridge_completed" add constraint "weighbridge_completed_pkey" PRIMARY KEY (line_key);
+
+alter table "private"."weighbridge_outside_gate" add constraint "weighbridge_outside_gate_pkey" PRIMARY KEY (line_key);
+
+alter table "private"."weighbridge_under_loading" add constraint "weighbridge_under_loading_pkey" PRIMARY KEY (line_key);
+
+alter table "private"."weighbridge_upload_log" add constraint "weighbridge_upload_log_pkey" PRIMARY KEY (id);
+
+alter table "public"."app_login_security" add constraint "app_login_security_pkey" PRIMARY KEY (user_id);
+
+alter table "public"."app_report_activity" add constraint "app_report_activity_pkey" PRIMARY KEY (id);
+
+alter table "public"."app_user_sessions" add constraint "app_user_sessions_pkey" PRIMARY KEY (id);
+
+alter table "public"."packing_bag_opening_balances" add constraint "packing_bag_opening_balances_bag_type_id_financial_year_sta_key" UNIQUE (bag_type_id, financial_year_start);
+
+alter table "public"."packing_bag_opening_balances" add constraint "packing_bag_opening_balances_pkey" PRIMARY KEY (id);
+
+alter table "public"."packing_bag_receipts" add constraint "packing_bag_receipts_pkey" PRIMARY KEY (id);
+
+alter table "public"."packing_bag_types" add constraint "packing_bag_types_code_key" UNIQUE (code);
+
+alter table "public"."packing_bag_types" add constraint "packing_bag_types_pkey" PRIMARY KEY (id);
+
+alter table "public"."packing_bag_usage_uploads" add constraint "packing_bag_usage_uploads_bag_type_id_usage_date_key" UNIQUE (bag_type_id, usage_date);
+
+alter table "public"."packing_bag_usage_uploads" add constraint "packing_bag_usage_uploads_pkey" PRIMARY KEY (id);
+
+alter table "public"."packing_plant_grade_performance_daily" add constraint "packing_plant_grade_performance_daily_pkey" PRIMARY KEY (business_date, asset_name, grade);
+
+alter table "public"."packing_plant_historical_stoppage_reason_daily" add constraint "packing_plant_hist_stop_reason_daily_unique" UNIQUE (business_date, asset_name, stoppage_reason);
+
+alter table "public"."packing_plant_historical_stoppage_reason_daily" add constraint "packing_plant_historical_stoppage_reason_daily_pkey" PRIMARY KEY (id);
+
+alter table "public"."packing_plant_historical_stoppage_summary_daily" add constraint "packing_plant_hist_stop_summary_daily_unique" UNIQUE (business_date, asset_name);
+
+alter table "public"."packing_plant_historical_stoppage_summary_daily" add constraint "packing_plant_historical_stoppage_summary_daily_pkey" PRIMARY KEY (id);
+
+alter table "public"."pp_attendance" add constraint "pp_attendance_business_date_shift_code_employee_id_key" UNIQUE (business_date, shift_code, employee_id);
+
+alter table "public"."pp_attendance" add constraint "pp_attendance_pkey" PRIMARY KEY (id);
+
+alter table "public"."pp_auto_packer_cleaning_adjustments" add constraint "pp_auto_packer_cleaning_adjustments_pkey" PRIMARY KEY (id);
+
+alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_sessions_import_key_key" UNIQUE (import_key);
+
+alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_sessions_pkey" PRIMARY KEY (id);
+
+alter table "public"."pp_daily_stoppage_reasons" add constraint "pp_daily_stoppage_reasons_pkey" PRIMARY KEY (id);
+
+alter table "public"."pp_employees" add constraint "pp_employees_employee_code_key" UNIQUE (employee_code);
+
+alter table "public"."pp_employees" add constraint "pp_employees_pkey" PRIMARY KEY (id);
+
+alter table "public"."pp_holidays" add constraint "pp_holidays_holiday_date_key" UNIQUE (holiday_date);
+
+alter table "public"."pp_holidays" add constraint "pp_holidays_pkey" PRIMARY KEY (id);
+
+alter table "public"."pp_overtime_entries" add constraint "pp_overtime_entries_employee_date_unique" UNIQUE (business_date, employee_id);
+
+alter table "public"."pp_overtime_entries" add constraint "pp_overtime_entries_pkey" PRIMARY KEY (id);
+
+alter table "public"."pp_packslip_timestamps" add constraint "pp_packslip_timestamps_company_packslip_key" UNIQUE (company_code, packslip_no);
+
+alter table "public"."pp_packslip_timestamps" add constraint "pp_packslip_timestamps_pkey" PRIMARY KEY (id);
+
+alter table "public"."pp_production" add constraint "pp_production_pkey" PRIMARY KEY (id);
+
+alter table "public"."pp_running_intervals" add constraint "pp_running_intervals_pkey" PRIMARY KEY (id);
+
+alter table "public"."pp_shift_staff" add constraint "pp_shift_staff_pkey" PRIMARY KEY (id);
+
+alter table "public"."pp_shift_staff" add constraint "pp_shift_staff_shift_id_key" UNIQUE (shift_id);
+
+alter table "public"."pp_shifts" add constraint "pp_shifts_business_date_shift_code_key" UNIQUE (business_date, shift_code);
+
+alter table "public"."pp_shifts" add constraint "pp_shifts_pkey" PRIMARY KEY (id);
+
+alter table "public"."pp_stoppage_reasons" add constraint "pp_stoppage_reasons_category_reason_key" UNIQUE (category, reason);
+
+alter table "public"."pp_stoppage_reasons" add constraint "pp_stoppage_reasons_pkey" PRIMARY KEY (id);
+
+alter table "public"."pp_stoppages" add constraint "pp_stoppages_pkey" PRIMARY KEY (id);
+
+alter table "public"."pp_truck_loading" add constraint "pp_truck_loading_pkey" PRIMARY KEY (id);
+
+alter table "public"."profiles" add constraint "profiles_pkey" PRIMARY KEY (id);
+
+alter table "public"."report_summaries" add constraint "report_summaries_pkey" PRIMARY KEY (id);
+
+alter table "public"."report_summaries" add constraint "report_summaries_upload_id_product_code_key" UNIQUE (upload_id, product_code);
+
+alter table "public"."report_uploads" add constraint "report_uploads_pkey" PRIMARY KEY (id);
 
 alter table "private"."app_flash_messages" add constraint "app_flash_messages_check" CHECK (ends_at IS NULL OR ends_at > starts_at);
 
-alter table "private"."app_flash_messages" add constraint "app_flash_messages_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
 alter table "private"."app_flash_messages" add constraint "app_flash_messages_message_check" CHECK (length(TRIM(BOTH FROM message)) >= 1 AND length(TRIM(BOTH FROM message)) <= 500);
-
-alter table "private"."app_flash_messages" add constraint "app_flash_messages_pkey" PRIMARY KEY (id);
 
 alter table "private"."app_flash_messages" add constraint "app_flash_messages_priority_check" CHECK (priority >= 1 AND priority <= 100);
 
@@ -712,33 +828,15 @@ alter table "private"."app_flash_settings" add constraint "app_flash_settings_da
 
 alter table "private"."app_flash_settings" add constraint "app_flash_settings_id_check" CHECK (id);
 
-alter table "private"."app_flash_settings" add constraint "app_flash_settings_pkey" PRIMARY KEY (id);
-
-alter table "private"."app_flash_settings" add constraint "app_flash_settings_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id);
-
-alter table "private"."cancelled_dispatch_invoices" add constraint "cancelled_dispatch_invoices_pkey" PRIMARY KEY (invoice_no);
-
-alter table "private"."cement_dispatch_details" add constraint "cement_dispatch_details_pkey" PRIMARY KEY (invoice_no);
-
-alter table "private"."clinker_dispatch_invoices" add constraint "clinker_dispatch_invoices_pkey" PRIMARY KEY (invoice_no);
-
 alter table "private"."clinker_dispatch_invoices" add constraint "clinker_dispatch_invoices_product_code_check" CHECK (product_code = 'CLN'::text);
 
 alter table "private"."clinker_dispatch_invoices" add constraint "clinker_dispatch_invoices_qty_check" CHECK (qty > 0::numeric);
 
-alter table "private"."clinker_dispatch_source_files" add constraint "clinker_dispatch_source_files_pkey" PRIMARY KEY (source_key);
-
 alter table "private"."packing_bag_stock_baselines" add constraint "packing_bag_stock_baselines_asof_check" CHECK (as_of_date = '2026-11-18'::date);
-
-alter table "private"."packing_bag_stock_baselines" add constraint "packing_bag_stock_baselines_bag_type_id_fkey" FOREIGN KEY (bag_type_id) REFERENCES packing_bag_types(id) ON DELETE RESTRICT;
 
 alter table "private"."packing_bag_stock_baselines" add constraint "packing_bag_stock_baselines_closing_balance_check" CHECK (closing_balance >= 0::numeric);
 
 alter table "private"."packing_bag_stock_baselines" add constraint "packing_bag_stock_baselines_opening_balance_check" CHECK (opening_balance >= 0::numeric);
-
-alter table "private"."packing_bag_stock_baselines" add constraint "packing_bag_stock_baselines_pkey" PRIMARY KEY (bag_type_id);
-
-alter table "private"."packing_plant_quantity_reconciliation_audit" add constraint "packing_plant_quantity_reconc_batch_id_business_date_asset__key" UNIQUE (batch_id, business_date, asset_name, grade);
 
 alter table "private"."packing_plant_quantity_reconciliation_audit" add constraint "packing_plant_quantity_reconciliation_audit_asset_name_check" CHECK (asset_name = ANY (ARRAY['Packer 1'::text, 'Packer 2'::text, 'Packer 3'::text, 'Bulk Loading'::text]));
 
@@ -746,139 +844,51 @@ alter table "private"."packing_plant_quantity_reconciliation_audit" add constrai
 
 alter table "private"."packing_plant_quantity_reconciliation_audit" add constraint "packing_plant_quantity_reconciliation_audit_grade_check" CHECK (grade = ANY (ARRAY['OPC53'::text, 'PPC'::text]));
 
-alter table "private"."packing_plant_quantity_reconciliation_audit" add constraint "packing_plant_quantity_reconciliation_audit_pkey" PRIMARY KEY (id);
-
 alter table "private"."packing_plant_quantity_reconciliation_audit" add constraint "packing_plant_quantity_reconciliation_audit_status_check" CHECK (status = ANY (ARRAY['adjusted'::text, 'manual_review'::text]));
 
 alter table "private"."report_import_lines" add constraint "report_import_lines_kind_check" CHECK (kind = ANY (ARRAY['invoiced'::text, 'allocated'::text]));
 
-alter table "private"."report_import_lines" add constraint "report_import_lines_pkey" PRIMARY KEY (import_id, line_key);
-
 alter table "private"."report_saved_lines" add constraint "report_saved_lines_kind_check" CHECK (kind = ANY (ARRAY['invoiced'::text, 'allocated'::text]));
-
-alter table "private"."report_saved_lines" add constraint "report_saved_lines_pkey" PRIMARY KEY (line_key);
-
-alter table "private"."scrap_sales" add constraint "scrap_sales_pkey" PRIMARY KEY (line_key);
-
-alter table "private"."shift_incharge_signoffs" add constraint "shift_incharge_signoffs_pkey" PRIMARY KEY (report_type, report_date);
 
 alter table "private"."shift_incharge_signoffs" add constraint "shift_incharge_signoffs_report_type_check" CHECK (report_type = ANY (ARRAY['dispatch'::text, 'weighbridge'::text]));
 
 alter table "private"."shift_incharge_signoffs" add constraint "shift_incharge_signoffs_shift_incharge_name_check" CHECK (length(TRIM(BOTH FROM shift_incharge_name)) >= 1 AND length(TRIM(BOTH FROM shift_incharge_name)) <= 200);
 
-alter table "private"."shift_incharge_signoffs" add constraint "shift_incharge_signoffs_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id);
-
 alter table "private"."viewer_app_permissions" add constraint "viewer_app_permissions_check" CHECK (custom_from_date IS NULL OR custom_to_date IS NULL OR custom_from_date <= custom_to_date);
 
 alter table "private"."viewer_app_permissions" add constraint "viewer_app_permissions_date_access_check" CHECK (date_access = ANY (ARRAY['current_day'::text, 'last_2_days'::text, 'last_7_days'::text, 'last_30_days'::text, 'custom_range'::text, 'all_dates'::text]));
 
-alter table "private"."viewer_app_permissions" add constraint "viewer_app_permissions_pkey" PRIMARY KEY (user_id);
-
-alter table "private"."viewer_app_permissions" add constraint "viewer_app_permissions_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id);
-
-alter table "private"."viewer_app_permissions" add constraint "viewer_app_permissions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
-alter table "private"."viewer_device_sessions" add constraint "viewer_device_sessions_pkey" PRIMARY KEY (user_id);
-
-alter table "private"."viewer_device_sessions" add constraint "viewer_device_sessions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE;
-
-alter table "private"."viewer_report_permissions" add constraint "viewer_report_permissions_pkey" PRIMARY KEY (user_id, report_key);
-
 alter table "private"."viewer_report_permissions" add constraint "viewer_report_permissions_report_key_check" CHECK (report_key = ANY (ARRAY['product'::text, 'under_loading'::text, 'state'::text, 'trade'::text, 'invoice'::text, 'monthly_yearly'::text, 'weighbridge'::text, 'scrap'::text, 'scrap_invoice'::text, 'weighbridge_transaction'::text, 'clinker_customer'::text, 'transporter_dispatch'::text, 'transporter_day_wise'::text, 'weighbridge_raw_material'::text]));
-
-alter table "private"."viewer_report_permissions" add constraint "viewer_report_permissions_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id);
-
-alter table "private"."viewer_report_permissions" add constraint "viewer_report_permissions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
-alter table "private"."weighbridge_completed" add constraint "weighbridge_completed_pkey" PRIMARY KEY (line_key);
-
-alter table "private"."weighbridge_outside_gate" add constraint "weighbridge_outside_gate_pkey" PRIMARY KEY (line_key);
-
-alter table "private"."weighbridge_under_loading" add constraint "weighbridge_under_loading_pkey" PRIMARY KEY (line_key);
 
 alter table "private"."weighbridge_upload_log" add constraint "weighbridge_upload_log_dataset_check" CHECK (dataset = ANY (ARRAY['completed'::text, 'under_loading'::text, 'outside_gate'::text]));
 
-alter table "private"."weighbridge_upload_log" add constraint "weighbridge_upload_log_pkey" PRIMARY KEY (id);
-
 alter table "public"."app_login_security" add constraint "app_login_security_failed_attempts_check" CHECK (failed_attempts >= 0 AND failed_attempts <= 5);
-
-alter table "public"."app_login_security" add constraint "app_login_security_pkey" PRIMARY KEY (user_id);
-
-alter table "public"."app_login_security" add constraint "app_login_security_user_id_fkey" FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE;
-
-alter table "public"."app_report_activity" add constraint "app_report_activity_pkey" PRIMARY KEY (id);
-
-alter table "public"."app_report_activity" add constraint "app_report_activity_session_id_fkey" FOREIGN KEY (session_id) REFERENCES app_user_sessions(id) ON DELETE SET NULL;
-
-alter table "public"."app_report_activity" add constraint "app_report_activity_user_id_fkey" FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE;
-
-alter table "public"."app_user_sessions" add constraint "app_user_sessions_pkey" PRIMARY KEY (id);
-
-alter table "public"."app_user_sessions" add constraint "app_user_sessions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE;
-
-alter table "public"."packing_bag_opening_balances" add constraint "packing_bag_opening_balances_bag_type_id_financial_year_sta_key" UNIQUE (bag_type_id, financial_year_start);
-
-alter table "public"."packing_bag_opening_balances" add constraint "packing_bag_opening_balances_bag_type_id_fkey" FOREIGN KEY (bag_type_id) REFERENCES packing_bag_types(id);
-
-alter table "public"."packing_bag_opening_balances" add constraint "packing_bag_opening_balances_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
 
 alter table "public"."packing_bag_opening_balances" add constraint "packing_bag_opening_balances_financial_year_start_check" CHECK (EXTRACT(month FROM financial_year_start) = 4::numeric AND EXTRACT(day FROM financial_year_start) = 1::numeric);
 
-alter table "public"."packing_bag_opening_balances" add constraint "packing_bag_opening_balances_pkey" PRIMARY KEY (id);
-
 alter table "public"."packing_bag_opening_balances" add constraint "packing_bag_opening_balances_quantity_check" CHECK (quantity >= 0::numeric);
-
-alter table "public"."packing_bag_receipts" add constraint "packing_bag_receipts_bag_type_id_fkey" FOREIGN KEY (bag_type_id) REFERENCES packing_bag_types(id);
-
-alter table "public"."packing_bag_receipts" add constraint "packing_bag_receipts_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
-alter table "public"."packing_bag_receipts" add constraint "packing_bag_receipts_pkey" PRIMARY KEY (id);
 
 alter table "public"."packing_bag_receipts" add constraint "packing_bag_receipts_quantity_check" CHECK (quantity > 0::numeric);
 
 alter table "public"."packing_bag_types" add constraint "packing_bag_types_bags_per_mt_check" CHECK (bags_per_mt > 0::numeric);
 
-alter table "public"."packing_bag_types" add constraint "packing_bag_types_code_key" UNIQUE (code);
-
 alter table "public"."packing_bag_types" add constraint "packing_bag_types_damage_rate_check" CHECK (damage_rate >= 0::numeric AND damage_rate <= 0.05);
-
-alter table "public"."packing_bag_types" add constraint "packing_bag_types_pkey" PRIMARY KEY (id);
-
-alter table "public"."packing_bag_usage_uploads" add constraint "packing_bag_usage_uploads_bag_type_id_fkey" FOREIGN KEY (bag_type_id) REFERENCES packing_bag_types(id);
-
-alter table "public"."packing_bag_usage_uploads" add constraint "packing_bag_usage_uploads_bag_type_id_usage_date_key" UNIQUE (bag_type_id, usage_date);
 
 alter table "public"."packing_bag_usage_uploads" add constraint "packing_bag_usage_uploads_consumption_qty_check" CHECK (consumption_qty >= 0::numeric);
 
-alter table "public"."packing_bag_usage_uploads" add constraint "packing_bag_usage_uploads_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
 alter table "public"."packing_bag_usage_uploads" add constraint "packing_bag_usage_uploads_damages_qty_check" CHECK (damages_qty >= 0::numeric);
-
-alter table "public"."packing_bag_usage_uploads" add constraint "packing_bag_usage_uploads_pkey" PRIMARY KEY (id);
 
 alter table "public"."packing_plant_grade_performance_daily" add constraint "packing_plant_grade_performance_daily_asset_name_check" CHECK (asset_name = ANY (ARRAY['Packer 1'::text, 'Packer 2'::text, 'Packer 3'::text, 'Bulk Loading'::text]));
 
 alter table "public"."packing_plant_grade_performance_daily" add constraint "packing_plant_grade_performance_daily_grade_check" CHECK (grade = ANY (ARRAY['OPC53'::text, 'PPC'::text]));
 
-alter table "public"."packing_plant_grade_performance_daily" add constraint "packing_plant_grade_performance_daily_pkey" PRIMARY KEY (business_date, asset_name, grade);
-
 alter table "public"."packing_plant_grade_performance_daily" add constraint "packing_plant_grade_performance_daily_production_mt_check" CHECK (production_mt >= 0::numeric);
 
 alter table "public"."packing_plant_grade_performance_daily" add constraint "packing_plant_grade_performance_daily_running_hours_check" CHECK (running_hours >= 0::numeric AND running_hours <= 24::numeric);
 
-alter table "public"."packing_plant_historical_stoppage_reason_daily" add constraint "packing_plant_hist_stop_reason_daily_unique" UNIQUE (business_date, asset_name, stoppage_reason);
-
-alter table "public"."packing_plant_historical_stoppage_reason_daily" add constraint "packing_plant_historical_stop_reason_description_uploaded__fkey" FOREIGN KEY (reason_description_uploaded_by) REFERENCES auth.users(id) ON DELETE SET NULL;
-
 alter table "public"."packing_plant_historical_stoppage_reason_daily" add constraint "packing_plant_historical_stoppage_reason_d_stoppage_hours_check" CHECK (stoppage_hours >= 0::numeric);
 
 alter table "public"."packing_plant_historical_stoppage_reason_daily" add constraint "packing_plant_historical_stoppage_reason_daily_asset_name_check" CHECK (asset_name = ANY (ARRAY['Packer 1'::text, 'Packer 2'::text, 'Packer 3'::text]));
-
-alter table "public"."packing_plant_historical_stoppage_reason_daily" add constraint "packing_plant_historical_stoppage_reason_daily_pkey" PRIMARY KEY (id);
-
-alter table "public"."packing_plant_historical_stoppage_reason_daily" add constraint "packing_plant_historical_stoppage_reason_daily_uploaded_by_fkey" FOREIGN KEY (uploaded_by) REFERENCES auth.users(id);
-
-alter table "public"."packing_plant_historical_stoppage_summary_daily" add constraint "packing_plant_hist_stop_summary_daily_unique" UNIQUE (business_date, asset_name);
 
 alter table "public"."packing_plant_historical_stoppage_summary_daily" add constraint "packing_plant_historical_stoppage_su_total_stoppage_hours_check" CHECK (total_stoppage_hours >= 0::numeric);
 
@@ -894,27 +904,13 @@ alter table "public"."packing_plant_historical_stoppage_summary_daily" add const
 
 alter table "public"."packing_plant_historical_stoppage_summary_daily" add constraint "packing_plant_historical_stoppage_summary_dail_asset_name_check" CHECK (asset_name = ANY (ARRAY['Packer 1'::text, 'Packer 2'::text, 'Packer 3'::text]));
 
-alter table "public"."packing_plant_historical_stoppage_summary_daily" add constraint "packing_plant_historical_stoppage_summary_dail_uploaded_by_fkey" FOREIGN KEY (uploaded_by) REFERENCES auth.users(id);
-
-alter table "public"."packing_plant_historical_stoppage_summary_daily" add constraint "packing_plant_historical_stoppage_summary_daily_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_attendance" add constraint "pp_attendance_attendance_status_check" CHECK (attendance_status = ANY (ARRAY['present'::text, 'absent'::text]));
-
-alter table "public"."pp_attendance" add constraint "pp_attendance_business_date_shift_code_employee_id_key" UNIQUE (business_date, shift_code, employee_id);
-
-alter table "public"."pp_attendance" add constraint "pp_attendance_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
 
 alter table "public"."pp_attendance" add constraint "pp_attendance_duty_classification_check" CHECK (duty_classification = ANY (ARRAY['actual_duty'::text, 'extra_duty'::text]));
 
-alter table "public"."pp_attendance" add constraint "pp_attendance_employee_id_fkey" FOREIGN KEY (employee_id) REFERENCES pp_employees(id);
-
 alter table "public"."pp_attendance" add constraint "pp_attendance_overtime_hours_nonnegative" CHECK (overtime_hours >= 0::numeric);
 
-alter table "public"."pp_attendance" add constraint "pp_attendance_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_attendance" add constraint "pp_attendance_shift_code_check" CHECK (shift_code = ANY (ARRAY['A'::text, 'B'::text, 'C'::text, 'G'::text]));
-
-alter table "public"."pp_auto_packer_cleaning_adjustments" add constraint "pp_auto_packer_cleaning_adjustments_pkey" PRIMARY KEY (id);
 
 alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_bag_type_check" CHECK (bag_type IS NULL OR (bag_type = ANY (ARRAY['YELLOW'::text, 'WHITE'::text, 'LAMINATED'::text])));
 
@@ -926,13 +922,7 @@ alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_
 
 alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_sessions_duration_seconds_check" CHECK (duration_seconds >= 0);
 
-alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_sessions_import_key_key" UNIQUE (import_key);
-
-alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_sessions_imported_by_fkey" FOREIGN KEY (imported_by) REFERENCES auth.users(id);
-
 alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_sessions_packer_code_check" CHECK (packer_code = ANY (ARRAY['P1'::text, 'P2'::text, 'P3'::text]));
-
-alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_sessions_pkey" PRIMARY KEY (id);
 
 alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_sessions_shift_code_check" CHECK (shift_code = ANY (ARRAY['A'::text, 'B'::text, 'C'::text]));
 
@@ -944,91 +934,35 @@ alter table "public"."pp_daily_stoppage_reasons" add constraint "pp_daily_stoppa
 
 alter table "public"."pp_daily_stoppage_reasons" add constraint "pp_daily_stoppage_reasons_classification_check" CHECK (stoppage_classification = ANY (ARRAY['Planned'::text, 'Unplanned'::text]));
 
-alter table "public"."pp_daily_stoppage_reasons" add constraint "pp_daily_stoppage_reasons_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_daily_stoppage_reasons" add constraint "pp_daily_stoppage_reasons_reason_check" CHECK (length(btrim(reason)) > 0);
 
 alter table "public"."pp_daily_stoppage_reasons" add constraint "pp_daily_stoppage_reasons_stoppage_hours_check" CHECK (stoppage_hours > 0::numeric AND stoppage_hours <= 24::numeric);
 
-alter table "public"."pp_daily_stoppage_reasons" add constraint "pp_daily_stoppage_reasons_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id);
-
-alter table "public"."pp_employees" add constraint "pp_employees_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
-alter table "public"."pp_employees" add constraint "pp_employees_employee_code_key" UNIQUE (employee_code);
-
-alter table "public"."pp_employees" add constraint "pp_employees_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_employees" add constraint "pp_employees_staff_category_check" CHECK (staff_category = ANY (ARRAY['Packer Operator'::text, 'Loading Operator'::text, 'Bulk Loading Operator'::text, 'Belt Helper'::text, 'Packing PLC Operator'::text, 'Truck Loading Supervisor'::text, 'Shift Incharge'::text, 'Housekeeping Helper'::text]));
-
-alter table "public"."pp_holidays" add constraint "pp_holidays_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
-alter table "public"."pp_holidays" add constraint "pp_holidays_holiday_date_key" UNIQUE (holiday_date);
-
-alter table "public"."pp_holidays" add constraint "pp_holidays_pkey" PRIMARY KEY (id);
-
-alter table "public"."pp_overtime_entries" add constraint "pp_overtime_entries_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
-alter table "public"."pp_overtime_entries" add constraint "pp_overtime_entries_employee_date_unique" UNIQUE (business_date, employee_id);
-
-alter table "public"."pp_overtime_entries" add constraint "pp_overtime_entries_employee_id_fkey" FOREIGN KEY (employee_id) REFERENCES pp_employees(id) ON DELETE RESTRICT;
 
 alter table "public"."pp_overtime_entries" add constraint "pp_overtime_entries_overtime_minutes_check" CHECK (overtime_minutes >= 5 AND overtime_minutes <= 1435 AND (overtime_minutes % 5) = 0);
 
-alter table "public"."pp_overtime_entries" add constraint "pp_overtime_entries_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_overtime_entries" add constraint "pp_overtime_entries_time_diff" CHECK (from_time <> to_time);
 
-alter table "public"."pp_packslip_timestamps" add constraint "pp_packslip_timestamps_company_packslip_key" UNIQUE (company_code, packslip_no);
-
-alter table "public"."pp_packslip_timestamps" add constraint "pp_packslip_timestamps_imported_by_fkey" FOREIGN KEY (imported_by) REFERENCES auth.users(id);
-
-alter table "public"."pp_packslip_timestamps" add constraint "pp_packslip_timestamps_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_production" add constraint "pp_production_packer_code_check" CHECK (packer_code = ANY (ARRAY['P1'::text, 'P2'::text, 'P3'::text, 'BULK'::text]));
-
-alter table "public"."pp_production" add constraint "pp_production_pkey" PRIMARY KEY (id);
 
 alter table "public"."pp_production" add constraint "pp_production_product_code_check" CHECK (product_code = ANY (ARRAY['PPC'::text, 'OPC'::text]));
 
 alter table "public"."pp_production" add constraint "pp_production_quantity_mt_check" CHECK (quantity_mt >= 0::numeric);
 
-alter table "public"."pp_production" add constraint "pp_production_shift_id_fkey" FOREIGN KEY (shift_id) REFERENCES pp_shifts(id) ON DELETE CASCADE;
-
 alter table "public"."pp_running_intervals" add constraint "pp_running_intervals_check" CHECK (end_minute > 0 AND end_minute <= 1440 AND end_minute > start_minute);
 
 alter table "public"."pp_running_intervals" add constraint "pp_running_intervals_packer_code_check" CHECK (packer_code = ANY (ARRAY['P1'::text, 'P2'::text, 'P3'::text, 'BULK'::text]));
 
-alter table "public"."pp_running_intervals" add constraint "pp_running_intervals_pkey" PRIMARY KEY (id);
-
 alter table "public"."pp_running_intervals" add constraint "pp_running_intervals_product_code_check" CHECK (product_code = ANY (ARRAY['PPC'::text, 'OPC'::text, 'BULK'::text]));
 
-alter table "public"."pp_running_intervals" add constraint "pp_running_intervals_shift_id_fkey" FOREIGN KEY (shift_id) REFERENCES pp_shifts(id) ON DELETE CASCADE;
-
 alter table "public"."pp_running_intervals" add constraint "pp_running_intervals_start_minute_check" CHECK (start_minute >= 0 AND start_minute < 1440);
-
-alter table "public"."pp_shift_staff" add constraint "pp_shift_staff_pkey" PRIMARY KEY (id);
-
-alter table "public"."pp_shift_staff" add constraint "pp_shift_staff_shift_id_fkey" FOREIGN KEY (shift_id) REFERENCES pp_shifts(id) ON DELETE CASCADE;
-
-alter table "public"."pp_shift_staff" add constraint "pp_shift_staff_shift_id_key" UNIQUE (shift_id);
-
-alter table "public"."pp_shifts" add constraint "pp_shifts_business_date_shift_code_key" UNIQUE (business_date, shift_code);
-
-alter table "public"."pp_shifts" add constraint "pp_shifts_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
-alter table "public"."pp_shifts" add constraint "pp_shifts_pkey" PRIMARY KEY (id);
 
 alter table "public"."pp_shifts" add constraint "pp_shifts_shift_code_check" CHECK (shift_code = ANY (ARRAY['A'::text, 'B'::text, 'C'::text, 'D'::text]));
 
 alter table "public"."pp_shifts" add constraint "pp_shifts_status_check" CHECK (status = ANY (ARRAY['draft'::text, 'submitted'::text, 'approved'::text]));
 
 alter table "public"."pp_stoppage_reasons" add constraint "pp_stoppage_reasons_category_check" CHECK (category = ANY (ARRAY['Mechanical'::text, 'Electrical'::text, 'Instrumentation'::text, 'Process'::text, 'Planned'::text]));
-
-alter table "public"."pp_stoppage_reasons" add constraint "pp_stoppage_reasons_category_reason_key" UNIQUE (category, reason);
-
-alter table "public"."pp_stoppage_reasons" add constraint "pp_stoppage_reasons_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
-alter table "public"."pp_stoppage_reasons" add constraint "pp_stoppage_reasons_pkey" PRIMARY KEY (id);
 
 alter table "public"."pp_stoppages" add constraint "pp_stoppages_category_check" CHECK (category = ANY (ARRAY['Mechanical'::text, 'Electrical'::text, 'Instrumentation'::text, 'Process'::text, 'Planned'::text]));
 
@@ -1038,17 +972,7 @@ alter table "public"."pp_stoppages" add constraint "pp_stoppages_classification_
 
 alter table "public"."pp_stoppages" add constraint "pp_stoppages_packer_code_check" CHECK (packer_code = ANY (ARRAY['P1'::text, 'P2'::text, 'P3'::text, 'BULK'::text]));
 
-alter table "public"."pp_stoppages" add constraint "pp_stoppages_pkey" PRIMARY KEY (id);
-
-alter table "public"."pp_stoppages" add constraint "pp_stoppages_reason_id_fkey" FOREIGN KEY (reason_id) REFERENCES pp_stoppage_reasons(id) ON DELETE SET NULL;
-
-alter table "public"."pp_stoppages" add constraint "pp_stoppages_shift_id_fkey" FOREIGN KEY (shift_id) REFERENCES pp_shifts(id) ON DELETE CASCADE;
-
 alter table "public"."pp_stoppages" add constraint "pp_stoppages_start_minute_check" CHECK (start_minute >= 0 AND start_minute < 1440);
-
-alter table "public"."pp_truck_loading" add constraint "pp_truck_loading_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
-
-alter table "public"."pp_truck_loading" add constraint "pp_truck_loading_pkey" PRIMARY KEY (id);
 
 alter table "public"."pp_truck_loading" add constraint "pp_truck_loading_product_code_check" CHECK (product_code = ANY (ARRAY['PPC'::text, 'OPC'::text]));
 
@@ -1056,37 +980,103 @@ alter table "public"."pp_truck_loading" add constraint "pp_truck_loading_quantit
 
 alter table "public"."pp_truck_loading" add constraint "pp_truck_loading_shift_code_check" CHECK (shift_code = ANY (ARRAY['A'::text, 'B'::text, 'C'::text]));
 
-alter table "public"."profiles" add constraint "profiles_id_fkey" FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
-
-alter table "public"."profiles" add constraint "profiles_pkey" PRIMARY KEY (id);
-
 alter table "public"."profiles" add constraint "profiles_role_check" CHECK (role = ANY (ARRAY['admin'::text, 'dispatch_uploader'::text, 'weighbridge_uploader'::text, 'uploader'::text, 'viewer'::text]));
 
 alter table "public"."report_summaries" add constraint "report_summaries_loading_truck_count_check" CHECK (loading_truck_count >= 0);
 
-alter table "public"."report_summaries" add constraint "report_summaries_pkey" PRIMARY KEY (id);
-
-alter table "public"."report_summaries" add constraint "report_summaries_upload_id_fkey" FOREIGN KEY (upload_id) REFERENCES report_uploads(id) ON DELETE CASCADE;
-
-alter table "public"."report_summaries" add constraint "report_summaries_upload_id_product_code_key" UNIQUE (upload_id, product_code);
-
-alter table "public"."report_uploads" add constraint "report_uploads_pkey" PRIMARY KEY (id);
-
 alter table "public"."report_uploads" add constraint "report_uploads_source_row_count_check" CHECK (source_row_count >= 0);
-
-alter table "public"."report_uploads" add constraint "report_uploads_uploaded_by_fkey" FOREIGN KEY (uploaded_by) REFERENCES auth.users(id);
 
 alter table "public"."report_uploads" add constraint "report_uploads_year_type_check" CHECK (year_type = ANY (ARRAY['financial'::text, 'calendar'::text]));
 
+alter table "private"."app_flash_messages" add constraint "app_flash_messages_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
 
+alter table "private"."app_flash_settings" add constraint "app_flash_settings_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id);
+
+alter table "private"."packing_bag_stock_baselines" add constraint "packing_bag_stock_baselines_bag_type_id_fkey" FOREIGN KEY (bag_type_id) REFERENCES packing_bag_types(id) ON DELETE RESTRICT;
+
+alter table "private"."shift_incharge_signoffs" add constraint "shift_incharge_signoffs_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id);
+
+alter table "private"."viewer_app_permissions" add constraint "viewer_app_permissions_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id);
+
+alter table "private"."viewer_app_permissions" add constraint "viewer_app_permissions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table "private"."viewer_device_sessions" add constraint "viewer_device_sessions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE;
+
+alter table "private"."viewer_report_permissions" add constraint "viewer_report_permissions_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id);
+
+alter table "private"."viewer_report_permissions" add constraint "viewer_report_permissions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table "public"."app_login_security" add constraint "app_login_security_user_id_fkey" FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE;
+
+alter table "public"."app_report_activity" add constraint "app_report_activity_session_id_fkey" FOREIGN KEY (session_id) REFERENCES app_user_sessions(id) ON DELETE SET NULL;
+
+alter table "public"."app_report_activity" add constraint "app_report_activity_user_id_fkey" FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE;
+
+alter table "public"."app_user_sessions" add constraint "app_user_sessions_user_id_fkey" FOREIGN KEY (user_id) REFERENCES profiles(id) ON DELETE CASCADE;
+
+alter table "public"."packing_bag_opening_balances" add constraint "packing_bag_opening_balances_bag_type_id_fkey" FOREIGN KEY (bag_type_id) REFERENCES packing_bag_types(id);
+
+alter table "public"."packing_bag_opening_balances" add constraint "packing_bag_opening_balances_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
+
+alter table "public"."packing_bag_receipts" add constraint "packing_bag_receipts_bag_type_id_fkey" FOREIGN KEY (bag_type_id) REFERENCES packing_bag_types(id);
+
+alter table "public"."packing_bag_receipts" add constraint "packing_bag_receipts_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
+
+alter table "public"."packing_bag_usage_uploads" add constraint "packing_bag_usage_uploads_bag_type_id_fkey" FOREIGN KEY (bag_type_id) REFERENCES packing_bag_types(id);
+
+alter table "public"."packing_bag_usage_uploads" add constraint "packing_bag_usage_uploads_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
+
+alter table "public"."packing_plant_historical_stoppage_reason_daily" add constraint "packing_plant_historical_stop_reason_description_uploaded__fkey" FOREIGN KEY (reason_description_uploaded_by) REFERENCES auth.users(id) ON DELETE SET NULL;
+
+alter table "public"."packing_plant_historical_stoppage_reason_daily" add constraint "packing_plant_historical_stoppage_reason_daily_uploaded_by_fkey" FOREIGN KEY (uploaded_by) REFERENCES auth.users(id);
+
+alter table "public"."packing_plant_historical_stoppage_summary_daily" add constraint "packing_plant_historical_stoppage_summary_dail_uploaded_by_fkey" FOREIGN KEY (uploaded_by) REFERENCES auth.users(id);
+
+alter table "public"."pp_attendance" add constraint "pp_attendance_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
+
+alter table "public"."pp_attendance" add constraint "pp_attendance_employee_id_fkey" FOREIGN KEY (employee_id) REFERENCES pp_employees(id);
+
+alter table "public"."pp_bag_counting_sessions" add constraint "pp_bag_counting_sessions_imported_by_fkey" FOREIGN KEY (imported_by) REFERENCES auth.users(id);
+
+alter table "public"."pp_daily_stoppage_reasons" add constraint "pp_daily_stoppage_reasons_updated_by_fkey" FOREIGN KEY (updated_by) REFERENCES auth.users(id);
+
+alter table "public"."pp_employees" add constraint "pp_employees_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
+
+alter table "public"."pp_holidays" add constraint "pp_holidays_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
+
+alter table "public"."pp_overtime_entries" add constraint "pp_overtime_entries_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
+
+alter table "public"."pp_overtime_entries" add constraint "pp_overtime_entries_employee_id_fkey" FOREIGN KEY (employee_id) REFERENCES pp_employees(id) ON DELETE RESTRICT;
+
+alter table "public"."pp_packslip_timestamps" add constraint "pp_packslip_timestamps_imported_by_fkey" FOREIGN KEY (imported_by) REFERENCES auth.users(id);
+
+alter table "public"."pp_production" add constraint "pp_production_shift_id_fkey" FOREIGN KEY (shift_id) REFERENCES pp_shifts(id) ON DELETE CASCADE;
+
+alter table "public"."pp_running_intervals" add constraint "pp_running_intervals_shift_id_fkey" FOREIGN KEY (shift_id) REFERENCES pp_shifts(id) ON DELETE CASCADE;
+
+alter table "public"."pp_shift_staff" add constraint "pp_shift_staff_shift_id_fkey" FOREIGN KEY (shift_id) REFERENCES pp_shifts(id) ON DELETE CASCADE;
+
+alter table "public"."pp_shifts" add constraint "pp_shifts_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
+
+alter table "public"."pp_stoppage_reasons" add constraint "pp_stoppage_reasons_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
+
+alter table "public"."pp_stoppages" add constraint "pp_stoppages_reason_id_fkey" FOREIGN KEY (reason_id) REFERENCES pp_stoppage_reasons(id) ON DELETE SET NULL;
+
+alter table "public"."pp_stoppages" add constraint "pp_stoppages_shift_id_fkey" FOREIGN KEY (shift_id) REFERENCES pp_shifts(id) ON DELETE CASCADE;
+
+alter table "public"."pp_truck_loading" add constraint "pp_truck_loading_created_by_fkey" FOREIGN KEY (created_by) REFERENCES auth.users(id);
+
+alter table "public"."profiles" add constraint "profiles_id_fkey" FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
+
+alter table "public"."report_summaries" add constraint "report_summaries_upload_id_fkey" FOREIGN KEY (upload_id) REFERENCES report_uploads(id) ON DELETE CASCADE;
+
+alter table "public"."report_uploads" add constraint "report_uploads_uploaded_by_fkey" FOREIGN KEY (uploaded_by) REFERENCES auth.users(id);
 
 alter sequence "public"."report_summaries_id_seq" owned by "public"."report_summaries"."id";
 
 alter sequence "private"."weighbridge_upload_log_id_seq" owned by "private"."weighbridge_upload_log"."id";
 
 alter sequence "public"."app_report_activity_id_seq" owned by "public"."app_report_activity"."id";
-
-
 
 CREATE INDEX app_flash_messages_active_idx ON private.app_flash_messages USING btree (is_active, starts_at, ends_at, priority DESC);
 
@@ -1194,8 +1184,6 @@ CREATE INDEX report_uploads_date_idx ON public.report_uploads USING btree (repor
 
 CREATE UNIQUE INDEX report_uploads_date_year_unique ON public.report_uploads USING btree (report_date, year_type);
 
-
-
 alter table "private"."clinker_dispatch_invoices" enable row level security;
 
 alter table "private"."clinker_dispatch_source_files" enable row level security;
@@ -1271,8 +1259,6 @@ alter table "public"."profiles" enable row level security;
 alter table "public"."report_summaries" enable row level security;
 
 alter table "public"."report_uploads" enable row level security;
-
-
 
 create policy "Active users read packing bag opening balances" on "public"."packing_bag_opening_balances" as permissive for select to "authenticated" using (( SELECT private.is_active_user() AS is_active_user));
 
@@ -1436,8 +1422,6 @@ create policy "Active users read uploads within assigned date range" on "public"
 create policy "Admins delete uploads" on "public"."report_uploads" as permissive for delete to "authenticated" using (( SELECT private.is_admin() AS is_admin));
 
 create policy "Admins insert uploads" on "public"."report_uploads" as permissive for insert to "authenticated" with check ((( SELECT private.is_admin() AS is_admin) AND (uploaded_by = ( SELECT auth.uid() AS uid))));
-
-
 
 CREATE OR REPLACE FUNCTION private.is_active_user()
  RETURNS boolean
@@ -3240,7 +3224,6 @@ begin
     match_level integer not null,
     payload jsonb not null
   ) on commit drop;
-
 
   -- Keep uploaded records intact. Select the newest copy only when the full
   -- operational identity agrees and copies are at most one day apart.
@@ -6478,8 +6461,6 @@ AS $function$
       perform private.run_auto_packer_cleaning_sync(v_business_date);
     end;
     $function$;
-
-
 
 CREATE TRIGGER pp_daily_reasons_auto_packer_cleaning AFTER INSERT OR DELETE OR UPDATE ON pp_daily_stoppage_reasons FOR EACH ROW EXECUTE FUNCTION private.sync_auto_packer_cleaning_from_daily_reason();
 
