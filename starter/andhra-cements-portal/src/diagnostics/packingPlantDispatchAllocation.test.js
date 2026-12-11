@@ -57,7 +57,7 @@ test("migration removes running-minute production ceilings and hard-coded Shift 
   assert.match(migration, /dd\.bagged_mt \* coalesce\(p1\.raw_run_min,0\) \/ nullif\(pw\.all_packer_run_min,0\)/);
   assert.match(migration, /INFEASIBLE - REQUIRED RUNNING TIME EXCEEDS 24-HOUR DAY/);
   assert.match(migration, /t\.shift_code='D' and d\.auto_shift_code in \('A','B','C'\)/);
-  const newCleaningPredicate = migration.match(/v_new_clean text := \\$new\\$([\\s\\S]*?)\\$new\\$;/)?.[1] || \"\";
+  const newCleaningPredicate = migration.match(/v_new_clean text := \$new\$([\s\S]*?)\$new\$;/)?.[1] || "";
   assert.doesNotMatch(newCleaningPredicate, /05:30/);
   assert.match(migration, /'calendar_date',case when reason_snapshot='Packer Cleaning' and clean_shift_code='C' then business_date\\+1/);
   assert.match(migration, /select distinct on/);
