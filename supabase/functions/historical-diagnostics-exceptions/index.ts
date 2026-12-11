@@ -2,6 +2,7 @@ import { withSupabase } from "npm:@supabase/server@1.10.0";
 import { validateExceptionPageRequest } from "../_shared/request-contract.js";
 import { decodeCursor, encodeCursor } from "../_shared/cursor-crypto.ts";
 import { loadBlankReferenceExceptionPage, loadScrapDuplicateExceptionPage, loadScrapInvoiceTotalConflictPage, loadDuplicateInvoiceKeyPage, loadCancellationMatchPage, loadInvalidQuantityPage, loadAmbiguousNormalizedReferencePage } from "../_shared/exception-queries.ts";
+import { loadUndatedCanonicalDateExceptionPage } from "../_shared/undated-date-queries.ts";
 import type { DuplicateInvoiceKeyFilters, CancellationMatchFilters, InvalidQuantityFilters, AmbiguousNormalizedReferenceFilters } from "../_shared/exception-queries.ts";
 import { isResponse, preflight, readJsonBody, requireActiveAdmin, response } from "../_shared/diagnostics-auth.ts";
 
@@ -24,7 +25,7 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
   if (!validation.ok || !("value" in validation)) return response(req, 400, { error: { code: validation.code, message: "The exception-page filters are invalid.", request_id: auth.requestId } });
   const page = validation.value!;
 
-  const queryVersion = "v1-exception-page-2026-12-10.11";
+  const queryVersion = "v1-exception-page-2026-12-11.12";
   const loadPage = page.exception_family === "blank_invoice_reference"
     ? loadBlankReferenceExceptionPage
     : page.exception_family === "duplicate_scrap_invoice_item_key"
@@ -43,7 +44,9 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
                   ? (filters: Omit<InvalidQuantityFilters, "dataset">) => loadInvalidQuantityPage({ ...filters, dataset: "all" })
                   : page.exception_family === "ambiguous_normalized_invoice_reference"
                     ? (filters: AmbiguousNormalizedReferenceFilters) => loadAmbiguousNormalizedReferencePage(filters)
-                    : null;
+                    : page.exception_family === "missing_canonical_date"
+                      ? (filters: { limit: number; last_key: string | null }) => loadUndatedCanonicalDateExceptionPage(filters)
+                      : null;
   if (!loadPage) {
     return response(req, 503, { error: { code: "DIAGNOSTICS_QUERY_NOT_READY", message: "This diagnostics exception family is not enabled yet.", request_id: auth.requestId } });
   }
