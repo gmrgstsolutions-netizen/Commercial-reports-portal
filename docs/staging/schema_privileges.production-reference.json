@@ -1,0 +1,14 @@
+[
+  {
+    "schema_name": "public",
+    "anon_usage": true,
+    "authenticated_usage": true,
+    "service_role_usage": true
+  },
+  {
+    "schema_name": "private",
+    "anon_usage": false,
+    "authenticated_usage": true,
+    "service_role_usage": false
+  }
+]
