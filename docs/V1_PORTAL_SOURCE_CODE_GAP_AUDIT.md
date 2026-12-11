@@ -283,3 +283,16 @@ Grade allocation under the agreed priority: P1 OPC 599.46 MT; P3 PPC 675.76 MT; 
 Read-only inspection confirms that identical Planned / No trucks intervals are repeated in `pp_stoppages` (P1 intervals repeated four times, P2 three times, P3 twice). The cleaning generator selected one residual row, but its overlap guard treated the other identical copies as independent stoppages, so valid A/B cleaning windows were rejected. The new migration archives every identical residual row for the candidate window, deletes those copies together, and inserts one residual tail; the archived source rows are restored on the next recomputation. The report query also collapses identical source intervals for display without deleting stored history.
 
 For 10-Dec, the stored run intervals qualify for A/B cleaning at P1 10:50, P2 11:20 and P2 19:05, P3 19:30. Existing C cleaning for P2/P3 occurs 11-Dec 05:30–06:00 and remains associated with originating date 10-Dec. The migration exposes a separate `calendar_date` so the visible report date is 11-Dec for those C-cleaning rows. Applying the migration will regenerate the 10-Dec cleaning schedule once; this has not been applied to production.
+
+
+### 11-Dec feature-branch implementation status
+
+The isolated migration now also:
+- Replaces the row-level stoppage trigger with separate statement-level INSERT / UPDATE / DELETE triggers using transition tables, so bulk saves cause one cleaning recomputation per SQL statement.
+- Adds `public.replace_packing_plant_shift_stoppages(p_shift_id,p_stoppages)`, restricted to active admin/uploader profiles. It replaces a shift's stoppages in one transaction, suppresses intermediate trigger runs, and recalculates cleaning once after the replacement.
+- Archives all identical No-trucks residual rows that cover a cleaning window, deletes the duplicates together while cleaning is active, and inserts only one adjusted residual tail. Original rows remain archived for restoration.
+- Preserves adjusted minute-level running/stoppage totals in the Daily Stoppage UI and Excel export; it no longer rounds adjusted daily totals to five-minute blocks. Clock display uses minute precision so displayed Stop/Start/Duration values remain consistent.
+
+The UI now calls the atomic stoppage replacement RPC instead of separate client-side DELETE and INSERT requests. Regression tests cover the 10-Dec allocation, permitted TPH bands, overnight cleaning calendar date, duplicate-safe cleaning, atomic save wiring, and minute-level report display.
+
+Feature-branch build and regression workflow passed: [Build run 48714442453](https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/actions/runs/48714442453). This verifies the source build and static/regression tests; it does not apply the Supabase migration or regenerate the live report.
