@@ -264,6 +264,80 @@ $cte$;
   $ddl$;
 
 
+  execute $ddl$
+    create or replace function public.replace_packing_plant_shift_stoppages(
+      p_shift_id uuid,
+      p_stoppages jsonb
+    )
+    returns void
+    language plpgsql
+    security definer
+    set search_path to 'pg_catalog','public','private','auth'
+    as $function$
+    declare
+      v_business_date date;
+      v_previous_guard text;
+    begin
+      if not private.is_active_user() then
+        raise exception 'Active portal account required';
+      end if;
+      if not exists (
+        select 1 from public.profiles
+        where id=auth.uid() and role in ('admin','uploader')
+      ) then
+        raise exception 'Uploader or administrator access required';
+      end if;
+      if jsonb_typeof(coalesce(p_stoppages,'[]'::jsonb)) <> 'array' then
+        raise exception 'Stoppage rows must be supplied as a JSON array';
+      end if;
+
+      select business_date into v_business_date
+        from public.pp_shifts
+       where id=p_shift_id;
+      if v_business_date is null then
+        raise exception 'Packing Plant shift record not found';
+      end if;
+
+      if exists (
+        select 1
+          from jsonb_to_recordset(coalesce(p_stoppages,'[]'::jsonb)) as x(
+            packer_code text,start_minute integer,end_minute integer,
+            category text,reason_id uuid,reason_snapshot text,stoppage_classification text
+          )
+         where packer_code not in ('P1','P2','P3','BULK')
+            or start_minute is null or end_minute is null
+            or start_minute < 0 or end_minute > 1440 or end_minute <= start_minute
+      ) then
+        raise exception 'Invalid stoppage interval supplied';
+      end if;
+
+      v_previous_guard := coalesce(current_setting('app.auto_packer_cleaning_internal', true),'off');
+      perform set_config('app.auto_packer_cleaning_internal','on',true);
+
+      delete from public.pp_stoppages where shift_id=p_shift_id;
+
+      insert into public.pp_stoppages (
+        shift_id,packer_code,start_minute,end_minute,category,reason_id,
+        reason_snapshot,stoppage_classification
+      )
+      select p_shift_id,x.packer_code,x.start_minute::smallint,x.end_minute::smallint,
+        coalesce(x.category,'Planned'),x.reason_id,
+        coalesce(nullif(btrim(x.reason_snapshot),''),'No trucks for loading'),
+        coalesce(x.stoppage_classification,'Planned')
+      from jsonb_to_recordset(coalesce(p_stoppages,'[]'::jsonb)) as x(
+        packer_code text,start_minute integer,end_minute integer,
+        category text,reason_id uuid,reason_snapshot text,stoppage_classification text
+      );
+
+      perform set_config('app.auto_packer_cleaning_internal',v_previous_guard,true);
+      perform private.run_auto_packer_cleaning_sync(v_business_date);
+    end;
+    $function$;
+  $ddl$;
+
+  execute 'revoke all on function public.replace_packing_plant_shift_stoppages(uuid,jsonb) from public';
+  execute 'grant execute on function public.replace_packing_plant_shift_stoppages(uuid,jsonb) to authenticated';
+
   -- Rebuild the affected 10-Dec-2026 shift cleanings after the new generator
   -- is installed. The operation archives the exact original No-trucks rows
   -- before replacing their cleaning windows and is transactionally reversible.
