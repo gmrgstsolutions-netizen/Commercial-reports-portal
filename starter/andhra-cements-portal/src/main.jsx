@@ -534,6 +534,7 @@ function App() {
 
   if (!supabase) return <SetupScreen/>;
   if (!session) return <div className="login-wrap"><form className="login-card" onSubmit={signIn}>
+    {previewReadOnly && <div className="alert warning">Preview environment · read-only mode. You can inspect reports and validate sample workbooks, but uploads, edits, attendance changes and other database writes are disabled.</div>}
     <div className="login-brand"><img src={`data:image/png;base64,${logoBase64.trim()}`} alt="Andhra Cements logo"/><div><p className="eyebrow">ANDHRA CEMENTS LIMITED</p><h1>Commercial Operations</h1><p className="muted">Dachepalli · Secure Reporting</p></div></div>
     <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="username"/></label>
     <label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="current-password"/></label>
@@ -544,6 +545,7 @@ function App() {
   </form></div>;
 
   return <div className="app-shell">
+    {previewReadOnly && <div className="alert warning" role="status">PREVIEW MODE · READ ONLY — Report viewing and workbook validation are available. All database writes and uploads are blocked in this environment.</div>
     <aside className="sidebar"><div className="side-brand"><img className="side-logo" src={`data:image/png;base64,${logoBase64.trim()}`} alt="Andhra Cements logo"/><div><b>ANDHRA CEMENTS</b><small>COMMERCIAL OPERATIONS</small></div></div>
       <div className="nav-label">WORKSPACE</div>
       <button className={mainSection==="Data Entry"?"nav active":"nav"} onClick={()=>{setMainSection("Data Entry");setEntryTab("Running Hours & Stoppage");}}><FileSpreadsheet size={17}/>Data Entry</button>
