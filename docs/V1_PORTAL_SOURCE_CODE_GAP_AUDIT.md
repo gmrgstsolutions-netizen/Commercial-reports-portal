@@ -203,3 +203,40 @@ The historical diagnostics contract now reports `scrap_cancellation_match` with 
 The audited schema did not identify a dedicated Scrap cancellation source. The existing `private.cancelled_dispatch_invoices` source is documented for Cement and Clinker cancellation matching only; it must not be assumed to contain Scrap cancellation events. Therefore Scrap cancellation exclusion and a separate Cancelled Scrap Register remain blocked until an authoritative Scrap reversal/cancellation source is identified and its columns and matching rules are confirmed.
 
 This is a reporting-contract and documentation change only. No source table, schema, RPC, grant, RLS policy, production record, old portal or APK was changed. A regression test verifies the unavailable/null-count contract.
+
+## 13. Packing Plant stoppage / automatic-cleaning root-cause audit (11-Dec-2026)
+
+**Scope:** Read-only inspection of the live Supabase function/rows and feature-branch source. No production rows, functions, triggers, schema, grants, portal deployment or APK were changed.
+
+### Confirmed source interaction
+
+- `starter/andhra-cements-portal/src/PackingPlantConnected.jsx` saves a shift by deleting every `pp_stoppages` row for the selected `shift_id`, then inserting the newly calculated No-trucks intervals.
+- The live database has an `AFTER INSERT OR UPDATE OR DELETE` trigger on `pp_stoppages` that calls `private.sync_auto_packer_cleaning_from_stoppage()`.
+- The trigger calls the automatic-cleaning recomputation. That recomputation deletes generated residuals and restores archived original No-trucks rows from `pp_auto_packer_cleaning_adjustments` before rebuilding cleaning.
+- Therefore, the UI's delete-and-reinsert replacement can interleave with trigger-driven restoration. On repeated saves this is a credible, code-supported path to duplicate No-trucks rows. The 10-Dec live data showed identical interval groups repeated in 2–4 separate insert batches, with matching created-at batches. This is not merely a duplicate display issue.
+- The cleaning generator's residual selection chooses one matching No-trucks row, while its later overlap check sees other duplicate rows as conflicting stoppages. That can suppress the automatic cleaning row even when the interval is otherwise eligible.
+
+### Live function versus checked-in migration drift
+
+The live `public.get_packing_plant_stoppage_report(date,date)` currently joins automatic cleaning by `auto_shift_date`, but includes Shift C only when its saved times are exactly 05:30–06:00. This hard-coded clock condition is inconsistent with the agreed rule: any eligible 30-minute cleaning interval in Shift C must be included, including intervals crossing midnight.
+
+The checked-in migrations `20261207153000_include_packer_cleaning_in_adjusted_stoppage_timeline.sql` and `20261207154500_correct_overnight_packer_cleaning_end_minute.sql` are not an exact source copy of the live function: they join by `business_date` and do not carry the live `auto_shift_date` / `auto_shift_code` logic. The source migration history therefore cannot safely be treated as a reproducible representation of the current live function.
+
+### Required safe correction (not yet implemented)
+
+1. Replace the UI's multi-statement delete/insert workflow with one transaction-backed, idempotent server operation. It must set the internal cleaning guard while replacing the shift's running/stoppage rows, then invoke cleaning recomputation once after the complete replacement is committed within the same transaction.
+2. Do not "fix" duplicate history by deleting live rows in bulk. First preserve the original rows and produce an admin-reviewed duplicate inventory; any historical cleanup needs explicit approval and an audit trail.
+3. Keep automatic cleaning keyed by the originating shift date/code, while displaying its actual calendar date/time. Remove the fixed 05:30–06:00 Shift C filter; calculate overnight intervals from the stored start/end times and exact 30-minute duration.
+4. Keep cleaning excluded for Bulk Loading, skip shifts without a qualifying run, and prevent overlap with actual running/manual stoppages. Preserve the residual No-trucks balance without double counting the cleaning duration.
+5. Reconcile adjusted Bulk running/stoppage minutes from one shared minute-level calculation so Performance and Daily Stoppage reports cannot differ by two minutes.
+
+### Required regression coverage before enabling the corrected save path
+
+- Save an unchanged shift repeatedly: one logical set of stoppage intervals remains; no duplicate rows are created.
+- Change running intervals and save again: old residuals are restored/replaced exactly once and cleaning is recalculated once.
+- Delete a running interval and save: no stale cleaning or stale residual interval remains.
+- Generate A, B and C cleaning independently; test Shift C at different valid times, including a cross-midnight interval.
+- No cleaning when the shift has no run; no cleaning for Bulk; no overlap with run/manual stoppage; no 30-minute double deduction.
+- Sum of running + stoppage minutes remains exactly 1,440 for a complete day; Bulk minutes agree between Performance and Daily Stoppage reports.
+
+**Implementation status:** Findings and acceptance tests documented only. Supabase CLI is not available in this execution environment, so no new migration was generated. No production database change is authorized or performed. The current UI replacement path remains a release blocker until the transaction-backed save operation and tests are implemented.
