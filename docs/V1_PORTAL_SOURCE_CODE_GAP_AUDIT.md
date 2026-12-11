@@ -275,7 +275,7 @@ Applying the allocation-weight formula gives:
 
 Grade allocation under the agreed priority: P1 OPC 599.46 MT; P3 PPC 675.76 MT; P2 remaining OPC 941.04 MT and remaining PPC 813.74 MT. The packer and bulk totals reconcile to dispatch to 0.01 MT. Daily stoppage balances are respectively P1 18:07:23, P2 06:47:46, P3 18:50:00 and Bulk 08:20:00 (minute rounding may create a one-second display difference).
 
-**Important status:** This is a read-only calculation validation, not a regenerated official report. The live report RPC still uses the old capacity-ceiling allocation and still requires a new Supabase migration. Supabase CLI is not available in this execution environment, so no migration file was generated or applied. No production database, source function, stoppage row, old portal or APK was changed. Do not send the current live Daily Stoppage report as corrected until the migration is reviewed, generated, applied with approval, and the report RPCs are re-run and checked.
+**Important status:** This is a read-only calculation validation, not a regenerated official report. The live report RPC still uses the old capacity-ceiling allocation. The corrective migration is now prepared on the isolated feature branch, including dispatch-weighted allocation, TPH feasibility status, duplicate-safe A/B/C cleaning, and overnight calendar-date display; it has not been applied. No production database, source function, stoppage row, old portal or APK was changed. Do not send the current live Daily Stoppage report as corrected until the migration is reviewed, applied with approval, and the report RPCs are re-run and checked.
 
 
 ### 10-Dec cleaning diagnosis and planned correction
