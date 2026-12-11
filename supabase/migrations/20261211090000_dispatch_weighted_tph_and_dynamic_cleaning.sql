@@ -11,11 +11,35 @@ declare
   v_old_tph text := $oldtph$case when adjusted_shift_run_min>0 then round(shift_production_mt/(adjusted_shift_run_min/60),2) else target_tph end$oldtph$;
   v_new_tph text := $newtph$case when adjustment_status like 'INFEASIBLE%' then null when adjusted_shift_run_min>0 then round(shift_production_mt/(adjusted_shift_run_min/60),2) else target_tph end$newtph$;
   v_old_stop_join text := '    from targets t join public.pp_stoppages st on st.shift_id=t.shift_id and st.packer_code=t.packer_code';
+  v_old_overlap text := 'and not (st.id = any(v_source_ids))';
+  v_new_overlap text := $overlap$and not (st.id = any(v_source_ids))
+           and not (
+             st.start_minute=0 and st.end_minute=1440
+             and lower(st.reason_snapshot) like '%no trucks for loading%'
+             and exists (
+               select 1 from public.pp_stoppages detailed
+                where detailed.shift_id=st.shift_id
+                  and detailed.packer_code=st.packer_code
+                  and (detailed.start_minute>0 or detailed.end_minute<1440)
+                  and lower(detailed.reason_snapshot) like '%no trucks for loading%'
+             )
+           )$overlap$;
   v_new_stop_join text := $stopjoin$
     from targets t
     join (
       select distinct on (shift_id,packer_code,start_minute,end_minute,category,reason_snapshot,stoppage_classification) *
-      from public.pp_stoppages
+      from public.pp_stoppages st
+      where not (
+        st.start_minute=0 and st.end_minute=1440
+        and lower(st.reason_snapshot) like '%no trucks for loading%'
+        and exists (
+          select 1 from public.pp_stoppages detailed
+          where detailed.shift_id=st.shift_id
+            and detailed.packer_code=st.packer_code
+            and (detailed.start_minute>0 or detailed.end_minute<1440)
+            and lower(detailed.reason_snapshot) like '%no trucks for loading%'
+        )
+      )
       order by shift_id,packer_code,start_minute,end_minute,category,reason_snapshot,stoppage_classification,created_at,id
     ) st on st.shift_id=t.shift_id and st.packer_code=t.packer_code
 $stopjoin$;
@@ -221,9 +245,13 @@ $cte$;
      or position(v_old_c_clean in v_cleaner) = 0 then
     raise exception 'Expected cleaning source archive / tail / C-shift placement block not found; refusing partial update';
   end if;
+  if position(v_old_overlap in v_cleaner) = 0 then
+    raise exception 'Expected stoppage overlap guard not found; refusing partial update';
+  end if;
   v_cleaner := replace(v_cleaner, v_old_archive, v_new_archive);
   v_cleaner := replace(v_cleaner, v_old_tail_condition, v_new_tail_condition);
   v_cleaner := replace(v_cleaner, v_old_c_clean, v_new_c_clean);
+  v_cleaner := replace(v_cleaner, v_old_overlap, v_new_overlap);
   execute v_cleaner;
 
   -- Recompute cleaning once per SQL statement, not once per affected row.
@@ -368,7 +396,7 @@ $cte$;
     $function$;
   $ddl$;
 
-  execute 'revoke all on function public.replace_packing_plant_shift_stoppages(uuid,jsonb) from public';
+  execute 'revoke all on function public.replace_packing_plant_shift_stoppages(uuid,jsonb) from public, anon';
   execute 'grant execute on function public.replace_packing_plant_shift_stoppages(uuid,jsonb) to authenticated';
 
   -- Rebuild the affected 10-Dec-2026 shift cleanings after the new generator
