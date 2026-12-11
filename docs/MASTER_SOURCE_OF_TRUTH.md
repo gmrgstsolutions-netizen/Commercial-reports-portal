@@ -859,3 +859,19 @@ A production portal build/deployment and authenticated browser verification are 
 - Database migration: `20261207143000_prioritize_packer3_ppc_before_packer2`, committed on repository main at `e7f2bc2ab5e04a9dbb54bec11711955f229890a6`. The matching migration file is on main; this source-branch note records the production rule.
 
 - TPH precision correction: the stoppage report also returns exact adjusted running minutes internally; the performance report uses those minutes to calculate achieved TPH while continuing to display running hours to 2 decimal places. This prevents display rounding from showing values such as 95.06 or 120.01 when the adjusted target is exactly 95 or 120. Migration: `20261207150000_preserve_adjusted_running_hour_precision.sql`.
+
+### Packer production quantity precision (11-Dec-2026)
+- Dispatch-derived packer grade allocations use the established **0.50 MT / whole-MT** quantity convention whenever both daily bagged-grade dispatch totals (OPC53H and combined PPCH/PPCL/PPCSUPERL) are exact multiples of 0.50 MT.
+- Within that condition, Packer 1 OPC and Packer 3 PPC are rounded to the nearest 0.50 MT without exceeding their respective grade dispatch totals; Packer 3's remaining OPC allocation is rounded down to a 0.50 MT increment; Packer 2 receives the exact remaining OPC and PPC grade quantities. This preserves the existing P1 OPC-only, P3 PPC-first, P2 residual-priority rules and exact grade-wise dispatch reconciliation.
+- If either grade dispatch total is not a 0.50 MT multiple, the allocation retains the existing exact-dispatch calculation. This avoids inventing or losing dispatch quantity; such a date is a rounding exception rather than a reason to alter historical actuals.
+- Bulk Loading remains at exact dispatch quantity. Running hours are recalculated from the rounded packer quantities using P1/P2 95–102 TPH, P3 130–140 TPH and Bulk 115–120 TPH.
+- Historical uploaded grade-wise actuals through 03-Dec-2026 are not modified.
+- Read-only validation of 04-Dec through 10-Dec-2026 confirmed both bagged grade dispatch totals are 0.50 MT multiples on every date. The rounded packer totals (P1 / P2 / P3) are:
+  - 04-Dec: 367.50 / 728.00 / 447.50 MT (total 1,543.00 MT).
+  - 05-Dec: 440.50 / 1,174.00 / 620.00 MT (total 2,234.50 MT).
+  - 06-Dec: 587.00 / 1,034.50 / 180.00 MT (total 1,801.50 MT).
+  - 07-Dec: 648.00 / 724.50 / 335.00 MT (total 1,707.50 MT).
+  - 08-Dec: 639.00 / 942.50 / 352.50 MT (total 1,934.00 MT).
+  - 09-Dec: 591.00 / 1,206.50 / 319.00 MT (total 2,116.50 MT).
+  - 10-Dec: 599.50 / 1,754.50 / 676.00 MT (total 3,030.00 MT).
+- Source migration: `20261211090000_round_packer_grade_allocations_to_half_mt.sql`. This is a feature-branch source change only until separately approved and applied to live Supabase.
