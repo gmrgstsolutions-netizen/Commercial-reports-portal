@@ -50,6 +50,13 @@ test("accepts a valid exception page request", () => {
   assert.equal(validateExceptionPageRequest(exceptionPage()).ok, true);
 });
 
+test("accepts the all-history missing canonical-date exception family", () => {
+  assert.equal(validateExceptionPageRequest({
+    ...exceptionPage(),
+    exception_family: "missing_canonical_date"
+  }).ok, true);
+});
+
 test("rejects unknown exception families", () => {
   assert.equal(validateExceptionPageRequest({ ...exceptionPage(), exception_family: "arbitrary_sql" }).code, "INVALID_EXCEPTION_FAMILY");
 });
