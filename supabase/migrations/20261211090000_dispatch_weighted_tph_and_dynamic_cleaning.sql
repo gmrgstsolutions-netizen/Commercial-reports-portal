@@ -69,8 +69,6 @@ $old$;
 $new$;
   v_old_json text := $oldjson$'business_date',business_date,'asset_name',asset_name,$oldjson$;
   v_new_json text := $newjson$'business_date',business_date,'calendar_date',case when reason_snapshot='Packer Cleaning' and clean_shift_code='C' then business_date+1 else business_date end,'asset_name',asset_name,$newjson$;
-  v_old_tph text := $oldtph$case when adjusted_shift_run_min>0 then round(shift_production_mt/(adjusted_shift_run_min/60),2) else target_tph end$oldtph$;
-  v_new_tph text := $newtph$case when adjustment_status like 'INFEASIBLE%' then null when adjusted_shift_run_min>0 then round(shift_production_mt/(adjusted_shift_run_min/60),2) else target_tph end$newtph$;
 begin
   v_stop := pg_get_functiondef('public.get_packing_plant_stoppage_report(date,date)'::regprocedure);
 
