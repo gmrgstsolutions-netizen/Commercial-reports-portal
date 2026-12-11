@@ -136,10 +136,14 @@ $cte$;
   end if;
   v_stop := replace(v_stop, v_old_clean, v_new_clean);
 
-  if position(v_old_json in v_stop) = 0 then
+  v_start := strpos(v_stop, v_old_json);
+  if v_start = 0 then
     raise exception 'Expected report JSON date fields not found; refusing partial update';
   end if;
-  v_stop := replace(v_stop, v_old_json, v_new_json);
+  -- Add calendar_date only to stoppage rows. The same JSON key sequence also
+  -- occurs in running rows and historical aggregates, whose CTEs do not have
+  -- reason_snapshot / clean_shift_code columns.
+  v_stop := overlay(v_stop placing v_new_json from v_start for length(v_old_json));
 
   if position(v_old_tph in v_stop) = 0 then
     raise exception 'Expected report TPH expressions not found; refusing partial update';
