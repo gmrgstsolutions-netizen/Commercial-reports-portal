@@ -193,6 +193,77 @@ $cte$;
   v_cleaner := replace(v_cleaner, v_old_tail_condition, v_new_tail_condition);
   execute v_cleaner;
 
+  -- Recompute cleaning once per SQL statement, not once per affected row.
+  -- This prevents a multi-row shift save/delete from repeatedly restoring
+  -- archived residuals while the same replacement statement is still running.
+  execute 'drop trigger if exists pp_stoppages_auto_packer_cleaning on public.pp_stoppages';
+
+  execute $ddl$
+    create or replace function private.sync_auto_packer_cleaning_from_stoppage_statement()
+    returns trigger
+    language plpgsql
+    security definer
+    set search_path to 'pg_catalog','public','private'
+    as $function$
+    declare
+      v_date record;
+    begin
+      if current_setting('app.auto_packer_cleaning_internal', true) = 'on' then
+        return null;
+      end if;
+
+      if tg_op in ('UPDATE','DELETE') then
+        for v_date in execute
+          'select distinct s.business_date
+             from old_rows r
+             join public.pp_shifts s on s.id=r.shift_id
+            where s.business_date is not null'
+        loop
+          perform private.run_auto_packer_cleaning_sync(v_date.business_date);
+        end loop;
+      end if;
+
+      if tg_op in ('INSERT','UPDATE') then
+        for v_date in execute
+          'select distinct s.business_date
+             from new_rows r
+             join public.pp_shifts s on s.id=r.shift_id
+            where s.business_date is not null'
+        loop
+          perform private.run_auto_packer_cleaning_sync(v_date.business_date);
+        end loop;
+      end if;
+
+      return null;
+    end;
+    $function$;
+  $ddl$;
+
+  execute $ddl$
+    create trigger pp_stoppages_auto_cleaning_insert
+    after insert on public.pp_stoppages
+    referencing new table as new_rows
+    for each statement
+    execute function private.sync_auto_packer_cleaning_from_stoppage_statement();
+  $ddl$;
+
+  execute $ddl$
+    create trigger pp_stoppages_auto_cleaning_update
+    after update on public.pp_stoppages
+    referencing old table as old_rows new table as new_rows
+    for each statement
+    execute function private.sync_auto_packer_cleaning_from_stoppage_statement();
+  $ddl$;
+
+  execute $ddl$
+    create trigger pp_stoppages_auto_cleaning_delete
+    after delete on public.pp_stoppages
+    referencing old table as old_rows
+    for each statement
+    execute function private.sync_auto_packer_cleaning_from_stoppage_statement();
+  $ddl$;
+
+
   -- Rebuild the affected 10-Dec-2026 shift cleanings after the new generator
   -- is installed. The operation archives the exact original No-trucks rows
   -- before replacing their cleaning windows and is transactionally reversible.
