@@ -58,6 +58,8 @@ test("10-Dec adjusted running hours respect each asset's TPH band without forcin
 test("migration removes running-minute production ceilings and hard-coded Shift C cleaning time", () => {
   assert.match(migration, /dd\.bagged_mt \* coalesce\(p1\.raw_run_min,0\) \/ nullif\(pw\.all_packer_run_min,0\)/);
   assert.match(migration, /INFEASIBLE - REQUIRED RUNNING TIME EXCEEDS 24-HOUR DAY/);
+  assert.match(migration, /adjustment_status like 'INFEASIBLE%' then null/);
+  assert.match(migration, /Expected report TPH expressions not found/);
   assert.match(migration, /t\.shift_code='D' and d\.auto_shift_code in \('A','B','C'\)/);
   const newCleaningPredicate = migration.match(/v_new_clean text := \$new\$([\s\S]*?)\$new\$;/)?.[1] || "";
   assert.doesNotMatch(newCleaningPredicate, /05:30/);
