@@ -19,10 +19,13 @@ import CancelledInvoicesUpload from "./CancelledInvoicesUpload.jsx";
 import WeighbridgeUpload from "./WeighbridgeUpload.jsx";
 import CementTradeReconciliation from "./CementTradeReconciliation.jsx";
 import HistoricalDiagnostics from "./HistoricalDiagnostics.jsx";
+import { createPreviewSafeClient } from "./previewSafeClient.js";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const anon = import.meta.env.VITE_SUPABASE_ANON_KEY;
-const supabase = url && anon ? createClient(url, anon) : null;
+const rawSupabase = url && anon ? createClient(url, anon) : null;
+const previewReadOnly = import.meta.env.VITE_PORTAL_PREVIEW_READ_ONLY === "true";
+const supabase = createPreviewSafeClient(rawSupabase, previewReadOnly);
 
 function App() {
   const [session, setSession] = useState(null);
