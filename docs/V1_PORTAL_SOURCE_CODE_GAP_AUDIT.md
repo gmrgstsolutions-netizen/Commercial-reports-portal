@@ -260,7 +260,7 @@ The checked-in migrations `20261207153000_include_packer_cleaning_in_adjusted_st
 Verified from source dispatch rows (after cancellation exclusion) and stored raw running intervals:
 
 - OPC bagged 1,540.50 MT; PPC bagged 1,489.50 MT; total bagged 3,030.00 MT.
-- Bulk dispatch 1,875.18 MT.
+- Bulk dispatch 1,875.18 MT. Its recorded 15:40 running time implies 119.69 TPH, already within the 115–120 TPH band, so it remains 15:40 rather than being forced to 120 TPH.
 - Raw packer running weights: P1 275 min, P2 805 min, P3 310 min (total 1,390 min).
 
 Applying the allocation-weight formula gives:
@@ -273,6 +273,6 @@ Applying the allocation-weight formula gives:
 | Bulk Loading | 1,875.18 | 15:37:35 | 120.00 |
 | **Total** | **4,905.18** | — | — |
 
-Grade allocation under the agreed priority: P1 OPC 599.46 MT; P3 PPC 675.76 MT; P2 remaining OPC 941.04 MT and remaining PPC 813.74 MT. The packer and bulk totals reconcile to dispatch to 0.01 MT. Daily stoppage balances are respectively P1 18:07:23, P2 06:47:46, P3 18:50:00 and Bulk 08:22:25 (minute rounding may create a one-second display difference).
+Grade allocation under the agreed priority: P1 OPC 599.46 MT; P3 PPC 675.76 MT; P2 remaining OPC 941.04 MT and remaining PPC 813.74 MT. The packer and bulk totals reconcile to dispatch to 0.01 MT. Daily stoppage balances are respectively P1 18:07:23, P2 06:47:46, P3 18:50:00 and Bulk 08:20:00 (minute rounding may create a one-second display difference).
 
 **Important status:** This is a read-only calculation validation, not a regenerated official report. The live report RPC still uses the old capacity-ceiling allocation and still requires a new Supabase migration. Supabase CLI is not available in this execution environment, so no migration file was generated or applied. No production database, source function, stoppage row, old portal or APK was changed. Do not send the current live Daily Stoppage report as corrected until the migration is reviewed, generated, applied with approval, and the report RPCs are re-run and checked.
