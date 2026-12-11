@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const migration = await readFile(new URL("../../../../supabase/migrations/20261211090000_dispatch_weighted_tph_and_dynamic_cleaning.sql", import.meta.url), "utf8");
 const reportSource = await readFile(new URL("../PackingPlantReportsConnected.jsx", import.meta.url), "utf8");
+const packingSource = await readFile(new URL("../PackingPlantConnected.jsx", import.meta.url), "utf8");
 
 function adjustedMinutes(quantity, rawMinutes, minTph, maxTph) {
   const rawTph = quantity / (rawMinutes / 60);
@@ -71,4 +72,13 @@ test("Daily Stoppage Report preserves adjusted minute-level running and stoppage
   assert.doesNotMatch(reportSource, /Math\.round\(rawDayRunningHours \* 60 \/ 5\)/);
   assert.match(reportSource, /function normalizeClockMinute\(value\)/);
   assert.doesNotMatch(reportSource, /Math\.round\(Number\(group\.dayRunningHours\)\*60\/5\)\*5/);
+});
+
+test("shift stoppages are replaced atomically and cleaning sync runs once per statement", () => {
+  assert.match(migration, /public\.replace_packing_plant_shift_stoppages/);
+  assert.match(migration, /FOR EACH STATEMENT/);
+  assert.match(migration, /REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows/);
+  assert.match(packingSource, /supabase\.rpc\("replace_packing_plant_shift_stoppages"/);
+  assert.doesNotMatch(packingSource, /supabase\.from\("pp_stoppages"\)\.delete/);
+  assert.doesNotMatch(packingSource, /supabase\.from\("pp_stoppages"\)\.insert/);
 });
