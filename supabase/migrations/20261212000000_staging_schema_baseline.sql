@@ -943,7 +943,7 @@ AS $function$
     select 1 from public.profiles
     where id = (select auth.uid()) and is_active
   );
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.is_admin()
  RETURNS boolean
@@ -955,7 +955,7 @@ AS $function$
     select 1 from public.profiles
     where id = (select auth.uid()) and is_active and role = 'admin'
   );
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.handle_new_user()
  RETURNS trigger
@@ -969,13 +969,13 @@ begin
   on conflict (id) do nothing;
   return new;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.save_report_upload(p_report_date date, p_year_type text, p_source_file_name text, p_source_row_count integer, p_source_checksum text, p_summaries jsonb)
  RETURNS uuid
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare upload_id uuid;
 begin
   perform public.save_report_history(
@@ -986,14 +986,14 @@ begin
   where report_date=p_report_date and year_type=p_year_type;
   return upload_id;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.save_report_history(p_year_type text, p_source_file_name text, p_source_row_count integer, p_source_checksum text, p_reports jsonb)
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare item jsonb; report_day date; report_summaries jsonb; upload_id uuid;
   saved_count integer:=0; used_dates date[]:=array[]::date[];
 begin
@@ -1028,14 +1028,14 @@ begin
   end loop;
   return saved_count;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.stage_report_lines(p_import_id uuid, p_lines jsonb)
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare n integer;
 begin
  if not private.can_upload() then raise exception 'Administrator access required'; end if;
@@ -1052,14 +1052,14 @@ begin
  from jsonb_to_recordset(p_lines) as x(line_key text,source_ref text,report_date date,product_code text,product_name text,kind text,qty numeric,truck text,truck_count integer,carrier_code text,state_name text,district_name text,order_no text,customer_name text)
  on conflict(import_id,line_key) do nothing;
  get diagnostics n=row_count;return n;
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.commit_report_lines(p_import_id uuid, p_expected_count integer)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare staged integer; affected integer:=0; part_count integer; replaced integer:=0;
 begin
  if not private.can_upload() then raise exception 'Administrator or dispatch uploader access required'; end if;
@@ -1124,14 +1124,14 @@ begin
  delete from private.report_import_lines where created_at<now()-interval '7 days';
  return jsonb_build_object('staged',staged,'added',affected,'duplicates',greatest(staged-affected,0),'allocated_replaced',replaced);
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_report_daily_totals()
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare result jsonb;
 begin
   if not private.can_upload() then raise exception 'Administrator access required'; end if;
@@ -1153,28 +1153,28 @@ begin
     group by s.report_date,s.product_code
   ) x;
   return result;
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION private.can_upload()
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public'
-AS $function$
+AS $function$;
   select exists (
     select 1 from public.profiles
     where id = (select auth.uid())
       and is_active
       and role in ('admin','dispatch_uploader','uploader')
   );
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.save_cement_dispatch_details(p_rows jsonb)
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare saved integer;
 begin
   if not exists (
@@ -1236,14 +1236,14 @@ begin
   get diagnostics saved=row_count;
   return saved;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_state_district_report(p_date date)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare fy_start date; month_start date; result jsonb;
 begin
  perform private.assert_viewer_date_access(p_date);
@@ -1313,14 +1313,14 @@ begin
   ) into result;
   return result;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_trade_non_dispatches(p_month date)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare v_month date; v_end date; v_rows jsonb;
 begin
  perform private.assert_viewer_month_access(p_month);
@@ -1370,14 +1370,14 @@ begin
 
   return jsonb_build_object('month',v_month,'regions',v_rows);
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_invoice_wise_report(p_month date, p_invno text DEFAULT ''::text, p_dispatchdate text DEFAULT ''::text, p_customer text DEFAULT ''::text, p_warehouse text DEFAULT ''::text, p_itemcode text DEFAULT ''::text, p_saleschannel text DEFAULT ''::text, p_oano text DEFAULT ''::text, p_packslipno text DEFAULT ''::text, p_vehicleno text DEFAULT ''::text, p_shippingstate text DEFAULT ''::text, p_district text DEFAULT ''::text, p_transporter text DEFAULT ''::text, p_limit integer DEFAULT 500)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare v_start date;v_end date;v_limit integer;v_rows jsonb;v_count integer;
 begin
  perform private.assert_viewer_month_access(p_month);
@@ -1421,14 +1421,14 @@ begin
       and (coalesce(p_transporter,'')='' or d.transporter_name ilike '%'||p_transporter||'%')
     order by d.dispatch_date,d.invoice_no limit v_limit) x;
   return jsonb_build_object('month',v_start,'total_count',v_count,'limit',v_limit,'rows',v_rows);
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.get_invoice_wise_report_v2(p_months jsonb DEFAULT '[]'::jsonb, p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date, p_invno text DEFAULT ''::text, p_dispatchdate text DEFAULT ''::text, p_customer text DEFAULT ''::text, p_warehouse text DEFAULT ''::text, p_itemcode text DEFAULT ''::text, p_saleschannel text DEFAULT ''::text, p_oano text DEFAULT ''::text, p_packslipno text DEFAULT ''::text, p_vehicleno text DEFAULT ''::text, p_shippingstate text DEFAULT ''::text, p_district text DEFAULT ''::text, p_transporter text DEFAULT ''::text, p_limit integer DEFAULT 500)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare v_limit integer;v_rows jsonb;v_count integer;
 begin
  if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin') then select date_from,date_to into p_date_from,p_date_to from private.apply_viewer_date_range(p_date_from,p_date_to); end if;
@@ -1473,14 +1473,14 @@ begin
       and (coalesce(p_transporter,'')='' or d.transporter_name ilike '%'||p_transporter||'%')
     order by d.dispatch_date,d.invoice_no limit v_limit)x;
   return jsonb_build_object('total_count',v_count,'limit',v_limit,'rows',v_rows);
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.get_invoice_filter_suggestions(p_field text, p_query text DEFAULT ''::text, p_months jsonb DEFAULT '[]'::jsonb, p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare result jsonb;
 begin
  if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin') then select date_from,date_to into p_date_from,p_date_to from private.apply_viewer_date_range(p_date_from,p_date_to); end if;
@@ -1501,14 +1501,14 @@ begin
       and (p_date_from is null or d.dispatch_date>=p_date_from) and (p_date_to is null or d.dispatch_date<=p_date_to)
   )s where coalesce(value,'')<>'' and value ilike '%'||coalesce(p_query,'')||'%' limit 20;
   return result;
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.save_weighbridge_completed(p_rows jsonb, p_source_file text DEFAULT ''::text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare v_input integer;v_inserted integer;
 begin
   if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role in ('admin','uploader','weighbridge_uploader'))
@@ -1548,14 +1548,14 @@ begin
   insert into private.weighbridge_upload_log(dataset,source_file_name,source_row_count,inserted_row_count,duplicate_row_count,uploaded_by)
   values('completed',left(coalesce(p_source_file,''),250),v_input,v_inserted,v_input-v_inserted,(select auth.uid()));
   return jsonb_build_object('received',v_input,'inserted',v_inserted,'duplicates_skipped',v_input-v_inserted);
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.replace_weighbridge_snapshot(p_kind text, p_rows jsonb, p_source_file text DEFAULT ''::text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare v_input integer;v_saved integer;v_removed integer:=0;
 begin
   if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role in ('admin','uploader','weighbridge_uploader'))
@@ -1613,14 +1613,14 @@ begin
   values(p_kind,left(coalesce(p_source_file,''),250),v_input,v_saved,v_removed,(select auth.uid()));
   return jsonb_build_object('received',v_input,'saved',v_saved,'overlaps_removed',v_removed);
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_weighbridge_product_summary(p_date date)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare v_fy date;v_products jsonb;v_under jsonb;v_outside jsonb;v_latest timestamptz;
 begin
  perform private.assert_viewer_date_access(p_date);
@@ -1647,14 +1647,14 @@ begin
   select max(uploaded_at) into v_latest from private.weighbridge_upload_log;
   return jsonb_build_object('report_date',p_date,'financial_year_start',v_fy,'completed_products',v_products,
     'trucks_under_loading',v_under,'outside_main_gate',v_outside,'last_uploaded_at',v_latest);
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.get_weighbridge_report_base(p_date date)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare v_fy_start date;v_rows jsonb;v_last timestamptz;
 begin
  if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active and p.role='uploader') then perform private.assert_viewer_date_access(p_date); end if;
@@ -1707,14 +1707,14 @@ begin
  select coalesce(jsonb_agg(jsonb_build_object('category',category,'material',material,'uom','MT','on_date_qty',on_date_qty,'on_date_trucks',on_date_trucks,'mtd_qty',mtd_qty,'mtd_trucks',mtd_trucks,'ytd_qty',ytd_qty,'ytd_trucks',ytd_trucks) order by case category when 'raw' then 1 when 'cement' then 2 when 'clinker' then 3 else 4 end,material),'[]'::jsonb) into v_rows from grouped;
  select max(uploaded_at) into v_last from private.weighbridge_upload_log;
  return jsonb_build_object('report_date',p_date,'financial_year_start',v_fy_start,'rows',v_rows,'last_upload_at',v_last);
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.get_weighbridge_report(p_date date)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare v_base jsonb;v_rows jsonb;
 begin
  if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active and p.role='uploader') then perform private.assert_viewer_date_access(p_date); end if;
@@ -1760,14 +1760,14 @@ begin
   order by case category when 'raw' then 1 when 'cement' then 2 else 3 end,material),'[]'::jsonb)
  into v_rows from grouped;
  return jsonb_set(v_base,'{rows}',v_rows,true);
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.get_weighbridge_pending_report(p_date date)
  RETURNS TABLE(category text, material text, qty numeric, trucks bigint)
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
 declare v_role text; v_fy_start date;
 begin
  select p.role into v_role from public.profiles p
@@ -1827,14 +1827,14 @@ begin
  from ik left join ag on ag.cat=ik.cat and ag.mat=ik.mat
  order by case ik.cat when 'raw' then 1 else 2 end,ik.mat;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_weighbridge_outside_report(p_date date)
  RETURNS TABLE(category text, material text, qty numeric, trucks bigint)
  LANGUAGE sql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
  with allowed as(
   select 1 ok from public.profiles where id=(select auth.uid()) and is_active and role in('admin','uploader','viewer')
  ), completed as(
@@ -1868,14 +1868,14 @@ AS $function$
  select k.category,k.material,coalesce(a.qty,0),coalesce(a.trucks,0)
  from item_keys k left join agg a on a.category=k.category and a.material=k.material
  order by case k.category when 'raw' then 1 else 2 end,k.material
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_my_app_access()
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare
   p public.profiles%rowtype;
   keys jsonb;
@@ -1909,14 +1909,14 @@ begin
     'custom_from_date',app_perm.custom_from_date,'custom_to_date',app_perm.custom_to_date
   );
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_list_app_users()
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare result jsonb;
 begin
  if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then
@@ -1947,14 +1947,14 @@ begin
  where p.role in ('admin','viewer');
  return result;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_update_viewer(p_user_id uuid, p_full_name text, p_is_active boolean, p_report_keys jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare key text;
 begin
  if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required';end if;
@@ -1968,28 +1968,28 @@ begin
   on conflict(user_id,report_key) do update set allowed=true,updated_at=now(),updated_by=(select auth.uid());
  end loop;
  return jsonb_build_object('success',true);
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.complete_initial_password_change()
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public'
-AS $function$
+AS $function$;
 begin
   if (select auth.uid()) is null then raise exception 'Authentication required'; end if;
   update public.profiles set must_change_password=false
   where id=(select auth.uid()) and is_active;
   if not found then raise exception 'Active user profile not found'; end if;
   return jsonb_build_object('success',true);
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.save_shift_incharge(p_report_type text, p_shift_incharge_name text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare
   report_day date := (now() at time zone 'Asia/Kolkata')::date;
   clean_name text := trim(coalesce(p_shift_incharge_name, ''));
@@ -2026,14 +2026,14 @@ begin
     'shift_incharge_name', clean_name
   );
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_shift_incharge(p_report_type text, p_report_date date)
  RETURNS text
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare
   current_day date := (now() at time zone 'Asia/Kolkata')::date;
   result text;
@@ -2052,14 +2052,14 @@ begin
   where report_type = p_report_type and report_date = p_report_date;
   return result;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_latest_data_upload()
  RETURNS timestamp with time zone
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare
   v_latest timestamptz;
 begin
@@ -2077,14 +2077,14 @@ begin
 
   return nullif(v_latest, '-infinity'::timestamptz);
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_weighbridge_latest_dates(p_date date)
  RETURNS jsonb
  LANGUAGE sql
  SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
  with date_guard as (select private.assert_viewer_date_access(p_date)),
  allowed as(
   select 1 from public.profiles p cross join date_guard
@@ -2095,14 +2095,14 @@ AS $function$
   'pending_date',(select max(w.dc_date) from private.weighbridge_under_loading w where w.dc_date<=p_date),
   'outside_date',(select max(w.dc_date) from private.weighbridge_outside_gate w where w.dc_date<=p_date)
  ) from allowed
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_latest_data_upload_details()
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare
   v_dispatch timestamptz;
   v_weighbridge timestamptz;
@@ -2137,14 +2137,14 @@ begin
     'weighbridge_uploaded_at', v_weighbridge
   );
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_month_wise_yearly_report(p_fy_start integer)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare v_start date; v_end date; v_rows jsonb; v_totals jsonb;
 begin
  if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role in ('viewer','admin')) then
@@ -2188,14 +2188,14 @@ begin
  return jsonb_build_object('fy_start',p_fy_start,'fy_end',p_fy_start+1,
  'title','DISPATCH SUMMARY FY '||right(p_fy_start::text,2)||'-'||right((p_fy_start+1)::text,2),'rows',v_rows,'totals',v_totals);
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.save_cancelled_dispatch_invoices(p_rows jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare saved integer; matched integer; result jsonb;
 begin
   if not private.is_admin() then raise exception 'Administrator access required'; end if;
@@ -2220,14 +2220,14 @@ begin
   result:=jsonb_build_object('saved',saved,'matched',matched,
     'unmatched',(select count(*) from private.cancelled_dispatch_invoices)-matched);
   return result;
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.save_scrap_sales(p_rows jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare saved integer;
 begin
   if not private.is_admin() then raise exception 'Administrator access required'; end if;
@@ -2259,14 +2259,14 @@ begin
     uploaded_at=now(),uploaded_by=auth.uid();
   get diagnostics saved=row_count;
   return jsonb_build_object('saved',saved);
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.get_scrap_sales_report(p_date date)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare fy_start date; result jsonb;
 begin
  perform private.assert_viewer_date_access(p_date);
@@ -2285,14 +2285,14 @@ begin
     group by item_code
   ) x;
   return result;
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.get_scrap_invoice_wise_report(p_date date)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare result jsonb;
 begin
  perform private.assert_viewer_date_access(p_date);
@@ -2319,14 +2319,14 @@ begin
  ) into result;
  return result;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_scrap_invoice_wise_report_v2(p_months jsonb DEFAULT '[]'::jsonb, p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date, p_invno text DEFAULT ''::text, p_invoicedate text DEFAULT ''::text, p_itemcode text DEFAULT ''::text, p_customercode text DEFAULT ''::text, p_customer text DEFAULT ''::text, p_vehicleno text DEFAULT ''::text, p_destination text DEFAULT ''::text, p_state text DEFAULT ''::text, p_limit integer DEFAULT 500)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare result jsonb;
 begin
  if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin') then select date_from,date_to into p_date_from,p_date_to from private.apply_viewer_date_range(p_date_from,p_date_to); end if;
@@ -2382,14 +2382,14 @@ begin
  ) into result;
  return result;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_scrap_invoice_filter_suggestions(p_field text, p_query text DEFAULT ''::text, p_months jsonb DEFAULT '[]'::jsonb, p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date)
  RETURNS TABLE(value text)
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 begin
  if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin') then select date_from,date_to into p_date_from,p_date_to from private.apply_viewer_date_range(p_date_from,p_date_to); end if;
  if auth.uid() is null or not exists(
@@ -2412,14 +2412,14 @@ begin
    when 'p_destination' then 'destination_name' when 'p_state' then 'state_name' end
  ) using '%'||coalesce(p_query,'')||'%',p_months,p_date_from,p_date_to;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_app_flash_messages()
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare
   d date := (now() at time zone 'Asia/Kolkata')::date;
   month_start date := date_trunc('month',(now() at time zone 'Asia/Kolkata'))::date;
@@ -2556,35 +2556,35 @@ begin
 
   return automatic || manual;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_list_flash_messages()
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$begin if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required';end if;return jsonb_build_object('settings',(select to_jsonb(s)-'id'-'updated_by' from private.app_flash_settings s where id),'messages',coalesce((select jsonb_agg(to_jsonb(x)-'created_by' order by priority desc,created_at desc) from private.app_flash_messages x),'[]'));end$function$
+AS $function$begin if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required';end if;return jsonb_build_object('settings',(select to_jsonb(s)-'id'-'updated_by' from private.app_flash_settings s where id),'messages',coalesce((select jsonb_agg(to_jsonb(x)-'created_by' order by priority desc,created_at desc) from private.app_flash_messages x),'[]'));end$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_delete_flash_message(p_id uuid)
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$begin if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required';end if;delete from private.app_flash_messages where id=p_id;end$function$
+AS $function$begin if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required';end if;delete from private.app_flash_messages where id=p_id;end$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_save_flash_message(p_id uuid, p_message text, p_priority integer DEFAULT 50, p_style text DEFAULT 'info'::text, p_starts_at timestamp with time zone DEFAULT now(), p_ends_at timestamp with time zone DEFAULT NULL::timestamp with time zone, p_is_active boolean DEFAULT true)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$declare x uuid;begin if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required';end if;if length(trim(coalesce(p_message,''))) not between 1 and 500 then raise exception 'Message must contain 1 to 500 characters';end if;if p_priority not between 1 and 100 or p_style not in('info','success','warning','urgent') then raise exception 'Invalid priority or style';end if;if p_ends_at is not null and p_ends_at<=p_starts_at then raise exception 'Expiry must be after start';end if;if p_id is null then insert into private.app_flash_messages(message,priority,style,starts_at,ends_at,is_active,created_by) values(trim(p_message),p_priority,p_style,coalesce(p_starts_at,now()),p_ends_at,coalesce(p_is_active,true),(select auth.uid())) returning id into x;else update private.app_flash_messages set message=trim(p_message),priority=p_priority,style=p_style,starts_at=coalesce(p_starts_at,starts_at),ends_at=p_ends_at,is_active=coalesce(p_is_active,true),updated_at=now() where id=p_id returning id into x;if x is null then raise exception 'Message not found';end if;end if;return x;end$function$
+AS $function$declare x uuid;begin if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required';end if;if length(trim(coalesce(p_message,''))) not between 1 and 500 then raise exception 'Message must contain 1 to 500 characters';end if;if p_priority not between 1 and 100 or p_style not in('info','success','warning','urgent') then raise exception 'Invalid priority or style';end if;if p_ends_at is not null and p_ends_at<=p_starts_at then raise exception 'Expiry must be after start';end if;if p_id is null then insert into private.app_flash_messages(message,priority,style,starts_at,ends_at,is_active,created_by) values(trim(p_message),p_priority,p_style,coalesce(p_starts_at,now()),p_ends_at,coalesce(p_is_active,true),(select auth.uid())) returning id into x;else update private.app_flash_messages set message=trim(p_message),priority=p_priority,style=p_style,starts_at=coalesce(p_starts_at,starts_at),ends_at=p_ends_at,is_active=coalesce(p_is_active,true),updated_at=now() where id=p_id returning id into x;if x is null then raise exception 'Message not found';end if;end if;return x;end$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_save_flash_settings(p_cement_daily_target_qty numeric, p_clinker_daily_target_qty numeric, p_automatic_enabled boolean DEFAULT true)
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 begin
   if not exists (
     select 1 from public.profiles
@@ -2604,14 +2604,14 @@ begin
       updated_at = now()
   where id;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_under_loading_report(p_date date)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 DECLARE
   result jsonb;
 BEGIN
@@ -2680,14 +2680,14 @@ BEGIN
 
   RETURN result;
 END
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_weighbridge_transaction_report(p_date_from date, p_date_to date)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare
   w record;
   v_phase integer;
@@ -2957,14 +2957,14 @@ begin
     'duplicate_rows_excluded',v_duplicate_count,'quantity_matched_count',v_qty_matched_count
   );
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.clinker_customer_report_data(p_date date)
  RETURNS jsonb
  LANGUAGE sql
  STABLE
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 with bounds as (
  select p_date as report_date,date_trunc('month',p_date)::date as month_start,
  make_date(extract(year from p_date)::integer-case when extract(month from p_date)<4 then 1 else 0 end,4,1) as fy_start
@@ -3007,14 +3007,14 @@ select jsonb_build_object('report_date',p_date,'fy_start',(select fy_start from 
  'rows',coalesce((select jsonb_agg(to_jsonb(g) order by customer_name) from grouped g),'[]'::jsonb),
  'totals',jsonb_build_object('on_date_qty',coalesce((select sum(on_date_qty) from grouped),0),
  'mtd_qty',coalesce((select sum(mtd_qty) from grouped),0),'ytd_qty',coalesce((select sum(ytd_qty) from grouped),0)))
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_clinker_customer_report(p_date date)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 begin
  perform private.assert_viewer_date_access(p_date);
  if p_date is null then raise exception 'Select a valid report date'; end if;
@@ -3023,14 +3023,14 @@ begin
      where v.user_id=p.id and v.report_key='clinker_customer' and v.allowed))))
  then raise exception 'Clinker customer report permission required'; end if;
  return private.clinker_customer_report_data(p_date);
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.admin_update_viewer_v2(p_user_id uuid, p_full_name text, p_is_active boolean, p_report_keys jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare result jsonb; legacy_keys jsonb;
 begin
  if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required'; end if;
@@ -3045,14 +3045,14 @@ begin
  where key in ('clinker_customer','weighbridge_transaction','transporter_dispatch','transporter_day_wise','weighbridge_raw_material','attendance_register')
  on conflict(user_id,report_key) do update set allowed=true,updated_at=now(),updated_by=(select auth.uid());
  return result;
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.get_transporter_dispatch_report(p_date date)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare
   v_fy_start date; v_cement jsonb; v_clinker jsonb; v_cement_total jsonb; v_clinker_total jsonb;
 begin
@@ -3113,14 +3113,14 @@ begin
   into v_clinker,v_clinker_total from grouped;
   return jsonb_build_object('report_date',p_date,'fy_start',v_fy_start,'cement_rows',v_cement,'cement_totals',v_cement_total,'clinker_rows',v_clinker,'clinker_totals',v_clinker_total);
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_weighbridge_raw_material_report(p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date, p_pass_no text DEFAULT ''::text, p_rf_code text DEFAULT ''::text, p_vehicle_no text DEFAULT ''::text, p_dc_no text DEFAULT ''::text, p_material text DEFAULT ''::text, p_supplier text DEFAULT ''::text, p_transporter text DEFAULT ''::text, p_shift text DEFAULT ''::text, p_limit integer DEFAULT 1000)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare v_limit integer; v_count integer; v_rows jsonb;
 begin
  if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.role='admin') then select date_from,date_to into p_date_from,p_date_to from private.apply_viewer_date_range(p_date_from,p_date_to); end if;
@@ -3167,14 +3167,14 @@ begin
  order by w.second_date,w.second_time,w.pass_no limit v_limit
  ) x;
  return jsonb_build_object('total_count',v_count,'limit',v_limit,'rows',v_rows);
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.get_transporter_day_wise_report(p_date date)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare v_products jsonb; v_rows jsonb; v_totals jsonb;
 begin
  perform private.assert_viewer_date_access(p_date);
@@ -3235,14 +3235,14 @@ begin
   (select jsonb_build_object('cement_total',coalesce(sum(qty) filter(where category='CEMENT'),0),'clinker_total',coalesce(sum(qty) filter(where category='CLINKER'),0)) from normalized)
  into v_products,v_rows,v_totals;
  return jsonb_build_object('report_date',p_date,'products',v_products,'rows',v_rows,'totals',v_totals);
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION public.admin_update_viewer_access_v3(p_user_id uuid, p_full_name text, p_is_active boolean, p_report_keys jsonb, p_date_access text, p_allow_whatsapp boolean, p_allow_csv boolean, p_custom_from_date date DEFAULT NULL::date, p_custom_to_date date DEFAULT NULL::date)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare result jsonb;
 begin
  if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required'; end if;
@@ -3255,14 +3255,14 @@ begin
  on conflict(user_id) do update set date_access=excluded.date_access,allow_whatsapp=excluded.allow_whatsapp,allow_csv=excluded.allow_csv,
  custom_from_date=excluded.custom_from_date,custom_to_date=excluded.custom_to_date,updated_by=excluded.updated_by,updated_at=now();
  return result || jsonb_build_object('success',true);
-end $function$
+end $function$;
 
 CREATE OR REPLACE FUNCTION private.viewer_date_bounds()
  RETURNS TABLE(min_date date, max_date date)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare mode text; from_d date; to_d date; today_d date := (now() at time zone 'Asia/Kolkata')::date;
 begin
  if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active and p.role='viewer') then
@@ -3279,14 +3279,14 @@ begin
  else return query select null::date,null::date;
  end if;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.assert_viewer_date_access(p_date date)
  RETURNS void
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare bounds record;
 begin
   if not exists (
@@ -3312,14 +3312,14 @@ begin
     raise exception 'Requested date is outside the date access assigned by the administrator';
   end if;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.apply_viewer_date_range(p_date_from date, p_date_to date)
  RETURNS TABLE(date_from date, date_to date)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare bounds record; is_admin boolean; mode text;
 begin
  select exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active and p.role='admin') into is_admin;
@@ -3338,14 +3338,14 @@ begin
  end if;
  return query select p_date_from,p_date_to;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.assert_viewer_month_access(p_month date)
  RETURNS void
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare bounds record; month_start date; month_end date;
 begin
  if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active and p.role in ('admin','viewer')) then
@@ -3360,27 +3360,27 @@ begin
   raise exception 'This monthly report requires date access covering the full month';
  end if;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.assert_viewer_device_session()
  RETURNS void
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 begin
   -- Device/session binding intentionally disabled. Active account authorization
   -- and per-user report/date permissions remain enforced by the calling functions.
   return;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.release_my_viewer_device()
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare v_session_id uuid;
 begin
   if not exists (
@@ -3396,14 +3396,14 @@ begin
     where user_id = (select auth.uid()) and session_id = v_session_id;
   end if;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.admin_reset_viewer_device(p_user_id uuid)
  RETURNS boolean
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 begin
   if not exists (
     select 1 from public.profiles p
@@ -3418,14 +3418,14 @@ begin
 
   return found;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.can_manage_packing_bags()
  RETURNS boolean
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public'
-AS $function$
+AS $function$;
   select exists (
     select 1
     from public.profiles
@@ -3433,14 +3433,14 @@ AS $function$
       and is_active
       and role = 'admin'
   );
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.save_packing_bag_type(p_code text, p_name text, p_product_codes text[], p_sales_channels text[], p_bags_per_mt numeric DEFAULT 20, p_damage_rate numeric DEFAULT 0.0004, p_sort_order integer DEFAULT 100)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare v_id uuid;
 begin
   if not private.is_admin() then raise exception 'Administrator access required'; end if;
@@ -3457,14 +3457,14 @@ begin
   returning id into v_id;
   return v_id;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.save_packing_bag_opening_balance(p_bag_type_id uuid, p_financial_year_start date, p_quantity numeric)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare v_id uuid;
 begin
   if not private.is_admin() then raise exception 'Administrator access required'; end if;
@@ -3480,14 +3480,14 @@ begin
   returning id into v_id;
   return v_id;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.save_packing_bag_receipts(p_entries jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare
   v_added integer := 0;
   v_count integer := 0;
@@ -3537,14 +3537,14 @@ begin
   get diagnostics v_added = row_count;
   return jsonb_build_object('inserted', v_added, 'submitted', jsonb_array_length(p_entries));
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_packing_bag_stock_statement(p_date date)
  RETURNS jsonb
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
 declare
   v_fy_start date;
   v_month_start date;
@@ -3786,14 +3786,14 @@ begin
 
   return v_result;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.record_app_login_failure(p_user_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public'
-AS $function$
+AS $function$;
 declare v_result jsonb;
 begin
   insert into public.app_login_security(user_id, failed_attempts, is_locked, updated_at)
@@ -3806,14 +3806,14 @@ begin
   into v_result;
   return v_result;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.reset_app_login_security(p_user_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public'
-AS $function$
+AS $function$;
 begin
   insert into public.app_login_security(user_id, failed_attempts, is_locked, updated_at)
   values (p_user_id, 0, false, now())
@@ -3821,14 +3821,14 @@ begin
     set failed_attempts = 0, is_locked = false, updated_at = now();
   return jsonb_build_object('success', true, 'failed_attempts', 0, 'is_locked', false);
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_packing_plant_integrated_report(p_report_key text, p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare
   v_from date := coalesce(p_date_from, date_trunc('month', current_date)::date);
   v_to date := coalesce(p_date_to, current_date);
@@ -4010,14 +4010,14 @@ begin
   end if;
   return jsonb_build_object('report_key',p_report_key,'date_from',v_from,'date_to',v_to,'rows',v_rows);
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.save_clinker_dispatch_details(p_rows jsonb)
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare saved integer;
 begin
   if not exists (
@@ -4093,13 +4093,13 @@ begin
   get diagnostics saved=row_count;
   return saved;
 end
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.pp_check_running_interval_overlap()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'public', 'pg_temp'
-AS $function$
+AS $function$;
 begin
   perform pg_advisory_xact_lock(hashtext(new.shift_id::text), hashtext(new.packer_code));
 
@@ -4118,14 +4118,14 @@ begin
 
   return new;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_pp_dispatch_matches(p_date_from date, p_date_to date)
  RETURNS TABLE(invoice_no text, dispatch_date date, vehicle_no text, product_code text, qty numeric, packslip_no text, customer_name text)
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 begin
  if (select auth.uid()) is null or not exists (
    select 1 from public.profiles p where p.id=auth.uid() and p.is_active and p.role in ('admin','uploader')
@@ -4140,14 +4140,14 @@ begin
    and nullif(trim(d.vehicle_no),'') is not null
  order by d.dispatch_date,d.vehicle_no,d.invoice_no;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_pp_bulk_loading_transactions(p_date_from date, p_date_to date)
  RETURNS TABLE(line_key text, pass_no text, vehicle_no text, product_code text, completion_date date, completion_time text, net_weight numeric)
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 begin
   if (select auth.uid()) is null or not exists (
     select 1
@@ -4181,14 +4181,14 @@ begin
     and w.second_time is not null
   order by w.second_date, w.second_time, w.vehicle_no, w.pass_no;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_packing_plant_stoppage_report(p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare
   v_from date := coalesce(p_date_from, date_trunc('month', current_date)::date);
   v_to date := coalesce(p_date_to, current_date);
@@ -4580,14 +4580,14 @@ begin
 
   return jsonb_build_object('report_key','daily_stoppage','date_from',v_from,'date_to',v_to,'rows',v_rows,'running_rows',v_running_rows);
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.replace_pp_attendance_range(p_date_from date, p_date_to date, p_rows jsonb, p_expected_count integer)
  RETURNS integer
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public'
-AS $function$
+AS $function$;
 declare
   v_count integer;
   v_distinct integer;
@@ -4675,21 +4675,21 @@ begin
   end if;
   return v_count;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.delete_packing_bag_receipt(p_receipt_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$ declare v_deleted integer := 0; begin if not private.can_manage_packing_bags() then raise exception 'Only an active admin can remove packing bag receipts'; end if; if p_receipt_id is null then raise exception 'Receipt ID is required'; end if; delete from public.packing_bag_receipts where id=p_receipt_id; get diagnostics v_deleted = row_count; if v_deleted=0 then raise exception 'Receipt not found; it may already have been removed'; end if; return jsonb_build_object('deleted',v_deleted,'receipt_id',p_receipt_id); end; $function$
+AS $function$ declare v_deleted integer := 0; begin if not private.can_manage_packing_bags() then raise exception 'Only an active admin can remove packing bag receipts'; end if; if p_receipt_id is null then raise exception 'Receipt ID is required'; end if; delete from public.packing_bag_receipts where id=p_receipt_id; get diagnostics v_deleted = row_count; if v_deleted=0 then raise exception 'Receipt not found; it may already have been removed'; end if; return jsonb_build_object('deleted',v_deleted,'receipt_id',p_receipt_id); end; $function$;
 
 CREATE OR REPLACE FUNCTION public.update_packing_bag_receipt(p_receipt_id uuid, p_bag_type_id uuid, p_receipt_date date, p_quantity numeric, p_source_ref text DEFAULT NULL::text, p_remarks text DEFAULT NULL::text)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare v_updated integer := 0;
 begin
   if not private.can_manage_packing_bags() then
@@ -4721,14 +4721,14 @@ begin
   if v_updated=0 then raise exception 'Receipt not found; it may have been removed'; end if;
   return jsonb_build_object('updated',v_updated,'receipt_id',p_receipt_id);
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.save_packing_bag_usage_upload(p_entries jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'public', 'private', 'pg_temp'
-AS $function$
+AS $function$;
 declare v_saved integer := 0; v_count integer := 0;
 begin
   if not private.is_admin() then raise exception 'Only an active administrator can upload consumption and damages'; end if;
@@ -4759,14 +4759,14 @@ begin
     remarks=excluded.remarks,created_by=auth.uid(),updated_at=now();
   get diagnostics v_saved=row_count;
   return jsonb_build_object('saved',v_saved,'submitted',jsonb_array_length(p_entries),'mode','upsert');
-end; $function$
+end; $function$;
 
 CREATE OR REPLACE FUNCTION private.packing_bag_usage_daily(p_from date, p_to date)
  RETURNS TABLE(bag_type_id uuid, usage_date date, dispatch_consumption numeric, dispatch_damages numeric, consumption_qty numeric, damages_qty numeric, has_upload boolean)
  LANGUAGE sql
  STABLE SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
   with dispatch_daily as (
     select b.id as bag_type_id, s.report_date as usage_date,
            sum(s.qty*b.bags_per_mt)::numeric as dispatch_consumption,
@@ -4807,14 +4807,14 @@ AS $function$
          coalesce(c.has_upload,false)
   from combined c
   where c.usage_date between p_from and p_to;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_packing_plant_performance_report(p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare
   v_from date := coalesce(p_date_from, date_trunc('month', current_date)::date);
   v_to date := coalesce(p_date_to, current_date);
@@ -4986,14 +4986,14 @@ begin
   into v_rows from output_rows;
   return jsonb_build_object('report_key','packing_plant_performance_daywise','date_from',v_from,'date_to',v_to,'rows',v_rows);
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_packing_plant_historical_stoppage_report(p_date_from date, p_date_to date)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare
   v_rows jsonb;
 begin
@@ -5031,14 +5031,14 @@ begin
   into v_rows from reason_rows;
   return jsonb_build_object('report_key','historical_stoppage_aggregate','rows',v_rows);
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_packing_plant_daily_stoppage_report(p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare
   v_from date := coalesce(p_date_from,date_trunc('month',current_date)::date);
   v_to date := coalesce(p_date_to,current_date);
@@ -5201,14 +5201,14 @@ begin
     'running_rows','[]'::jsonb
   );
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION public.get_packing_bag_ledger(p_from date, p_to date)
  RETURNS TABLE(usage_date date, bag_type_id uuid, bag_code text, bag_name text, item_code text, uom text, opening_balance numeric, receipts_qty numeric, consumption_qty numeric, damages_qty numeric, closing_balance numeric, consumption_source text)
  LANGUAGE plpgsql
  STABLE SECURITY DEFINER
  SET search_path TO ''
-AS $function$
+AS $function$;
 declare
   v_fy_start date;
 begin
@@ -5298,26 +5298,26 @@ begin
   where bl.ledger_day between p_from and p_to
   order by bl.ledger_day,bl.ledger_sort_order,bl.ledger_bag_name;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.touch_pp_daily_stoppage_reason()
  RETURNS trigger
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog'
-AS $function$
+AS $function$;
 begin
   new.updated_at := now();
   new.updated_by := (select auth.uid());
   return new;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_for_date(p_shift_date date)
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare
   v_shift_id uuid;
   v_shift_creator uuid;
@@ -5629,14 +5629,14 @@ begin
     end loop;
   end loop;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_from_running_interval()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare
   v_old_date date;
   v_new_date date;
@@ -5659,14 +5659,14 @@ begin
   if tg_op = 'DELETE' then return old; end if;
   return new;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_from_shift()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 begin
   if current_setting('app.auto_packer_cleaning_internal', true) = 'on' then
     if tg_op = 'DELETE' then return old; else return new; end if;
@@ -5682,14 +5682,14 @@ begin
   if tg_op = 'DELETE' then return old; end if;
   return new;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.run_auto_packer_cleaning_sync(p_business_date date)
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare
   v_previous_guard text;
 begin
@@ -5702,14 +5702,14 @@ begin
   perform private.sync_auto_packer_cleaning_for_date(p_business_date - 1);
   perform set_config('app.auto_packer_cleaning_internal', v_previous_guard, true);
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_from_stoppage()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare
   v_old_date date;
   v_new_date date;
@@ -5732,14 +5732,14 @@ begin
   if tg_op = 'DELETE' then return old; end if;
   return new;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_from_daily_reason()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 begin
   if current_setting('app.auto_packer_cleaning_internal', true) = 'on' then
     if tg_op = 'DELETE' then return old; else return new; end if;
@@ -5755,14 +5755,14 @@ begin
   if tg_op = 'DELETE' then return old; end if;
   return new;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.reject_overlapping_pp_daily_stoppage_reason()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
 declare
   v_start timestamp without time zone;
   v_end timestamp without time zone;
@@ -5866,14 +5866,14 @@ begin
 
   return new;
 end;
-$function$
+$function$;
 
 CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_from_stoppage_statement()
  RETURNS trigger
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private'
-AS $function$
+AS $function$;
     declare
       v_date record;
     begin
@@ -5905,14 +5905,14 @@ AS $function$
 
       return null;
     end;
-    $function$
+    $function$;
 
 CREATE OR REPLACE FUNCTION public.replace_packing_plant_shift_stoppages(p_shift_id uuid, p_stoppages jsonb)
  RETURNS void
  LANGUAGE plpgsql
  SECURITY DEFINER
  SET search_path TO 'pg_catalog', 'public', 'private', 'auth'
-AS $function$
+AS $function$;
     declare
       v_business_date date;
       v_previous_guard text;
@@ -5971,7 +5971,7 @@ AS $function$
       perform set_config('app.auto_packer_cleaning_internal',v_previous_guard,true);
       perform private.run_auto_packer_cleaning_sync(v_business_date);
     end;
-    $function$
+    $function$;
 
 alter table "private"."clinker_dispatch_invoices" enable row level security;
 alter table "private"."clinker_dispatch_source_files" enable row level security;
