@@ -106,9 +106,8 @@ export default function PackingPlantConnected({supabase,session,profile,shiftInc
         const choice=gapChoices[p.id+"-"+gap.start+"-"+gap.end]||{category:"Planned",reason_id:"a5b76232-390d-4f66-a2f3-027f4164f478",reason:"No trucks for loading"};
         stopRows.push({shift_id:id,packer_code:p.id,start_minute:gap.start,end_minute:gap.end,category:"Planned",stoppage_classification:"Planned",reason_id:"a5b76232-390d-4f66-a2f3-027f4164f478",reason_snapshot:"No trucks for loading"});
       }
-      const {data:existingStops,error:stopReadError}=await supabase.from("pp_stoppages").select("id").eq("shift_id",id);if(stopReadError)throw stopReadError;
-      if(existingStops?.length){const {error}=await supabase.from("pp_stoppages").delete().eq("shift_id",id);if(error)throw error;}
-      if(stopRows.length){const {error}=await supabase.from("pp_stoppages").insert(stopRows);if(error)throw error;}
+      const {error:stoppageSaveError}=await supabase.rpc("replace_packing_plant_shift_stoppages",{p_shift_id:id,p_stoppages:stopRows});
+      if(stoppageSaveError)throw stoppageSaveError;
       setOriginalIntervalIds(intervals.map(x=>x.id));setMessage("Daily running hours and stoppages saved successfully.");
     }catch(e){setMessage("Save failed: "+e.message);}
     finally{setSaving(false);}
