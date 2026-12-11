@@ -366,3 +366,17 @@ test("rejects normalized ambiguity counts that exceed source row counts", () => 
   });
   assert.ok(errors.some(error => error.includes("left_raw_variant_count cannot exceed")));
 });
+
+
+test("marks Scrap cancellation coverage unavailable instead of reporting zero", () => {
+  const payload = validSummary();
+  payload.exception_counts = [
+    {
+      family: "scrap_cancellation_match",
+      status: "unavailable",
+      count: null,
+      reason_code: "SCRAP_CANCELLATION_SOURCE_NOT_PRESENT"
+    }
+  ];
+  assert.deepEqual(validateReconciliationSummary(payload), []);
+});
