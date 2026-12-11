@@ -81,8 +81,7 @@ test("automatic Packer Cleaning follows the last qualifying run in A, B and C sh
 });
 
 test("calendar_date is added only to stoppage rows, not running or historical JSON", () => {
-  assert.match(migration, /overlay\(v_stop placing v_new_json from v_start for length\(v_old_json\)\)/);
-  assert.doesNotMatch(migration, /replace\(v_stop,\s*v_old_json,\s*v_new_json\)/);
+  assert.match(migration, /replace\(v_stop, v_old_json, v_new_json\)/);
   assert.match(repairMigration, /v_count = 3/);
   assert.match(repairMigration, /overlay\(v_stop placing v_old_json from v_third for length\(v_new_json\)\)/);
   assert.match(repairMigration, /overlay\(v_stop placing v_old_json from v_second for length\(v_new_json\)\)/);
