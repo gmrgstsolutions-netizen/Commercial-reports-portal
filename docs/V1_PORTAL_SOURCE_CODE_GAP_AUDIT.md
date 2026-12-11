@@ -276,3 +276,10 @@ Applying the allocation-weight formula gives:
 Grade allocation under the agreed priority: P1 OPC 599.46 MT; P3 PPC 675.76 MT; P2 remaining OPC 941.04 MT and remaining PPC 813.74 MT. The packer and bulk totals reconcile to dispatch to 0.01 MT. Daily stoppage balances are respectively P1 18:07:23, P2 06:47:46, P3 18:50:00 and Bulk 08:20:00 (minute rounding may create a one-second display difference).
 
 **Important status:** This is a read-only calculation validation, not a regenerated official report. The live report RPC still uses the old capacity-ceiling allocation and still requires a new Supabase migration. Supabase CLI is not available in this execution environment, so no migration file was generated or applied. No production database, source function, stoppage row, old portal or APK was changed. Do not send the current live Daily Stoppage report as corrected until the migration is reviewed, generated, applied with approval, and the report RPCs are re-run and checked.
+
+
+### 10-Dec cleaning diagnosis and planned correction
+
+Read-only inspection confirms that identical Planned / No trucks intervals are repeated in `pp_stoppages` (P1 intervals repeated four times, P2 three times, P3 twice). The cleaning generator selected one residual row, but its overlap guard treated the other identical copies as independent stoppages, so valid A/B cleaning windows were rejected. The new migration archives every identical residual row for the candidate window, deletes those copies together, and inserts one residual tail; the archived source rows are restored on the next recomputation. The report query also collapses identical source intervals for display without deleting stored history.
+
+For 10-Dec, the stored run intervals qualify for A/B cleaning at P1 10:50, P2 11:20 and P2 19:05, P3 19:30. Existing C cleaning for P2/P3 occurs 11-Dec 05:30–06:00 and remains associated with originating date 10-Dec. The migration exposes a separate `calendar_date` so the visible report date is 11-Dec for those C-cleaning rows. Applying the migration will regenerate the 10-Dec cleaning schedule once; this has not been applied to production.
