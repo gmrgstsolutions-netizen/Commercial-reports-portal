@@ -16,18 +16,41 @@ declare
       order by shift_id,packer_code,start_minute,end_minute,category,reason_snapshot,stoppage_classification,created_at,id
     ) st on st.shift_id=t.shift_id and st.packer_code=t.packer_code
 $stopjoin$;
-  v_old_source_ids text := 'v_source_ids := array_append(v_source_ids, v_stoppage.id);';
-  v_new_source_ids text := $sourceids$
-v_source_ids := v_source_ids || array(
-  select st.id
-  from public.pp_stoppages st
-  where st.shift_id=v_stoppage.shift_id
-    and st.packer_code=v_packer
-    and st.start_minute=v_segment_start
-    and st.end_minute >= v_segment_end
-    and lower(st.reason_snapshot) like '%no trucks for loading%'
-);
-$sourceids$;
+  v_old_archive text := $archive$
+          v_original_rows := array_append(
+            v_original_rows,
+            jsonb_set(to_jsonb(v_stoppage), '{auto_clean_segment_end}', to_jsonb(v_segment_end), true)
+          );
+          v_source_ids := array_append(v_source_ids, v_stoppage.id);
+$archive$;
+  v_new_archive text := $archive_new$
+          select coalesce(array_agg(
+            jsonb_set(to_jsonb(st), '{auto_clean_segment_end}', to_jsonb(v_segment_end), true)
+            order by st.created_at,st.id
+          ), array[]::jsonb[])
+            into v_original_rows
+            from public.pp_shifts s
+            join public.pp_stoppages st on st.shift_id=s.id
+           where s.business_date=v_day
+             and s.shift_code='D'
+             and st.packer_code=v_packer
+             and st.start_minute=v_segment_start
+             and st.end_minute=v_stoppage.end_minute
+             and lower(st.reason_snapshot) like '%no trucks for loading%';
+          v_source_ids := v_source_ids || array(
+            select st.id
+              from public.pp_shifts s
+              join public.pp_stoppages st on st.shift_id=s.id
+             where s.business_date=v_day
+               and s.shift_code='D'
+               and st.packer_code=v_packer
+               and st.start_minute=v_segment_start
+               and st.end_minute=v_stoppage.end_minute
+               and lower(st.reason_snapshot) like '%no trucks for loading%'
+          );
+$archive_new$;
+  v_old_tail_condition text := 'if v_stoppage.end_minute > v_segment_end then';
+  v_new_tail_condition text := 'if v_idx = 1 and v_stoppage.end_minute > v_segment_end then';
   v_start integer;
   v_end integer;
   v_new text;
@@ -163,10 +186,11 @@ $cte$;
   execute v_stop;
 
   v_cleaner := pg_get_functiondef('private.sync_auto_packer_cleaning_for_date(date)'::regprocedure);
-  if position(v_old_source_ids in v_cleaner) = 0 then
-    raise exception 'Expected cleaning duplicate-source selection not found; refusing partial update';
+  if position(v_old_archive in v_cleaner) = 0 or position(v_old_tail_condition in v_cleaner) = 0 then
+    raise exception 'Expected cleaning source archive / tail insertion block not found; refusing partial update';
   end if;
-  v_cleaner := replace(v_cleaner, v_old_source_ids, v_new_source_ids);
+  v_cleaner := replace(v_cleaner, v_old_archive, v_new_archive);
+  v_cleaner := replace(v_cleaner, v_old_tail_condition, v_new_tail_condition);
   execute v_cleaner;
 end
 $migration$;
