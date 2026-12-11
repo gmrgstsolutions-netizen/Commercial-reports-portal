@@ -514,6 +514,14 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         return match ? Number(match[1]) * 60 + Number(match[2]) : null;
       };
       group.rows.sort((a, b) => {
+        // C-shift cleaning belongs to the starting business date for totals,
+        // but its displayed event date is the following calendar date. Sort
+        // by that displayed date first so the overnight cleaning stays at the
+        // end of the business-date timeline rather than appearing at 00:00
+        // before the same day's earlier intervals.
+        const aDate = String(a.calendar_date || a.business_date || group.date || "");
+        const bDate = String(b.calendar_date || b.business_date || group.date || "");
+        if (aDate !== bDate) return aDate.localeCompare(bDate);
         const aStart = clockMinutes(a.stop_time);
         const bStart = clockMinutes(b.stop_time);
         if (aStart == null && bStart != null) return 1;
@@ -1132,7 +1140,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       let rn=8;const order={"Packer 1":1,"Packer 2":2,"Packer 3":3};const groups=visiblePackerStoppageGroups.filter(g=>order[g.asset]).sort((a,b)=>String(a.date).localeCompare(String(b.date))||order[a.asset]-order[b.asset]);
       for(const g of groups){const section=ws.getRow(rn);ws.mergeCells(rn,2,rn,10);section.getCell(2).value=g.asset.toUpperCase().replace("PACKER ","PACKER-");section.getCell(2).font={name:"Calibri",size:10,bold:true};section.getCell(2).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFD2DCEB"}};section.getCell(2).alignment={horizontal:"center"};section.getCell(2).border=border;rn++;
         const ds=g.rows.filter(x=>x.stop_number!==null&&x.stop_number!==undefined).sort((a,b)=>Number(a.stop_number)-Number(b.stop_number));const summary=g.rows.find(x=>x.day_production_mt!==null&&x.day_production_mt!==undefined)||g.rows[0]||{};const items=ds.length?ds:[null];
-        items.forEach((item,i)=>{const r=ws.getRow(rn);const dt=new Date(g.date+"T00:00:00");r.getCell(2).value=dt.toLocaleDateString("en-GB",{month:"short",year:"2-digit"}).replace(" ","-");r.getCell(3).value=dt;r.getCell(3).numFmt="dd.mm.yyyy";r.getCell(4).value=item?.reason?g.rows.filter(x=>String(x.reason||"").trim().toLowerCase()===String(item.reason).trim().toLowerCase()).length:"";r.getCell(5).value=clockText(item?.stop_time);r.getCell(6).value=clockText(item?.start_time);r.getCell(7).value=durationText(item?.duration_hours);r.getCell(8).value=item?.reason??(Number(summary.day_stoppage_hours)>0?"Reason not yet entered":"No stoppage recorded");r.getCell(9).value=displayStoppageCategory(item?.category??item?.stoppage_classification??"");r.getCell(10).value=i===0?(Number(summary.day_production_mt)||0):"";for(let c=2;c<=10;c++){const x=r.getCell(c);x.font={name:"Calibri",size:9};x.alignment={horizontal:c===8?"left":"center",vertical:"middle",wrapText:true};x.border=border;}r.height=20;rn++;});}
+        items.forEach((item,i)=>{const r=ws.getRow(rn);const eventDate=item?.calendar_date||item?.business_date||g.date;const dt=new Date(eventDate+"T00:00:00");r.getCell(2).value=dt.toLocaleDateString("en-GB",{month:"short",year:"2-digit"}).replace(" ","-");r.getCell(3).value=dt;r.getCell(3).numFmt="dd.mm.yyyy";r.getCell(4).value=item?.reason?g.rows.filter(x=>String(x.reason||"").trim().toLowerCase()===String(item.reason).trim().toLowerCase()).length:"";r.getCell(5).value=clockText(item?.stop_time);r.getCell(6).value=clockText(item?.start_time);r.getCell(7).value=durationText(item?.duration_hours);r.getCell(8).value=item?.reason??(Number(summary.day_stoppage_hours)>0?"Reason not yet entered":"No stoppage recorded");r.getCell(9).value=displayStoppageCategory(item?.category??item?.stoppage_classification??"");r.getCell(10).value=i===0?(Number(summary.day_production_mt)||0):"";for(let c=2;c<=10;c++){const x=r.getCell(c);x.font={name:"Calibri",size:9};x.alignment={horizontal:c===8?"left":"center",vertical:"middle",wrapText:true};x.border=border;}r.height=20;rn++;});}
       ws.pageSetup.printArea="B2:J"+(rn-1);ws.pageSetup.horizontalCentered=true;ws.pageSetup.printTitlesRow="2:7";const buf=await workbook.xlsx.writeBuffer();const blob=new Blob([buf],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="Packer_Wise_Stoppage_Report_"+fromDate+"_to_"+toDate+".xlsx";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);return;
     }
     if (reportKey === "daily_stoppage") {
@@ -1218,7 +1226,8 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         items.forEach((item,index) => {
           const row = ws.getRow(rowNo);
           row.getCell(2).value = item ? (item.stop_number??index+1) : "";
-          row.getCell(3).value = group.date ? new Date(group.date+"T00:00:00Z") : "";
+          const eventDate = item?.calendar_date || item?.business_date || group.date;
+          row.getCell(3).value = eventDate ? new Date(eventDate+"T00:00:00Z") : "";
           row.getCell(4).value = details[0]?.category==="Historical Aggregate" ? "Historical" : details.length;
           const exactStopTime = item?.stop_time ? normalizeClockMinute(item.stop_time) : null;
           const exactStartTime = item?.start_time ? normalizeClockMinute(item.start_time) : null;
