@@ -78,7 +78,7 @@ export default function CementTradeReconciliation(){
     tradeOnly.forEach(h=>output[h]=merged[h]??"");
     const cq=numeric(cRow.record[cement.headers.find(h=>norm(h)==="qty")]),tq=numeric(tRow.record[trade.headers.find(h=>norm(h)==="qty")]);if(cq!==null&&tq!==null&&cq!==tq)quantityDifferenceCount++;enriched.push({key,cementRow:cRow.excelRow,tradeRow:tRow.excelRow,cementQty:cRow.record[cement.headers.find(h=>norm(h)==="qty")],tradeQty:tRow.record[trade.headers.find(h=>norm(h)==="qty")],record:output});
    }
-   setResult({cementHeaders:cement.headers,tradeHeaders:trade.headers,outputHeaders,rows:enriched,issues,unmatchedC,unmatchedT,tradeOnly,cementCount:cement.rows.length,tradeCount:trade.rows.length,matched:enriched.length,filledFieldCount,quantityDifferenceCount,cementSheet:cement.sheetName,tradeSheet:trade.sheetName});
+   setResult({cementHeaders:cement.headers,tradeHeaders:trade.headers,outputHeaders,rows:enriched,rawCementRows:cement.rows,rawTradeRows:trade.rows,issues,unmatchedC,unmatchedT,tradeOnly,cementCount:cement.rows.length,tradeCount:trade.rows.length,matched:enriched.length,filledFieldCount,quantityDifferenceCount,cementSheet:cement.sheetName,tradeSheet:trade.sheetName});
   }catch(e){setError(e.message||"Reconciliation failed.");}
   finally{setBusy(false);}
  }
@@ -90,6 +90,10 @@ export default function CementTradeReconciliation(){
   const ws=XLSX.utils.aoa_to_sheet(data);
   ws["!autofilter"]={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(0,data.length-1),c:result.outputHeaders.length-1}})};
   XLSX.utils.book_append_sheet(wb,ws,"Cement + Trade Enriched");
+  const cementSource=[["Source Excel Row",...result.cementHeaders],...result.rawCementRows.map(r=>[r.excelRow,...result.cementHeaders.map(h=>r.record[h]??"")])];
+  const tradeSource=[["Source Excel Row",...result.tradeHeaders],...result.rawTradeRows.map(r=>[r.excelRow,...result.tradeHeaders.map(h=>r.record[h]??"")])];
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(cementSource),"Cement Raw Source");
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(tradeSource),"Trade Non-Trade Raw");
   const audit=[["Invoice No","Cement Excel Row","Trade/Non-Trade Excel Row","Cement Qty (authoritative)","Trade/Non-Trade Qty (reference only)","Quantity Difference","Match Status"],...result.rows.map(r=>[r.key,r.cementRow,r.tradeRow,r.cementQty,r.tradeQty,numeric(r.cementQty)!==null&&numeric(r.tradeQty)!==null?numeric(r.cementQty)-numeric(r.tradeQty):"", "Matched"])];
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(audit),"Reconciliation Audit");
   const [cementHash,tradeHash]=await Promise.all([sha256(cementFile),sha256(tradeFile)]);
