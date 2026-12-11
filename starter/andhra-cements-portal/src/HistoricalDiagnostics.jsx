@@ -7,7 +7,8 @@ const sources = [
   {key:"Legacy allocations",table:"private.report_saved_lines · kind=allocated",grain:"Allocation row",date:"report_date",unit:"MT",note:"Shown separately; not an invoice count."},
   {key:"Clinker Dispatch",table:"private.clinker_dispatch_invoices",grain:"One invoice",date:"invoice_date",unit:"MT",note:"Separate Clinker source; reconcile against legacy CLN lines."},
   {key:"Scrap Sales",table:"private.scrap_sales",grain:"One material line",date:"invoice_date",unit:"Item UOM not finalized",note:"No combined quantity until item-wise UOM mappings are approved."},
-  {key:"Cancelled Dispatch Invoices",table:"private.cancelled_dispatch_invoices",grain:"One cancellation event",date:"invoice_date (nullable)",unit:"No quantity",note:"Match independently against Cement and Clinker."}
+  {key:"Cancelled Dispatch Invoices",table:"private.cancelled_dispatch_invoices",grain:"One cancellation event",date:"invoice_date (nullable)",unit:"No quantity",note:"Match independently against Cement and Clinker."},
+  {key:"Scrap cancellation source",table:"Not identified in audited schema",grain:"Unavailable",date:"Not available",unit:"Not applicable",note:"M7 is unavailable; never interpret missing source data as zero Scrap cancellations."}
 ];
 
 const adoptionGates = [
@@ -22,7 +23,8 @@ const checks = [
   ["Clinker ↔ legacy CLN lines","Historical coverage and potential duplicate-reporting boundaries."],
   ["Cancellation matching","Unmatched, single-dataset and cross-dataset cancellation matches."],
   ["Scrap line integrity","Repeated invoice+item keys and conflicting invoice totals."],
-  ["Source completeness","Blank keys, missing dates, invalid quantities and incomplete audit partitions."]
+  ["Source completeness","Blank keys, missing dates, invalid quantities and incomplete audit partitions."],
+  ["Scrap cancellation (M7)","No dedicated Scrap cancellation source was identified in the audited schema; this check is unavailable, not zero.","Unavailable"]
 ];
 
 export default function HistoricalDiagnostics(){
@@ -48,7 +50,7 @@ export default function HistoricalDiagnostics(){
     </div>
     <div className="panel">
       <div className="panel-title"><h3>Required reconciliation checks</h3><span className="pill">Pending read-only endpoint</span></div>
-      <div className="history-check-list">{checks.map(([name,description],i)=><div className="history-check" key={name}><span className="history-check-number">{i+1}</span><div><b>{name}</b><p className="muted">{description}</p></div><span className="history-check-state">Not run</span></div>)}</div>
+      <div className="history-check-list">{checks.map(([name,description,status="Not run"],i)=><div className="history-check" key={name}><span className="history-check-number">{i+1}</span><div><b>{name}</b><p className="muted">{description}</p></div><span className="history-check-state">{status}</span></div>)}</div>
     </div>
     <div className="panel history-boundary">
       <h3>Data protection boundary</h3>
