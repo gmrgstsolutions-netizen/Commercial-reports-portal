@@ -1,7 +1,7 @@
 -- Reconcile fresh Packing Plant production to dispatch using recorded running minutes
 -- as allocation weights, not as production-capacity ceilings.
 -- Historical grade-wise actuals through 03-Dec-2026 remain unchanged.
--- No source data rows are modified by this migration.
+-- Raw dispatch and running source rows are preserved; generated cleaning/residual rows are rebuilt for 10-Dec.
 -- Shift C cleaning uses the last qualifying run end, including overnight placement.
 
 do $migration$
@@ -84,6 +84,11 @@ $new$;
   v_old_json text := $oldjson$'business_date',business_date,'asset_name',asset_name,$oldjson$;
   v_new_json text := $newjson$'business_date',business_date,'calendar_date',case when reason_snapshot='Packer Cleaning' and clean_shift_code='C' then business_date+1 else business_date end,'asset_name',asset_name,$newjson$;
 begin
+  -- This table is an internal archive used only by SECURITY DEFINER cleaning
+  -- routines. It was exposed without RLS; block direct API access.
+  execute 'alter table public.pp_auto_packer_cleaning_adjustments enable row level security';
+  execute 'revoke all privileges on table public.pp_auto_packer_cleaning_adjustments from public, anon, authenticated';
+
   v_stop := pg_get_functiondef('public.get_packing_plant_stoppage_report(date,date)'::regprocedure);
 
   v_start := strpos(v_stop, '  allocation_capacity as (');
