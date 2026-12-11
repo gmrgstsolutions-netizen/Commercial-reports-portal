@@ -1,0 +1,86 @@
+[
+  {
+    "schema_name": "private",
+    "function_name": "sync_auto_packer_cleaning_from_daily_reason",
+    "identity_arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_from_daily_reason()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public', 'private'\nAS $function$\nbegin\n  if current_setting('app.auto_packer_cleaning_internal', true) = 'on' then\n    if tg_op = 'DELETE' then return old; else return new; end if;\n  end if;\n  if tg_op in ('UPDATE','DELETE') then\n    perform private.run_auto_packer_cleaning_sync(old.business_date);\n  end if;\n  if tg_op in ('INSERT','UPDATE') then\n    if tg_op = 'INSERT' or new.business_date is distinct from old.business_date then\n      perform private.run_auto_packer_cleaning_sync(new.business_date);\n    end if;\n  end if;\n  if tg_op = 'DELETE' then return old; end if;\n  return new;\nend;\n$function$\n"
+  },
+  {
+    "schema_name": "private",
+    "function_name": "sync_auto_packer_cleaning_from_running_interval",
+    "identity_arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_from_running_interval()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public', 'private'\nAS $function$\ndeclare\n  v_old_date date;\n  v_new_date date;\nbegin\n  if current_setting('app.auto_packer_cleaning_internal', true) = 'on' then\n    if tg_op = 'DELETE' then return old; else return new; end if;\n  end if;\n  if tg_op in ('UPDATE','DELETE') then\n    select business_date into v_old_date from public.pp_shifts where id = old.shift_id;\n    if v_old_date is not null then perform private.run_auto_packer_cleaning_sync(v_old_date); end if;\n  end if;\n  if tg_op in ('INSERT','UPDATE') then\n    select business_date into v_new_date from public.pp_shifts where id = new.shift_id;\n    if v_new_date is not null and v_new_date is distinct from v_old_date then\n      perform private.run_auto_packer_cleaning_sync(v_new_date);\n    elsif v_new_date is not null and tg_op = 'INSERT' then\n      perform private.run_auto_packer_cleaning_sync(v_new_date);\n    end if;\n  end if;\n  if tg_op = 'DELETE' then return old; end if;\n  return new;\nend;\n$function$\n"
+  },
+  {
+    "schema_name": "private",
+    "function_name": "sync_auto_packer_cleaning_from_shift",
+    "identity_arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_from_shift()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public', 'private'\nAS $function$\nbegin\n  if current_setting('app.auto_packer_cleaning_internal', true) = 'on' then\n    if tg_op = 'DELETE' then return old; else return new; end if;\n  end if;\n  if tg_op in ('UPDATE','DELETE') then\n    perform private.run_auto_packer_cleaning_sync(old.business_date);\n  end if;\n  if tg_op in ('INSERT','UPDATE') then\n    if tg_op = 'INSERT' or new.business_date is distinct from old.business_date or new.shift_code is distinct from old.shift_code then\n      perform private.run_auto_packer_cleaning_sync(new.business_date);\n    end if;\n  end if;\n  if tg_op = 'DELETE' then return old; end if;\n  return new;\nend;\n$function$\n"
+  },
+  {
+    "schema_name": "private",
+    "function_name": "sync_auto_packer_cleaning_from_stoppage",
+    "identity_arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_from_stoppage()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public', 'private'\nAS $function$\ndeclare\n  v_old_date date;\n  v_new_date date;\nbegin\n  if current_setting('app.auto_packer_cleaning_internal', true) = 'on' then\n    if tg_op = 'DELETE' then return old; else return new; end if;\n  end if;\n  if tg_op in ('UPDATE','DELETE') then\n    select business_date into v_old_date from public.pp_shifts where id = old.shift_id;\n    if v_old_date is not null then perform private.run_auto_packer_cleaning_sync(v_old_date); end if;\n  end if;\n  if tg_op in ('INSERT','UPDATE') then\n    select business_date into v_new_date from public.pp_shifts where id = new.shift_id;\n    if v_new_date is not null and v_new_date is distinct from v_old_date then\n      perform private.run_auto_packer_cleaning_sync(v_new_date);\n    elsif v_new_date is not null and tg_op = 'INSERT' then\n      perform private.run_auto_packer_cleaning_sync(v_new_date);\n    end if;\n  end if;\n  if tg_op = 'DELETE' then return old; end if;\n  return new;\nend;\n$function$\n"
+  },
+  {
+    "schema_name": "private",
+    "function_name": "sync_auto_packer_cleaning_from_stoppage_statement",
+    "identity_arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.sync_auto_packer_cleaning_from_stoppage_statement()\n RETURNS trigger\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public', 'private'\nAS $function$\n    declare\n      v_date record;\n    begin\n      if current_setting('app.auto_packer_cleaning_internal', true) = 'on' then\n        return null;\n      end if;\n\n      if tg_op in ('UPDATE','DELETE') then\n        for v_date in execute\n          'select distinct s.business_date\n             from old_rows r\n             join public.pp_shifts s on s.id=r.shift_id\n            where s.business_date is not null'\n        loop\n          perform private.run_auto_packer_cleaning_sync(v_date.business_date);\n        end loop;\n      end if;\n\n      if tg_op in ('INSERT','UPDATE') then\n        for v_date in execute\n          'select distinct s.business_date\n             from new_rows r\n             join public.pp_shifts s on s.id=r.shift_id\n            where s.business_date is not null'\n        loop\n          perform private.run_auto_packer_cleaning_sync(v_date.business_date);\n        end loop;\n      end if;\n\n      return null;\n    end;\n    $function$\n"
+  },
+  {
+    "schema_name": "private",
+    "function_name": "touch_pp_daily_stoppage_reason",
+    "identity_arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.touch_pp_daily_stoppage_reason()\n RETURNS trigger\n LANGUAGE plpgsql\n SET search_path TO 'pg_catalog'\nAS $function$\nbegin\n  new.updated_at := now();\n  new.updated_by := (select auth.uid());\n  return new;\nend;\n$function$\n"
+  },
+  {
+    "schema_name": "private",
+    "function_name": "viewer_date_bounds",
+    "identity_arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION private.viewer_date_bounds()\n RETURNS TABLE(min_date date, max_date date)\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public', 'private'\nAS $function$\ndeclare mode text; from_d date; to_d date; today_d date := (now() at time zone 'Asia/Kolkata')::date;\nbegin\n if not exists(select 1 from public.profiles p where p.id=(select auth.uid()) and p.is_active and p.role='viewer') then\n   return query select null::date,null::date; return;\n end if;\n select a.date_access,a.custom_from_date,a.custom_to_date into mode,from_d,to_d\n from private.viewer_app_permissions a where a.user_id=(select auth.uid());\n mode:=coalesce(mode,'all_dates');\n if mode='current_day' then return query select today_d,today_d;\n elsif mode='last_2_days' then return query select today_d-1,today_d;\n elsif mode='last_7_days' then return query select today_d-6,today_d;\n elsif mode='last_30_days' then return query select today_d-29,today_d;\n elsif mode='custom_range' then return query select from_d,to_d;\n else return query select null::date,null::date;\n end if;\nend\n$function$\n"
+  },
+  {
+    "schema_name": "public",
+    "function_name": "admin_delete_flash_message",
+    "identity_arguments": "p_id uuid",
+    "definition": "CREATE OR REPLACE FUNCTION public.admin_delete_flash_message(p_id uuid)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public', 'private'\nAS $function$begin if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required';end if;delete from private.app_flash_messages where id=p_id;end$function$\n"
+  },
+  {
+    "schema_name": "public",
+    "function_name": "admin_list_app_users",
+    "identity_arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION public.admin_list_app_users()\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public', 'private'\nAS $function$\ndeclare result jsonb;\nbegin\n if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then\n   raise exception 'Administrator access required';\n end if;\n select coalesce(jsonb_agg(jsonb_build_object(\n   'user_id',p.id,\n   'name',coalesce(nullif(p.full_name,''),'Official User'),\n   'email',p.email,\n   'role',p.role,\n   'is_active',p.is_active,\n   'must_change_password',p.must_change_password,\n   'failed_attempts',coalesce(ls.failed_attempts,0),\n   'is_locked',coalesce(ls.is_locked,false),\n   'allowed_reports',case when p.role='admin' then\n     '[\"product\",\"under_loading\",\"state\",\"trade\",\"invoice\",\"monthly_yearly\",\"weighbridge\",\"scrap\",\"scrap_invoice\",\"weighbridge_transaction\",\"clinker_customer\",\"transporter_dispatch\",\"transporter_day_wise\",\"weighbridge_raw_material\"]'::jsonb\n     else coalesce((select jsonb_agg(v.report_key order by v.report_key) from private.viewer_report_permissions v where v.user_id=p.id and v.allowed),'[]'::jsonb) end,\n   'date_access',coalesce(ap.date_access,'all_dates'),\n   'allow_whatsapp',coalesce(ap.allow_whatsapp,true),\n   'allow_csv',coalesce(ap.allow_csv,true),\n   'custom_from_date',ap.custom_from_date,\n   'custom_to_date',ap.custom_to_date\n ) order by p.role,p.full_name,p.email),'[]'::jsonb)\n into result\n from public.profiles p\n left join private.viewer_app_permissions ap on ap.user_id=p.id\n left join public.app_login_security ls on ls.user_id=p.id\n where p.role in ('admin','viewer');\n return result;\nend\n$function$\n"
+  },
+  {
+    "schema_name": "public",
+    "function_name": "admin_list_flash_messages",
+    "identity_arguments": "",
+    "definition": "CREATE OR REPLACE FUNCTION public.admin_list_flash_messages()\n RETURNS jsonb\n LANGUAGE plpgsql\n STABLE SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public', 'private'\nAS $function$begin if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required';end if;return jsonb_build_object('settings',(select to_jsonb(s)-'id'-'updated_by' from private.app_flash_settings s where id),'messages',coalesce((select jsonb_agg(to_jsonb(x)-'created_by' order by priority desc,created_at desc) from private.app_flash_messages x),'[]'));end$function$\n"
+  },
+  {
+    "schema_name": "public",
+    "function_name": "admin_reset_viewer_device",
+    "identity_arguments": "p_user_id uuid",
+    "definition": "CREATE OR REPLACE FUNCTION public.admin_reset_viewer_device(p_user_id uuid)\n RETURNS boolean\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public', 'private'\nAS $function$\nbegin\n  if not exists (\n    select 1 from public.profiles p\n    where p.id = (select auth.uid()) and p.is_active and p.role = 'admin'\n  ) then\n    raise exception 'Active administrator access required';\n  end if;\n\n  delete from private.viewer_device_sessions s\n  using public.profiles target\n  where s.user_id = target.id and target.id = p_user_id and target.role = 'viewer';\n\n  return found;\nend\n$function$\n"
+  },
+  {
+    "schema_name": "public",
+    "function_name": "admin_save_flash_message",
+    "identity_arguments": "p_id uuid, p_message text, p_priority integer, p_style text, p_starts_at timestamp with time zone, p_ends_at timestamp with time zone, p_is_active boolean",
+    "definition": "CREATE OR REPLACE FUNCTION public.admin_save_flash_message(p_id uuid, p_message text, p_priority integer DEFAULT 50, p_style text DEFAULT 'info'::text, p_starts_at timestamp with time zone DEFAULT now(), p_ends_at timestamp with time zone DEFAULT NULL::timestamp with time zone, p_is_active boolean DEFAULT true)\n RETURNS uuid\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public', 'private'\nAS $function$declare x uuid;begin if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required';end if;if length(trim(coalesce(p_message,''))) not between 1 and 500 then raise exception 'Message must contain 1 to 500 characters';end if;if p_priority not between 1 and 100 or p_style not in('info','success','warning','urgent') then raise exception 'Invalid priority or style';end if;if p_ends_at is not null and p_ends_at<=p_starts_at then raise exception 'Expiry must be after start';end if;if p_id is null then insert into private.app_flash_messages(message,priority,style,starts_at,ends_at,is_active,created_by) values(trim(p_message),p_priority,p_style,coalesce(p_starts_at,now()),p_ends_at,coalesce(p_is_active,true),(select auth.uid())) returning id into x;else update private.app_flash_messages set message=trim(p_message),priority=p_priority,style=p_style,starts_at=coalesce(p_starts_at,starts_at),ends_at=p_ends_at,is_active=coalesce(p_is_active,true),updated_at=now() where id=p_id returning id into x;if x is null then raise exception 'Message not found';end if;end if;return x;end$function$\n"
+  },
+  {
+    "schema_name": "public",
+    "function_name": "admin_save_flash_settings",
+    "identity_arguments": "p_cement_daily_target_qty numeric, p_clinker_daily_target_qty numeric, p_automatic_enabled boolean",
+    "definition": "CREATE OR REPLACE FUNCTION public.admin_save_flash_settings(p_cement_daily_target_qty numeric, p_clinker_daily_target_qty numeric, p_automatic_enabled boolean DEFAULT true)\n RETURNS void\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public', 'private'\nAS $function$\nbegin\n  if not exists (\n    select 1 from public.profiles\n    where id = (select auth.uid()) and is_active and role = 'admin'\n  ) then\n    raise exception 'Administrator access required';\n  end if;\n  if coalesce(p_cement_daily_target_qty,0) < 0 or coalesce(p_clinker_daily_target_qty,0) < 0 then\n    raise exception 'Targets cannot be negative';\n  end if;\n  update private.app_flash_settings\n  set cement_daily_target_qty = coalesce(p_cement_daily_target_qty,0),\n      clinker_daily_target_qty = coalesce(p_clinker_daily_target_qty,0),\n      daily_target_qty = coalesce(p_cement_daily_target_qty,0) + coalesce(p_clinker_daily_target_qty,0),\n      automatic_enabled = coalesce(p_automatic_enabled,true),\n      updated_by = (select auth.uid()),\n      updated_at = now()\n  where id;\nend\n$function$\n"
+  },
+  {
+    "schema_name": "public",
+    "function_name": "admin_update_viewer",
+    "identity_arguments": "p_user_id uuid, p_full_name text, p_is_active boolean, p_report_keys jsonb",
+    "definition": "CREATE OR REPLACE FUNCTION public.admin_update_viewer(p_user_id uuid, p_full_name text, p_is_active boolean, p_report_keys jsonb)\n RETURNS jsonb\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO 'pg_catalog', 'public', 'private'\nAS $function$\ndeclare key text;\nbegin\n if not exists(select 1 from public.profiles where id=(select auth.uid()) and is_active and role='admin') then raise exception 'Administrator access required';end if;\n if not exists(select 1 from public.profiles where id=p_user_id and role='viewer') then raise exception 'Only viewer accounts can be changed here';end if;\n if nullif(btrim(coalesce(p_full_name,'')),'') is null then raise exception 'Viewer name is required';end if;\n update public.profiles set full_name=btrim(p_full_name),is_active=coalesce(p_is_active,false) where id=p_user_id;\n delete from private.viewer_report_permissions where user_id=p_user_id;\n for key in select jsonb_array_elements_text(coalesce(p_report_keys,'[]'::jsonb)) loop\n  if key not in('product','under_loading','state','trade','invoice','monthly_yearly','weighbridge','scrap','scrap_invoice') then raise exception 'Unsupported report permission';end if;\n  insert into private.viewer_report_permissions(user_id,report_key,allowed,updated_by) values(p_user_id,key,true,(select auth.uid()))\n  on conflict(user_id,report_key) do update set allowed=true,updated_at=now(),updated_by=(select auth.uid());\n end loop;\n return jsonb_build_object('success',true);\nend $function$\n"
+  }
+]
