@@ -194,3 +194,12 @@ Automated Node tests now cover case/outer-whitespace normalization, punctuation 
 The reconciliation export now includes separate `Cement Raw Source` and `Trade Non-Trade Raw` worksheets. Each retains the original source headings, source values and Excel row number, in addition to the consolidated invoice-wise sheet, reconciliation audit and source provenance sheet. This preserves supplementary values that are not selected into the consolidated row because a populated Cement field remains authoritative.
 
 The workflow remains preview/export-only. No V1 save RPC exists or is invoked, and no Supabase data is written. The latest code change is awaiting its feature-branch build result; this section records implemented source behavior, not production readiness.
+
+
+## 12. Scrap cancellation source availability boundary
+
+The historical diagnostics contract now reports `scrap_cancellation_match` with status `unavailable`, a null count, and reason code `SCRAP_CANCELLATION_SOURCE_NOT_PRESENT`. It must not be represented as a completed check with count zero. The read-only source registry also identifies the missing source explicitly, and the M7 check is labelled unavailable.
+
+The audited schema did not identify a dedicated Scrap cancellation source. The existing `private.cancelled_dispatch_invoices` source is documented for Cement and Clinker cancellation matching only; it must not be assumed to contain Scrap cancellation events. Therefore Scrap cancellation exclusion and a separate Cancelled Scrap Register remain blocked until an authoritative Scrap reversal/cancellation source is identified and its columns and matching rules are confirmed.
+
+This is a reporting-contract and documentation change only. No source table, schema, RPC, grant, RLS policy, production record, old portal or APK was changed. A regression test verifies the unavailable/null-count contract.
