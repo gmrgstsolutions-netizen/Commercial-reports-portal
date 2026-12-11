@@ -1,0 +1,5924 @@
+[
+  {
+    "schema_name": "private",
+    "table_name": "app_flash_messages",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "app_flash_messages",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "app_flash_messages",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "app_flash_messages",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "app_flash_messages",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "app_flash_messages",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "app_flash_messages",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "app_flash_settings",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "app_flash_settings",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "app_flash_settings",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "app_flash_settings",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "app_flash_settings",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "app_flash_settings",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "app_flash_settings",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "cancelled_dispatch_invoices",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "cancelled_dispatch_invoices",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "cancelled_dispatch_invoices",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "cancelled_dispatch_invoices",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "cancelled_dispatch_invoices",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "cancelled_dispatch_invoices",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "cancelled_dispatch_invoices",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "cement_dispatch_details",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "cement_dispatch_details",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "cement_dispatch_details",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "cement_dispatch_details",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "cement_dispatch_details",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "cement_dispatch_details",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "cement_dispatch_details",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "clinker_dispatch_invoices",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "clinker_dispatch_invoices",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "clinker_dispatch_invoices",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "clinker_dispatch_invoices",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "clinker_dispatch_invoices",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "clinker_dispatch_invoices",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "clinker_dispatch_invoices",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "clinker_dispatch_source_files",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "clinker_dispatch_source_files",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "clinker_dispatch_source_files",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "clinker_dispatch_source_files",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "clinker_dispatch_source_files",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "clinker_dispatch_source_files",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "clinker_dispatch_source_files",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "packing_bag_stock_baselines",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "packing_bag_stock_baselines",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "packing_bag_stock_baselines",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "packing_bag_stock_baselines",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "packing_bag_stock_baselines",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "packing_bag_stock_baselines",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "packing_bag_stock_baselines",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "packing_plant_quantity_reconciliation_audit",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "packing_plant_quantity_reconciliation_audit",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "packing_plant_quantity_reconciliation_audit",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "packing_plant_quantity_reconciliation_audit",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "packing_plant_quantity_reconciliation_audit",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "packing_plant_quantity_reconciliation_audit",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "packing_plant_quantity_reconciliation_audit",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "report_import_lines",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "report_import_lines",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "report_import_lines",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "report_import_lines",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "report_import_lines",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "report_import_lines",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "report_import_lines",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "report_saved_lines",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "report_saved_lines",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "report_saved_lines",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "report_saved_lines",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "report_saved_lines",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "report_saved_lines",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "report_saved_lines",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "scrap_sales",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "scrap_sales",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "scrap_sales",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "scrap_sales",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "scrap_sales",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "scrap_sales",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "scrap_sales",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "shift_incharge_signoffs",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "shift_incharge_signoffs",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "shift_incharge_signoffs",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "shift_incharge_signoffs",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "shift_incharge_signoffs",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "shift_incharge_signoffs",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "shift_incharge_signoffs",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_app_permissions",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_app_permissions",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_app_permissions",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_app_permissions",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_app_permissions",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_app_permissions",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_app_permissions",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_device_sessions",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_device_sessions",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_device_sessions",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_device_sessions",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_device_sessions",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_device_sessions",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_device_sessions",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_report_permissions",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_report_permissions",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_report_permissions",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_report_permissions",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_report_permissions",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_report_permissions",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "viewer_report_permissions",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_completed",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_completed",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_completed",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_completed",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_completed",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_completed",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_completed",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_outside_gate",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_outside_gate",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_outside_gate",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_outside_gate",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_outside_gate",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_outside_gate",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_outside_gate",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_under_loading",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_under_loading",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_under_loading",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_under_loading",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_under_loading",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_under_loading",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_under_loading",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_upload_log",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_upload_log",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_upload_log",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_upload_log",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_upload_log",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_upload_log",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "private",
+    "table_name": "weighbridge_upload_log",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_login_security",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_login_security",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_login_security",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_login_security",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_login_security",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_login_security",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_login_security",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_login_security",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_login_security",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_login_security",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_login_security",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_login_security",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_login_security",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_login_security",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_report_activity",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_report_activity",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_report_activity",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_report_activity",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_report_activity",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_report_activity",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_report_activity",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_report_activity",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_report_activity",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_report_activity",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_report_activity",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_report_activity",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_report_activity",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_report_activity",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_user_sessions",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_user_sessions",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_user_sessions",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_user_sessions",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_user_sessions",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_user_sessions",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_user_sessions",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_user_sessions",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_user_sessions",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_user_sessions",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_user_sessions",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_user_sessions",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_user_sessions",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "app_user_sessions",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_opening_balances",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_receipts",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_receipts",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_receipts",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_receipts",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_receipts",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_receipts",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_receipts",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_receipts",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_receipts",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_receipts",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_receipts",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_receipts",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_receipts",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_receipts",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_receipts",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_receipts",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_receipts",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_receipts",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_receipts",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_receipts",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_types",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_bag_usage_uploads",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_grade_performance_daily",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_reason_daily",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "packing_plant_historical_stoppage_summary_daily",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_attendance",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_auto_packer_cleaning_adjustments",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_auto_packer_cleaning_adjustments",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_auto_packer_cleaning_adjustments",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_auto_packer_cleaning_adjustments",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_auto_packer_cleaning_adjustments",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_auto_packer_cleaning_adjustments",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_auto_packer_cleaning_adjustments",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_auto_packer_cleaning_adjustments",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_auto_packer_cleaning_adjustments",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_auto_packer_cleaning_adjustments",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_auto_packer_cleaning_adjustments",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_auto_packer_cleaning_adjustments",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_auto_packer_cleaning_adjustments",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_auto_packer_cleaning_adjustments",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_bag_counting_sessions",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_daily_stoppage_reasons",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_employees",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_holidays",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_overtime_entries",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_packslip_timestamps",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_production",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_running_intervals",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shift_staff",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_shifts",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppage_reasons",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_stoppages",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "pp_truck_loading",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "profiles",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_summaries",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "anon",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "anon",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "anon",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "anon",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "anon",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "anon",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "anon",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "authenticated",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "authenticated",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "authenticated",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "authenticated",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "authenticated",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "authenticated",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "authenticated",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "postgres",
+    "privilege_type": "DELETE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "postgres",
+    "privilege_type": "INSERT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "postgres",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "postgres",
+    "privilege_type": "SELECT",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "postgres",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "postgres",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "postgres",
+    "privilege_type": "UPDATE",
+    "is_grantable": "YES"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "service_role",
+    "privilege_type": "DELETE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "service_role",
+    "privilege_type": "INSERT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "service_role",
+    "privilege_type": "REFERENCES",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "service_role",
+    "privilege_type": "SELECT",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "service_role",
+    "privilege_type": "TRIGGER",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "service_role",
+    "privilege_type": "TRUNCATE",
+    "is_grantable": "NO"
+  },
+  {
+    "schema_name": "public",
+    "table_name": "report_uploads",
+    "grantee": "service_role",
+    "privilege_type": "UPDATE",
+    "is_grantable": "NO"
+  }
+]
