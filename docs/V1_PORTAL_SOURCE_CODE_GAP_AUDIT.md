@@ -270,7 +270,7 @@ Applying the allocation-weight formula gives:
 | Packer 1 | 599.46 | 05:52:37 | 102.00 |
 | Packer 2 | 1,754.78 | 17:12:14 | 102.00 |
 | Packer 3 | 675.76 | 05:10:00 | 130.79 |
-| Bulk Loading | 1,875.18 | 15:37:35 | 120.00 |
+| Bulk Loading | 1,875.18 | 15:40:00 | 119.69 |
 | **Total** | **4,905.18** | — | — |
 
 Grade allocation under the agreed priority: P1 OPC 599.46 MT; P3 PPC 675.76 MT; P2 remaining OPC 941.04 MT and remaining PPC 813.74 MT. The packer and bulk totals reconcile to dispatch to 0.01 MT. Daily stoppage balances are respectively P1 18:07:23, P2 06:47:46, P3 18:50:00 and Bulk 08:20:00 (minute rounding may create a one-second display difference).
