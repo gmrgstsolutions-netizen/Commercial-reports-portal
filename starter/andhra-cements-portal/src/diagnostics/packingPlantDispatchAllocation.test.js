@@ -73,9 +73,9 @@ test("automatic Packer Cleaning follows the last qualifying run in A, B and C sh
   assert.match(migration, /v_old_c_clean text := \$oldc\$/);
   assert.match(migration, /v_new_c_clean text := \$newc\$/);
   assert.match(migration, /v_cleaner := replace\(v_cleaner, v_old_c_clean, v_new_c_clean\)/);
-  const newCPlacement = migration.match(/v_new_c_clean text := \$newc\$([\\s\\S]*?)\$newc\$;/)?.[1] || "";
+  const newCPlacement = migration.match(/v_new_c_clean text := \$newc\$([\s\S]*?)\$newc\$;/)?.[1] || "";
   assert.ok(newCPlacement.includes("last qualifying running interval's end"));
-  assert.doesNotMatch(newCPlacement, /v_shift_end\\s*-\\s*30|05:30/);
+  assert.doesNotMatch(newCPlacement, /v_shift_end\s*-\s*30|05:30/);
 });
 
 test("migration declares report TPH replacement variables only once", () => {
