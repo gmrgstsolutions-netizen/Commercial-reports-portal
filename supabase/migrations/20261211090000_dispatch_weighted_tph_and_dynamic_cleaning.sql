@@ -52,6 +52,19 @@ $archive$;
           );
 $archive_new$;
   v_old_tail_condition text := 'if v_stoppage.end_minute > v_segment_end then';
+  v_old_c_clean text := $oldc$
+      -- C-shift cleaning is fixed at the end of the shift (05:30-06:00),
+      -- never inserted between night running intervals. Any running record
+      -- within C shift is sufficient to qualify for this end-of-shift cleaning.
+      if v_shift_code = 'C' then
+        v_candidate := v_shift_end - 30;
+      end if;
+$oldc$;
+  v_new_c_clean text := $newc$
+      -- For A, B and C, keep the last qualifying running interval's end as
+      -- the cleaning start. The candidate was calculated from the run rows
+      -- above and may cross midnight for Shift C.
+$newc$;
   v_new_tail_condition text := 'if v_idx = 1 and v_stoppage.end_minute > v_segment_end then';
   v_start integer;
   v_end integer;
@@ -193,11 +206,14 @@ $cte$;
   execute v_stop;
 
   v_cleaner := pg_get_functiondef('private.sync_auto_packer_cleaning_for_date(date)'::regprocedure);
-  if position(v_old_archive in v_cleaner) = 0 or position(v_old_tail_condition in v_cleaner) = 0 then
-    raise exception 'Expected cleaning source archive / tail insertion block not found; refusing partial update';
+  if position(v_old_archive in v_cleaner) = 0
+     or position(v_old_tail_condition in v_cleaner) = 0
+     or position(v_old_c_clean in v_cleaner) = 0 then
+    raise exception 'Expected cleaning source archive / tail / C-shift placement block not found; refusing partial update';
   end if;
   v_cleaner := replace(v_cleaner, v_old_archive, v_new_archive);
   v_cleaner := replace(v_cleaner, v_old_tail_condition, v_new_tail_condition);
+  v_cleaner := replace(v_cleaner, v_old_c_clean, v_new_c_clean);
   execute v_cleaner;
 
   -- Recompute cleaning once per SQL statement, not once per affected row.
