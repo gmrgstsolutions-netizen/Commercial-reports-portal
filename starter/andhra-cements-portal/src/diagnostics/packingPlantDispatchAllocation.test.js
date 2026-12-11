@@ -76,8 +76,8 @@ test("Daily Stoppage Report preserves adjusted minute-level running and stoppage
 
 test("shift stoppages are replaced atomically and cleaning sync runs once per statement", () => {
   assert.match(migration, /public\.replace_packing_plant_shift_stoppages/);
-  assert.match(migration, /FOR EACH STATEMENT/);
-  assert.match(migration, /REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows/);
+  assert.match(migration, /for each statement/i);
+  assert.match(migration, /referencing old table as old_rows new table as new_rows/i);
   assert.match(packingSource, /supabase\.rpc\("replace_packing_plant_shift_stoppages"/);
   assert.doesNotMatch(packingSource, /supabase\.from\("pp_stoppages"\)\.delete/);
   assert.doesNotMatch(packingSource, /supabase\.from\("pp_stoppages"\)\.insert/);
