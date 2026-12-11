@@ -163,7 +163,7 @@ For every partition persist only a minimal audit snapshot if that persistence me
 
 ## 9. Current status
 
-The replacement portal remains browser-only and the Historical Diagnostics page remains a static admin-only shell. Protected, non-deployed Edge Function source exists in the repository. The summary endpoint performs bounded, read-only monthly inventory and overlap queries against private sources, including raw-exact M1–M6, normalized candidate comparisons for M1/M2, blank-invoice-reference counts, normalized Cement/Clinker duplicate invoice-key counts, Scrap duplicate invoice-item counts, and Scrap invoice-total conflict counts. The exceptions endpoint serves `blank_invoice_reference`, `duplicate_cement_invoice_key`, `duplicate_clinker_invoice_key`, `duplicate_scrap_invoice_item_key`, `scrap_invoice_total_conflict`, `cement_cancellation_match`, and `clinker_cancellation_match` with hashed stable IDs and encrypted keyset pagination; other families remain disabled. Both functions are configured with `verify_jwt = true`. They are not deployed and have not changed live database permissions, legacy RPCs, the old portal, or APK.
+The replacement portal remains browser-only and the Historical Diagnostics page remains a static admin-only shell. Protected, non-deployed Edge Function source exists in the repository. The summary endpoint performs bounded, read-only monthly inventory and overlap queries against private sources, including raw-exact M1–M6, normalized candidate comparisons for M1/M2, blank-invoice-reference counts, normalized Cement/Clinker duplicate invoice-key counts, Scrap duplicate invoice-item counts, and Scrap invoice-total conflict counts. The exceptions endpoint serves `blank_invoice_reference`, `duplicate_cement_invoice_key`, `duplicate_clinker_invoice_key`, `duplicate_scrap_invoice_item_key`, `scrap_invoice_total_conflict`, `cement_cancellation_match`, `clinker_cancellation_match`, `invalid_quantity`, `ambiguous_normalized_invoice_reference`, and `missing_canonical_date` with hashed stable IDs and encrypted keyset pagination; overlap-only and Scrap-cancellation families remain unavailable. Both functions are configured with `verify_jwt = true`. They are not deployed and have not changed live database permissions, legacy RPCs, the old portal, or APK.
 
 
 ## 10. Implemented normalized-reference comparison
@@ -218,3 +218,12 @@ The `invalid_quantity` family flags null, zero, or negative quantities in Cement
 ## 17. Ambiguous normalized invoice reference page
 
 The `ambiguous_normalized_invoice_reference` page returns hashed candidate identities for shared normalized keys in M1 and M2 only. Fields include `source_key` (`cement_saved_lines` or `clinker_saved_lines`), `source_record_id`, `source_date`, `reason_code`, `severity`, `left_row_count`, `right_row_count`, `left_raw_variant_count`, and `right_raw_variant_count`. No raw invoice value is returned. This is a review-only candidate page and does not resolve or apply a match.
+
+
+## 18. Paginated undated canonical-date exceptions
+
+The `missing_canonical_date` exception family now has a detail-page query in addition to the all-history summary counts. It pages rows with a null canonical date from six independently identified populations: Cement, saved invoiced lines, saved allocations, Clinker, Scrap, and dispatch cancellations.
+
+Rows contain only the source key, a source-prefixed hash of the stable primary key, a null source date, the `MISSING_CANONICAL_DATE` reason, and review severity. Raw invoice references, line keys, quantities, and actor data are not returned. Stable keyset pagination uses the source key plus primary-key hash and the existing encrypted cursor envelope.
+
+The detail query is all-history by definition; the request's required calendar-month bounds are used only to bind the cursor contract, not to filter these null-date rows. Monthly reports continue to exclude these records. The query runs in a bounded `REPEATABLE READ, READ ONLY` transaction with 8-second statement timeout and 1-second lock timeout. This is not a live deployment and does not change source data.
