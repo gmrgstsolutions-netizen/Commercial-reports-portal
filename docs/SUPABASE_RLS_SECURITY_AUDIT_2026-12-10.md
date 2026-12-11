@@ -18,7 +18,7 @@ Supabase's security issue checker reported RLS disabled on ten tables. A follow-
 - Its owner is `postgres`.
 - The private function `private.sync_auto_packer_cleaning_for_date(date)` is SECURITY DEFINER, owned by `postgres`, and reads, inserts, and deletes rows in this table while rebuilding generated Packer Cleaning adjustments.
 - A second private SECURITY DEFINER wrapper, `private.run_auto_packer_cleaning_sync(date)`, calls the sync function.
-- Neither function was found attached to a database trigger. A scan of stored function definitions found the wrapper calling the sync function, but did not identify another database function caller. This is not proof that the application has no caller.
+- A current read-only `pg_trigger` inspection confirms four active trigger entry points into the maintenance chain: `pp_running_intervals_auto_packer_cleaning` → `private.sync_auto_packer_cleaning_from_running_interval`; `pp_shifts_auto_packer_cleaning` → `private.sync_auto_packer_cleaning_from_shift`; `pp_stoppages_auto_packer_cleaning` → `private.sync_auto_packer_cleaning_from_stoppage`; and `pp_daily_reasons_auto_packer_cleaning` → `private.sync_auto_packer_cleaning_from_daily_reason`. All four trigger functions are SECURITY DEFINER and owned by `postgres`. The wrapper chain reaches `private.run_auto_packer_cleaning_sync(date)` and `private.sync_auto_packer_cleaning_for_date(date)`. These triggers are operational dependencies and must remain intact during any table-access remediation.
 - The function definitions pin `search_path` to `pg_catalog, public, private`.
 
 This public table is the confirmed browser-access risk. Its contents are operational audit/restore rows and should not be directly writable or readable by browser roles.
