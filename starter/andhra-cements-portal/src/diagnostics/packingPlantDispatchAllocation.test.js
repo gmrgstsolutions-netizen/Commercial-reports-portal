@@ -58,4 +58,8 @@ test("migration removes running-minute production ceilings and hard-coded Shift 
   assert.match(migration, /INFEASIBLE - REQUIRED RUNNING TIME EXCEEDS 24-HOUR DAY/);
   assert.match(migration, /t\.shift_code='D' and d\.auto_shift_code in \('A','B','C'\)/);
   assert.doesNotMatch(migration, /d\.start_time::time=time '05:30'/);
+  assert.match(migration, /'calendar_date',case when reason_snapshot='Packer Cleaning' and clean_shift_code='C' then business_date\\+1/);
+  assert.match(migration, /select distinct on/);
+  assert.match(migration, /v_source_ids := v_source_ids \\|\\| array/);
+  assert.match(migration, /if v_idx = 1 and v_stoppage\\.end_minute > v_segment_end then/);
 });
