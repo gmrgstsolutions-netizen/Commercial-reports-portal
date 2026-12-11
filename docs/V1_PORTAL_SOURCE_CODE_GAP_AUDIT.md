@@ -240,3 +240,39 @@ The checked-in migrations `20261207153000_include_packer_cleaning_in_adjusted_st
 - Sum of running + stoppage minutes remains exactly 1,440 for a complete day; Bulk minutes agree between Performance and Daily Stoppage reports.
 
 **Implementation status:** Findings and acceptance tests documented only. Supabase CLI is not available in this execution environment, so no new migration was generated. No production database change is authorized or performed. The current UI replacement path remains a release blocker until the transaction-backed save operation and tests are implemented.
+
+
+## 14. Dispatch-weighted TPH adjustment correction (11-Dec-2026)
+
+**Rule clarification:** For fresh daily records from 04-Dec-2026, dispatch quantity is authoritative. The original running-minute totals are allocation weights only; they must not be converted into a hard production-capacity ceiling. After grade allocation, calculate each unit's adjusted running minutes from its allocated production and its permitted TPH band. Preserve the raw intervals and original source values for audit.
+
+### Required calculation
+
+1. Exclude cancelled invoices and total OPC53H bagged, PPC bagged (PPCH/PPCL/PPCSUPERL), and bulk dispatch (OPC53B/PPCB) separately.
+2. For Packer 1/2/3, derive each unit's share of the day's bagged dispatch from its raw running minutes divided by the combined raw running minutes of the three packers. These are allocation weights, not production limits.
+3. Allocate those unit totals by the latest grade priority: P1 gets OPC first; P3 gets PPC first and then any remaining OPC; P2 gets remaining OPC first and then remaining PPC. Bulk receives its own OPC/PPC bulk dispatch total.
+4. Calculate adjusted running time from allocated quantity and the selected TPH. Keep P1/P2 within 95–102 TPH, P3 within 130–140 TPH, and Bulk within 115–120 TPH. If the raw implied TPH is above the maximum, extend runtime to the maximum TPH; if below the minimum, reduce runtime to the minimum TPH; if already within range, retain the raw runtime.
+5. Recalculate stoppage as the remaining day minutes, preserving fixed 30-minute cleaning intervals and proportionally reconciling the remaining stoppage intervals. If required running minutes exceed the available 1,440 minutes, flag the day as infeasible rather than silently clipping production or reporting an out-of-range TPH.
+6. Performance, Daily Running Hours, Daily Stoppage and Daily Packing Summary must consume the same minute-level adjusted result. Historical grade-wise uploads through 03-Dec-2026 remain unchanged.
+
+### 10-Dec-2026 read-only calculation check
+
+Verified from source dispatch rows (after cancellation exclusion) and stored raw running intervals:
+
+- OPC bagged 1,540.50 MT; PPC bagged 1,489.50 MT; total bagged 3,030.00 MT.
+- Bulk dispatch 1,875.18 MT.
+- Raw packer running weights: P1 275 min, P2 805 min, P3 310 min (total 1,390 min).
+
+Applying the allocation-weight formula gives:
+
+| Unit | Allocated quantity (MT) | Adjusted running time | TPH |
+|---|---:|---:|---:|
+| Packer 1 | 599.46 | 05:52:37 | 102.00 |
+| Packer 2 | 1,754.78 | 17:12:14 | 102.00 |
+| Packer 3 | 675.76 | 05:10:00 | 130.79 |
+| Bulk Loading | 1,875.18 | 15:37:35 | 120.00 |
+| **Total** | **4,905.18** | — | — |
+
+Grade allocation under the agreed priority: P1 OPC 599.46 MT; P3 PPC 675.76 MT; P2 remaining OPC 941.04 MT and remaining PPC 813.74 MT. The packer and bulk totals reconcile to dispatch to 0.01 MT. Daily stoppage balances are respectively P1 18:07:23, P2 06:47:46, P3 18:50:00 and Bulk 08:22:25 (minute rounding may create a one-second display difference).
+
+**Important status:** This is a read-only calculation validation, not a regenerated official report. The live report RPC still uses the old capacity-ceiling allocation and still requires a new Supabase migration. Supabase CLI is not available in this execution environment, so no migration file was generated or applied. No production database, source function, stoppage row, old portal or APK was changed. Do not send the current live Daily Stoppage report as corrected until the migration is reviewed, generated, applied with approval, and the report RPCs are re-run and checked.
