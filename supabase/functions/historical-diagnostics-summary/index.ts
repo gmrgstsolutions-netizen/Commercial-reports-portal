@@ -108,6 +108,9 @@ Deno.serve(withSupabase({ auth: "user" }, async (req: Request, ctx) => {
             ? { family, status: "not_run", count: null }
             : { family, status: "complete", count: clinkerCancellationCount };
         }
+        if (family === "scrap_cancellation_match") {
+          return { family, status: "unavailable", count: null, reason_code: "SCRAP_CANCELLATION_SOURCE_NOT_PRESENT" };
+        }
         if (family === "missing_canonical_date") {
           return undatedTotal === null
             ? { family, status: "not_run", count: null }
