@@ -1582,7 +1582,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
                   <tr className="stoppage-asset-title"><td colSpan={11}>{assetLabel}</td></tr>
                   {items.map((item,i)=><tr key={i}>
                     <td>{item?.stop_number??""}</td>
-                    <td>{new Date(group.date+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</td>
+                    <td>{new Date((item?.calendar_date || group.date)+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</td>
                     <td>{details[0]?.category==="Historical Aggregate"?"Historical":details.length}</td>
                     <td>{item?.stop_time ? roundClockToFive(item.stop_time) : ""}</td>
                     <td>{item?.start_time ? roundClockToFive(item.start_time) : ""}</td>
