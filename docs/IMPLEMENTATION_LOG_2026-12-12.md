@@ -48,3 +48,11 @@ This migration revokes execution from PUBLIC, anon and service_role, and grants 
 ## Verification boundary
 
 This record reflects a read-only staging permission audit and the user's explicit attendance-role decision. It does not claim that an authenticated end-to-end upload was performed. Actual sign-in and upload tests still require the user to test with their account in the staging portal.
+
+## Weighbridge snapshot upload safety correction
+- Read the staging definition of `public.replace_weighbridge_snapshot(text,jsonb,text)` without changing database data.
+- Confirmed the RPC is a full snapshot replacement and rejects payloads over 1,000 rows.
+- Found the frontend incorrectly split larger workbooks into multiple calls to this replacement RPC; each call erased the preceding batch.
+- Updated `WeighbridgeUpload.jsx` to submit one complete snapshot in one RPC call and block workbooks over 1,000 rows with a clear warning. It explicitly tells users not to split the workbook across multiple uploads.
+- This is a frontend-only safety correction. No database objects or data were changed.
+- Commit: `4650cdcc40033b47cbe33d0ce795df2d37ef1523`.
