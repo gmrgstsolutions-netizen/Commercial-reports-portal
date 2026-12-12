@@ -56,3 +56,9 @@ This record reflects a read-only staging permission audit and the user's explici
 - Updated `WeighbridgeUpload.jsx` to submit one complete snapshot in one RPC call and block workbooks over 1,000 rows with a clear warning. It explicitly tells users not to split the workbook across multiple uploads.
 - This is a frontend-only safety correction. No database objects or data were changed.
 - Commit: `4650cdcc40033b47cbe33d0ce795df2d37ef1523`.
+
+## Weighbridge snapshot reconciliation feedback
+- Updated `WeighbridgeUpload.jsx` to display the database-reported received and saved row counts after a snapshot replacement.
+- Outside Main Gate uploads now explicitly show rows excluded because their vehicles already exist in the Pending snapshot.
+- This is a frontend-only reporting change; no database records or schema were changed.
+- Commit: `e78953b7af892e5f6ce2e76bc8f44a74de61169f`.
