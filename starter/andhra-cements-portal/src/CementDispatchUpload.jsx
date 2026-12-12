@@ -18,8 +18,8 @@ async function sha256(file){
  return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
 
-export default function CementDispatchUpload(){
- const [file,setFile]=useState(null),[rows,setRows]=useState([]),[headers,setHeaders]=useState([]),[sourceSheet,setSourceSheet]=useState(""),[error,setError]=useState(""),[message,setMessage]=useState("");
+export default function CementDispatchUpload({supabase,onUploaded}){
+ const [file,setFile]=useState(null),[rows,setRows]=useState([]),[headers,setHeaders]=useState([]),[sourceSheet,setSourceSheet]=useState(""),[error,setError]=useState(""),[message,setMessage]=useState(""),[uploading,setUploading]=useState(false);
  async function readFile(f){
   setFile(f||null);setRows([]);setHeaders([]);setSourceSheet("");setError("");setMessage("");if(!f)return;
   try{
@@ -59,7 +59,7 @@ export default function CementDispatchUpload(){
   }catch(e){setError(e.message||"Could not read workbook.");}
  }
  const valid=useMemo(()=>rows.filter(r=>!r.issues.length),[rows]);
- const canExport=rows.length>0&&valid.length===rows.length;
+ const canExport=rows.length>0&&valid.length===rows.length;\n const canUpload=canExport&&!!supabase&&rows.length<=10000&&!uploading;\n async function uploadFile(){\n  if(!canUpload||!file)return;\n  setUploading(true);setError("");setMessage("");\n  try{\n   const checksum=await sha256(file);\n   if(!/^[a-f0-9]{64}$/.test(checksum))throw Error("This browser cannot calculate a secure SHA-256 checksum. Use a supported secure browser context; no data was submitted.");\n   const headerIndex=new Map(headers.map(h=>[norm(h),h]));\n   const value=(source,...names)=>{for(const name of names){const actual=headerIndex.get(norm(name));if(actual!==undefined&&source[actual]!==undefined&&clean(source[actual])!=="")return source[actual];}return "";};\n   const numericValue=(source,...names)=>{const raw=value(source,...names);return raw===""?null:num(raw);};\n   const payload=valid.map(r=>({\n    invoice_no:r.original,dispatch_date:r.dispatchDate,product_code:r.product,qty:r.qty,source_row_number:r.excelRow,source_payload:r.source,\n    customer_name:clean(value(r.source,"Customername","Customer Name","Customer")),warehouse:clean(value(r.source,"Warehouse","Warehouse Name")),\n    sales_channel:clean(value(r.source,"Saleschannel","Sales Channel","Trade Type","Sales Type")),oa_no:clean(value(r.source,"OANo","OA No","OANumber","OA Number")),\n    packslip_no:clean(value(r.source,"Packslipno","Packslip No","Pack Slip No","Packslip Number")),\n    vehicle_no:clean(value(r.source,"VehicleNo","Vehicle Number","Truck No","Truck Number","Vehicle Registration No","Vehicle Reg No","Registration No")),\n    state_name:clean(value(r.source,"Shippingstate","Shipping State","Billtostatename","Bill To State Name","StateName")),\n    district_name:clean(value(r.source,"Districtname","District Name","District")),\n    transporter_code:clean(value(r.source,"Transportercode","Transporter Code","Carrier Code")),\n    transporter_name:clean(value(r.source,"Transporter","Transporter Name","Carrier Name")),\n    invoice_amount:numericValue(r.source,"Invoiceamount","Invoice Amount","Totalvalue","Total Value"),\n    taxable_value:numericValue(r.source,"Taxablevalue","Taxable Value"),igst:numericValue(r.source,"IGST"),cgst:numericValue(r.source,"CGST"),sgst:numericValue(r.source,"SGST"),\n    total_tax:numericValue(r.source,"Totaltax","Total Tax"),total_value:numericValue(r.source,"Totalvalue","Total Value","Invoiceamount","Invoice Amount"),\n    line_key:clean(value(r.source,"LineKey","Line Key"))||r.key+"|"+r.product\n   }));\n   const {data,error:rpcError}=await supabase.rpc("save_cement_dispatch_import",{p_file:{file_name:file.name,sha256:checksum,sheet_name:sourceSheet,headers,row_count:payload.length},p_rows:payload});\n   if(rpcError)throw rpcError;\n   if(!data||typeof data!=="object")throw Error("The database returned an unexpected import response.");\n   if(data.duplicate_file){setMessage("This exact workbook was already imported. No duplicate rows were submitted.");}\n   else{setMessage("Cement import completed: "+(data.saved_rows??payload.length)+" operational invoice rows saved and "+(data.archived_source_rows??payload.length)+" complete source rows archived.");if(onUploaded)await onUploaded();}\n  }catch(e){setError(e?.message||"Cement upload failed. No success was reported.");}\n  finally{setUploading(false);}\n }
  async function exportFile(){
   if(!canExport||!file)return;
   const wb=XLSX.utils.book_new();
@@ -72,7 +72,7 @@ export default function CementDispatchUpload(){
    ...rows.map(r=>[r.excelRow,r.key,r.dispatchDate,r.product,r.qty??"",r.customer,r.warehouse,r.vehicle,r.transporter,r.state,r.issues.join("; ")||"Valid"])];
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(audit),"Import Audit");
   const checksum=await sha256(file);
-  const provenance=[["Source detail","Value"],["Filename",file.name],["File size bytes",file.size],["SHA-256",checksum],["Worksheet",sourceSheet],["Header row columns",headers.join(" | ")],["Rows detected",rows.length],["Valid rows",valid.length],["Rows with validation issues",rows.length-valid.length],["Reporting date field","Dispatchdate"],["Quantity unit","MT; source numeric precision preserved"],["Source columns","All non-empty original column headings retained"],["Database persistence","Disabled; preview/export only"]];
+  const provenance=[["Source detail","Value"],["Filename",file.name],["File size bytes",file.size],["SHA-256",checksum],["Worksheet",sourceSheet],["Header row columns",headers.join(" | ")],["Rows detected",rows.length],["Valid rows",valid.length],["Rows with validation issues",rows.length-valid.length],["Reporting date field","Dispatchdate"],["Quantity unit","MT; source numeric precision preserved"],["Source columns","All non-empty original column headings retained"],["Database persistence","This workbook is a validation/export copy; use the portal Upload button for database import"]];
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(provenance),"Source Provenance");
   XLSX.writeFile(wb,"Cement_V1_Validated_Import_Preview.xlsx");
  }
@@ -87,9 +87,9 @@ export default function CementDispatchUpload(){
    {rows.length>25&&<p className="muted">First 25 rows shown; all rows are validated and included in export.</p>}
    {rows.some(r=>!r.vehicle)&&<div className="alert warning">Vehicle number is blank for {rows.filter(r=>!r.vehicle).length} of {rows.length} rows. Verify the source workbook before using the export.</div>}
    <p className="muted">OA number, packslip number and district are not inferred. They remain in the original source columns if present and are not fabricated.</p>
-   <button className="secondary" disabled={!canExport} onClick={exportFile}>Download V1 validated import workbook</button>
+   <div className="button-row"><button className="primary" disabled={!canUpload} onClick={uploadFile}>{uploading?"Uploading and archiving…":"Upload Cement Dispatch to database"}</button><button className="secondary" disabled={!canExport} onClick={exportFile}>Download V1 validated import workbook</button></div>\n   {!supabase&&<div className="alert warning">Database client is unavailable. This page can validate and export, but cannot submit the import.</div>}\n   {rows.length>10000&&<div className="alert warning">This workbook exceeds the 10,000-row database import limit. Split it into smaller source workbooks before uploading.</div>}
    {!canExport&&<div className="alert warning">Export is disabled until every row passes validation. Correct missing or duplicate invoice data in the source workbook and select it again.</div>}
-   <div className="alert warning">Database submission remains disabled. This screen does not write to legacy Cement tables or either database.</div>
+
   </>}
  </div>;
 }
