@@ -74,3 +74,29 @@ test("rejects duplicate invoice identities and zero, negative, or invalid quanti
   assert.ok(result.issues.some(issue => issue.includes("row 3: Qty must be a valid positive number")));
   assert.ok(result.issues.some(issue => issue.includes("row 2: Qty must be a valid positive number")));
 });
+
+test("audits date, item-code and quantity differences while keeping Cement authoritative", () => {
+  const result = reconcile(
+    [[2, ["INV-004", "2026-12-01", "OPC53H", 10, "Buyer", "WH4"]]],
+    [[2, ["INV-004", "2026-12-02", "PPCB", 9.5, "Buyer", "WH4", "PS-4"]]]
+  );
+  assert.equal(result.rows.length, 1);
+  assert.equal(result.dateDifferenceCount, 1);
+  assert.equal(result.itemCodeDifferenceCount, 1);
+  assert.equal(result.quantityDifferenceCount, 1);
+  assert.equal(result.rows[0].record.Dispatchdate, "2026-12-01");
+  assert.equal(result.rows[0].record.ItemCode, "OPC53H");
+  assert.equal(result.rows[0].record.Qty, 10);
+  assert.equal(result.rows[0].dateDiffers, true);
+  assert.equal(result.rows[0].itemCodeDiffers, true);
+  assert.equal(result.rows[0].quantityDiffers, true);
+});
+
+test("does not flag equivalent Excel date serial and ISO date values", () => {
+  const serialForDec1 = 46357;
+  const result = reconcile(
+    [[2, ["INV-005", "2026-12-01", "OPC53H", 10, "Buyer", "WH5"]]],
+    [[2, ["INV-005", serialForDec1, "OPC53H", 10, "Buyer", "WH5", "PS-5"]]]
+  );
+  assert.equal(result.dateDifferenceCount, 0);
+});
