@@ -70,8 +70,8 @@ BEGIN
     RAISE EXCEPTION 'Uploader or administrator access required';
   END IF;
 
-  IF jsonb_typeof(p_file) <> 'object'
-     OR jsonb_typeof(p_rows) <> 'array' THEN
+  IF jsonb_typeof(p_file) IS DISTINCT FROM 'object'
+     OR jsonb_typeof(p_rows) IS DISTINCT FROM 'array' THEN
     RAISE EXCEPTION 'Invalid Cement import payload';
   END IF;
 
@@ -83,7 +83,7 @@ BEGIN
 
   IF v_file_name IS NULL OR v_sheet IS NULL
      OR v_sha IS NULL OR v_sha !~ '^[0-9a-f]{64}$'
-     OR jsonb_typeof(v_headers) <> 'array' THEN
+     OR jsonb_typeof(v_headers) IS DISTINCT FROM 'array' THEN
     RAISE EXCEPTION 'Cement source file name, SHA-256, worksheet and headers are required';
   END IF;
 
@@ -107,7 +107,7 @@ BEGIN
        OR NULLIF(btrim(r.product_code), '') IS NULL
        OR r.qty IS NULL OR r.qty <= 0
        OR r.source_row_number IS NULL OR r.source_row_number <= 0
-       OR jsonb_typeof(r.source_payload) <> 'object'
+       OR jsonb_typeof(r.source_payload) IS DISTINCT FROM 'object'
   ) THEN
     RAISE EXCEPTION 'Each Cement row requires invoice, dispatch date, item, positive quantity, source row number and full source payload';
   END IF;
