@@ -55,8 +55,8 @@ export default function ClinkerDispatchUpload(){
  }
  return <div className="panel">
   <div className="panel-title"><h3>Clinker dispatch file upload</h3><span className="pill">V1 validation preview</span></div>
-  <p className="muted">InvoiceDate is the reporting date for OD / MTD / YTD. Shippeddate is retained separately and is never substituted for InvoiceDate. Every non-empty original workbook column is retained in the export.</p>
-  <div className="alert warning">Database upload remains disabled. The existing save/report workflow must first be aligned so InvoiceDate drives reporting and Shippeddate remains a separate source field.</div>
+  <p className="muted">The validated import preview keeps InvoiceDate and Shippeddate as separate source fields and retains every non-empty original workbook column. The current staging report function still filters Clinker by the database dispatch_date field (mapped from Shippeddate), not InvoiceDate. Do not use this preview as proof that the live report is already InvoiceDate-based.</p>
+  <div className="alert warning">Database upload remains disabled. Schema and report-function inspection found a date-mapping mismatch: the save function stores Shippeddate as dispatch_date, and the current Clinker customer report matches on dispatch_date. A staging migration must update the save/report workflow to use InvoiceDate for OD / MTD / YTD while preserving Shippeddate separately. No database changes have been made.</div>
   <label>Choose Clinker Dispatch workbook<input type="file" accept=".xls,.xlsx" onChange={e=>readFile(e.target.files?.[0]||null)}/></label>
   {file&&<p className="muted">Selected: {file.name}</p>}{notice&&<div className="alert success">{notice}</div>}{error&&<div className="alert error">{error}</div>}
   {rows.length>0&&<><div className="stats-grid"><div className="stat-card"><span>Rows detected</span><strong>{rows.length}</strong></div><div className="stat-card"><span>Valid rows</span><strong>{valid.length}</strong></div><div className="stat-card"><span>Rows with issues</span><strong>{rows.length-valid.length}</strong></div></div>
