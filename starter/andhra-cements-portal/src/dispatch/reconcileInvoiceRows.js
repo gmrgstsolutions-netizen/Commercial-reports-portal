@@ -8,6 +8,21 @@ const numeric = value => {
   const parsed = Number(String(value).replace(/,/g, ""));
   return Number.isFinite(parsed) ? parsed : null;
 };
+const dateKey = value => {
+  if (value instanceof Date && !Number.isNaN(value.getTime())) {
+    return [value.getFullYear(), String(value.getMonth() + 1).padStart(2, "0"), String(value.getDate()).padStart(2, "0")].join("-");
+  }
+  if (typeof value === "number" && value > 0) {
+    const date = new Date(Date.UTC(1899, 11, 30) + Math.round(value * 86400000));
+    if (!Number.isNaN(date.getTime())) return date.toISOString().slice(0, 10);
+  }
+  const text = clean(value);
+  let match = text.match(/^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})$/);
+  if (match) return match[1] + "-" + match[2].padStart(2, "0") + "-" + match[3].padStart(2, "0");
+  match = text.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);
+  if (match) return match[3] + "-" + match[2].padStart(2, "0") + "-" + match[1].padStart(2, "0");
+  return text.toUpperCase();
+};
 
 /**
  * Reconcile two already-parsed invoice workbooks.
@@ -39,7 +54,7 @@ export function reconcileInvoiceRows(cement, trade, isValidDate) {
       const quantity = numeric(row.record[qtyColumn]);
       if (quantity === null || quantity <= 0) issues.push(label + " row " + row.excelRow + ": Qty must be a valid positive number.");
     }
-    return { rowsByInvoice, invoiceColumn, qtyColumn };
+    return { rowsByInvoice, invoiceColumn, dateColumn, itemColumn, qtyColumn };
   };
 
   const cementIndex = index(cement, "Cement", "InvNo", "Dispatchdate", "ItemCode", "Qty");
@@ -55,6 +70,8 @@ export function reconcileInvoiceRows(cement, trade, isValidDate) {
   const rows = [];
   let filledFieldCount = 0;
   let quantityDifferenceCount = 0;
+  let dateDifferenceCount = 0;
+  let itemCodeDifferenceCount = 0;
 
   for (const [key, cementRow] of cementIndex.rowsByInvoice) {
     const tradeRow = tradeIndex.rowsByInvoice.get(key);
@@ -76,21 +93,37 @@ export function reconcileInvoiceRows(cement, trade, isValidDate) {
     tradeOnly.forEach(header => { record[header] = merged[header] ?? ""; });
     const cementQty = cementRow.record[cementIndex.qtyColumn];
     const tradeQty = tradeRow.record[tradeIndex.qtyColumn];
+    const cementDate = cementRow.record[cementIndex.dateColumn];
+    const tradeDate = tradeRow.record[tradeIndex.dateColumn];
+    const cementItem = cementRow.record[cementIndex.itemColumn];
+    const tradeItem = tradeRow.record[tradeIndex.itemColumn];
     const cementNumber = numeric(cementQty);
     const tradeNumber = numeric(tradeQty);
-    if (cementNumber !== null && tradeNumber !== null && cementNumber !== tradeNumber) quantityDifferenceCount++;
+    const dateDiffers = dateKey(cementDate) !== dateKey(tradeDate);
+    const itemCodeDiffers = norm(cementItem) !== norm(tradeItem);
+    const quantityDiffers = cementNumber !== null && tradeNumber !== null && cementNumber !== tradeNumber;
+    if (quantityDiffers) quantityDifferenceCount++;
+    if (dateDiffers) dateDifferenceCount++;
+    if (itemCodeDiffers) itemCodeDifferenceCount++;
     rows.push({
       key,
       cementRow: cementRow.excelRow,
       tradeRow: tradeRow.excelRow,
       cementQty,
       tradeQty,
+      cementDate,
+      tradeDate,
+      cementItem,
+      tradeItem,
+      quantityDiffers,
+      dateDiffers,
+      itemCodeDiffers,
       record
     });
   }
 
   return {
     issues, unmatchedC, unmatchedT, tradeOnly, outputHeaders, rows,
-    filledFieldCount, quantityDifferenceCount
+    filledFieldCount, quantityDifferenceCount, dateDifferenceCount, itemCodeDifferenceCount
   };
 }
