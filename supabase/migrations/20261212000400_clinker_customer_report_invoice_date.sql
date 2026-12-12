@@ -1,7 +1,8 @@
 -- Clinker customer report date correction.
 -- InvoiceDate is the business/reporting date; dispatch_date retains Shippeddate.
--- This migration is intentionally staged in source control only. Do not apply
--- to any database until explicitly approved for the staging project.
+-- For invoice-linked report lines, OD / MTD / YTD use the canonical invoice_date.
+-- Legacy lines without a resolvable invoice retain their saved report_date fallback.
+-- This migration is source-control only until explicitly approved for staging.
 
 CREATE INDEX IF NOT EXISTS clinker_dispatch_invoice_vehicle_invoice_date_idx
 ON private.clinker_dispatch_invoices (
@@ -28,7 +29,7 @@ WITH bounds AS (
 ),
 lines AS (
   SELECT
-    s.report_date AS sale_date,
+    COALESCE(d.invoice_date, s.report_date) AS sale_date,
     s.qty,
     COALESCE(
       NULLIF(btrim(s.customer_name), ''),
@@ -40,7 +41,7 @@ lines AS (
   FROM private.report_saved_lines s
   CROSS JOIN bounds b
   LEFT JOIN private.clinker_dispatch_invoices d
-    ON d.invoice_no = NULLIF(btrim(s.source_ref), '')
+    ON upper(btrim(d.invoice_no)) = upper(btrim(NULLIF(s.source_ref, '')))
   LEFT JOIN LATERAL (
     SELECT
       CASE
@@ -71,11 +72,11 @@ lines AS (
   ) split_match ON true
   WHERE s.kind = 'invoiced'
     AND upper(btrim(s.product_code)) IN ('CLN', 'CLINKER')
-    AND s.report_date BETWEEN b.fy_start AND b.report_date
+    AND COALESCE(d.invoice_date, s.report_date) BETWEEN b.fy_start AND b.report_date
     AND NOT EXISTS (
       SELECT 1
       FROM private.cancelled_dispatch_invoices c
-      WHERE c.invoice_no = upper(btrim(COALESCE(s.source_ref, '')))
+      WHERE upper(btrim(c.invoice_no)) = upper(btrim(COALESCE(s.source_ref, '')))
     )
 ),
 grouped AS (
