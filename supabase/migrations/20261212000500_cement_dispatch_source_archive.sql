@@ -57,7 +57,9 @@ DECLARE
   v_count integer;
   v_existing uuid;
   v_file_id uuid;
-  v_saved integer;
+  v_saved integer := 0;
+  v_offset integer;
+  v_batch jsonb;
   v_legacy_rows jsonb;
 BEGIN
   IF NOT EXISTS (
@@ -87,9 +89,9 @@ BEGIN
     RAISE EXCEPTION 'Cement source file name, SHA-256, worksheet and headers are required';
   END IF;
 
-  IF v_count NOT BETWEEN 1 AND 500
+  IF v_count NOT BETWEEN 1 AND 10000
      OR COALESCE((p_file->>'row_count')::integer, -1) <> v_count THEN
-    RAISE EXCEPTION 'Cement import row count does not match the submitted rows';
+    RAISE EXCEPTION 'Cement import row count does not match the submitted rows or exceeds the 10,000-row import limit';
   END IF;
 
   IF EXISTS (
@@ -189,7 +191,18 @@ BEGIN
     line_key text
   );
 
-  v_saved := public.save_cement_dispatch_details(v_legacy_rows);
+  -- The existing operational RPC caps each call at 500 rows. Keep the
+  -- complete source archive in one transaction while submitting report rows
+  -- through bounded batches so a normal full workbook is not rejected.
+  FOR v_offset IN 0..((v_count - 1) / 500) LOOP
+    SELECT jsonb_agg(value ORDER BY ordinality)
+      INTO v_batch
+    FROM jsonb_array_elements(v_legacy_rows) WITH ORDINALITY AS batch(value, ordinality)
+    WHERE ordinality > (v_offset * 500)
+      AND ordinality <= ((v_offset + 1) * 500);
+
+    v_saved := v_saved + public.save_cement_dispatch_details(v_batch);
+  END LOOP;
 
   INSERT INTO private.cement_dispatch_source_files (
     source_file_name, source_file_sha256, source_sheet_name,
