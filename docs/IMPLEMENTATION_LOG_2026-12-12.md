@@ -75,3 +75,12 @@ This record reflects a read-only staging permission audit and the user's explici
 - This changes build output organization only; it does not change report logic, database calls, permissions, or upload behavior.
 - Pending verification: inspect the next staging deployment build output and confirm all chunks load correctly in the browser.
 - Source commit: `d23be4c192e902a3883fd6dd99d70866902dea09`.
+
+## Verified staging bundle split
+- Vercel preview deployment `dpl_9zSCNBDbMgTJkHmVpg6ycbXLbZ43` for commit `2ba3191d42a54520ed3943abde440d3e7b0f9b3d` reached `READY`.
+- Build completed successfully (Vite 6.4.6; 1,647 modules transformed).
+- Emitted assets: main `index-6IaPGhCV.js` 370.01 kB (99.32 kB gzip); React vendor 143.55 kB (45.97 kB gzip); Supabase vendor 232.04 kB (60.58 kB gzip); spreadsheet vendor 1,301.31 kB (467.22 kB gzip); ExcelJS vendor 939.64 kB (271.01 kB gzip).
+- The main application bundle is now substantially smaller, but Vite still warns that the spreadsheet and ExcelJS chunks exceed 500 kB. This is a remaining optimization item, not a failed build.
+- Source inspection found eager XLSX/xlsx-js-style/ExcelJS imports in `src/main.jsx`, plus XLSX/ExcelJS imports in Packing Plant reports. A follow-up should lazy-load spreadsheet functionality at the user action/report boundary, with regression checks for workbook import/export before changing these paths.
+- No application runtime/browser test or authenticated upload test is claimed. No database or production changes were made.
+- Preview URL: https://commercial-reports-andhra-cements-staging-8cunoioma.vercel.app
