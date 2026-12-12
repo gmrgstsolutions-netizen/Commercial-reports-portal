@@ -89,7 +89,14 @@ export default function CementDispatchUpload({supabase,onUploaded,readOnly=false
    if(rpcError)throw rpcError;
    if(!data||typeof data!=="object")throw Error("The database returned an unexpected import response.");
    if(data.duplicate_file){setMessage("This exact workbook was already imported. No duplicate rows were submitted.");}
-   else{setMessage("Cement import completed: "+(data.saved_rows??payload.length)+" operational invoice rows saved and "+(data.archived_source_rows??payload.length)+" complete source rows archived.");if(onUploaded)await onUploaded();}
+   else{
+    const operational=Number(data.saved_rows??0);
+    const archived=Number(data.archived_source_rows??0);
+    const archiveMatches=archived===payload.length;
+    const operationalMatches=operational===payload.length;
+    setMessage("Cement import completed · "+payload.length+" source rows submitted · "+operational+" operational rows inserted or updated · "+archived+" source rows archived."+(!archiveMatches?" WARNING: archived row count does not match the submitted workbook; notify the administrator.":"") +(!operationalMatches?" WARNING: operational row count differs from the submitted workbook; review before relying on reports.":""));
+    if(onUploaded)await onUploaded();
+   }
   }catch(e){setError(e?.message||"Cement upload failed. No success was reported.");}
   finally{setUploading(false);}
  }
