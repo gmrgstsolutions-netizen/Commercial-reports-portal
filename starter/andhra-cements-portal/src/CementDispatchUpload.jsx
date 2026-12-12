@@ -39,7 +39,7 @@ export default function CementDispatchUpload(){
     if(!key)issues.push("Invoice number missing");
     if(!dispatchDate)issues.push("Invalid dispatch date");
     if(!product)issues.push("Item code missing");
-    if(qty===null||qty<0)issues.push("Invalid quantity");
+    if(qty===null||qty<=0)issues.push("Qty must be a valid positive number.");
     if(key&&seen.has(key))issues.push("Duplicate invoice; first occurrence at row "+seen.get(key));else if(key)seen.set(key,i+1);
     const val=(...names)=>{for(const n of names){if(ix.has(norm(n)))return get(r,n);}return "";};
     const transporter=clean(val("Transporter","Transporter Name","Carrier Name"));
