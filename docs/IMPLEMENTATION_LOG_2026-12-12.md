@@ -62,3 +62,9 @@ This record reflects a read-only staging permission audit and the user's explici
 - Outside Main Gate uploads now explicitly show rows excluded because their vehicles already exist in the Pending snapshot.
 - This is a frontend-only reporting change; no database records or schema were changed.
 - Commit: `e78953b7af892e5f6ce2e76bc8f44a74de61169f`.
+## Cement Dispatch import row reconciliation
+- Updated `CementDispatchUpload.jsx` success feedback to distinguish source rows submitted, operational rows inserted/updated, and source rows archived.
+- The UI now flags a mismatch if either the operational affected-row count or source archive count differs from the submitted workbook row count.
+- Staging function contract was inspected read-only: import accepts 1–10,000 rows, batches operational writes in groups of 500 within the RPC transaction, and archives source rows.
+- No database records or schema were changed; authenticated upload remains untested.
+- Commit: `6b315575c4d9b2784a71914cfc9b744eb4b1335f`.
