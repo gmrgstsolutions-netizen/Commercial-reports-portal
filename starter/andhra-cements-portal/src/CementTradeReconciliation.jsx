@@ -57,8 +57,8 @@ export default function CementTradeReconciliation(){
     readSheet(tradeFile,["Invno","Dispatchdate","Itemcode","Qty"],"Trade/Non-Trade")
    ]);
    const reconciliation = reconcileInvoiceRows(cement, trade, validDate);
-   const { issues, unmatchedC, unmatchedT, tradeOnly, outputHeaders, rows: enriched, filledFieldCount, quantityDifferenceCount } = reconciliation;
-   setResult({cementHeaders:cement.headers,tradeHeaders:trade.headers,outputHeaders,rows:enriched,rawCementRows:cement.rows,rawTradeRows:trade.rows,issues,unmatchedC,unmatchedT,tradeOnly,cementCount:cement.rows.length,tradeCount:trade.rows.length,matched:enriched.length,filledFieldCount,quantityDifferenceCount,cementSheet:cement.sheetName,tradeSheet:trade.sheetName});
+   const { issues, unmatchedC, unmatchedT, tradeOnly, outputHeaders, rows: enriched, filledFieldCount, quantityDifferenceCount, dateDifferenceCount, itemCodeDifferenceCount } = reconciliation;
+   setResult({cementHeaders:cement.headers,tradeHeaders:trade.headers,outputHeaders,rows:enriched,rawCementRows:cement.rows,rawTradeRows:trade.rows,issues,unmatchedC,unmatchedT,tradeOnly,cementCount:cement.rows.length,tradeCount:trade.rows.length,matched:enriched.length,filledFieldCount,quantityDifferenceCount,dateDifferenceCount,itemCodeDifferenceCount,cementSheet:cement.sheetName,tradeSheet:trade.sheetName});
   }catch(e){setError(e.message||"Reconciliation failed.");}
   finally{setBusy(false);}
  }
@@ -74,7 +74,7 @@ export default function CementTradeReconciliation(){
   const tradeSource=[["Source Excel Row",...result.tradeHeaders],...result.rawTradeRows.map(r=>[r.excelRow,...result.tradeHeaders.map(h=>r.record[h]??"")])];
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(cementSource),"Cement Raw Source");
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(tradeSource),"Trade Non-Trade Raw");
-  const audit=[["Invoice No","Cement Excel Row","Trade/Non-Trade Excel Row","Cement Qty (authoritative)","Trade/Non-Trade Qty (reference only)","Quantity Difference","Match Status"],...result.rows.map(r=>[r.key,r.cementRow,r.tradeRow,r.cementQty,r.tradeQty,numeric(r.cementQty)!==null&&numeric(r.tradeQty)!==null?numeric(r.cementQty)-numeric(r.tradeQty):"", "Matched"])];
+  const audit=[["Invoice No","Cement Excel Row","Trade/Non-Trade Excel Row","Cement Dispatchdate (authoritative)","Trade Dispatchdate (reference)","Date Difference","Cement ItemCode (authoritative)","Trade ItemCode (reference)","Item Difference","Cement Qty (authoritative)","Trade Qty (reference)","Quantity Difference","Match Status"],...result.rows.map(r=>[r.key,r.cementRow,r.tradeRow,r.cementDate,r.tradeDate,r.dateDiffers?"DIFFERENT":"Same",r.cementItem,r.tradeItem,r.itemCodeDiffers?"DIFFERENT":"Same",r.cementQty,r.tradeQty,numeric(r.cementQty)!==null&&numeric(r.tradeQty)!==null?numeric(r.cementQty)-numeric(r.tradeQty):"", "Matched"])];
   XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(audit),"Reconciliation Audit");
   const [cementHash,tradeHash]=await Promise.all([sha256(cementFile),sha256(tradeFile)]);
   const provenance=[
@@ -85,6 +85,9 @@ export default function CementTradeReconciliation(){
    ["Rows detected",result.cementCount,result.tradeCount],
    ["Header row fields",result.cementHeaders.join(" | "),result.tradeHeaders.join(" | ")],
    ["Matched invoices",result.matched,result.matched],
+   ["Dispatch date differences",result.dateDifferenceCount,result.dateDifferenceCount],
+   ["Item code differences",result.itemCodeDifferenceCount,result.itemCodeDifferenceCount],
+   ["Quantity differences",result.quantityDifferenceCount,result.quantityDifferenceCount],
    ["Unmatched rows",result.unmatchedC.length,result.unmatchedT.length],
    ["Quantity authority","Cement Qty only","Reference/reconciliation only"],
    ["Enrichment rule","Never overwrite nonblank Cement values","Fill blank Cement fields; retain supplementary-only fields"]
@@ -105,7 +108,7 @@ export default function CementTradeReconciliation(){
   {result&&<>
    <div className="stats-grid"><div className="stat-card"><span>Cement rows</span><strong>{result.cementCount}</strong></div><div className="stat-card"><span>Trade/Non-Trade rows</span><strong>{result.tradeCount}</strong></div><div className="stat-card"><span>Matched invoices</span><strong>{result.matched}</strong></div><div className="stat-card"><span>Additional columns</span><strong>{result.tradeOnly.length}</strong></div><div className="stat-card"><span>Blank fields enriched</span><strong>{result.filledFieldCount}</strong></div></div>
    {result.issues.length===0?<div className="alert success">All invoice numbers matched one-to-one. Cement values remain primary; blank fields were enriched from Trade/Non-Trade. No quantities were added. {result.filledFieldCount} blank fields were filled from the supplementary workbook.</div>:<div className="alert error"><strong>Reconciliation needs correction.</strong><ul>{result.issues.slice(0,12).map((x,i)=><li key={i}>{x}</li>)}</ul>{result.issues.length>12&&<p>{result.issues.length-12} more issues.</p>}</div>}
-   {result.quantityDifferenceCount>0&&<div className="alert warning">Qty differs between the two source files for {result.quantityDifferenceCount} matched invoices. Cement Qty remains authoritative; differences are recorded in the audit sheet.</div>}<p className="muted">Cement sheet: {result.cementSheet} · Trade/Non-Trade sheet: {result.tradeSheet} · Additional Trade/Non-Trade columns retained: {result.tradeOnly.join(", ")||"None"}.</p>
+   {(result.quantityDifferenceCount>0||result.dateDifferenceCount>0||result.itemCodeDifferenceCount>0)&&<div className="alert warning">Source differences detected — Dispatch date: {result.dateDifferenceCount}; ItemCode: {result.itemCodeDifferenceCount}; Qty: {result.quantityDifferenceCount}. Cement values remain authoritative. Every difference is listed in the Reconciliation Audit sheet; no supplementary values overwrite Cement.</div>}<p className="muted">Cement sheet: {result.cementSheet} · Trade/Non-Trade sheet: {result.tradeSheet} · Additional Trade/Non-Trade columns retained: {result.tradeOnly.join(", ")||"None"}.</p>
    <div className="table-scroll"><table><thead><tr>{["Invoice No","Cement row","Trade row","Enriched fields"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{matchedPreview.map(r=><tr key={r.key}><td>{r.key}</td><td>{r.cementRow}</td><td>{r.tradeRow}</td><td>{result.tradeOnly.length} supplementary columns retained</td></tr>)}</tbody></table></div>
    {result.rows.length>20&&<p className="muted">Preview shows first 20 matched invoices. The exported workbook contains all matched rows.</p>}
    <div className="alert warning">This step creates a reconciled workbook only. The current production save function cannot persist every source column, so database upload is deliberately disabled until a separate, additive storage contract is approved and verified.</div>
