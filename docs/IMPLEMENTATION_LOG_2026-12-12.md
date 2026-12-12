@@ -68,3 +68,10 @@ This record reflects a read-only staging permission audit and the user's explici
 - Staging function contract was inspected read-only: import accepts 1–10,000 rows, batches operational writes in groups of 500 within the RPC transaction, and archives source rows.
 - No database records or schema were changed; authenticated upload remains untested.
 - Commit: `6b315575c4d9b2784a71914cfc9b744eb4b1335f`.
+
+## Staging build bundle optimization
+- Vercel preview for commit `6b315575c4d9b2784a71914cfc9b744eb4b1335f` built successfully, but Vite reported a 3.0 MB main JavaScript chunk (about 949 KB gzip).
+- Added explicit Rollup vendor chunk groups for React, Supabase, XLSX/xlsx-js-style, and ExcelJS in `starter/andhra-cements-portal/vite.config.js`.
+- This changes build output organization only; it does not change report logic, database calls, permissions, or upload behavior.
+- Pending verification: inspect the next staging deployment build output and confirm all chunks load correctly in the browser.
+- Source commit: `d23be4c192e902a3883fd6dd99d70866902dea09`.
