@@ -1,0 +1,50 @@
+# Implementation record — 12-Dec-2026
+
+## Attendance permission decision
+
+The general `uploader` role is intentionally retained as an allowed attendance submitter. This is the user's explicit confirmation on 12-Dec-2026. The current staging policy is:
+
+- Active Admin and active Uploader may INSERT attendance rows.
+- An uploader may submit attendance but cannot UPDATE or DELETE submitted attendance.
+- Only Admin may UPDATE or DELETE attendance.
+- Active users retain attendance read access.
+
+No attendance policy change is required. Preserve this behavior in future UI and database changes.
+
+## General uploader permission audit
+
+Read-only inspection of staging project `tcyhmoazqycmvuuvkolh` confirmed that the generic `uploader` role is accepted by the backend for:
+
+- Cement dispatch imports (including the source-archive import RPC).
+- Clinker dispatch imports.
+- Weighbridge completed weighments.
+- Weighbridge under-loading and outside-main-gate snapshot uploads.
+- Packing Plant shifts, running intervals, stoppage entries and daily stoppage reasons.
+- Attendance INSERT submissions.
+
+Admin-only actions remain admin-only, including cancelled-invoice imports, Packing Bag uploads, attendance UPDATE/DELETE, and Packing Plant stoppage UPDATE/DELETE.
+
+The Weighbridge under-loading and outside-gate functions replace their respective current snapshots; the uploader UI warns that the operation is a full snapshot replacement. This must remain explicit in the preview/confirmation flow.
+
+## Source-of-truth and change-control instruction
+
+The user explicitly requires that **all ongoing and future portal work be retained in source code**. Therefore:
+
+1. Every lasting frontend change must be committed to the active feature branch in its real component/style files.
+2. Every lasting database change must have its exact timestamped SQL migration committed under `supabase/migrations/`, matching the applied migration version.
+3. Approved business rules and implementation decisions must be recorded in `docs/MASTER_SOURCE_OF_TRUTH.md` or a linked implementation record under `docs/`.
+4. Do not treat ad-hoc SQL, dashboard edits, chat instructions, or a successful staging deployment as a substitute for committed source.
+5. Keep staging and production separate. Production remains read-only unless the user separately authorizes a specific production change.
+6. State separately whether each change is source-committed, migration-applied, deployed, and runtime-tested.
+
+## Database migration source recovery
+
+The staging database migration history contains version `20261212072125` named `lock_down_cement_dispatch_import_rpc`. The matching SQL source is committed in this branch as:
+
+`supabase/migrations/20261212072125_lock_down_cement_dispatch_import_rpc.sql`
+
+This migration revokes execution from PUBLIC, anon and service_role, and grants execution to authenticated. The function body continues to enforce the active profile role check. The migration was already applied to staging; adding the file here records the exact applied SQL in version control and does not reapply it.
+
+## Verification boundary
+
+This record reflects a read-only staging permission audit and the user's explicit attendance-role decision. It does not claim that an authenticated end-to-end upload was performed. Actual sign-in and upload tests still require the user to test with their account in the staging portal.
