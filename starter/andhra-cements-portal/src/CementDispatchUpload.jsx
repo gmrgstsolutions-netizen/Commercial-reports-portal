@@ -18,7 +18,7 @@ async function sha256(file){
  return [...new Uint8Array(digest)].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
 
-export default function CementDispatchUpload({supabase,onUploaded}){
+export default function CementDispatchUpload({supabase,onUploaded,readOnly=false}){
  const [file,setFile]=useState(null),[rows,setRows]=useState([]),[headers,setHeaders]=useState([]),[sourceSheet,setSourceSheet]=useState(""),[error,setError]=useState(""),[message,setMessage]=useState(""),[uploading,setUploading]=useState(false);
  async function readFile(f){
   setFile(f||null);setRows([]);setHeaders([]);setSourceSheet("");setError("");setMessage("");if(!f)return;
@@ -60,7 +60,7 @@ export default function CementDispatchUpload({supabase,onUploaded}){
  }
  const valid=useMemo(()=>rows.filter(r=>!r.issues.length),[rows]);
  const canExport=rows.length>0&&valid.length===rows.length;
- const canUpload=canExport&&!!supabase&&rows.length<=10000&&!uploading;
+ const canUpload=canExport&&!!supabase&&!readOnly&&rows.length<=10000&&!uploading;
  async function uploadFile(){
   if(!canUpload||!file)return;
   setUploading(true);setError("");setMessage("");
@@ -121,7 +121,7 @@ export default function CementDispatchUpload({supabase,onUploaded}){
    {rows.some(r=>!r.vehicle)&&<div className="alert warning">Vehicle number is blank for {rows.filter(r=>!r.vehicle).length} of {rows.length} rows. Verify the source workbook before using the export.</div>}
    <p className="muted">OA number, packslip number and district are not inferred. They remain in the original source columns if present and are not fabricated.</p>
    <div className="button-row"><button className="primary" disabled={!canUpload} onClick={uploadFile}>{uploading?"Uploading and archiving…":"Upload Cement Dispatch to database"}</button><button className="secondary" disabled={!canExport} onClick={exportFile}>Download V1 validated import workbook</button></div>
-   {!supabase&&<div className="alert warning">Database client is unavailable. This page can validate and export, but cannot submit the import.</div>}
+   {!supabase&&<div className="alert warning">Database client is unavailable. This page can validate and export, but cannot submit the import.</div>}\n   {readOnly&&<div className="alert warning">Preview environment is configured as read-only. Cement database upload is blocked here; no database changes can be made from this deployment.</div>}
    {rows.length>10000&&<div className="alert warning">This workbook exceeds the 10,000-row database import limit. Split it into smaller source workbooks before uploading.</div>}
    {!canExport&&<div className="alert warning">Export is disabled until every row passes validation. Correct missing or duplicate invoice data in the source workbook and select it again.</div>}
 
