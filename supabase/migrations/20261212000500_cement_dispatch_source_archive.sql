@@ -11,7 +11,7 @@ CREATE TABLE IF NOT EXISTS private.cement_dispatch_source_files (
   source_sheet_name text NOT NULL,
   source_headers jsonb NOT NULL
     CHECK (jsonb_typeof(source_headers) = 'array'),
-  row_count integer NOT NULL CHECK (row_count BETWEEN 1 AND 500),
+  row_count integer NOT NULL CHECK (row_count BETWEEN 1 AND 10000),
   uploaded_at timestamptz NOT NULL DEFAULT now(),
   uploaded_by uuid
 );
