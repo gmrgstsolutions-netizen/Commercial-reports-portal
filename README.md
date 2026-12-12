@@ -30,3 +30,5 @@ No public hosting or production deployment is configured yet. The new portal mus
 ## Permanent business rules and report specifications
 
 The approved calculations, upload rules, screen layouts, report columns, mappings, and change-control requirements are maintained in [docs/MASTER_SOURCE_OF_TRUTH.md](docs/MASTER_SOURCE_OF_TRUTH.md). Update that document whenever an approved requirement changes. Keep the executable frontend and Supabase migrations aligned with it; documentation is not a substitute for implementation or deployment verification.
+
+Recent implementation decisions and source-control records are maintained in [docs/IMPLEMENTATION_LOG_2026-12-12.md](docs/IMPLEMENTATION_LOG_2026-12-12.md). All future lasting work must be committed to this repository, with database changes represented by matching timestamped migrations.
