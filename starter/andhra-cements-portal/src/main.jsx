@@ -548,13 +548,13 @@ function App() {
     {previewReadOnly && <div className="alert warning" role="status">PREVIEW MODE · READ ONLY — Report viewing and workbook validation are available. All database writes and uploads are blocked in this environment.</div>}
     <aside className="sidebar"><div className="side-brand"><img className="side-logo" src={`data:image/png;base64,${logoBase64.trim()}`} alt="Andhra Cements logo"/><div><b>ANDHRA CEMENTS</b><small>COMMERCIAL OPERATIONS</small></div></div>
       <div className="nav-label">WORKSPACE</div>
-      <button className={mainSection==="Data Entry"?"nav active":"nav"} onClick={()=>{setMainSection("Data Entry");setEntryTab("Running Hours & Stoppage");}}><FileSpreadsheet size={17}/>Data Entry</button>
       <button className={mainSection==="Uploads"?"nav active":"nav"} onClick={()=>{setMainSection("Uploads");setUploadTab("Primary Upload");}}><UploadCloud size={17}/>Uploads</button>
       <button className={mainSection==="Reports"?"nav active":"nav"} onClick={()=>{setMainSection("Reports");setTab("Integrated Reports");}}><LayoutDashboard size={17}/>Reports</button>
       {isAdmin && <button className={mainSection==="Master Data"?"nav active":"nav"} onClick={()=>{setMainSection("Master Data");setMasterTab("Employee Master");}}><ShieldCheck size={17}/>Master Data</button>}
-      {isAdmin && <button className={mainSection==="Historical Diagnostics"?"nav active":"nav"} onClick={()=>setMainSection("Historical Diagnostics")}><ShieldCheck size={17}/>Historical Diagnostics</button>}
+      <button className={mainSection==="Data Entry"?"nav active":"nav"} onClick={()=>{setMainSection("Data Entry");setEntryTab("Running Hours & Stoppage");}}><FileSpreadsheet size={17}/>Data Entry</button>
       {isAdmin && <>
         <div className="nav-label">ADMIN MAINTENANCE</div>
+        <button className="nav" onClick={()=>setMainSection("Historical Diagnostics")}><ShieldCheck size={17}/>Historical Diagnostics</button>
         <a className="nav" href="https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/tree/feature/legacy-dispatch-weighbridge-rebuild/starter/andhra-cements-portal" target="_blank" rel="noreferrer"><Code2 size={17}/>Edit Portal Source</a>
         <a className="nav" href="https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/pull/2" target="_blank" rel="noreferrer"><GitPullRequest size={17}/>Review Changes</a>
         <a className="nav" href="https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/actions" target="_blank" rel="noreferrer"><Workflow size={17}/>Build Status</a>
