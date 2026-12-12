@@ -11,7 +11,7 @@ const source = (headers, rows) => ({
     record: Object.fromEntries(headers.map((header, index) => [header, values[index] ?? ""]))
   }))
 });
-const validDate = value => value === "2026-12-01";
+const validDate = value => value === "2026-12-01" || value === 46357;
 const reconcile = (cementRows, tradeRows) => reconcileInvoiceRows(
   source(headersC, cementRows),
   source(headersT, tradeRows),
