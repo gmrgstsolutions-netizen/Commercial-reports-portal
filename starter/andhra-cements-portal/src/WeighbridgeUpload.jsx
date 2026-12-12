@@ -49,17 +49,16 @@ export default function WeighbridgeUpload({supabase,profile,onUploaded}){
  const valid=useMemo(()=>rows.filter(x=>!x._issues.length&&!x._duplicate),[rows]);
  const invalid=rows.filter(x=>x._issues.length).length,duplicates=rows.filter(x=>x._duplicate).length;
  async function submit(){
-  if(!canUpload){setError("Weighbridge uploader or administrator access required.");return;}if(!valid.length||invalid)return;
+  if(!canUpload){setError("Weighbridge uploader or administrator access required.");return;}
+  if(rows.length>1000){setError("This snapshot contains "+rows.length+" rows. The database accepts a maximum of 1,000 rows per complete snapshot. No data was submitted. Do not split this workbook: each submission replaces the previous snapshot.");return;}
+  if(!valid.length||invalid)return;
   setBusy(true);setError("");setMessage("");
   try{
-   let total=0;
-   for(let i=0;i<valid.length;i+=1000){
-    const batch=valid.slice(i,i+1000).map(({_row,_issues,_duplicate,...x})=>x);
-    const {data,error:e}=await supabase.rpc("replace_weighbridge_snapshot",{p_kind:kind==="pending"?"under_loading":"outside_gate",p_rows:batch,p_source_file:file.name});
-    if(e)throw e;
-    total+=Number(data?.saved??data?.inserted??data?.processed??data??0);
-   }
-   setMessage("Snapshot submitted for "+total+" rows. Existing snapshot was replaced by this workbook; duplicate keys within the file were skipped.");
+   const payload=valid.map(({_row,_issues,_duplicate,...x})=>x);
+   const {data,error:e}=await supabase.rpc("replace_weighbridge_snapshot",{p_kind:kind==="pending"?"under_loading":"outside_gate",p_rows:payload,p_source_file:file.name});
+   if(e)throw e;
+   const total=Number(data?.saved??data?.inserted??data?.processed??0);
+   setMessage("Complete snapshot submitted: "+total+" rows saved. Existing snapshot was replaced by this workbook; duplicate keys within the file were skipped.");
    setRows([]);setFile(null);if(onUploaded)await onUploaded();
   }catch(e){setError(e.message||"Weighbridge snapshot upload failed.");}
   finally{setBusy(false);}
@@ -71,6 +70,6 @@ export default function WeighbridgeUpload({supabase,profile,onUploaded}){
   <p className="muted">{kind==="pending"?"Pending rows are replaced as a complete snapshot. Duplicate key: Pass No.":"Card Issue rows are replaced as a complete snapshot. Duplicate key: RF CODE. Vehicles already present in Pending are removed from Outside Main Gate by the database contract."}</p>
   <label>Choose {kind==="pending"?"Pending":"Card Issue"} Workbook<input type="file" accept=".xls,.xlsx" onChange={e=>readFile(e.target.files?.[0]||null)}/></label>
   {file&&<p className="muted">Selected: {file.name}</p>}{message&&<div className="alert success">{message}</div>}{error&&<div className="alert error">{error}</div>}
-  {rows.length>0&&<><p>{rows.length} rows · {valid.length} ready · {duplicates} duplicate keys skipped · {invalid} invalid</p><div className="table-scroll"><table><thead><tr>{(kind==="pending"?["Row","Pass No","Vehicle","DC No","Material","First Date","First Weight","Supplier","Validation"]:["Row","RF CODE","Vehicle","Material","Card Issue Date","Invoice Weight","Supplier","Validation"]).map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{rows.slice(0,25).map(x=><tr key={x._row}><td>{x._row}</td><td>{kind==="pending"?x.pass_no:x.rf_code}</td><td>{x.vehicle_no}</td><td>{kind==="pending"?x.dc_no:x.material}</td>{kind==="pending"?<><td>{x.material}</td><td>{x.first_date}</td><td>{x.first_weight}</td><td>{x.supplier}</td></>:<><td>{x.dc_date}</td><td>{x.invoice_weight}</td><td>{x.supplier}</td></>}<td>{x._issues.join(", ")||(x._duplicate?"Duplicate skipped":"OK")}</td></tr>)}</tbody></table></div>{rows.length>25&&<p className="muted">Preview shows first 25 rows; all rows are validated.</p>}<div className="alert warning">This is a full snapshot replacement, not an append. Confirm that the selected workbook contains the complete current snapshot before submitting.</div><button className="primary" disabled={busy||invalid>0||!valid.length} onClick={submit}>{busy?"Uploading…":"Confirm and Replace Snapshot"}</button></>}
+  {rows.length>0&&<><p>{rows.length} rows · {valid.length} ready · {duplicates} duplicate keys skipped · {invalid} invalid</p><div className="table-scroll"><table><thead><tr>{(kind==="pending"?["Row","Pass No","Vehicle","DC No","Material","First Date","First Weight","Supplier","Validation"]:["Row","RF CODE","Vehicle","Material","Card Issue Date","Invoice Weight","Supplier","Validation"]).map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{rows.slice(0,25).map(x=><tr key={x._row}><td>{x._row}</td><td>{kind==="pending"?x.pass_no:x.rf_code}</td><td>{x.vehicle_no}</td><td>{kind==="pending"?x.dc_no:x.material}</td>{kind==="pending"?<><td>{x.material}</td><td>{x.first_date}</td><td>{x.first_weight}</td><td>{x.supplier}</td></>:<><td>{x.dc_date}</td><td>{x.invoice_weight}</td><td>{x.supplier}</td></>}<td>{x._issues.join(", ")||(x._duplicate?"Duplicate skipped":"OK")}</td></tr>)}</tbody></table></div>{rows.length>25&&<p className="muted">Preview shows first 25 rows; all rows are validated.</p>}<div className="alert warning">This is a full snapshot replacement, not an append. Confirm that the selected workbook contains the complete current snapshot before submitting.</div>{rows.length>1000&&<div className="alert error">This workbook exceeds the database's 1,000-row complete-snapshot limit. Upload is blocked to prevent a partial snapshot replacement. Do not split it into multiple uploads.</div>}<button className="primary" disabled={busy||invalid>0||!valid.length||rows.length>1000} onClick={submit}>{busy?"Uploading…":"Confirm and Replace Snapshot"}</button></>}
  </div>;
 }
