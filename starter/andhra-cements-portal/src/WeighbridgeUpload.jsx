@@ -58,7 +58,12 @@ export default function WeighbridgeUpload({supabase,profile,onUploaded}){
    const {data,error:e}=await supabase.rpc("replace_weighbridge_snapshot",{p_kind:kind==="pending"?"under_loading":"outside_gate",p_rows:payload,p_source_file:file.name});
    if(e)throw e;
    const total=Number(data?.saved??data?.inserted??data?.processed??0);
-   setMessage("Complete snapshot submitted: "+total+" rows saved. Existing snapshot was replaced by this workbook; duplicate keys within the file were skipped.");
+   const received=Number(data?.received??valid.length);
+   const excluded=Math.max(0,received-total);
+   const overlapNote=kind==="outside"&&Number(data?.overlaps_removed??0)>0
+    ?" "+Number(data.overlaps_removed)+" rows excluded because their vehicles are already present in Pending."
+    :"";
+   setMessage("Complete snapshot submitted: "+total+" of "+received+" workbook rows saved; "+excluded+" rows not saved."+overlapNote+" Existing snapshot was replaced by this workbook; duplicate keys within the file were skipped.");
    setRows([]);setFile(null);if(onUploaded)await onUploaded();
   }catch(e){setError(e.message||"Weighbridge snapshot upload failed.");}
   finally{setBusy(false);}
