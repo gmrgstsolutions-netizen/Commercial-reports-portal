@@ -88,19 +88,19 @@ BEGIN
     END IF;
     IF EXISTS (
       SELECT 1
-      FROM jsonb_array_elements(v_cement_item->'rows') c
-      LEFT JOIN jsonb_array_elements(v_trade_item->'rows') t
-        ON upper(btrim(c->>'invoice_no')) = upper(btrim(t->>'invoice_no'))
-      WHERE t IS NULL
+      FROM jsonb_array_elements(v_cement_item->'rows') AS c(value)
+      LEFT JOIN jsonb_array_elements(v_trade_item->'rows') AS t(value)
+        ON upper(btrim(c.value->>'invoice_no')) = upper(btrim(t.value->>'invoice_no'))
+      WHERE t.value IS NULL
     ) THEN
       RAISE EXCEPTION 'Every Cement invoice must have one matching Trade/Non-Trade invoice';
     END IF;
     IF EXISTS (
       SELECT 1
-      FROM jsonb_array_elements(v_trade_item->'rows') t
-      LEFT JOIN jsonb_array_elements(v_cement_item->'rows') c
-        ON upper(btrim(t->>'invoice_no')) = upper(btrim(c->>'invoice_no'))
-      WHERE c IS NULL
+      FROM jsonb_array_elements(v_trade_item->'rows') AS t(value)
+      LEFT JOIN jsonb_array_elements(v_cement_item->'rows') AS c(value)
+        ON upper(btrim(t.value->>'invoice_no')) = upper(btrim(c.value->>'invoice_no'))
+      WHERE c.value IS NULL
     ) THEN
       RAISE EXCEPTION 'Every Trade/Non-Trade invoice must have one matching Cement invoice';
     END IF;
@@ -114,8 +114,8 @@ BEGIN
     v_rows := v_item->'rows';
     IF v_trade_item IS NOT NULL AND v_trade_item <> 'null'::jsonb THEN
       SELECT jsonb_agg(
-        c || jsonb_build_object(
-          'customer_name',COALESCE(NULLIF(c->>'customer_name',''),NULLIF(t->>'customer_name','')),
+        c.value || jsonb_build_object(
+          'customer_name',COALESCE(NULLIF(c.value->>'customer_name',''),NULLIF(t.value->>'customer_name','')),
           'warehouse',COALESCE(NULLIF(c->>'warehouse',''),NULLIF(t->>'warehouse','')),
           'sales_channel',COALESCE(NULLIF(c->>'sales_channel',''),NULLIF(t->>'sales_channel','')),
           'oa_no',COALESCE(NULLIF(c->>'oa_no',''),NULLIF(t->>'oa_no','')),
@@ -126,11 +126,11 @@ BEGIN
           'transporter_code',COALESCE(NULLIF(c->>'transporter_code',''),NULLIF(t->>'transporter_code','')),
           'transporter_name',COALESCE(NULLIF(c->>'transporter_name',''),NULLIF(t->>'transporter_name',''))
         )
-        ORDER BY (c->>'source_row_number')::integer
+        ORDER BY (c.value->>'source_row_number')::integer
       ) INTO v_rows
-      FROM jsonb_array_elements(v_item->'rows') c
-      JOIN jsonb_array_elements(v_trade_item->'rows') t
-        ON upper(btrim(c->>'invoice_no')) = upper(btrim(t->>'invoice_no'));
+      FROM jsonb_array_elements(v_item->'rows') AS c(value)
+      JOIN jsonb_array_elements(v_trade_item->'rows') AS t(value)
+        ON upper(btrim(c.value->>'invoice_no')) = upper(btrim(t.value->>'invoice_no'));
     END IF;
     v_result := v_result || jsonb_build_object(
       'cement', public.save_cement_dispatch_import(v_item->'file',v_rows)
