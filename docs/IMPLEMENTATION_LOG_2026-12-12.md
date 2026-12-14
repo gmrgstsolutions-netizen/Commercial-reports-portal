@@ -84,3 +84,22 @@ This record reflects a read-only staging permission audit and the user's explici
 - Source inspection found eager XLSX/xlsx-js-style/ExcelJS imports in `src/main.jsx`, plus XLSX/ExcelJS imports in Packing Plant reports. A follow-up should lazy-load spreadsheet functionality at the user action/report boundary, with regression checks for workbook import/export before changing these paths.
 - No application runtime/browser test or authenticated upload test is claimed. No database or production changes were made.
 - Preview URL: https://commercial-reports-andhra-cements-staging-8cunoioma.vercel.app
+
+## Lazy spreadsheet loading — 14-Dec-2026
+- Removed eager XLSX and ExcelJS imports from the portal entry point and from the report/upload components. Spreadsheet libraries are now loaded with dynamic imports only when a user selects a workbook, downloads an Excel file, or opens the related template/export action.
+- Updated the main portal's Packing Bags workbook import/export, Cement Dispatch import/export, Weighbridge import, Packing Bags consumption upload, Cancelled Invoice import, Clinker Dispatch import/export, Scrap Sales import/export, Cement + Trade reconciliation, Packing Plant reports, and Packing Plant registers/payroll tools.
+- Removed the unused eager `xlsx-js-style` import from the main entry point.
+- Replaced synchronous Excel serial-date decoding in these components with equivalent date conversion based on Excel's 1899-12-30 date system, so date validation no longer forces XLSX to load before a workbook action.
+- Source commits on `feature/legacy-dispatch-weighbridge-rebuild`:
+  - Main portal: `e2d0673486b9aad1cdfe20531a1088055368095c`
+  - Cement Dispatch: `929b33aad844f0018d31be16c67e9ad6fb904854`
+  - Weighbridge: `37d580a495bbfaf662fec1b136d66ad2ba23f81a`
+  - Packing Bags usage: `36d470b3233ea7bebc45279585bc40c762da2460`
+  - Packing Plant reports: `0635a116eb618a59c9773f1a5e46c8d584ce43b9`
+  - Cancelled Invoices: `a191d7972ddfc735e8fb5ffaa899fc77ead8e482`
+  - Clinker Dispatch: `159e3a074b72eeae05ea5b829bff3756fadb980f`
+  - Scrap Sales: `04a70cddd7378aff7be682c1c9491626a8379848`
+  - Cement + Trade reconciliation: `6117ad50353a9949770200b8f76bd8f04c7cdc50`
+  - Packing Plant registers/payroll: `c76e34785b8cc755851cb1448d045e04c58d2450`
+- This is a frontend code-splitting change only. No report business rules, database calls, role permissions, uploads, or database records were intentionally changed.
+- Verification status at time of commit: source changes committed; build, browser runtime, Excel import/export regression tests, and authenticated staging upload tests are pending. Production and database remain untouched.
