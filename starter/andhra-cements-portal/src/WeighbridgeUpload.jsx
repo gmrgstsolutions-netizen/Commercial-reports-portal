@@ -1,12 +1,11 @@
 import React,{useMemo,useState} from "react";
-import * as XLSX from "xlsx";
 
 const clean=v=>String(v??"").replace(/\u00a0/g," ").trim();
 const norm=v=>clean(v).toLowerCase().replace(/[^a-z0-9]/g,"");
 const num=v=>{if(v===null||v===undefined||clean(v)==="")return null;const n=Number(String(v).replace(/,/g,""));return Number.isFinite(n)?n:null;};
 const dateISO=v=>{
  if(v instanceof Date&&!Number.isNaN(v.getTime()))return [v.getFullYear(),String(v.getMonth()+1).padStart(2,"0"),String(v.getDate()).padStart(2,"0")].join("-");
- if(typeof v==="number"&&v>0){const d=XLSX.SSF.parse_date_code(v);if(d)return [d.y,String(d.m).padStart(2,"0"),String(d.d).padStart(2,"0")].join("-");}
+ if(typeof v==="number"&&v>0){const d=new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000);if(!Number.isNaN(d.getTime()))return [d.getUTCFullYear(),String(d.getUTCMonth()+1).padStart(2,"0"),String(d.getUTCDate()).padStart(2,"0")].join("-");}
  const s=clean(v);let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");
  m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);return m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):"";
 };
@@ -19,6 +18,7 @@ export default function WeighbridgeUpload({supabase,profile,onUploaded}){
  async function readFile(f){
   setFile(f);setRows([]);setError("");setMessage("");if(!f)return;
   try{
+   const xlsxModule=await import("xlsx");const XLSX=xlsxModule.default??xlsxModule;
    const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true});let matrix=null,hi=-1,sheet="";
    for(const name of wb.SheetNames){const data=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true});const idx=data.findIndex(row=>{const h=row.map(norm);return kind==="pending"?(h.includes("passno")&&h.includes("fstwgt")&&h.includes("sndate")===false&&h.includes("invno")):(h.includes("rfcode")&&h.includes("vehicleNo".toLowerCase())&&h.includes("invweight"));});if(idx>=0){matrix=data;hi=idx;sheet=name;break;}}
    if(!matrix)throw new Error(kind==="pending"?"Pending workbook header not found. Expected Pass No, Fst Wgt, Fst Date and Inv NO.":"Card Issue workbook header not found. Expected RF CODE, Vehicle No, Date and Inv.weight.");
