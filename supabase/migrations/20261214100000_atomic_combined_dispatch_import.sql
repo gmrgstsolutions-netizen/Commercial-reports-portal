@@ -116,15 +116,15 @@ BEGIN
       SELECT jsonb_agg(
         c.value || jsonb_build_object(
           'customer_name',COALESCE(NULLIF(c.value->>'customer_name',''),NULLIF(t.value->>'customer_name','')),
-          'warehouse',COALESCE(NULLIF(c->>'warehouse',''),NULLIF(t->>'warehouse','')),
-          'sales_channel',COALESCE(NULLIF(c->>'sales_channel',''),NULLIF(t->>'sales_channel','')),
-          'oa_no',COALESCE(NULLIF(c->>'oa_no',''),NULLIF(t->>'oa_no','')),
-          'packslip_no',COALESCE(NULLIF(c->>'packslip_no',''),NULLIF(t->>'packslip_no','')),
-          'vehicle_no',COALESCE(NULLIF(c->>'vehicle_no',''),NULLIF(t->>'vehicle_no','')),
-          'state_name',COALESCE(NULLIF(c->>'state_name',''),NULLIF(t->>'state_name','')),
-          'district_name',COALESCE(NULLIF(c->>'district_name',''),NULLIF(t->>'district_name','')),
-          'transporter_code',COALESCE(NULLIF(c->>'transporter_code',''),NULLIF(t->>'transporter_code','')),
-          'transporter_name',COALESCE(NULLIF(c->>'transporter_name',''),NULLIF(t->>'transporter_name',''))
+          'warehouse',COALESCE(NULLIF(c.value->>'warehouse',''),NULLIF(t.value->>'warehouse','')),
+          'sales_channel',COALESCE(NULLIF(c.value->>'sales_channel',''),NULLIF(t.value->>'sales_channel','')),
+          'oa_no',COALESCE(NULLIF(c.value->>'oa_no',''),NULLIF(t.value->>'oa_no','')),
+          'packslip_no',COALESCE(NULLIF(c.value->>'packslip_no',''),NULLIF(t.value->>'packslip_no','')),
+          'vehicle_no',COALESCE(NULLIF(c.value->>'vehicle_no',''),NULLIF(t.value->>'vehicle_no','')),
+          'state_name',COALESCE(NULLIF(c.value->>'state_name',''),NULLIF(t.value->>'state_name','')),
+          'district_name',COALESCE(NULLIF(c.value->>'district_name',''),NULLIF(t.value->>'district_name','')),
+          'transporter_code',COALESCE(NULLIF(c.value->>'transporter_code',''),NULLIF(t.value->>'transporter_code','')),
+          'transporter_name',COALESCE(NULLIF(c.value->>'transporter_name',''),NULLIF(t.value->>'transporter_name',''))
         )
         ORDER BY (c.value->>'source_row_number')::integer
       ) INTO v_rows
