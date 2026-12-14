@@ -129,3 +129,22 @@ This record reflects a read-only staging permission audit and the user's explici
 - The Clinker lazy-loader fix compiles successfully. This build does not by itself prove workbook read/export behavior in a browser; that regression test remains pending. ExcelJS chunk-size warning remains unchanged.
 - Preview URL: https://commercial-reports-andhra-cements-staging-j115gjx4t.vercel.app
 - No database or production changes were made.
+
+
+## Clinker Dispatch cloud-save workflow — 14-Dec-2026
+
+- Added a visible **Save to Cloud** action to the validated Clinker workbook preview. It is enabled only when all rows pass validation, the row count is at most 10,000, the staging connection is writable, and an authenticated Supabase client is present.
+- The browser sends the workbook SHA-256, filename, worksheet, headers, mapped invoice fields and every original source row to `public.save_clinker_dispatch_import(p_file, p_rows)`.
+- `InvoiceDate` is stored as `invoice_date`; `Shippeddate` remains `dispatch_date`. MT precision is preserved. Original source row JSON is archived separately for audit/recovery.
+- Exact workbook re-uploads are idempotent by SHA-256. Duplicate invoice numbers within one workbook remain blocked during preview. The database operation is atomic: source-file metadata, operational invoice rows and source-row archive commit or roll back together.
+- The source file SHA-256 is used as the invoice `source_key`, linking all invoices to the source file metadata used by downstream weighbridge matching. This also avoids creating new orphan invoice/source-file references.
+- The RPC authorizes active `admin`, `dispatch_uploader`, and `uploader` profiles; non-admin users remain limited to dispatch dates from today through the previous 3 days. Direct table access to the new private source-row archive is revoked; the RPC is executable by authenticated users only and performs its own role check.
+- Migration source: `supabase/migrations/20261214043251_clinker_dispatch_cloud_import.sql`.
+- Staging Supabase migration applied: version `20261214043251`, name `clinker_dispatch_cloud_import`, project `tcyhmoazqycmvuuvkolh`. Production was not touched.
+- Validation performed in a transaction and rolled back: a synthetic row saved with `saved_rows=1` and `archived_source_rows=1`; the second identical file call returned `duplicate_file=true` with zero additional rows. Post-rollback checks confirmed the synthetic invoice and source-file records were absent.
+- Security advisor reviewed. The new RPC is intentionally a SECURITY DEFINER upload endpoint granted to authenticated only, with a profile-role check inside the function. Advisor warnings for authenticated SECURITY DEFINER functions are also present for existing portal RPCs; no anon/public execution grant was given to this new RPC. Private source-row archive has RLS enabled and no direct role grants.
+- Frontend commits: cloud-save component `d6493145b72399c3d4d47f85680b24eda3558a32`; staging read-only prop `3f114cd80ef09ffd6a0e3afa09fa720856f5fafd`; action styling `f75add3fa9172e3faf33ea6de64621d31fe2d0fa`.
+- Migration source commits: `bf85d7bbe0bd6ca90f5569c96031c5ef74055c03`, timestamp alignment `43cd14b5eecf4576b07e97eaf7d6403d2d402fa1`, duplicate filename cleanup `d6145866f5efd4c88543a11b78422b7a6d05e940`, and schema-reload notification `bcde1c99996fb8ec67c4806987c3d27330704f22`.
+- No actual workbook rows have been uploaded yet. The user must use Save to Cloud on the staging preview and confirm the returned counts. Browser end-to-end upload testing remains pending.
+- The previously source-controlled `20261212000400_clinker_customer_report_invoice_date.sql` migration remains unapplied. It separately changes invoice-linked customer OD / MTD / YTD date calculations to use `InvoiceDate`; it was not included in this upload migration.
+- No production database, production portal, or production data was changed.
