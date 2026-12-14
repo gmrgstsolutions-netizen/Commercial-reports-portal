@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
-import * as XLSX from "xlsx";
-import ExcelJS from "exceljs";
 import logoBase64 from "./andhra-cements-logo.txt?raw";
+
+async function loadXLSX() { const module=await import("xlsx"); return module.default??module; }
+async function loadExcelJS() { const module=await import("exceljs"); return module.default??module; }
 
 const REPORTS = [
   { key: "shift_production", label: "Daily Packing Production", note: "Dispatch-derived production and adjusted running hours by business date and packing unit." },
@@ -136,8 +137,8 @@ function reportStoppageCategory(item) {
 function parseHistoricalDate(value) {
   if (value instanceof Date && !Number.isNaN(value.getTime())) return [value.getFullYear(),String(value.getMonth()+1).padStart(2,"0"),String(value.getDate()).padStart(2,"0")].join("-");
   if (typeof value === "number" && value > 20000) {
-    const d = XLSX.SSF.parse_date_code(value);
-    if (d) return [d.y,String(d.m).padStart(2,"0"),String(d.d).padStart(2,"0")].join("-");
+    const d=new Date(Date.UTC(1899,11,30)+Math.floor(value)*86400000);
+    if (!Number.isNaN(d.getTime())) return [d.getUTCFullYear(),String(d.getUTCMonth()+1).padStart(2,"0"),String(d.getUTCDate()).padStart(2,"0")].join("-");
   }
   const raw=String(value??"").trim();
   let m=raw.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
@@ -221,7 +222,8 @@ function historicalPackerFromSheet(sheetName) {
   const match=key.match(/^(?:packer)?([123])$/);
   return match ? "Packer "+match[1] : null;
 }
-function downloadCommonReasonAnnexureTemplate() {
+async function downloadCommonReasonAnnexureTemplate() {
+  const XLSX=await loadXLSX();
   const headers=["Date",...HISTORICAL_STOPPAGE_REASONS];
   const ws=XLSX.utils.aoa_to_sheet([headers]);
   ws["!cols"]=[{wch:14},...HISTORICAL_STOPPAGE_REASONS.map(()=>({wch:30}))];
@@ -619,7 +621,8 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     return preferred;
   }, [rows]);
 
-  function downloadHistoricalTemplate() {
+  async function downloadHistoricalTemplate() {
+    const XLSX=await loadXLSX();
     const group=["Date","Packer 1","","","","Packer 2","","","","Packer 3","","","","Bulk Loading","","","","TOTAL","","",""];
     const headers=["Date","OPC Qty","R/H","PPC Qty","R/H","OPC Qty","R/H","PPC Qty","R/H","OPC Qty","R/H","PPC Qty","R/H","OPC Qty","R/H","PPC Qty","R/H","OPC Qty","R/H","PPC Qty","R/H"];
     const ws=XLSX.utils.aoa_to_sheet([group,headers]);
@@ -633,6 +636,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     setHistoryFile(file); setHistoryPreview([]); setHistoryMessage("");
     if (!file) return;
     try {
+      const XLSX=await loadXLSX();
       const buffer=await file.arrayBuffer();
       const workbook=XLSX.read(buffer,{type:"array",cellDates:false});
       const sheet=workbook.Sheets[workbook.SheetNames[0]];
@@ -703,6 +707,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     setHistoricalReasonFile(file);setHistoricalReasonPreview([]);setHistoricalReasonMessage("");
     if(!file)return;
     try {
+      const XLSX=await loadXLSX();
       const workbook=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:false});
       const packerSheets=workbook.SheetNames.map(name=>({name,asset:historicalPackerFromSheet(name)})).filter(x=>x.asset);
       if(packerSheets.length!==3||new Set(packerSheets.map(x=>x.asset)).size!==3) {
@@ -789,6 +794,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     setCommonReasonFile(file);setCommonReasonPreview([]);setCommonReasonUnmatched([]);setCommonReasonSkipped([]);setCommonReasonMessage("");
     if(!file)return;
     try {
+      const XLSX=await loadXLSX();
       const workbook=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:false});
       const sheetName=workbook.SheetNames[0];
       if(!sheetName)throw new Error("The workbook has no worksheet.");
@@ -1131,6 +1137,8 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
 
   async function downloadExcel() {
     if (!rows.length && !(reportKey === "packer_stoppage" && stoppageGroups.length)) return;
+    let ExcelJS;
+    if (["packer_stoppage","daily_stoppage","daily_running_hours","packing_plant_performance"].includes(reportKey)) ExcelJS=await loadExcelJS();
     if (reportKey === "packer_stoppage") {
       const workbook=new ExcelJS.Workbook(); workbook.creator="Andhra Cements Limited"; workbook.subject="Packer-wise Stoppage Report"; workbook.title="Packer-wise Stoppage Report";
       const ws=workbook.addWorksheet("Packer-wise Stoppage",{pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:0.2,right:0.2,top:0.25,bottom:0.25,header:0.05,footer:0.05}}});
@@ -1485,6 +1493,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       }
       const buffer=await workbook.xlsx.writeBuffer();const blob=new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="Packing_Plant_Performance_Report_"+fromDate+"_to_"+toDate+".xlsx";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);return;
     }
+    const XLSX=await loadXLSX();
     const wb = XLSX.utils.book_new();
     const totalKeys=columns.filter(k=>NUMERIC.has(k)&&k!=="active_packers"&&k!=="stop_number");
     const totalRow=Object.fromEntries(columns.map((key,i)=>[key,i===0?"Grand Total":totalKeys.includes(key)?rows.reduce((sum,row)=>sum+(Number(row[key])||0),0):""]));
