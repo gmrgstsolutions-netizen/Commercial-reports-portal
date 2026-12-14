@@ -22,6 +22,10 @@ DECLARE
   v_existing text;
   v_result jsonb := '{}'::jsonb;
   v_saved integer;
+  v_cement_item jsonb;
+  v_trade_item jsonb;
+  v_cement_count integer;
+  v_trade_count integer;
 BEGIN
   SELECT p.role INTO v_role
   FROM public.profiles p
@@ -68,12 +72,68 @@ BEGIN
     END IF;
   END LOOP;
 
-  -- Cement: the existing helper archives the full workbook and writes the
-  -- legacy report-facing invoice table. Any error aborts this entire RPC.
+  -- When both workbooks are selected, require the same one-to-one invoice
+  -- set as the established reconciliation workflow. Trade/Non-Trade may fill
+  -- blank Cement operational fields only; it never changes Cement dates,
+  -- product codes, quantities, or any nonblank Cement value.
+  v_cement_item := p_batch->'cement';
+  v_trade_item := p_batch->'trade_non_trade';
+  IF v_cement_item IS NOT NULL AND v_cement_item <> 'null'::jsonb
+     AND v_trade_item IS NOT NULL AND v_trade_item <> 'null'::jsonb THEN
+    SELECT jsonb_array_length(v_cement_item->'rows'),
+           jsonb_array_length(v_trade_item->'rows')
+      INTO v_cement_count,v_trade_count;
+    IF v_cement_count <> v_trade_count THEN
+      RAISE EXCEPTION 'Cement and Trade/Non-Trade workbooks must contain the same invoice count for one-to-one reconciliation';
+    END IF;
+    IF EXISTS (
+      SELECT 1
+      FROM jsonb_array_elements(v_cement_item->'rows') c
+      LEFT JOIN jsonb_array_elements(v_trade_item->'rows') t
+        ON upper(btrim(c->>'invoice_no')) = upper(btrim(t->>'invoice_no'))
+      WHERE t IS NULL
+    ) THEN
+      RAISE EXCEPTION 'Every Cement invoice must have one matching Trade/Non-Trade invoice';
+    END IF;
+    IF EXISTS (
+      SELECT 1
+      FROM jsonb_array_elements(v_trade_item->'rows') t
+      LEFT JOIN jsonb_array_elements(v_cement_item->'rows') c
+        ON upper(btrim(t->>'invoice_no')) = upper(btrim(c->>'invoice_no'))
+      WHERE c IS NULL
+    ) THEN
+      RAISE EXCEPTION 'Every Trade/Non-Trade invoice must have one matching Cement invoice';
+    END IF;
+  END IF;
+
+  -- Cement: the existing helper archives the original Cement source_payload
+  -- and writes the legacy report-facing invoice table. Only mapped blank
+  -- fields are supplemented from the matching Trade/Non-Trade row.
   v_item := p_batch->'cement';
   IF v_item IS NOT NULL AND v_item <> 'null'::jsonb THEN
+    v_rows := v_item->'rows';
+    IF v_trade_item IS NOT NULL AND v_trade_item <> 'null'::jsonb THEN
+      SELECT jsonb_agg(
+        c || jsonb_build_object(
+          'customer_name',COALESCE(NULLIF(c->>'customer_name',''),NULLIF(t->>'customer_name','')),
+          'warehouse',COALESCE(NULLIF(c->>'warehouse',''),NULLIF(t->>'warehouse','')),
+          'sales_channel',COALESCE(NULLIF(c->>'sales_channel',''),NULLIF(t->>'sales_channel','')),
+          'oa_no',COALESCE(NULLIF(c->>'oa_no',''),NULLIF(t->>'oa_no','')),
+          'packslip_no',COALESCE(NULLIF(c->>'packslip_no',''),NULLIF(t->>'packslip_no','')),
+          'vehicle_no',COALESCE(NULLIF(c->>'vehicle_no',''),NULLIF(t->>'vehicle_no','')),
+          'state_name',COALESCE(NULLIF(c->>'state_name',''),NULLIF(t->>'state_name','')),
+          'district_name',COALESCE(NULLIF(c->>'district_name',''),NULLIF(t->>'district_name','')),
+          'transporter_code',COALESCE(NULLIF(c->>'transporter_code',''),NULLIF(t->>'transporter_code','')),
+          'transporter_name',COALESCE(NULLIF(c->>'transporter_name',''),NULLIF(t->>'transporter_name',''))
+        )
+        ORDER BY (c->>'source_row_number')::integer
+      ) INTO v_rows
+      FROM jsonb_array_elements(v_item->'rows') c
+      JOIN jsonb_array_elements(v_trade_item->'rows') t
+        ON upper(btrim(c->>'invoice_no')) = upper(btrim(t->>'invoice_no'));
+    END IF;
     v_result := v_result || jsonb_build_object(
-      'cement', public.save_cement_dispatch_import(v_item->'file',v_item->'rows')
+      'cement', public.save_cement_dispatch_import(v_item->'file',v_rows)
     );
   END IF;
 
