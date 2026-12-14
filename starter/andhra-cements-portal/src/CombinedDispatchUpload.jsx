@@ -35,7 +35,7 @@ async function readWorkbook(file,kind){
    const original=clean(get(r,"InvNo","Invno")),date=iso(get(r,"Dispatchdate")),product=clean(get(r,"ItemCode","Itemcode")),qty=num(get(r,"Qty")),key=original.toUpperCase();
    if(!key)issues.push("Invoice number missing");if(!date)issues.push("Invalid dispatch date");if(!product)issues.push("Item code missing");if(qty===null||qty<=0)issues.push("Qty must be positive");
    if(key&&seen.has(key))issues.push("Duplicate invoice; first row "+seen.get(key));else if(key)seen.set(key,excelRow);
-   if(kind==="cement")rows.push({excelRow,key,source,issues,payload:{invoice_no:original,dispatch_date:date,product_code:product,qty,source_row_number:excelRow,source_payload:source,product_code:clean(get(r,"Itemcode")),
+   if(kind==="cement")rows.push({excelRow,key,source,issues,payload:{invoice_no:original,dispatch_date:date,product_code:product,qty,source_row_number:excelRow,source_payload:source,
     customer_name:clean(get(r,"Customername","Customer Name","Customer")),warehouse:clean(get(r,"Warehouse","Warehouse Name")),
     sales_channel:clean(get(r,"Saleschannel","Sales Channel","Trade Type","Sales Type")),oa_no:clean(get(r,"OANo","OA No","OANumber","OA Number")),
     packslip_no:clean(get(r,"Packslipno","Packslip No","Pack Slip No","Packslip Number")),vehicle_no:clean(get(r,"VehicleNo","Vehicle Number","Truck No","Truck Number","Vehicle Registration No","Vehicle Reg No","Registration No")),
