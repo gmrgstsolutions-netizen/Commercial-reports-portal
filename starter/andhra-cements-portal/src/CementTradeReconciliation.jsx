@@ -1,5 +1,4 @@
 import React,{useMemo,useState} from "react";
-import * as XLSX from "xlsx";
 import { reconcileInvoiceRows } from "./dispatch/reconcileInvoiceRows.js";
 
 const clean=v=>String(v??"").replace(/\u00a0/g," ").trim();
@@ -8,6 +7,7 @@ function findHeader(matrix,required){
   return matrix.findIndex(row=>{const h=row.map(norm);return required.every(x=>h.includes(norm(x)));});
 }
 async function readSheet(file,required,label){
+  const xlsxModule=await import("xlsx");const XLSX=xlsxModule.default??xlsxModule;
   const wb=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true});
   for(const sheetName of wb.SheetNames){
     const matrix=XLSX.utils.sheet_to_json(wb.Sheets[sheetName],{header:1,defval:"",raw:true});
@@ -37,7 +37,7 @@ function empty(v){return v===null||v===undefined||clean(v)==="";}
 function numeric(v){if(empty(v))return null;const n=Number(String(v).replace(/,/g,""));return Number.isFinite(n)?n:null;}
 function validDate(v){
  if(v instanceof Date)return !Number.isNaN(v.getTime());
- if(typeof v==="number"){const d=XLSX.SSF.parse_date_code(v);return Boolean(d&&d.y>1900&&d.m>=1&&d.m<=12&&d.d>=1&&d.d<=31);}
+ if(typeof v==="number"){const d=new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000);return Boolean(!Number.isNaN(d.getTime())&&d.getUTCFullYear()>1900);}
  const s=clean(v);
  let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
  if(m){const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));return d.getFullYear()===Number(m[1])&&d.getMonth()===Number(m[2])-1&&d.getDate()===Number(m[3]);}
