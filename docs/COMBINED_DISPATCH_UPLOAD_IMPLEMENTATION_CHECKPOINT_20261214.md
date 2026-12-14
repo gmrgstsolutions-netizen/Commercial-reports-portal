@@ -59,3 +59,13 @@ Updated `supabase/migrations/20261214100000_atomic_combined_dispatch_import.sql`
 
 No production deployment or production database write is authorized by this checkpoint.
 
+## Follow-up staging access verification (14-Dec-2026)
+
+- Rechecked the Vercel staging project deployment after the implementation checkpoint.
+- Current preview deployment: `dpl_9vLRvrC1Ne3Q9zMr1p1K9xkmqriQ`, state `READY`, branch `feature/legacy-dispatch-weighbridge-rebuild`, commit `c5ee9f1bde15bba5e24a3fc40079d9e307a81227`.
+- Preview URL: `https://commercial-reports-andhra-cements-staging-cmzga6hbd.vercel.app`.
+- Confirmed the three required Vite variables are scoped to the preview target and the feature branch: `VITE_SUPABASE_URL` points to staging, `VITE_SUPABASE_ANON_KEY` is present (value intentionally not recorded here), and `VITE_PORTAL_PREVIEW_READ_ONLY=false`. No production-target environment variables were returned by this branch-filtered check.
+- Queried staging `public.profiles`: `commercial@andhracements.in` is active with role `uploader`; `gmrgstsolutions@gmail.com` is active with role `admin`. The current dispatch upload gate permits both roles. The staging query did not return a profile row for `nagabhusanag@sagarcements.in`.
+- The uploader UI renders the Uploads workspace for active Dispatch uploader/admin roles and mounts the combined uploader there. The combined uploader itself blocks save when read-only, when validation fails, when trade invoice sets mismatch, or when the authenticated Supabase RPC is unavailable.
+- The migration ledger confirms all four combined dispatch / Packslip migrations are present in staging.
+- Remaining acceptance gate is unchanged: actual workbook upload and report reconciliation by the user. This verification did not create business rows or change production.
