@@ -93,6 +93,21 @@ BEGIN
       RAISE EXCEPTION 'Every Trade/Non-Trade row requires a valid dispatch date';
     END IF;
 
+    IF v_dataset IN ('cement','clinker','trade_non_trade') AND EXISTS (
+      SELECT upper(regexp_replace(btrim(replace(invoice_no,chr(160),' ')), '[[:space:]]+', '', 'g'))
+      FROM jsonb_to_recordset(v_rows) AS r(invoice_no text)
+      GROUP BY 1 HAVING count(*) > 1
+    ) THEN
+      RAISE EXCEPTION 'Duplicate normalized invoice numbers exist within the selected workbook';
+    END IF;
+    IF v_dataset = 'under_loading' AND EXISTS (
+      SELECT upper(regexp_replace(btrim(replace(packslip_no,chr(160),' ')), '[[:space:]]+', '', 'g'))
+      FROM jsonb_to_recordset(v_rows) AS r(packslip_no text)
+      GROUP BY 1 HAVING count(*) > 1
+    ) THEN
+      RAISE EXCEPTION 'Duplicate normalized Packslip numbers exist within the selected workbook';
+    END IF;
+
     IF v_role <> 'admin' AND EXISTS (
       SELECT 1
       FROM jsonb_to_recordset(v_rows) AS r(dispatch_date date, packslip_date date)
@@ -132,7 +147,7 @@ BEGIN
       SELECT 1
       FROM jsonb_array_elements(v_trade_item->'rows') AS t(value)
       LEFT JOIN jsonb_array_elements(v_cement_item->'rows') AS c(value)
-        ON upper(btrim(replace(t.value->>'invoice_no',chr(160),' '))) = upper(btrim(replace(c.value->>'invoice_no',chr(160),' ')))
+        ON upper(regexp_replace(btrim(replace(t.value->>'invoice_no',chr(160),' ')), '[[:space:]]+', '', 'g')) = upper(regexp_replace(btrim(replace(c.value->>'invoice_no',chr(160),' ')), '[[:space:]]+', '', 'g'))
       WHERE c.value IS NULL
     ) THEN
       RAISE EXCEPTION 'Every Trade/Non-Trade invoice must have one matching Cement invoice';
