@@ -173,3 +173,12 @@ This record reflects a read-only staging permission audit and the user's explici
 - Confirmed the current Dispatch Upload Centre still exposes separate Cement, Clinker and Cement + Trade/Non-Trade screens. Attendance Excel is still Admin-only through Packing Plant Registers.
 - No database changes, imports, data corrections, or deployments were performed in this step. Production remains untouched; the contract is documentation only and does not authorize migration execution.
 - Contract commit: `5dd7f1ec4c089d82824d8a24fa4d68d71d9b9a5f`.
+
+
+## 2026-12-14 — Packslip and Trade source storage migration authored
+- Added additive migration `supabase/migrations/20261214090000_dispatch_packslip_trade_source_storage.sql` on the feature branch.
+- Introduces an immutable Packslip Details source-file archive and per-row archive, plus a separate current Packslip snapshot. This is explicitly distinct from `private.weighbridge_under_loading` and does not change existing weighbridge or report tables.
+- Introduces an immutable Trade/Non-Trade source-file and source-row archive keyed by normalized invoice number and source provenance. Quantity is retained only as source data; the eventual reconciliation contract must not add it to Cement quantity.
+- Adds RLS and revokes direct API-role access to all new private tables. No public import RPC is exposed yet; writes are reserved for the future authenticated atomic batch function.
+- Migration is source-controlled only and has NOT been applied to staging or production. No rows or current snapshots were changed.
+- Migration commit: `3cde05250d74f6028be78dc3cbf4ab6635bff9f6`.
