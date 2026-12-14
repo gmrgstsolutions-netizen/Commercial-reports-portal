@@ -16,8 +16,8 @@ async function readWorkbook(file,kind){
  const mod=await import("xlsx"),X=mod.default??mod,wb=X.read(await file.arrayBuffer(),{type:"array",cellDates:true});
  const specs={
   cement:["InvNo","Dispatchdate","ItemCode","Qty"],
-  clinker:["InvoiceNo","InvoiceDate","ItemCode","Qty","Shippeddate","psh_carriercode"],
-  under_loading:["Packslipno","Packslipdate","Truckno","Qty","itemcode"],
+  clinker:["Invoicetype","CompanyCode","OrderNo","InvoiceNo","InvoiceDate","ItemCode","Qty","psh_vehicleno","psh_carriercode","Warehouse","OU","Destinationname","Mandalname","Districtname","StateName","Shippeddate","destination","Mandalcode","Districtcode","Statecode","Customercode","Customername"],
+  under_loading:["Statename","Districtname","Packslipno","Packslipdate","Truckno","OrderNo","Orderdate","Customercode","Customername","City","Qty","itemcode","carriercode","Carriername","Packslipstatus"],
   trade_non_trade:["Invno","Dispatchdate","Itemcode","Qty"]
  };
  let matrix,hi=-1,sheet="";
