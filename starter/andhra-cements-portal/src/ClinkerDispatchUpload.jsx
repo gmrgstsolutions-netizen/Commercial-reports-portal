@@ -1,5 +1,7 @@
 import React,{useMemo,useState} from "react";
 
+async function loadXLSX(){const module=await import("xlsx");return module.default??module;}
+
 const clean=v=>String(v??"").replace(/\u00a0/g," ").trim();
 const norm=v=>clean(v).toLowerCase().replace(/[^a-z0-9]/g,"");
 const num=v=>{if(v===null||v===undefined||clean(v)==="")return null;const n=Number(String(v).replace(/,/g,""));return Number.isFinite(n)?n:null;};
@@ -24,7 +26,7 @@ export default function ClinkerDispatchUpload(){
  async function readFile(f){
   setFile(f||null);setRows([]);setHeaders([]);setSourceSheet("");setError("");setNotice("");if(!f)return;
   try{
-   const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true});let matrix=null,hi=-1,sheet="";
+   const XLSX=await loadXLSX();const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true});let matrix=null,hi=-1,sheet="";
    for(const name of wb.SheetNames){const candidate=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true});const i=candidate.findIndex(r=>{const h=r.map(norm);return ["InvoiceNo","InvoiceDate","ItemCode","Qty","Shippeddate","psh_carriercode"].every(k=>h.includes(norm(k)));});if(i>=0){matrix=candidate;hi=i;sheet=name;break;}}
    if(!matrix)throw Error("Clinker headers not found. Required: InvoiceNo, InvoiceDate, ItemCode, Qty, Shippeddate and psh_carriercode.");
    const hs=matrix[hi].map(clean),hn=hs.map(norm),dup=hs.filter((h,i)=>h&&hn.indexOf(norm(h))!==i);if(dup.length)throw Error("Duplicate headings: "+[...new Set(dup)].join(", "));
@@ -42,7 +44,7 @@ export default function ClinkerDispatchUpload(){
  }
  const valid=useMemo(()=>rows.filter(r=>!r.issues.length),[rows]),canExport=rows.length>0&&valid.length===rows.length;
  async function exportFile(){
-  if(!canExport||!file)return;const wb=XLSX.utils.book_new();
+  if(!canExport||!file)return;const XLSX=await loadXLSX();const wb=XLSX.utils.book_new();
   const sourceCols=headers.filter(Boolean),cols=["InvoiceKey","ReportDate_InvoiceDate","ShippedDate_Separate","ItemCode","Qty_MT","VehicleNo","CarrierCode",...sourceCols.map(x=>"Source_"+x)];
   const data=[cols,...valid.map(r=>[r.key,r.invoiceDate,r.shippedDate,r.item,r.qty,r.vehicle,r.carrier,...sourceCols.map(h=>r.source[h]??"")])];
   const ws=XLSX.utils.aoa_to_sheet(data);ws["!autofilter"]={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:data.length-1,c:cols.length-1}})};XLSX.utils.book_append_sheet(wb,ws,"Clinker V1 Preview");
