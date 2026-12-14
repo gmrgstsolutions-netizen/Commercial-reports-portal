@@ -246,3 +246,5 @@ $function$;
 
 REVOKE ALL ON FUNCTION public.save_clinker_dispatch_import(jsonb, jsonb) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.save_clinker_dispatch_import(jsonb, jsonb) TO authenticated;
+
+NOTIFY pgrst, 'reload schema';
