@@ -28,23 +28,30 @@ Updated `supabase/migrations/20261214100000_atomic_combined_dispatch_import.sql`
 ## Staging state and deployment
 
 - Supabase staging project: `tcyhmoazqycmvuuvkolh`.
-- The existing Cement and Clinker helper RPC signatures were checked in staging:
-  - `save_cement_dispatch_import(p_file jsonb, p_rows jsonb) returns jsonb`
-  - `save_clinker_dispatch_import(p_file jsonb, p_rows jsonb) returns jsonb`
-- The two new migrations are **not applied** to staging yet:
+- Applied to staging only:
   - `20261214090000_dispatch_packslip_trade_source_storage.sql`
   - `20261214100000_atomic_combined_dispatch_import.sql`
-- No staging data was changed during this checkpoint. Production remains read-only and untouched.
-- Latest observed Vercel preview deployment is queued, not yet confirmed ready. Do not treat it as accepted or operational until build and staging acceptance tests pass.
+  - `20261214120000_align_dispatch_invoice_key_normalization.sql` (corrective migration; matches existing invoice-key behavior: replace NBSP, trim outer whitespace, uppercase, preserve punctuation and internal spaces).
+- Verified helper signatures:
+  - `save_cement_dispatch_import(p_file jsonb, p_rows jsonb) returns jsonb`
+  - `save_clinker_dispatch_import(p_file jsonb, p_rows jsonb) returns jsonb`
+- Synthetic combined RPC dry-run selected all four datasets in one call. Cement, Clinker, Packslip Details and Trade/Non-Trade all returned success. The test transaction was rolled back; subsequent checks found zero test records in operational/source tables.
+- Forced a later Trade/Non-Trade source-row primary-key failure after Packslip archive and snapshot writes began. The function call rolled back completely; zero Packslip archive rows, snapshot rows or Trade archive rows remained.
+- Malformed, missing and out-of-window Packslip dates were rejected for the non-admin uploader role.
+- Verified NBSP invoice matching against the established rule: NBSP and ordinary space normalize to the same invoice key; ordinary internal spaces are preserved.
+- Verified RPC privileges: authenticated can execute; anon and service_role cannot.
+- Newly created Packslip and Trade tables remain empty after dry-run tests. No staging business data was changed.
+- Latest preview build for commit `ac17f17` was READY at `https://commercial-reports-andhra-cements-staging-mino6dj1z.vercel.app`; subsequent invoice-key correction commits triggered a newer preview build which still needs status confirmation.
+- Production remains read-only and untouched.
 
-## Required next validation before staging migration
+## Current remaining validation
 
-1. Review the final SQL files end-to-end against actual staging schema, helper behavior and privileges.
-2. Apply the additive source-storage migration to staging only.
-3. Apply the combined RPC migration to staging only.
-4. Test each dataset alone, every supported combination, invoice matching, duplicates, malformed/missing/out-of-window dates, exact re-upload, and forced rollback.
-5. Confirm Packslip snapshot replacement retains immutable source archives and is isolated from weighbridge tables.
-6. Confirm a failed selected file leaves no writes from any other selected file.
-7. Confirm the Vercel build is READY and exercise the preview with the test uploader account before requesting acceptance.
+1. Confirm latest preview build is READY after the invoice-key correction.
+2. Sign in to the preview with the staging uploader account and test the real Excel files for Cement, Clinker, Packslip Details and Trade/Non-Trade.
+3. Test supported file combinations, exact re-upload idempotency, duplicate invoices/Packslips, and source-header variants.
+4. Verify saved operational/report data and Packslip snapshot against real uploaded source files.
+5. Confirm the 30-minute upload cadence is not interrupted.
+6. Obtain user acceptance before any production release.
 
 No production deployment or production database write is authorized by this checkpoint.
+
