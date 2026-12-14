@@ -26,6 +26,7 @@ DECLARE
   v_trade_item jsonb;
   v_cement_count integer;
   v_trade_count integer;
+  v_selected_count integer := 0;
 BEGIN
   SELECT p.role INTO v_role
   FROM public.profiles p
@@ -52,6 +53,7 @@ BEGIN
     p_batch->'trade_non_trade'
   ] LOOP
     IF v_item IS NULL OR v_item = 'null'::jsonb THEN CONTINUE; END IF;
+    v_selected_count := v_selected_count + 1;
     IF jsonb_typeof(v_item) IS DISTINCT FROM 'object'
        OR jsonb_typeof(v_item->'file') IS DISTINCT FROM 'object'
        OR jsonb_typeof(v_item->'rows') IS DISTINCT FROM 'array' THEN
@@ -71,6 +73,9 @@ BEGIN
       RAISE EXCEPTION 'Dispatch uploaders may upload only today and the previous 3 days';
     END IF;
   END LOOP;
+  IF v_selected_count = 0 THEN
+    RAISE EXCEPTION 'Select at least one dispatch workbook';
+  END IF;
 
   -- When both workbooks are selected, require the same one-to-one invoice
   -- set as the established reconciliation workflow. Trade/Non-Trade may fill
