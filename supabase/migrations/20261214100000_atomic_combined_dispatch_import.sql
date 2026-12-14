@@ -16,6 +16,7 @@ DECLARE
   v_from date;
   v_to date;
   v_item jsonb;
+  v_dataset text;
   v_rows jsonb;
   v_file jsonb;
   v_sha text;
@@ -46,12 +47,8 @@ BEGIN
   -- Validate all selected datasets before invoking any writer. This also
   -- enforces the uploader's India-local date window for Cement, whose legacy
   -- standalone source-import RPC did not enforce it.
-  FOREACH v_item IN ARRAY ARRAY[
-    p_batch->'cement',
-    p_batch->'clinker',
-    p_batch->'under_loading',
-    p_batch->'trade_non_trade'
-  ] LOOP
+  FOREACH v_dataset IN ARRAY ARRAY['cement','clinker','under_loading','trade_non_trade'] LOOP
+    v_item := p_batch->v_dataset;
     IF v_item IS NULL OR v_item = 'null'::jsonb THEN CONTINUE; END IF;
     v_selected_count := v_selected_count + 1;
     IF jsonb_typeof(v_item) IS DISTINCT FROM 'object'
@@ -67,28 +64,28 @@ BEGIN
     -- A missing date must never bypass the uploader window. Each dataset
     -- has its own mandatory reporting date; malformed date strings fail the
     -- jsonb_to_recordset cast and abort this entire transaction.
-    IF (p_batch ? 'cement') AND p_batch->'cement' = v_item
+    IF v_dataset = 'cement'
        AND EXISTS (
          SELECT 1 FROM jsonb_to_recordset(v_rows) AS r(dispatch_date date)
          WHERE r.dispatch_date IS NULL
        ) THEN
       RAISE EXCEPTION 'Every Cement row requires a valid dispatch date';
     END IF;
-    IF (p_batch ? 'clinker') AND p_batch->'clinker' = v_item
+    IF v_dataset = 'clinker'
        AND EXISTS (
          SELECT 1 FROM jsonb_to_recordset(v_rows) AS r(dispatch_date date)
          WHERE r.dispatch_date IS NULL
        ) THEN
       RAISE EXCEPTION 'Every Clinker row requires a valid shipped/dispatch date';
     END IF;
-    IF (p_batch ? 'under_loading') AND p_batch->'under_loading' = v_item
+    IF v_dataset = 'under_loading'
        AND EXISTS (
          SELECT 1 FROM jsonb_to_recordset(v_rows) AS r(packslip_date date)
          WHERE r.packslip_date IS NULL
        ) THEN
       RAISE EXCEPTION 'Every Packslip Details row requires a valid Packslip Date';
     END IF;
-    IF (p_batch ? 'trade_non_trade') AND p_batch->'trade_non_trade' = v_item
+    IF v_dataset = 'trade_non_trade'
        AND EXISTS (
          SELECT 1 FROM jsonb_to_recordset(v_rows) AS r(dispatch_date date)
          WHERE r.dispatch_date IS NULL
