@@ -1,5 +1,4 @@
 import React,{useMemo,useState} from "react";
-import * as XLSX from "xlsx";
 
 const clean=v=>String(v??"").replace(/\u00a0/g," ").trim();
 const norm=v=>clean(v).toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -8,7 +7,7 @@ const pad=v=>String(v).padStart(2,"0");
 function isoDate(v){
  let y,m,d;
  if(v instanceof Date&&!Number.isNaN(v.getTime())){y=v.getFullYear();m=v.getMonth()+1;d=v.getDate();}
- else if(typeof v==="number"&&v>0){const x=XLSX.SSF.parse_date_code(v);if(!x)return "";y=x.y;m=x.m;d=x.d;}
+ else if(typeof v==="number"&&v>0){const x=new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000);if(Number.isNaN(x.getTime()))return "";y=x.getUTCFullYear();m=x.getUTCMonth()+1;d=x.getUTCDate();}
  else {const s=clean(v);let x=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);if(x){d=+x[1];m=+x[2];y=+x[3];}else{x=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(!x)return "";y=+x[1];m=+x[2];d=+x[3];}}
  const check=new Date(Date.UTC(y,m-1,d));return check.getUTCFullYear()===y&&check.getUTCMonth()+1===m&&check.getUTCDate()===d?y+"-"+pad(m)+"-"+pad(d):"";
 }
