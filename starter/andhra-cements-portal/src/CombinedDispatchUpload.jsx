@@ -74,7 +74,7 @@ async function readWorkbook(file,kind){
 
 const kinds=[["cement","Cement dispatch"],["clinker","Clinker dispatch"],["under_loading","Under Loading · Packslip Details"],["trade_non_trade","Trade / Non-Trade"]];
 export default function CombinedDispatchUpload({supabase,onUploaded,readOnly=false}){
- const [files,setFiles]=useState({}),[parsed,setParsed]=useState({}),[busy,setBusy]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const [files,setFiles]=useState({}),[parsed,setParsed]=useState({}),[busy,setBusy]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[clearVersion,setClearVersion]=useState(0);
  async function choose(kind,file){setFiles(v=>({...v,[kind]:file||null}));setParsed(v=>({...v,[kind]:null}));setError("");setNotice("");if(!file)return;setBusy(true);try{const p=await readWorkbook(file,kind);setParsed(v=>({...v,[kind]:p}));}catch(e){setError((file.name||kind)+": "+(e.message||"Unable to read workbook."));}finally{setBusy(false);}}
  const selected=kinds.filter(([k])=>files[k]);
  const rowCount=selected.reduce((n,[k])=>n+(parsed[k]?.rows.length||0),0);
@@ -110,16 +110,16 @@ export default function CombinedDispatchUpload({supabase,onUploaded,readOnly=fal
    if(!data?.success||!data?.atomic)throw Error("Database did not confirm an atomic combined import.");
    const lines=Object.entries(data.datasets||{}).map(([key,v])=>key+": "+(v.duplicate_file?"exact file already imported":(v.saved_rows??0)+" saved; "+(v.archived_source_rows??v.saved_rows??0)+" source rows archived"+(v.snapshot_replaced?"; current Packslip snapshot replaced":"")));
    setNotice("Combined cloud save completed in one database transaction. "+lines.join(" · "));
-   if(onUploaded)await onUploaded();
+   if(onUploaded){try{await onUploaded();}catch(refreshError){setError("The files were saved successfully, but the report view could not refresh automatically. Refresh the page to view the saved data.");}}
   }catch(e){setError(e?.message||"Combined dispatch save failed. The database transaction was rolled back.");}
   finally{setSaving(false);}
  }
- function clear(){setFiles({});setParsed({});setError("");setNotice("");}
+ function clear(){setFiles({});setParsed({});setClearVersion(v=>v+1);setError("");setNotice("");}
  return <div className="panel">
   <div className="panel-title"><h3>Upload Dispatch Reports</h3><span className="pill">Single atomic cloud save</span></div>
   <p className="muted">Select any combination of source workbooks. All selected files are validated together and submitted through one Save to Cloud action. If any selected dataset fails database validation, the complete transaction is rolled back.</p>
   <div className="alert info">Cement values remain authoritative. Trade/Non-Trade only supplements blank operational fields and never adds dispatch quantity. Packslip Details is stored separately from Weighbridge Pending / Outside Gate.</div>
-  {kinds.map(([kind,label])=><div className="panel" key={kind}><label>{label}<input type="file" accept=".xls,.xlsx" onChange={e=>choose(kind,e.target.files?.[0]||null)}/></label>{files[kind]&&<p className="muted">Selected: {files[kind].name} {parsed[kind]?"· "+parsed[kind].rows.length+" rows · "+parsed[kind].sheet:"· validating…"}</p>}
+  {kinds.map(([kind,label])=><div className="panel" key={kind}><label>{label}<input key={clearVersion+"-"+kind} type="file" accept=".xls,.xlsx" onChange={e=>choose(kind,e.target.files?.[0]||null)}/></label>{files[kind]&&<p className="muted">Selected: {files[kind].name} {parsed[kind]?"· "+parsed[kind].rows.length+" rows · "+parsed[kind].sheet:"· validating…"}</p>}
    {parsed[kind]&&<div className="table-scroll"><table><thead><tr><th>Excel row</th><th>{kind==="under_loading"?"Packslip No":"Invoice No"}</th><th>{kind==="clinker"?"Invoice / Shipped date":kind==="under_loading"?"Packslip date":"Dispatch date"}</th><th>Qty MT</th><th>Validation</th></tr></thead><tbody>{parsed[kind].rows.slice(0,8).map(r=><tr key={r.excelRow}><td>{r.excelRow}</td><td>{r.key}</td><td>{r.payload.dispatch_date||r.payload.packslip_date||r.payload.invoice_date||"—"}</td><td>{r.payload.qty??"—"}</td><td>{r.issues.join("; ")||"OK"}</td></tr>)}</tbody></table></div>}
   </div>)}
   {selected.length>0&&<div className="stats-grid"><div className="stat-card"><span>Selected datasets</span><strong>{selected.length}</strong></div><div className="stat-card"><span>Total source rows</span><strong>{rowCount}</strong></div><div className="stat-card"><span>Dispatch rows · Cement + Clinker</span><strong>{dispatchRows}</strong></div><div className="stat-card"><span>Packslip Details rows</span><strong>{packslipRows}</strong></div><div className="stat-card"><span>Report date range</span><strong>{allDates.length?allDates[0]+" to "+allDates[allDates.length-1]:"—"}</strong></div><div className="stat-card"><span>Products</span><strong>{allProducts.length?allProducts.join(", "):"—"}</strong></div><div className="stat-card"><span>Rows with issues</span><strong>{issueCount}</strong></div><div className="stat-card"><span>Trade/Non-Trade matches</span><strong>{parsed.cement&&parsed.trade_non_trade?tradeMismatch?"Mismatch":"One-to-one":"—"}</strong></div>{tradeAudit&&<><div className="stat-card"><span>Trade date differences</span><strong>{tradeAudit.dateDifferences}</strong></div><div className="stat-card"><span>Trade item differences</span><strong>{tradeAudit.itemDifferences}</strong></div><div className="stat-card"><span>Trade Qty differences</span><strong>{tradeAudit.qtyDifferences}</strong></div></>}</div>}
