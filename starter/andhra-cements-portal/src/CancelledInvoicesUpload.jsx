@@ -1,13 +1,12 @@
 import React, { useMemo, useState } from "react";
-import * as XLSX from "xlsx";
 
 const clean = v => String(v ?? "").replace(/\u00a0/g, " ").trim();
 const norm = v => clean(v).toLowerCase().replace(/[^a-z0-9]/g, "");
 const isoDate = v => {
   if (v instanceof Date && !Number.isNaN(v.getTime())) return [v.getFullYear(),String(v.getMonth()+1).padStart(2,"0"),String(v.getDate()).padStart(2,"0")].join("-");
   if (typeof v === "number" && v > 0) {
-    const d = XLSX.SSF.parse_date_code(v);
-    if (d) return [d.y,String(d.m).padStart(2,"0"),String(d.d).padStart(2,"0")].join("-");
+    const d=new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000);
+    if(!Number.isNaN(d.getTime()))return [d.getUTCFullYear(),String(d.getUTCMonth()+1).padStart(2,"0"),String(d.getUTCDate()).padStart(2,"0")].join("-");
   }
   const s = clean(v);
   let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
@@ -26,6 +25,7 @@ export default function CancelledInvoicesUpload({ supabase, isAdmin, onUploaded 
     setFile(selected); setRows([]); setError(""); setMessage("");
     if (!selected) return;
     try {
+      const xlsxModule=await import("xlsx");const XLSX=xlsxModule.default??xlsxModule;
       const wb = XLSX.read(await selected.arrayBuffer(),{type:"array",cellDates:true});
       let matrix=null, headerIndex=-1;
       for (const name of wb.SheetNames) {
