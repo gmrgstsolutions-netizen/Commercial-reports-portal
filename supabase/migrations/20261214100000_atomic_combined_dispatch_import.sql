@@ -219,7 +219,7 @@ BEGIN
       RAISE EXCEPTION 'Each Packslip row requires packslip number, positive quantity, source row number and original source payload';
     END IF;
     IF EXISTS (
-      SELECT upper(regexp_replace(btrim(packslip_no),'[[:space:]]+','','g'))
+      SELECT upper(regexp_replace(btrim(replace(packslip_no,chr(160),' ')),'[[:space:]]+','','g'))
       FROM jsonb_to_recordset(v_rows) AS r(packslip_no text)
       GROUP BY 1 HAVING count(*) > 1
     ) THEN
@@ -255,7 +255,7 @@ BEGIN
         truck_no,qty,item_code,packslip_status,source_payload
       )
       SELECT v_sha,r.source_row_number,btrim(r.packslip_no),
-        upper(regexp_replace(btrim(r.packslip_no),'[[:space:]]+','','g')),
+        upper(regexp_replace(btrim(replace(r.packslip_no,chr(160),' ')),'[[:space:]]+','','g')),
         r.packslip_date,NULLIF(btrim(r.truck_no),''),r.qty,
         NULLIF(btrim(r.item_code),''),NULLIF(btrim(r.packslip_status),''),r.source_payload
       FROM jsonb_to_recordset(v_rows) AS r(
@@ -273,7 +273,7 @@ BEGIN
         carrier_code,carrier_name,packslip_status,source_key,source_row_number,source_payload
       )
       SELECT
-        upper(regexp_replace(btrim(r.packslip_no),'[[:space:]]+','','g')),
+        upper(regexp_replace(btrim(replace(r.packslip_no,chr(160),' ')),'[[:space:]]+','','g')),
         btrim(r.packslip_no),r.packslip_date,NULLIF(btrim(r.truck_no),''),
         NULLIF(btrim(r.order_no),''),r.order_date,NULLIF(btrim(r.customer_code),''),
         NULLIF(btrim(r.customer_name),''),NULLIF(btrim(r.city),''),
@@ -311,20 +311,16 @@ BEGIN
     END IF;
     IF EXISTS (
       SELECT 1 FROM jsonb_to_recordset(v_rows) AS r(
-        invoice_no text,source_row_number integer,source_payload jsonb
+        invoice_no text,dispatch_date date,qty numeric,
+        source_row_number integer,source_payload jsonb
       )
       WHERE NULLIF(btrim(r.invoice_no),'') IS NULL
+         OR r.dispatch_date IS NULL
+         OR r.qty IS NULL OR r.qty <= 0
          OR r.source_row_number IS NULL OR r.source_row_number <= 0
          OR jsonb_typeof(r.source_payload) IS DISTINCT FROM 'object'
     ) THEN
-      RAISE EXCEPTION 'Each Trade/Non-Trade row requires invoice number, source row number and original source payload';
-    END IF;
-    IF EXISTS (
-      SELECT upper(regexp_replace(btrim(replace(invoice_no,chr(160),' ')), '[[:space:]]+', '', 'g'))
-      FROM jsonb_to_recordset(v_rows) AS r(invoice_no text)
-      GROUP BY 1 HAVING count(*) > 1
-    ) THEN
-      RAISE EXCEPTION 'Duplicate invoice numbers exist within the Trade/Non-Trade workbook';
+      RAISE EXCEPTION 'Each Trade/Non-Trade row requires invoice, valid dispatch date, positive source Qty, row number and original source payload';
     END IF;
     IF EXISTS (
       SELECT upper(regexp_replace(btrim(replace(invoice_no,chr(160),' ')), '[[:space:]]+', '', 'g'))
