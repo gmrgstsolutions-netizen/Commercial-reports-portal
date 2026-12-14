@@ -112,3 +112,11 @@ This record reflects a read-only staging permission audit and the user's explici
 - The build proves compilation and output generation only. It does not prove browser runtime behavior, actual Excel workbook compatibility, or authenticated upload success. Those require staging browser regression checks.
 - Preview URL: https://commercial-reports-andhra-cements-staging-6khwesue6.vercel.app
 - No database records, schema, permissions, or production environment were changed.
+
+
+## Clinker Dispatch lazy-load correction — 14-Dec-2026
+- A post-build source audit found that `ClinkerDispatchUpload.jsx` still referenced the XLSX global in workbook read/export handlers without defining the dynamic loader. The initial static build did not catch this runtime-only ReferenceError.
+- Added a local dynamic `loadXLSX()` helper and awaited it only when a Clinker workbook is selected or the validated preview workbook is exported.
+- This restores the Clinker workbook preview/export path while keeping XLSX out of the initial portal bundle. No database calls, business rules, or data were changed.
+- Source commit: `4ccd70df8d887f27ac355ac8c1898c0cfb9b9fe3`.
+- A fresh staging build and browser workbook regression test are still required; do not treat the prior READY deployment as containing this correction.
