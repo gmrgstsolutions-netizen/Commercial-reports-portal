@@ -120,3 +120,12 @@ This record reflects a read-only staging permission audit and the user's explici
 - This restores the Clinker workbook preview/export path while keeping XLSX out of the initial portal bundle. No database calls, business rules, or data were changed.
 - Source commit: `4ccd70df8d887f27ac355ac8c1898c0cfb9b9fe3`.
 - A fresh staging build and browser workbook regression test are still required; do not treat the prior READY deployment as containing this correction.
+
+
+## Clinker Dispatch correction — staging build verification (14-Dec-2026)
+- Vercel staging deployment `dpl_7ZJVVp1DUehpH9ZXD1NtAjQx41ah` for commit `4ccd70df8d887f27ac355ac8c1898c0cfb9b9fe3` reached `READY`.
+- Vite 6.4.6 transformed 1,641 modules and completed the build in 7.67 seconds.
+- Output remained stable: main entry 374.57 kB (100.55 kB gzip), spreadsheet vendor 429.52 kB (143.08 kB gzip), ExcelJS vendor 940.20 kB (271.33 kB gzip), Supabase vendor 232.04 kB (60.58 kB gzip), React vendor 143.05 kB (45.82 kB gzip).
+- The Clinker lazy-loader fix compiles successfully. This build does not by itself prove workbook read/export behavior in a browser; that regression test remains pending. ExcelJS chunk-size warning remains unchanged.
+- Preview URL: https://commercial-reports-andhra-cements-staging-j115gjx4t.vercel.app
+- No database or production changes were made.
