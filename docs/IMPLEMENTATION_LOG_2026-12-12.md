@@ -182,3 +182,16 @@ This record reflects a read-only staging permission audit and the user's explici
 - Adds RLS and revokes direct API-role access to all new private tables. No public import RPC is exposed yet; writes are reserved for the future authenticated atomic batch function.
 - Migration is source-controlled only and has NOT been applied to staging or production. No rows or current snapshots were changed.
 - Migration commit: `3cde05250d74f6028be78dc3cbf4ab6635bff9f6`.
+
+
+## 2026-12-14 — Atomic combined dispatch RPC authored (not applied)
+- Added `supabase/migrations/20261214100000_atomic_combined_dispatch_import.sql` defining `public.save_combined_dispatch_import(p_batch jsonb)`.
+- The RPC accepts any selected combination of Cement, Clinker, Packslip Details Under Loading, and Trade/Non-Trade source workbooks. It performs a single role check and validates selected dataset envelopes and uploader date windows before calling any writer.
+- Cement and Clinker continue through their existing source-aware import functions inside the caller's PostgreSQL transaction. An exception from any later dataset aborts the same transaction, including earlier helper writes.
+- Packslip Details is written to the separate archive and current-snapshot tables added in the prior migration. It does not write to or reinterpret `private.weighbridge_under_loading`. A newly imported Packslip file replaces the current Packslip snapshot transactionally while preserving older source files/rows.
+- Trade/Non-Trade is archived as supplementary invoice-keyed source data only; this function does not add its Qty to Cement or overwrite Cement invoice values.
+- Both source datasets use SHA-256 idempotency locks. Packslip matching keys normalize case and whitespace; the source Packslip number is retained.
+- The RPC is `SECURITY DEFINER` only because it must atomically write private tables and invoke existing privileged import helpers; it explicitly verifies the active profile role using `auth.uid()`, fixes its search path, revokes execution from PUBLIC/anon/service_role, and grants only authenticated execution.
+- A follow-up source correction removed an unused numeric-to-integer assignment in Packslip period aggregation.
+- Commits: RPC `b98f4fe3b4efabf70b011497f9e21d60228285e3`; correction `99e551db7c9945d819f88f879e8478e1202ce4bf`.
+- NOT applied to staging or production. No database rows, tables, or reports were changed. Before application, still required: review SQL end-to-end, run staging-only rollback/commit tests with synthetic payloads, inspect Supabase security advisors, then implement the combined UI payload builder and single Save to Cloud action.
