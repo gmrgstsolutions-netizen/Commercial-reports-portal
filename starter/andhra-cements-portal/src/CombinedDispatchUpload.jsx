@@ -80,7 +80,7 @@ export default function CombinedDispatchUpload({supabase,onUploaded,readOnly=fal
  const rowCount=selected.reduce((n,[k])=>n+(parsed[k]?.rows.length||0),0);
  const issueCount=selected.reduce((n,[k])=>n+(parsed[k]?.rows.filter(r=>r.issues.length).length||0),0);
  const ready=selected.length>0&&!busy&&!saving&&selected.every(([k])=>parsed[k]&&parsed[k].rows.length<=10000&&parsed[k].rows.every(r=>!r.issues.length));
- const invoiceKey=v=>clean(v).replace(/\\s+/g,"").toUpperCase();
+ const invoiceKey=v=>clean(v).replace(/\s+/g,"").toUpperCase();
  const tradeMismatch=Boolean(parsed.cement&&parsed.trade_non_trade&&(
   parsed.cement.rows.length!==parsed.trade_non_trade.rows.length||
   parsed.cement.rows.some(r=>!parsed.trade_non_trade.rows.some(t=>invoiceKey(t.key)===invoiceKey(r.key)))
