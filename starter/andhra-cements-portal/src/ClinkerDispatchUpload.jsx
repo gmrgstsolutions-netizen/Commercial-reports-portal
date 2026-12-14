@@ -42,7 +42,9 @@ export default function ClinkerDispatchUpload({supabase,onUploaded,readOnly=fals
    const bad=out.filter(x=>x.issues.length).length;setNotice("Sheet: "+sheet+" · "+out.length+" rows · "+(out.length-bad)+" valid · "+bad+" with issues.");
   }catch(e){setError(e.message||"Unable to read workbook.");}
  }
- const valid=useMemo(()=>rows.filter(r=>!r.issues.length),[rows]),canExport=rows.length>0&&valid.length===rows.length;
+ const valid=useMemo(()=>rows.filter(r=>!r.issues.length),[rows]);
+ const duplicateInvoices=useMemo(()=>{const grouped=new Map();rows.forEach(r=>{if(!r.key)return;const list=grouped.get(r.key)||[];list.push(r.excelRow);grouped.set(r.key,list);});return [...grouped.entries()].filter(([,lineNumbers])=>lineNumbers.length>1).map(([invoiceNo,lineNumbers])=>({invoiceNo,lineNumbers}));},[rows]);
+ const canExport=rows.length>0&&valid.length===rows.length;
  const canSave=canExport&&rows.length<=10000&&!readOnly&&!!supabase?.rpc&&!isSaving;
  const sourceValue=(row,key)=>{const h=headers.find(x=>norm(x)===norm(key));return h?row.source[h]??"":"";};
  async function saveToCloud(){
@@ -92,9 +94,9 @@ export default function ClinkerDispatchUpload({supabase,onUploaded,readOnly=fals
   <label>Choose Clinker Dispatch workbook<input type="file" accept=".xls,.xlsx" onChange={e=>readFile(e.target.files?.[0]||null)}/></label>
   {file&&<p className="muted">Selected: {file.name}</p>}{notice&&<div className="alert success">{notice}</div>}{error&&<div className="alert error">{error}</div>}
   {rows.length>0&&<><div className="stats-grid"><div className="stat-card"><span>Rows detected</span><strong>{rows.length}</strong></div><div className="stat-card"><span>Valid rows</span><strong>{valid.length}</strong></div><div className="stat-card"><span>Rows with issues</span><strong>{rows.length-valid.length}</strong></div></div>
+   {duplicateInvoices.length>0&&<div className="alert error"><strong>Duplicate invoice numbers found ({duplicateInvoices.length}).</strong><p>Each Clinker invoice must appear only once. Correct these entries in the source workbook, save it, and select the corrected file again.</p><ul>{duplicateInvoices.slice(0,100).map(d=><li key={d.invoiceNo}>Invoice {d.invoiceNo} — Excel rows {d.lineNumbers.join(", ")}</li>)}</ul>{duplicateInvoices.length>100&&<p>Showing the first 100 duplicate invoice numbers.</p>}</div>}
    <div className="table-scroll"><table><thead><tr>{["Excel row","Invoice No","InvoiceDate · Report date","Shippeddate · Separate","ItemCode","Qty MT","Vehicle No","Validation"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{rows.slice(0,30).map(r=><tr key={r.excelRow}><td>{r.excelRow}</td><td>{r.original}</td><td>{r.invoiceDate||"—"}</td><td>{r.shippedDate||"—"}</td><td>{r.item}</td><td>{r.qty??"—"}</td><td>{r.vehicle||"—"}</td><td>{r.issues.join("; ")||"OK"}</td></tr>)}</tbody></table></div>
-   {rows.length>30&&<p className="muted">First 30 rows shown; all rows are validated and included in the export.</p>}
-   <p className="muted">Duplicate invoice numbers block export. Correct the source workbook and select it again.</p>
+   {rows.length>30&&<p className="muted">First 30 rows are displayed. All {rows.length} rows have been checked; only a fully valid workbook can be exported or saved to cloud.</p>}
    <div className="button-row">
     <button className="primary" disabled={!canSave} onClick={saveToCloud}>{isSaving?"Saving to cloud…":"Save to Cloud"}</button>
     <button className="secondary" disabled={!canExport} onClick={exportFile}>Download validated import workbook</button>
