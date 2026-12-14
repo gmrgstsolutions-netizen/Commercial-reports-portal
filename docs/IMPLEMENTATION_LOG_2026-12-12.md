@@ -156,3 +156,11 @@ This record reflects a read-only staging permission audit and the user's explici
 - Output: main entry 376.95 kB (100.94 kB gzip); spreadsheet vendor 429.52 kB (143.08 kB gzip); ExcelJS 940.20 kB (271.33 kB gzip); Supabase 232.04 kB (60.58 kB gzip); React 143.05 kB (45.82 kB gzip).
 - Preview URL: https://commercial-reports-andhra-cements-staging-joa9atslo.vercel.app
 - Build verification does not substitute for a signed-in browser upload. The user should test the Save to Cloud button with the intended Clinker workbook and confirm saved/archive counts.
+
+
+## 2026-12-14 — Clinker duplicate-invoice validation clarity
+- Updated `starter/andhra-cements-portal/src/ClinkerDispatchUpload.jsx` to group repeated Clinker invoice numbers and display each duplicate invoice with every Excel row number where it occurs.
+- Replaced the misleading “all rows are validated and included in the export” message with an accurate statement that all rows are checked and export/cloud save require a fully valid workbook.
+- Duplicate invoice numbers remain blocking because the Clinker dispatch import is one row per invoice; no duplicate records are silently discarded or merged.
+- Git commit: `2866775d5f1c189614a370f0e82d1b3b61143602`.
+- This is a source-code-only validation/UI correction. No database migration, staging data change, or production change was made.
