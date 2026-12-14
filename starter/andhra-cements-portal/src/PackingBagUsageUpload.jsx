@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from "react";
-import * as XLSX from "xlsx";
 import { FileSpreadsheet, UploadCloud, RefreshCw } from "lucide-react";
 
 function isoDate(v) {
@@ -9,7 +8,7 @@ function isoDate(v) {
     return [String(yy),String(mm).padStart(2,"0"),String(dd).padStart(2,"0")].join("-");
   };
   if(v instanceof Date&&!Number.isNaN(v.getTime()))return format(v.getUTCFullYear(),v.getUTCMonth()+1,v.getUTCDate());
-  if(typeof v==="number"&&v>0){const d=XLSX.SSF.parse_date_code(v);if(d)return format(d.y,d.m,d.d);}
+  if(typeof v==="number"&&v>0){const d=new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000);if(!Number.isNaN(d.getTime()))return format(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());}
   const s=String(v??"").trim();let m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
   if(m)return format(m[3],m[2],m[1]);
   m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
@@ -38,7 +37,8 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
   const [rows,setRows]=useState([]),[headers,setHeaders]=useState([]);
   const [map,setMap]=useState({date:"",bag:"",consumption:"",damages:"",remarks:""});
   const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
-  function parseSheet(wb,name) {
+  async function parseSheet(wb,name,xlsxModule) {
+    const loaded=xlsxModule || await import("xlsx");const XLSX=loaded.default??loaded;
     const raw=XLSX.utils.sheet_to_json(wb.Sheets[name],{defval:"",raw:true});
     const source=raw.filter(r=>Object.values(r).some(v=>String(v??"").trim()!==""));
     const sourceCols=source.length?Object.keys(source[0]):[];
@@ -78,7 +78,7 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
   }
   async function chooseFile(f) {
     setFile(f);setWorkbook(null);setRows([]);setHeaders([]);setMessage("");setError("");
-    try { const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true}); if(!wb.SheetNames.length) throw new Error("No worksheet found.");setWorkbook(wb);setSheet(wb.SheetNames[0]);parseSheet(wb,wb.SheetNames[0]); }
+    try { const xlsxModule=await import("xlsx");const XLSX=xlsxModule.default??xlsxModule;const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true}); if(!wb.SheetNames.length) throw new Error("No worksheet found.");setWorkbook(wb);setSheet(wb.SheetNames[0]);await parseSheet(wb,wb.SheetNames[0],XLSX); }
     catch(e){setError("Unable to read file: "+e.message);}
   }
   const mapped=useMemo(()=>rows.map((r,i)=>{
@@ -124,7 +124,7 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
       {error&&<div className="alert error">{error}</div>}{message&&<div className="alert success">{message}</div>}
       {workbook&&<div className="mapping-panel">
         <h3>1. Worksheet and column mapping</h3>
-        <label>Worksheet<select value={sheet} onChange={e=>{setSheet(e.target.value);parseSheet(workbook,e.target.value);}}>{workbook.SheetNames.map(n=><option key={n}>{n}</option>)}</select></label>
+        <label>Worksheet<select value={sheet} onChange={e=>{setSheet(e.target.value);void parseSheet(workbook,e.target.value);}}>{workbook.SheetNames.map(n=><option key={n}>{n}</option>)}</select></label>
         <div className="mapping-grid">
           {[["date","Date *"],["bag","Bag Type *"],["consumption","Consumption (NOS) *"],["damages","Damages (NOS) *"],["remarks","Remarks"]].map(([k,label])=><label key={k}>{label}<select value={map[k]} onChange={e=>setMap(v=>({...v,[k]:e.target.value}))}><option value="">— Select column —</option>{headers.map(h=><option key={h} value={h}>{h}</option>)}</select></label>)}
         </div>
