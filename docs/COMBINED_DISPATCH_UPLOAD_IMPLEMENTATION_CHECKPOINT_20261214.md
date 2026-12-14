@@ -36,12 +36,14 @@ Updated `supabase/migrations/20261214100000_atomic_combined_dispatch_import.sql`
   - `save_cement_dispatch_import(p_file jsonb, p_rows jsonb) returns jsonb`
   - `save_clinker_dispatch_import(p_file jsonb, p_rows jsonb) returns jsonb`
 - Synthetic combined RPC dry-run selected all four datasets in one call. Cement, Clinker, Packslip Details and Trade/Non-Trade all returned success. The test transaction was rolled back; subsequent checks found zero test records in operational/source tables.
+- Exact Packslip workbook re-upload returned `duplicate_file=true` without duplicate rows. A different Packslip workbook archived a second immutable source file and replaced the current snapshot with only the newer workbook. The test transaction was rolled back and follow-up checks confirmed zero test archive/snapshot rows remained.
 - Forced a later Trade/Non-Trade source-row primary-key failure after Packslip archive and snapshot writes began. The function call rolled back completely; zero Packslip archive rows, snapshot rows or Trade archive rows remained.
 - Malformed, missing and out-of-window Packslip dates were rejected for the non-admin uploader role.
-- Verified NBSP invoice matching against the established rule: NBSP and ordinary space normalize to the same invoice key; ordinary internal spaces are preserved.
+- Verified NBSP invoice matching against the established `normalizeInvoiceKey` rule: NBSP and ordinary space normalize to the same invoice key; ordinary internal spaces and punctuation are preserved. Client preview and server-side matching now use the same rule.
+- Combined uploader preview now displays reporting date range, product list, Cement+Clinker dispatch row count, Packslip row count, and Trade/Non-Trade date/item/Qty difference counts; Cement remains authoritative.
 - Verified RPC privileges: authenticated can execute; anon and service_role cannot.
 - Newly created Packslip and Trade tables remain empty after dry-run tests. No staging business data was changed.
-- Latest preview build for commit `ac17f17` was READY at `https://commercial-reports-andhra-cements-staging-mino6dj1z.vercel.app`; subsequent invoice-key correction commits triggered a newer preview build which still needs status confirmation.
+- Latest preview build for commit `16211851` is building at `https://commercial-reports-andhra-cements-staging-3hslhnzbl.vercel.app`; final READY status still needs confirmation.
 - Production remains read-only and untouched.
 
 ## Current remaining validation
