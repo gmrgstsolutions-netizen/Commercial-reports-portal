@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useRef,useState} from "react";
-import * as XLSX from "xlsx";
+async function loadXLSX(){const module=await import("xlsx");return module.default??module;}
 const CATS=["Mechanical","Electrical","Instrumentation","Operational","Planned"];
 const STAFF=["Packer Operator","Loading Operator","Bulk Loading Operator","Belt Helper","Packing PLC Operator","Truck Loading Supervisor","Shift Incharge","Housekeeping Helper"];
 const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");};
@@ -118,7 +118,8 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
   return {packer:pc==="P1"?"Packer 1":pc==="P2"?"Packer 2":"Packer 3",counter:cn,shift:sh,...truckQuantitySummary(list)};
  });
  function durationText(seconds){const n=Math.max(0,Math.round(Number(seconds||0))),h=Math.floor(n/3600),m=Math.floor((n%3600)/60),sec=n%60;return [h,m,sec].map(v=>String(v).padStart(2,"0")).join(":");}
- function downloadPackerReport(){
+ async function downloadPackerReport(){
+    const XLSX=await loadXLSX();
   if(!packerReportRows.length){setNotice("No Packer Report records to download.");return;}
   const columns=x=>({"Loading Sessions":x.sessions,"No. of Trucks Loaded":x.trucks,"Unclassified Sessions":x.unclassified,"Loading Duration":durationText(x.durationSeconds),"OPC Yellow (MT)":x.opcYellow,"OPC White (MT)":x.opcWhite,"PPC Yellow (MT)":x.ppcYellow,"PPC White (MT)":x.ppcWhite,"PPC Laminated (MT)":x.ppcLaminated,"Total Quantity (MT)":x.quantityMt});
   const summary=packerSummary.map(x=>({"Packer":x.label,...columns(x)}));
@@ -146,6 +147,7 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
    return m[3]+"-"+String(m[1]).padStart(2,"0")+"-"+String(m[2]).padStart(2,"0")+"T"+String(h).padStart(2,"0")+":"+m[5]+":"+String(m[6]||"00").padStart(2,"0");
   }
   async function previewPackslipFile(file){
+    const XLSX=await loadXLSX();
    setPackslipFile(file);setPackslipFileName(file?.name||"");setPackslipPreview([]);setNotice("");if(!file)return;
    try{
     const wb=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true});
@@ -170,6 +172,7 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
    }catch(err){setNotice("Packslip upload failed: "+err.message);}finally{setPackslipBusy(false);}
   }
   async function previewBagFile(file){
+    const XLSX=await loadXLSX();
   setBagFile(file);setBagFileName(file?.name||"");setBagPreview([]);setBagMatches([]);setNotice("");
   if(!file)return;
   try{
@@ -285,6 +288,7 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
  async function deleteOvertimeEntry(id){if(!admin)return; if(!confirm("Remove this overtime entry?"))return;const {error}=await supabase.from("pp_overtime_entries").delete().eq("id",id);if(error){setNotice("Unable to remove overtime entry: "+error.message);return;}setNotice("Overtime entry removed.");await loadOvertimeEntries();}
    const wagePeriod=(()=>{const [y,m]=wageMonth.split("-").map(Number);if(!y||!m)return {from:"",to:""};return {from:isoLocalDate(new Date(y,m-1,21)),to:isoLocalDate(new Date(y,m,20))};})();
   async function importWagePayrollWorkbook(file){
+    const XLSX=await loadXLSX();
    if(!file)return;setNotice("");setWagePayrollRows([]);setWagePayrollFileName("");
    try{
     const workbook=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true});
@@ -335,7 +339,8 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
    return {...e,totalDuties,regularDuties,excessDuties,dutyDates,housekeeping,housekeepingDailyRate,housekeepingPay,housekeepingHours,workbookOvertimeHours,excessDutyOvertimeHours,overtimeHours,overtimeDays:Number((overtimeHours/8).toFixed(2)),monthlySalary,otherAllowance,professionalTax,basic,hra,wa,salary,allowance,gross,employeePf,employeeEsi,deductions,netPayable,totalOvertimeAmount,employerPf,employerEsi,totalPayable:housekeeping?housekeepingPay:netPayable+totalOvertimeAmount};
   });
   const wageMonthTotals={totalDuties:wageMonthRegister.reduce((n,e)=>n+e.totalDuties,0),regularDuties:wageMonthRegister.reduce((n,e)=>n+e.regularDuties,0),excessDuties:wageMonthRegister.reduce((n,e)=>n+e.excessDuties,0),overtimeHours:wageMonthRegister.reduce((n,e)=>n+e.overtimeHours,0),gross:wageMonthRegister.reduce((n,e)=>n+e.gross,0),netPayable:wageMonthRegister.reduce((n,e)=>n+e.netPayable,0),overtimeAmount:wageMonthRegister.reduce((n,e)=>n+e.totalOvertimeAmount,0),totalPayable:wageMonthRegister.reduce((n,e)=>n+e.totalPayable,0),employerCost:wageMonthRegister.reduce((n,e)=>n+e.employerPf+e.employerEsi,0)};
-  function downloadWageMonthReport(){
+  async function downloadWageMonthReport(){
+    const XLSX=await loadXLSX();
    if(!wageMonthRegister.length){setNotice("No employee records to download.");return;}
    const rows=wageMonthRegister.map((e,i)=>({"S.No.":i+1,"Employee Code":e.employee_code||"","Employee Name":e.full_name||"","Designation":e.staff_category||"","Calendar Dates Present":e.dutyDates,"Regular Duty Days":e.regularDuties,"Excess Duty Days":e.excessDuties,"Total Duty Shifts":e.totalDuties,"Monthly Salary":e.monthlySalary,"Other Allowance":e.otherAllowance,"Basic Pay":e.basic,"HRA":e.hra,"W.A.":e.wa,"Salary Payable":e.salary,"Other Allowance Payable":e.allowance,"Gross Wages":e.gross,"Employee PF 12%":e.employeePf,"Employee ESI 0.75%":e.employeeEsi,"PT":e.professionalTax,"Total Deduction":e.deductions,"Net Wages":e.netPayable,"Workbook OT Hours":e.workbookOvertimeHours,"Excess Duty OT Hours":e.excessDutyOvertimeHours,"Housekeeping OT Hours":e.housekeepingHours,"Total OT Hours":e.overtimeHours,"OT Amount":e.totalOvertimeAmount,"Total Payable":e.totalPayable,"Employer PF 13%":e.employerPf,"Employer ESI 3.25%":e.employerEsi}));
    const ws=XLSX.utils.json_to_sheet(rows);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Wage Month Attendance");XLSX.writeFile(wb,"Wage-Month-Attendance-"+wagePeriod.from+"-to-"+wagePeriod.to+".xlsx");
@@ -386,7 +391,8 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
   overtimeHours:filteredAttendanceRegister.reduce((n,e)=>n+e.overtimeHours,0),
   overtimeDays:Number((filteredAttendanceRegister.reduce((n,e)=>n+e.overtimeHours,0)/8).toFixed(2))
  };
- function downloadAttendanceReport(){
+ async function downloadAttendanceReport(){
+    const XLSX=await loadXLSX();
   if(!filteredAttendanceRegister.length){setNotice("No employee records to download.");return;}
   const dateHeaders=attendanceRegisterDates.map(d=>d.slice(8,10)+"-"+d.slice(5,7));
   const rows=filteredAttendanceRegister.map((e,i)=>{const row={"S.No.":i+1,"Employee Code":e.employee_code||"","Employee Name":e.full_name||"","Designation":e.staff_category||""};attendanceRegisterDates.forEach((d,j)=>{const shifts=(e.byDate[d]||[]).map(x=>x.shift_code).sort();row[dateHeaders[j]]=shifts.join(" + ");});row["Actual Duty Days"]=e.actualDutyDays;row["Extra Duty Days"]=e.extraDutyDays;row["Total Attended Days"]=e.presentDays;row["Total Duties"]=e.duties;row["Overtime Hours"]=e.overtimeHours;row["Overtime Days (Overtime Hours / 8)"]=e.overtimeDays;return row;});
@@ -398,6 +404,7 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
   XLSX.writeFile(wb,"Packing-Plant-Attendance-Register-"+reportFrom+"-to-"+reportTo+".xlsx");
  }
  async function readEmployeeFile(file){
+    const XLSX=await loadXLSX();
   if(!file)return;setNotice("");setEmployeeFile(file.name);setEmployeeImportRows([]);
   try{
    const buffer=await file.arrayBuffer();const wb=XLSX.read(buffer,{type:"array",cellDates:false});
@@ -422,6 +429,7 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
  }
 
  async function readAttendanceFile(file){
+    const XLSX=await loadXLSX();
   if(!file)return;setAttendanceFile(file.name);setAttendanceImportRows([]);setNotice("");
   try{
    const wb=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true});
