@@ -148,3 +148,11 @@ This record reflects a read-only staging permission audit and the user's explici
 - No actual workbook rows have been uploaded yet. The user must use Save to Cloud on the staging preview and confirm the returned counts. Browser end-to-end upload testing remains pending.
 - The previously source-controlled `20261212000400_clinker_customer_report_invoice_date.sql` migration remains unapplied. It separately changes invoice-linked customer OD / MTD / YTD date calculations to use `InvoiceDate`; it was not included in this upload migration.
 - No production database, production portal, or production data was changed.
+
+
+### Staging build verification — Clinker cloud-save UI (14-Dec-2026)
+- Vercel deployment `dpl_CCMq4vX52wP8a4SyQbtUjqDxcW64` for branch commit `59f2dd9073dee8ccba513ecaf55b5b79f4c2ce3f` reached `READY`.
+- Build: Vite 6.4.6, 1,641 modules, 6.95 seconds.
+- Output: main entry 376.95 kB (100.94 kB gzip); spreadsheet vendor 429.52 kB (143.08 kB gzip); ExcelJS 940.20 kB (271.33 kB gzip); Supabase 232.04 kB (60.58 kB gzip); React 143.05 kB (45.82 kB gzip).
+- Preview URL: https://commercial-reports-andhra-cements-staging-joa9atslo.vercel.app
+- Build verification does not substitute for a signed-in browser upload. The user should test the Save to Cloud button with the intended Clinker workbook and confirm saved/archive counts.
