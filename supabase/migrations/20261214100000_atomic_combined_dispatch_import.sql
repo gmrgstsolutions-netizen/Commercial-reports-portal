@@ -128,9 +128,9 @@ BEGIN
         'message','This exact Packslip Details workbook was already imported'
       ));
     ELSE
-      SELECT min(packslip_date),max(packslip_date),sum(qty)
-        INTO v_from,v_to,v_saved
-      FROM jsonb_to_recordset(v_rows) AS r(packslip_date date,qty numeric);
+      SELECT min(packslip_date),max(packslip_date)
+        INTO v_from,v_to
+      FROM jsonb_to_recordset(v_rows) AS r(packslip_date date);
       INSERT INTO private.dispatch_under_loading_source_files(
         source_key,source_file_name,source_sheet_name,source_headers,row_count,
         period_from,period_to,total_qty,uploaded_by
