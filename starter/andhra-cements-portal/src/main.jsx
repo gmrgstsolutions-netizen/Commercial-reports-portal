@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { createClient } from "@supabase/supabase-js";
-import * as XLSX from "xlsx";
-import * as XLSXStyle from "xlsx-js-style";
-import ExcelJS from "exceljs";
 import { LogOut, UploadCloud, FileSpreadsheet, LayoutDashboard, History, ShieldCheck, RefreshCw, Code2, GitPullRequest, Workflow, Trash2, Download, Share2 } from "lucide-react";
 import "./style.css";
+
+async function loadXLSX() { const module = await import("xlsx"); return module.default ?? module; }
+async function loadExcelJS() { const module = await import("exceljs"); return module.default ?? module; }
 import logoBase64 from "./andhra-cements-logo.txt?raw";
 import PackingPlantConnected from "./PackingPlantConnected.jsx";
 import PackingPlantRegistersConnected from "./PackingPlantRegistersConnected.jsx";
@@ -363,6 +363,7 @@ function App() {
 
   async function downloadPackingBagLedgerExcel() {
     if (!filteredBagLedgerRows.length) return;
+    const ExcelJS=await loadExcelJS();
     const wb=new ExcelJS.Workbook(); wb.creator="Andhra Cements Commercial Operations";
     wb.subject="Packing Bags Daily Stock Ledger"; wb.title="Packing Bags Daily Stock Ledger";
     const ws=wb.addWorksheet("Daily Stock Ledger",{views:[{state:"frozen",xSplit:3,ySplit:4}],pageSetup:{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9,margins:{left:0.2,right:0.2,top:0.35,bottom:0.35,header:0.15,footer:0.15}}});
@@ -379,6 +380,7 @@ function App() {
   }
 
   async function buildPackingBagWorkbook() {
+    const ExcelJS=await loadExcelJS();
     const workbook = new ExcelJS.Workbook();
     workbook.creator = "Andhra Cements Commercial Operations";
     workbook.subject = "Packing Bags Stock Statement";
@@ -501,7 +503,8 @@ function App() {
     }
   }
 
-  function applyWorksheet(wb, name) {
+  async function applyWorksheet(wb, name, xlsxModule) {
+    const XLSX=xlsxModule || await loadXLSX();
     const sheet = wb?.Sheets?.[name];
     if (!sheet) return;
     const rows = XLSX.utils.sheet_to_json(sheet,{defval:"",raw:true});
@@ -514,7 +517,7 @@ function App() {
   }
   async function parseFile(f) {
     setFile(f); setNotice(""); setPreview([]); setAllRows([]); setHeaders([]); setWorkbook(null);
-    try { const data=await f.arrayBuffer(); const wb=XLSX.read(data,{type:"array",cellDates:true}); if(!wb.SheetNames.length) throw new Error("No worksheets were found."); setWorkbook(wb); setSheetName(wb.SheetNames[0]); applyWorksheet(wb,wb.SheetNames[0]); }
+    try { const XLSX=await loadXLSX(); const data=await f.arrayBuffer(); const wb=XLSX.read(data,{type:"array",cellDates:true}); if(!wb.SheetNames.length) throw new Error("No worksheets were found."); setWorkbook(wb); setSheetName(wb.SheetNames[0]); await applyWorksheet(wb,wb.SheetNames[0],XLSX); }
     catch(e) { setNotice("Could not read this workbook: "+e.message); }
   }
   const mappedRows = useMemo(() => {
@@ -717,7 +720,7 @@ function ReportDataView({data}) {
 function SetupScreen(){return <div className="login-wrap"><div className="login-card"><div className="brand-mark">AC</div><h1>Portal setup required</h1><p>Add the Supabase project URL and public anon/publishable key to a local <code>.env</code> file using <code>.env.example</code>. Never use a service-role key in this browser application.</p></div></div>}
 function toISODate(value){
   if(value instanceof Date && !Number.isNaN(value.getTime())) return value.getFullYear()+"-"+String(value.getMonth()+1).padStart(2,"0")+"-"+String(value.getDate()).padStart(2,"0");
-  if(typeof value==="number" && value>0){const d=XLSX.SSF.parse_date_code(value);if(d)return d.y+"-"+String(d.m).padStart(2,"0")+"-"+String(d.d).padStart(2,"0");}
+  if(typeof value==="number" && value>0){const d=new Date(Date.UTC(1899,11,30)+Math.floor(value)*86400000);if(!Number.isNaN(d.getTime()))return d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0")+"-"+String(d.getUTCDate()).padStart(2,"0");}
   const s=String(value??"").trim();if(!s)return "";
   let m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0");
   m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");return "";
