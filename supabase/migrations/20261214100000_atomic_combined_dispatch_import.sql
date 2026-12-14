@@ -1,0 +1,266 @@
+-- ATOMIC COMBINED DISPATCH IMPORT
+-- One authenticated RPC call for any combination of Cement, Clinker,
+-- Packslip Details (Under Loading), and Trade/Non-Trade workbooks.
+-- All helper calls and private source writes participate in this caller transaction.
+-- STAGING-FIRST. Do not apply to production without separate explicit approval.
+
+CREATE OR REPLACE FUNCTION public.save_combined_dispatch_import(p_batch jsonb)
+RETURNS jsonb
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'pg_catalog', 'public', 'private'
+AS $function$
+DECLARE
+  v_role text;
+  v_today date := timezone('Asia/Kolkata', now())::date;
+  v_from date;
+  v_to date;
+  v_item jsonb;
+  v_rows jsonb;
+  v_file jsonb;
+  v_sha text;
+  v_existing text;
+  v_result jsonb := '{}'::jsonb;
+  v_saved integer;
+BEGIN
+  SELECT p.role INTO v_role
+  FROM public.profiles p
+  WHERE p.id = (SELECT auth.uid())
+    AND p.is_active
+    AND p.role IN ('admin', 'dispatch_uploader', 'uploader');
+
+  IF v_role IS NULL THEN
+    RAISE EXCEPTION 'Active dispatch uploader or administrator access required';
+  END IF;
+
+  IF jsonb_typeof(p_batch) IS DISTINCT FROM 'object'
+     OR NOT (p_batch ?| ARRAY['cement','clinker','under_loading','trade_non_trade']) THEN
+    RAISE EXCEPTION 'Select at least one supported dispatch workbook';
+  END IF;
+
+  -- Validate all selected datasets before invoking any writer. This also
+  -- enforces the uploader's India-local date window for Cement, whose legacy
+  -- standalone source-import RPC did not enforce it.
+  FOREACH v_item IN ARRAY ARRAY[
+    p_batch->'cement',
+    p_batch->'clinker',
+    p_batch->'under_loading',
+    p_batch->'trade_non_trade'
+  ] LOOP
+    IF v_item IS NULL OR v_item = 'null'::jsonb THEN CONTINUE; END IF;
+    IF jsonb_typeof(v_item) IS DISTINCT FROM 'object'
+       OR jsonb_typeof(v_item->'file') IS DISTINCT FROM 'object'
+       OR jsonb_typeof(v_item->'rows') IS DISTINCT FROM 'array' THEN
+      RAISE EXCEPTION 'Each selected dataset requires file metadata and a rows array';
+    END IF;
+    IF jsonb_array_length(v_item->'rows') NOT BETWEEN 1 AND 10000
+       OR COALESCE((v_item->'file'->>'row_count')::integer,-1) <> jsonb_array_length(v_item->'rows') THEN
+      RAISE EXCEPTION 'Selected workbook row count is invalid or exceeds 10,000 rows';
+    END IF;
+    v_rows := v_item->'rows';
+    IF v_role <> 'admin' AND EXISTS (
+      SELECT 1
+      FROM jsonb_to_recordset(v_rows) AS r(dispatch_date date, packslip_date date)
+      WHERE COALESCE(r.dispatch_date,r.packslip_date) IS NOT NULL
+        AND COALESCE(r.dispatch_date,r.packslip_date) NOT BETWEEN v_today - 3 AND v_today
+    ) THEN
+      RAISE EXCEPTION 'Dispatch uploaders may upload only today and the previous 3 days';
+    END IF;
+  END LOOP;
+
+  -- Cement: the existing helper archives the full workbook and writes the
+  -- legacy report-facing invoice table. Any error aborts this entire RPC.
+  v_item := p_batch->'cement';
+  IF v_item IS NOT NULL AND v_item <> 'null'::jsonb THEN
+    v_result := v_result || jsonb_build_object(
+      'cement', public.save_cement_dispatch_import(v_item->'file',v_item->'rows')
+    );
+  END IF;
+
+  -- Clinker: the existing helper validates CLN rows, date window, file hash,
+  -- archives original rows, and upserts invoice records in this transaction.
+  v_item := p_batch->'clinker';
+  IF v_item IS NOT NULL AND v_item <> 'null'::jsonb THEN
+    v_result := v_result || jsonb_build_object(
+      'clinker', public.save_clinker_dispatch_import(v_item->'file',v_item->'rows')
+    );
+  END IF;
+
+  -- Packslip Details: distinct from weighbridge pending/outside-gate records.
+  v_item := p_batch->'under_loading';
+  IF v_item IS NOT NULL AND v_item <> 'null'::jsonb THEN
+    v_file := v_item->'file';
+    v_rows := v_item->'rows';
+    v_sha := lower(NULLIF(btrim(v_file->>'sha256'),''));
+    IF NULLIF(btrim(v_file->>'file_name'),'') IS NULL
+       OR NULLIF(btrim(v_file->>'sheet_name'),'') IS NULL
+       OR v_sha !~ '^[0-9a-f]{64}$'
+       OR jsonb_typeof(v_file->'headers') IS DISTINCT FROM 'array' THEN
+      RAISE EXCEPTION 'Packslip Details filename, SHA-256, worksheet and headers are required';
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM jsonb_to_recordset(v_rows) AS r(
+        packslip_no text, packslip_date date, qty numeric,
+        source_row_number integer, source_payload jsonb
+      )
+      WHERE NULLIF(btrim(r.packslip_no),'') IS NULL
+         OR r.qty IS NULL OR r.qty <= 0
+         OR r.source_row_number IS NULL OR r.source_row_number <= 0
+         OR jsonb_typeof(r.source_payload) IS DISTINCT FROM 'object'
+    ) THEN
+      RAISE EXCEPTION 'Each Packslip row requires packslip number, positive quantity, source row number and original source payload';
+    END IF;
+    IF EXISTS (
+      SELECT upper(regexp_replace(btrim(packslip_no),'[[:space:]]+','','g'))
+      FROM jsonb_to_recordset(v_rows) AS r(packslip_no text)
+      GROUP BY 1 HAVING count(*) > 1
+    ) THEN
+      RAISE EXCEPTION 'Duplicate Packslip numbers exist within the selected workbook';
+    END IF;
+
+    PERFORM pg_advisory_xact_lock(hashtext('dispatch_packslip_source_file:'||v_sha));
+    SELECT source_key INTO v_existing
+    FROM private.dispatch_under_loading_source_files WHERE source_key=v_sha;
+
+    IF v_existing IS NOT NULL THEN
+      v_result := v_result || jsonb_build_object('under_loading',jsonb_build_object(
+        'duplicate_file',true,'source_key',v_existing,'saved_rows',0,
+        'message','This exact Packslip Details workbook was already imported'
+      ));
+    ELSE
+      SELECT min(packslip_date),max(packslip_date),sum(qty)
+        INTO v_from,v_to,v_saved
+      FROM jsonb_to_recordset(v_rows) AS r(packslip_date date,qty numeric);
+      INSERT INTO private.dispatch_under_loading_source_files(
+        source_key,source_file_name,source_sheet_name,source_headers,row_count,
+        period_from,period_to,total_qty,uploaded_by
+      ) VALUES (
+        v_sha,btrim(v_file->>'file_name'),btrim(v_file->>'sheet_name'),
+        v_file->'headers',jsonb_array_length(v_rows),
+        COALESCE(v_from,v_today),COALESCE(v_to,v_today),
+        COALESCE((SELECT sum(qty) FROM jsonb_to_recordset(v_rows) AS r(qty numeric)),0),
+        (SELECT auth.uid())
+      );
+
+      INSERT INTO private.dispatch_under_loading_source_rows(
+        source_key,source_row_number,packslip_no,packslip_key,packslip_date,
+        truck_no,qty,item_code,packslip_status,source_payload
+      )
+      SELECT v_sha,r.source_row_number,btrim(r.packslip_no),
+        upper(regexp_replace(btrim(r.packslip_no),'[[:space:]]+','','g')),
+        r.packslip_date,NULLIF(btrim(r.truck_no),''),r.qty,
+        NULLIF(btrim(r.item_code),''),NULLIF(btrim(r.packslip_status),''),r.source_payload
+      FROM jsonb_to_recordset(v_rows) AS r(
+        source_row_number integer,packslip_no text,packslip_date date,
+        truck_no text,qty numeric,item_code text,packslip_status text,source_payload jsonb
+      );
+
+      -- Snapshot replacement is transactional; prior source files and rows
+      -- remain archived. A concurrent 30-minute upload serializes on this lock.
+      PERFORM pg_advisory_xact_lock(hashtext('dispatch_packslip_current_snapshot'));
+      DELETE FROM private.dispatch_under_loading_current;
+      INSERT INTO private.dispatch_under_loading_current(
+        packslip_key,packslip_no,packslip_date,truck_no,order_no,order_date,
+        customer_code,customer_name,city,state_name,district_name,qty,item_code,
+        carrier_code,carrier_name,packslip_status,source_key,source_row_number,source_payload
+      )
+      SELECT
+        upper(regexp_replace(btrim(r.packslip_no),'[[:space:]]+','','g')),
+        btrim(r.packslip_no),r.packslip_date,NULLIF(btrim(r.truck_no),''),
+        NULLIF(btrim(r.order_no),''),r.order_date,NULLIF(btrim(r.customer_code),''),
+        NULLIF(btrim(r.customer_name),''),NULLIF(btrim(r.city),''),
+        NULLIF(btrim(r.state_name),''),NULLIF(btrim(r.district_name),''),r.qty,
+        NULLIF(btrim(r.item_code),''),NULLIF(btrim(r.carrier_code),''),
+        NULLIF(btrim(r.carrier_name),''),NULLIF(btrim(r.packslip_status),''),
+        v_sha,r.source_row_number,r.source_payload
+      FROM jsonb_to_recordset(v_rows) AS r(
+        source_row_number integer,packslip_no text,packslip_date date,
+        truck_no text,order_no text,order_date date,customer_code text,
+        customer_name text,city text,state_name text,district_name text,
+        qty numeric,item_code text,carrier_code text,carrier_name text,
+        packslip_status text,source_payload jsonb
+      );
+      GET DIAGNOSTICS v_saved = ROW_COUNT;
+      v_result := v_result || jsonb_build_object('under_loading',jsonb_build_object(
+        'duplicate_file',false,'source_key',v_sha,'saved_rows',v_saved,
+        'archived_source_rows',jsonb_array_length(v_rows),'snapshot_replaced',true
+      ));
+    END IF;
+  END IF;
+
+  -- Trade/Non-Trade: immutable supplementary archive only. It never writes
+  -- Cement Qty or contributes an additional dispatch quantity.
+  v_item := p_batch->'trade_non_trade';
+  IF v_item IS NOT NULL AND v_item <> 'null'::jsonb THEN
+    v_file := v_item->'file';
+    v_rows := v_item->'rows';
+    v_sha := lower(NULLIF(btrim(v_file->>'sha256'),''));
+    IF NULLIF(btrim(v_file->>'file_name'),'') IS NULL
+       OR NULLIF(btrim(v_file->>'sheet_name'),'') IS NULL
+       OR v_sha !~ '^[0-9a-f]{64}$'
+       OR jsonb_typeof(v_file->'headers') IS DISTINCT FROM 'array' THEN
+      RAISE EXCEPTION 'Trade/Non-Trade filename, SHA-256, worksheet and headers are required';
+    END IF;
+    IF EXISTS (
+      SELECT 1 FROM jsonb_to_recordset(v_rows) AS r(
+        invoice_no text,source_row_number integer,source_payload jsonb
+      )
+      WHERE NULLIF(btrim(r.invoice_no),'') IS NULL
+         OR r.source_row_number IS NULL OR r.source_row_number <= 0
+         OR jsonb_typeof(r.source_payload) IS DISTINCT FROM 'object'
+    ) THEN
+      RAISE EXCEPTION 'Each Trade/Non-Trade row requires invoice number, source row number and original source payload';
+    END IF;
+    IF EXISTS (
+      SELECT upper(btrim(invoice_no))
+      FROM jsonb_to_recordset(v_rows) AS r(invoice_no text)
+      GROUP BY 1 HAVING count(*) > 1
+    ) THEN
+      RAISE EXCEPTION 'Duplicate invoice numbers exist within the Trade/Non-Trade workbook';
+    END IF;
+
+    PERFORM pg_advisory_xact_lock(hashtext('dispatch_trade_source_file:'||v_sha));
+    SELECT source_key INTO v_existing
+    FROM private.dispatch_trade_source_files WHERE source_key=v_sha;
+    IF v_existing IS NOT NULL THEN
+      v_result := v_result || jsonb_build_object('trade_non_trade',jsonb_build_object(
+        'duplicate_file',true,'source_key',v_existing,'saved_rows',0,
+        'message','This exact Trade/Non-Trade workbook was already imported'
+      ));
+    ELSE
+      SELECT min(dispatch_date),max(dispatch_date) INTO v_from,v_to
+      FROM jsonb_to_recordset(v_rows) AS r(dispatch_date date);
+      INSERT INTO private.dispatch_trade_source_files(
+        source_key,source_file_name,source_sheet_name,source_headers,row_count,
+        period_from,period_to,uploaded_by
+      ) VALUES (
+        v_sha,btrim(v_file->>'file_name'),btrim(v_file->>'sheet_name'),
+        v_file->'headers',jsonb_array_length(v_rows),v_from,v_to,(SELECT auth.uid())
+      );
+      INSERT INTO private.dispatch_trade_source_rows(
+        source_key,source_row_number,invoice_no,invoice_key,dispatch_date,qty,
+        sales_channel,source_payload
+      )
+      SELECT v_sha,r.source_row_number,btrim(r.invoice_no),upper(btrim(r.invoice_no)),
+        r.dispatch_date,r.qty,NULLIF(btrim(r.sales_channel),''),r.source_payload
+      FROM jsonb_to_recordset(v_rows) AS r(
+        source_row_number integer,invoice_no text,dispatch_date date,
+        qty numeric,sales_channel text,source_payload jsonb
+      );
+      GET DIAGNOSTICS v_saved = ROW_COUNT;
+      v_result := v_result || jsonb_build_object('trade_non_trade',jsonb_build_object(
+        'duplicate_file',false,'source_key',v_sha,'saved_rows',v_saved,
+        'archived_source_rows',v_saved
+      ));
+    END IF;
+  END IF;
+
+  RETURN jsonb_build_object('success',true,'atomic',true,'datasets',v_result);
+END
+$function$;
+
+REVOKE ALL ON FUNCTION public.save_combined_dispatch_import(jsonb) FROM PUBLIC, anon, service_role;
+GRANT EXECUTE ON FUNCTION public.save_combined_dispatch_import(jsonb) TO authenticated;
+
+COMMENT ON FUNCTION public.save_combined_dispatch_import(jsonb) IS
+  'Single authenticated atomic transaction for selected dispatch source workbooks. Staging-first; includes Cement, Clinker, Packslip Details and Trade/Non-Trade.';
