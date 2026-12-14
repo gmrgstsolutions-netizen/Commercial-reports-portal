@@ -64,11 +64,42 @@ BEGIN
       RAISE EXCEPTION 'Selected workbook row count is invalid or exceeds 10,000 rows';
     END IF;
     v_rows := v_item->'rows';
+    -- A missing date must never bypass the uploader window. Each dataset
+    -- has its own mandatory reporting date; malformed date strings fail the
+    -- jsonb_to_recordset cast and abort this entire transaction.
+    IF (p_batch ? 'cement') AND p_batch->'cement' = v_item
+       AND EXISTS (
+         SELECT 1 FROM jsonb_to_recordset(v_rows) AS r(dispatch_date date)
+         WHERE r.dispatch_date IS NULL
+       ) THEN
+      RAISE EXCEPTION 'Every Cement row requires a valid dispatch date';
+    END IF;
+    IF (p_batch ? 'clinker') AND p_batch->'clinker' = v_item
+       AND EXISTS (
+         SELECT 1 FROM jsonb_to_recordset(v_rows) AS r(dispatch_date date)
+         WHERE r.dispatch_date IS NULL
+       ) THEN
+      RAISE EXCEPTION 'Every Clinker row requires a valid shipped/dispatch date';
+    END IF;
+    IF (p_batch ? 'under_loading') AND p_batch->'under_loading' = v_item
+       AND EXISTS (
+         SELECT 1 FROM jsonb_to_recordset(v_rows) AS r(packslip_date date)
+         WHERE r.packslip_date IS NULL
+       ) THEN
+      RAISE EXCEPTION 'Every Packslip Details row requires a valid Packslip Date';
+    END IF;
+    IF (p_batch ? 'trade_non_trade') AND p_batch->'trade_non_trade' = v_item
+       AND EXISTS (
+         SELECT 1 FROM jsonb_to_recordset(v_rows) AS r(dispatch_date date)
+         WHERE r.dispatch_date IS NULL
+       ) THEN
+      RAISE EXCEPTION 'Every Trade/Non-Trade row requires a valid dispatch date';
+    END IF;
+
     IF v_role <> 'admin' AND EXISTS (
       SELECT 1
       FROM jsonb_to_recordset(v_rows) AS r(dispatch_date date, packslip_date date)
-      WHERE COALESCE(r.dispatch_date,r.packslip_date) IS NOT NULL
-        AND COALESCE(r.dispatch_date,r.packslip_date) NOT BETWEEN v_today - 3 AND v_today
+      WHERE COALESCE(r.dispatch_date,r.packslip_date) NOT BETWEEN v_today - 3 AND v_today
     ) THEN
       RAISE EXCEPTION 'Dispatch uploaders may upload only today and the previous 3 days';
     END IF;
@@ -95,7 +126,7 @@ BEGIN
       SELECT 1
       FROM jsonb_array_elements(v_cement_item->'rows') AS c(value)
       LEFT JOIN jsonb_array_elements(v_trade_item->'rows') AS t(value)
-        ON upper(btrim(replace(c.value->>'invoice_no',chr(160),' '))) = upper(btrim(replace(t.value->>'invoice_no',chr(160),' ')))
+        ON upper(regexp_replace(btrim(replace(c.value->>'invoice_no',chr(160),' ')), '[[:space:]]+', '', 'g')) = upper(regexp_replace(btrim(replace(t.value->>'invoice_no',chr(160),' ')), '[[:space:]]+', '', 'g'))
       WHERE t.value IS NULL
     ) THEN
       RAISE EXCEPTION 'Every Cement invoice must have one matching Trade/Non-Trade invoice';
@@ -135,7 +166,7 @@ BEGIN
       ) INTO v_rows
       FROM jsonb_array_elements(v_item->'rows') AS c(value)
       JOIN jsonb_array_elements(v_trade_item->'rows') AS t(value)
-        ON upper(btrim(replace(c.value->>'invoice_no',chr(160),' '))) = upper(btrim(replace(t.value->>'invoice_no',chr(160),' ')));
+        ON upper(regexp_replace(btrim(replace(c.value->>'invoice_no',chr(160),' ')), '[[:space:]]+', '', 'g')) = upper(regexp_replace(btrim(replace(t.value->>'invoice_no',chr(160),' ')), '[[:space:]]+', '', 'g'));
     END IF;
     v_result := v_result || jsonb_build_object(
       'cement', public.save_cement_dispatch_import(v_item->'file',v_rows)
@@ -277,14 +308,14 @@ BEGIN
       RAISE EXCEPTION 'Each Trade/Non-Trade row requires invoice number, source row number and original source payload';
     END IF;
     IF EXISTS (
-      SELECT upper(btrim(replace(invoice_no,chr(160),' ')))
+      SELECT upper(regexp_replace(btrim(replace(invoice_no,chr(160),' ')), '[[:space:]]+', '', 'g'))
       FROM jsonb_to_recordset(v_rows) AS r(invoice_no text)
       GROUP BY 1 HAVING count(*) > 1
     ) THEN
       RAISE EXCEPTION 'Duplicate invoice numbers exist within the Trade/Non-Trade workbook';
     END IF;
     IF EXISTS (
-      SELECT upper(btrim(invoice_no))
+      SELECT upper(regexp_replace(btrim(replace(invoice_no,chr(160),' ')), '[[:space:]]+', '', 'g'))
       FROM jsonb_to_recordset(v_rows) AS r(invoice_no text)
       GROUP BY 1 HAVING count(*) > 1
     ) THEN
@@ -313,7 +344,7 @@ BEGIN
         source_key,source_row_number,invoice_no,invoice_key,dispatch_date,qty,
         sales_channel,source_payload
       )
-      SELECT v_sha,r.source_row_number,btrim(r.invoice_no),upper(btrim(r.invoice_no)),
+      SELECT v_sha,r.source_row_number,btrim(r.invoice_no),upper(regexp_replace(btrim(replace(r.invoice_no,chr(160),' ')), '[[:space:]]+', '', 'g')),
         r.dispatch_date,r.qty,NULLIF(btrim(r.sales_channel),''),r.source_payload
       FROM jsonb_to_recordset(v_rows) AS r(
         source_row_number integer,invoice_no text,dispatch_date date,
