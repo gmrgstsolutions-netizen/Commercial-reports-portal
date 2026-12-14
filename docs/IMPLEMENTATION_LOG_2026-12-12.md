@@ -164,3 +164,12 @@ This record reflects a read-only staging permission audit and the user's explici
 - Duplicate invoice numbers remain blocking because the Clinker dispatch import is one row per invoice; no duplicate records are silently discarded or merged.
 - Git commit: `2866775d5f1c189614a370f0e82d1b3b61143602`.
 - This is a source-code-only validation/UI correction. No database migration, staging data change, or production change was made.
+
+
+## 2026-12-14 — Combined Dispatch Upload contract
+- Added `docs/COMBINED_DISPATCH_UPLOAD_IMPLEMENTATION_CONTRACT.md` on the feature branch. It defines the single-page/four-selector workflow, one-RPC all-or-nothing transaction requirement, dataset-level validation and archive contracts, role/date enforcement, packslip reconciliation, Trade/Non-Trade enrichment rules and staging acceptance tests.
+- Confirmed from staging SQL definitions that `save_cement_dispatch_import` currently archives Cement source rows and calls the legacy summary writer within its own transaction, but does not enforce the India-local date window. `save_clinker_dispatch_import` does enforce the India-local today-through-previous-three-days window for non-admin users and archives its source rows.
+- Confirmed `get_trade_non_dispatches` is a report-reading function, not a Trade/Non-Trade import API. Confirmed `private.weighbridge_under_loading` is a weighbridge record structure (Pass No / RF Code / first weight etc.) and is not suitable for the Packslip Details workbook.
+- Confirmed the current Dispatch Upload Centre still exposes separate Cement, Clinker and Cement + Trade/Non-Trade screens. Attendance Excel is still Admin-only through Packing Plant Registers.
+- No database changes, imports, data corrections, or deployments were performed in this step. Production remains untouched; the contract is documentation only and does not authorize migration execution.
+- Contract commit: `5dd7f1ec4c089d82824d8a24fa4d68d71d9b9a5f`.
