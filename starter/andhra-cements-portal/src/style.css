@@ -942,7 +942,7 @@ body{background:var(--ac-bg);color:var(--ac-ink)}
 .stat span{font-size:10px;letter-spacing:.25px;text-transform:uppercase}
 .stat b{color:#173e5d;font-size:21px}
 .primary{background:linear-gradient(110deg,#174b73,#1c6b70);box-shadow:0 4px 10px #174b7320}
-.secondary{border:1px solid #dce5ec;background:#f7fafc;color:#254a66}
+.button-row{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}.secondary{border:1px solid #dce5ec;background:#f7fafc;color:#254a66}
 button{transition:filter .15s ease,transform .15s ease}
 button:hover{filter:brightness(.98)}
 .primary:hover,.secondary:hover{transform:translateY(-1px)}
