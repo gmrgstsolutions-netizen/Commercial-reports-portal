@@ -95,7 +95,7 @@ BEGIN
       SELECT 1
       FROM jsonb_array_elements(v_cement_item->'rows') AS c(value)
       LEFT JOIN jsonb_array_elements(v_trade_item->'rows') AS t(value)
-        ON upper(btrim(c.value->>'invoice_no')) = upper(btrim(t.value->>'invoice_no'))
+        ON upper(btrim(replace(c.value->>'invoice_no',chr(160),' '))) = upper(btrim(replace(t.value->>'invoice_no',chr(160),' ')))
       WHERE t.value IS NULL
     ) THEN
       RAISE EXCEPTION 'Every Cement invoice must have one matching Trade/Non-Trade invoice';
@@ -104,7 +104,7 @@ BEGIN
       SELECT 1
       FROM jsonb_array_elements(v_trade_item->'rows') AS t(value)
       LEFT JOIN jsonb_array_elements(v_cement_item->'rows') AS c(value)
-        ON upper(btrim(t.value->>'invoice_no')) = upper(btrim(c.value->>'invoice_no'))
+        ON upper(btrim(replace(t.value->>'invoice_no',chr(160),' '))) = upper(btrim(replace(c.value->>'invoice_no',chr(160),' ')))
       WHERE c.value IS NULL
     ) THEN
       RAISE EXCEPTION 'Every Trade/Non-Trade invoice must have one matching Cement invoice';
@@ -135,7 +135,7 @@ BEGIN
       ) INTO v_rows
       FROM jsonb_array_elements(v_item->'rows') AS c(value)
       JOIN jsonb_array_elements(v_trade_item->'rows') AS t(value)
-        ON upper(btrim(c.value->>'invoice_no')) = upper(btrim(t.value->>'invoice_no'));
+        ON upper(btrim(replace(c.value->>'invoice_no',chr(160),' '))) = upper(btrim(replace(t.value->>'invoice_no',chr(160),' ')));
     END IF;
     v_result := v_result || jsonb_build_object(
       'cement', public.save_cement_dispatch_import(v_item->'file',v_rows)
@@ -275,6 +275,13 @@ BEGIN
          OR jsonb_typeof(r.source_payload) IS DISTINCT FROM 'object'
     ) THEN
       RAISE EXCEPTION 'Each Trade/Non-Trade row requires invoice number, source row number and original source payload';
+    END IF;
+    IF EXISTS (
+      SELECT upper(btrim(replace(invoice_no,chr(160),' ')))
+      FROM jsonb_to_recordset(v_rows) AS r(invoice_no text)
+      GROUP BY 1 HAVING count(*) > 1
+    ) THEN
+      RAISE EXCEPTION 'Duplicate invoice numbers exist within the Trade/Non-Trade workbook';
     END IF;
     IF EXISTS (
       SELECT upper(btrim(invoice_no))
