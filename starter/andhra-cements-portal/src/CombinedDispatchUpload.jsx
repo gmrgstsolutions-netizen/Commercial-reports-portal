@@ -35,7 +35,7 @@ async function readWorkbook(file,kind){
    const original=clean(get(r,"InvNo","Invno")),date=iso(get(r,"Dispatchdate")),product=clean(get(r,"ItemCode","Itemcode")),qty=num(get(r,"Qty")),key=original.toUpperCase();
    if(!key)issues.push("Invoice number missing");if(!date)issues.push("Invalid dispatch date");if(!product)issues.push("Item code missing");if(qty===null||qty<=0)issues.push("Qty must be positive");
    if(key&&seen.has(key))issues.push("Duplicate invoice; first row "+seen.get(key));else if(key)seen.set(key,excelRow);
-   if(kind==="cement")rows.push({excelRow,key,source,issues,payload:{invoice_no:original,dispatch_date:date,product_code:product,qty,source_row_number:excelRow,source_payload:source,
+   if(kind==="cement")rows.push({excelRow,key,source,issues,payload:{invoice_no:original,dispatch_date:date,product_code:product,qty,source_row_number:excelRow,source_payload:source,product_code:clean(get(r,"Itemcode")),
     customer_name:clean(get(r,"Customername","Customer Name","Customer")),warehouse:clean(get(r,"Warehouse","Warehouse Name")),
     sales_channel:clean(get(r,"Saleschannel","Sales Channel","Trade Type","Sales Type")),oa_no:clean(get(r,"OANo","OA No","OANumber","OA Number")),
     packslip_no:clean(get(r,"Packslipno","Packslip No","Pack Slip No","Packslip Number")),vehicle_no:clean(get(r,"VehicleNo","Vehicle Number","Truck No","Truck Number","Vehicle Registration No","Vehicle Reg No","Registration No")),
@@ -85,6 +85,20 @@ export default function CombinedDispatchUpload({supabase,onUploaded,readOnly=fal
   parsed.cement.rows.length!==parsed.trade_non_trade.rows.length||
   parsed.cement.rows.some(r=>!parsed.trade_non_trade.rows.some(t=>invoiceKey(t.key)===invoiceKey(r.key)))
   ));
+ const tradeAudit=parsed.cement&&parsed.trade_non_trade?(()=>{
+  const tradeByKey=new Map(parsed.trade_non_trade.rows.map(r=>[invoiceKey(r.key),r]));
+  let dateDifferences=0,itemDifferences=0,qtyDifferences=0;
+  for(const cRow of parsed.cement.rows){const tRow=tradeByKey.get(invoiceKey(cRow.key));if(!tRow)continue;
+   if(cRow.payload.dispatch_date!==tRow.payload.dispatch_date)dateDifferences++;
+   if(norm(cRow.payload.product_code)!==norm(tRow.payload.product_code))itemDifferences++;
+   if(Number(cRow.payload.qty)!==Number(tRow.payload.qty))qtyDifferences++;
+  }
+  return {dateDifferences,itemDifferences,qtyDifferences};
+ })():null;
+ const allDates=selected.flatMap(([k])=>(parsed[k]?.rows||[]).map(r=>r.payload.dispatch_date||r.payload.packslip_date).filter(Boolean)).sort();
+ const allProducts=[...new Set(selected.flatMap(([k])=>(parsed[k]?.rows||[]).map(r=>r.payload.product_code||r.payload.item_code).filter(Boolean)))].sort();
+ const dispatchRows=["cement","clinker"].reduce((n,k)=>n+(parsed[k]?.rows.length||0),0);
+ const packslipRows=parsed.under_loading?.rows.length||0;
  const canSave=ready&&!tradeMismatch&&!readOnly&&!!supabase?.rpc;
  async function save(){
   if(!canSave)return;setSaving(true);setError("");setNotice("");
@@ -108,9 +122,10 @@ export default function CombinedDispatchUpload({supabase,onUploaded,readOnly=fal
   {kinds.map(([kind,label])=><div className="panel" key={kind}><label>{label}<input type="file" accept=".xls,.xlsx" onChange={e=>choose(kind,e.target.files?.[0]||null)}/></label>{files[kind]&&<p className="muted">Selected: {files[kind].name} {parsed[kind]?"· "+parsed[kind].rows.length+" rows · "+parsed[kind].sheet:"· validating…"}</p>}
    {parsed[kind]&&<div className="table-scroll"><table><thead><tr><th>Excel row</th><th>{kind==="under_loading"?"Packslip No":"Invoice No"}</th><th>{kind==="clinker"?"Invoice / Shipped date":kind==="under_loading"?"Packslip date":"Dispatch date"}</th><th>Qty MT</th><th>Validation</th></tr></thead><tbody>{parsed[kind].rows.slice(0,8).map(r=><tr key={r.excelRow}><td>{r.excelRow}</td><td>{r.key}</td><td>{r.payload.dispatch_date||r.payload.packslip_date||r.payload.invoice_date||"—"}</td><td>{r.payload.qty??"—"}</td><td>{r.issues.join("; ")||"OK"}</td></tr>)}</tbody></table></div>}
   </div>)}
-  {selected.length>0&&<div className="stats-grid"><div className="stat-card"><span>Selected datasets</span><strong>{selected.length}</strong></div><div className="stat-card"><span>Total source rows</span><strong>{rowCount}</strong></div><div className="stat-card"><span>Rows with issues</span><strong>{issueCount}</strong></div><div className="stat-card"><span>Trade/Non-Trade matches</span><strong>{parsed.cement&&parsed.trade_non_trade?tradeMismatch?"Mismatch":"One-to-one":"—"}</strong></div></div>}
+  {selected.length>0&&<div className="stats-grid"><div className="stat-card"><span>Selected datasets</span><strong>{selected.length}</strong></div><div className="stat-card"><span>Total unique source rows</span><strong>{rowCount}</strong></div><div className="stat-card"><span>Dispatch rows · Cement + Clinker</span><strong>{dispatchRows}</strong></div><div className="stat-card"><span>Packslip Details rows</span><strong>{packslipRows}</strong></div><div className="stat-card"><span>Report date range</span><strong>{allDates.length?allDates[0]+" to "+allDates[allDates.length-1]:"—"}</strong></div><div className="stat-card"><span>Products</span><strong>{allProducts.length?allProducts.join(", "):"—"}</strong></div><div className="stat-card"><span>Rows with issues</span><strong>{issueCount}</strong></div><div className="stat-card"><span>Trade/Non-Trade matches</span><strong>{parsed.cement&&parsed.trade_non_trade?tradeMismatch?"Mismatch":"One-to-one":"—"}</strong></div>{tradeAudit&&<><div className="stat-card"><span>Trade date differences</span><strong>{tradeAudit.dateDifferences}</strong></div><div className="stat-card"><span>Trade item differences</span><strong>{tradeAudit.itemDifferences}</strong></div><div className="stat-card"><span>Trade Qty differences</span><strong>{tradeAudit.qtyDifferences}</strong></div></>}</div>}
   {selected.some(([k])=>parsed[k]?.rows.length>8)&&<p className="muted">Preview shows the first 8 rows for each selected workbook; all rows are validated before saving.</p>}
   {tradeMismatch&&<div className="alert error">Cement and Trade/Non-Trade must contain the same unique invoice set before they can be saved together.</div>}
+  {tradeAudit&&(tradeAudit.dateDifferences+tradeAudit.itemDifferences+tradeAudit.qtyDifferences)>0&&<div className="alert warning">Trade/Non-Trade differences detected — Dispatch date: {tradeAudit.dateDifferences}; Item code: {tradeAudit.itemDifferences}; Qty: {tradeAudit.qtyDifferences}. Cement values remain authoritative; supplementary Qty is archived for reconciliation only and is never added to dispatch.</div>}
   {error&&<div className="alert error">{error}</div>}{notice&&<div className="alert success">{notice}</div>}
   <div className="button-row"><button className="primary" disabled={!canSave} onClick={save}>{saving?"Saving all selected files…":"Save to Cloud"}</button><button className="secondary" disabled={saving||selected.length===0} onClick={clear}>Clear selected files</button></div>
   {readOnly&&<div className="alert warning">Preview environment is read-only. The Save to Cloud action is disabled.</div>}
