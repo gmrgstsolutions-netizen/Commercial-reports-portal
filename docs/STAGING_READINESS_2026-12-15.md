@@ -13,20 +13,21 @@ This audit covers only the feature branch and the separate Vercel/Supabase stagi
 
 | Area | Status | Evidence |
 |---|---|---|
-| GitHub feature-branch build | PASS | Commit `5a34f8f821e204b673eff549f961e082c24d2072`; workflow run `49474633087` completed successfully. |
+| GitHub feature-branch build | PASS | Commit `bf1a1641d4e3b5332a2d2cc19e95a86ca7101fdd`; workflow run `49475979361` completed successfully. |
 | CI diagnostics checks | PASS | Edge Function type-check, read-only inventory mapper test, and diagnostics response-contract validation completed successfully. |
 | Portal build | PASS | CI step **Build portal** completed successfully. |
-| Vercel staging preview | READY | Deployment `dpl_7Q6cMTVQWRYR5ZEvkLbhnvMnQ1fy`; preview URL below. |
-| Staging database migrations | APPLIED | Latest recorded migration is `20261215055319_allow_active_uploader_dispatch_report_rpcs`. |
-| Uploader report-RPC role gates | STATIC CHECK PASS | Eight Dispatch report RPC definitions now include active uploader roles. Viewer-specific permission predicates remain for the reports that use them. This verifies stored function definitions, not a real user JWT/browser request. |
+| Vercel staging preview | READY | Deployment `dpl_52nVMNrQWbesVtJe1h1gZf8brTuF`; preview URL below. |
+| Staging database migrations | APPLIED | Latest recorded migration is `20261215060311_allow_active_uploader_under_loading_report`. |
+| Dispatch report-RPC role gates | STATIC CHECK PASS | Eight general Dispatch RPC definitions plus the separate Under Loading RPC now include active uploader roles. Viewer-specific permission predicates remain for the reports that use them. |
+| Under Loading report gate | STATIC CHECK PASS | `get_under_loading_report(date)` now includes active `uploader`, `dispatch_uploader`, and `weighbridge_uploader` roles. |
 | Uploader/admin profile records | PASS | `commercial@andhracements.in` is active with role `uploader`; `gmrgstsolutions@gmail.com` is active with role `admin`. |
 | Key-table RLS | ENABLED | Row Level Security is enabled on the checked report and Packing Plant stoppage tables. |
 | Recent Vercel warning/error logs | No matching entries in prior check | A previous 30-minute preview query returned no warning/error/fatal records. This is not a substitute for browser testing. |
 | Production isolation | PRESERVED | No production migration, data write, or production deployment was performed in this readiness pass. |
 
-Preview: https://commercial-reports-andhra-cements-staging-qfuwnbwko.vercel.app
+Preview: https://commercial-reports-andhra-cements-staging-rb3w2olw0.vercel.app
 
-Deployment inspector: https://vercel.com/gmrgstsolutions-5080/commercial-reports-andhra-cements-staging/7Q6cMTVQWRYR5ZEvkLbhnvMnQ1fy
+Deployment inspector: https://vercel.com/gmrgstsolutions-5080/commercial-reports-andhra-cements-staging/52nVMNrQWbesVtJe1h1gZf8brTuF
 
 ## Staging database migration inventory
 
@@ -38,14 +39,15 @@ The staging project reports these latest migration entries:
 - `20261214115715` — latest Packslip Under Loading report
 - `20261214121230` — active uploader report access helper
 - `20261215055319` — active uploader access for Dispatch report RPCs
+- `20261215060311` — active uploader access for Under Loading report
 
 Earlier migration history includes the staging baseline, access hardening, login security, Cement source archive/import, Clinker cloud import, and Packing Bag receipt audit. Migration presence confirms application to staging, not end-to-end acceptance of every UI workflow.
 
-## Permission correction made in this pass
+## Permission corrections made in this pass
 
-The shared date-access helper had been updated to accept active uploader roles, but several Dispatch report RPCs still had a second, narrower `viewer/admin` check. This caused a role inconsistency: an active uploader could pass the shared helper and still be rejected by the report function.
+The shared date-access helper had been updated to accept active uploader roles, but several Dispatch report RPCs still had additional, narrower `viewer/admin` checks. These checks could reject an active uploader after the shared helper had allowed the request.
 
-A source-controlled staging migration now updates these eight RPCs:
+A source-controlled staging migration updates eight general Dispatch report RPCs:
 
 - `get_state_district_report`
 - `get_trade_non_dispatches`
@@ -56,7 +58,11 @@ A source-controlled staging migration now updates these eight RPCs:
 - `get_transporter_dispatch_report`
 - `get_transporter_day_wise_report`
 
-The standard report checks now include `uploader`, `dispatch_uploader`, and `weighbridge_uploader`. Existing viewer-specific report permission conditions were retained. The migration does not change upload RLS policies or grant additional write permissions.
+A second source-controlled staging migration updates the separately gated `get_under_loading_report`, which is explicitly used by the Dispatch Reports menu.
+
+The standard report checks now include `uploader`, `dispatch_uploader`, and `weighbridge_uploader`. Existing viewer-specific report permission conditions were retained. These migrations do not change upload RLS policies or grant additional write permissions.
+
+The Weighbridge date selector and Pending/Outside report functions already contain active uploader role checks in the inspected definitions. Packing Plant report functions use the active-account check; the Daily Stoppage Reason insert policy permits active `admin` and `uploader` accounts, while edits/deletions remain admin-only.
 
 ## Existing synthetic validation evidence
 
@@ -73,7 +79,7 @@ These were synthetic database tests and must not be described as real workbook a
 
 ## Outstanding operational acceptance gates
 
-1. **Authenticated uploader access:** sign in using the actual `commercial@andhracements.in` browser session on the new preview. Verify Dispatch Reports opens, then test the report-entry screen that previously showed a permission error. Capture the failing request/RPC if any error remains. SQL-only checks have not reproduced the real browser JWT context.
+1. **Authenticated uploader access:** sign in using the actual `commercial@andhracements.in` browser session on the new preview. Verify Dispatch Reports, including Under Loading, opens. Also test the Packing Plant Daily Stoppage Reason Entry screen previously associated with a permission error. Capture the failing request/RPC if any error remains. SQL-only checks have not reproduced the real browser JWT context.
 2. **Real workbook acceptance:** test the user's actual Cement, Clinker, Packslip Details, and Trade/Non-Trade workbooks in staging. Confirm preview row counts, validation messages, one Save to Cloud action, saved counts, and report output. Do not invent or substitute source data.
 3. **Combined upload acceptance:** test each supported selected-file combination, duplicate re-upload, partial source mismatch, and later-dataset failure. Confirm no partial cloud save.
 4. **Dispatch report parity:** reconcile Product-wise, State/District, Invoice-wise, Transporter-wise, Trade/Non-Trade, and Under Loading reports against approved source workbooks and known historical outputs.
