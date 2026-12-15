@@ -4,31 +4,39 @@ Private source repository for the Andhra Cements Commercial Reports portal.
 
 ## Project status
 
-This repository has been created as the dedicated home for the portal source. The existing live ChatGPT Site is a separate deployment and is not automatically connected to this repository. Do not assume a commit here changes the live portal.
+The replacement portal is being developed independently from the existing live ChatGPT Site. The old portal and its data remain separate and untouched.
 
-The original live portal source is unavailable, so this repository is being used to build a separate replacement independently. The starter package is only the initial application shell; Dispatch and Weighbridge must be rebuilt from documented requirements and verified Supabase contracts. The existing live portal remains separate and untouched throughout development.
+The current working branch is `feature/legacy-dispatch-weighbridge-rebuild`. The dedicated Vercel staging project and separate Supabase staging database are configured. The latest feature-branch preview is available at:
+
+**[Open Commercial Reports Andhra Cements — Staging](https://commercial-reports-andhra-cements-staging-c9h962x3n.vercel.app)**
+
+See [Staging Readiness Audit — 15-Dec-2026](docs/STAGING_READINESS_2026-12-15.md) for the verified build/deployment/database status and the remaining operational acceptance gates.
+
+A READY deployment and successful build do not mean that all modules are production-ready. Real authenticated browser tests, real workbook imports, report reconciliation, exports, role checks, and user acceptance remain required.
 
 ## Required modules
 
-- Dispatch Reports — independently rebuild the existing upload, report, filter, and export workflows, then verify output parity against the live portal.
-- Weighbridge Reports — independently rebuild the existing upload, Datewise, Pending, and Card Issue workflows, then verify output parity against the live portal.
-- Packing Plant Reports — complete the eight agreed screens as the third module.
-- Admin-only Portal Maintenance — source access, version history, test/build and publish links.
+- Dispatch Reports — upload, reconciliation, report, filter, and export workflows.
+- Weighbridge Reports — completed, pending, outside-main-gate/card-issue, raw-material, cement, clinker, and scrap reporting.
+- Packing Plant Reports — running hours, stoppage intervals/reasons, performance, registers, attendance, and packing bag stock.
+- Admin-only Portal Maintenance — source access, version history, diagnostics, test/build, and publish links.
 
-## Security rules
+## Security and data rules
 
 - Keep this repository private.
 - Never commit Supabase `service_role` keys, passwords, tokens, production exports, or personal data.
 - Use environment variables for public configuration; keep privileged secrets in the deployment platform's secret store.
 - Enforce Admin/Uploader/Viewer permissions in the backend (RLS/API), not only in the browser UI.
-- Require review and a successful test build before production deployment.
-
-## Deployment status
-
-No public hosting or production deployment is configured yet. The new portal must first be completed and tested in a separate staging deployment. The current live portal and production Supabase data remain unchanged until explicit approval to switch.
+- Preserve production data and the existing portal. No production migration, write, merge, deployment, or portal switch without explicit user approval.
+- Protect the recurring 30-minute upload cycle during any future live-data acceptance test.
+- Require review and successful staging acceptance before a production release.
 
 ## Permanent business rules and report specifications
 
-The approved calculations, upload rules, screen layouts, report columns, mappings, and change-control requirements are maintained in [docs/MASTER_SOURCE_OF_TRUTH.md](docs/MASTER_SOURCE_OF_TRUTH.md). Update that document whenever an approved requirement changes. Keep the executable frontend and Supabase migrations aligned with it; documentation is not a substitute for implementation or deployment verification.
+The approved calculations, upload rules, layouts, report columns, mappings, and change-control requirements are maintained in [docs/MASTER_SOURCE_OF_TRUTH.md](docs/MASTER_SOURCE_OF_TRUTH.md). Update that document whenever an approved requirement changes. Keep executable frontend and Supabase migrations aligned; documentation is not a substitute for implementation or deployment verification.
 
-Recent implementation decisions and source-control records are maintained in [docs/IMPLEMENTATION_LOG_2026-12-12.md](docs/IMPLEMENTATION_LOG_2026-12-12.md). All future lasting work must be committed to this repository, with database changes represented by matching timestamped migrations.
+Recent implementation decisions and source-control records are maintained in [docs/IMPLEMENTATION_LOG_2026-12-12.md](docs/IMPLEMENTATION_LOG_2026-12-12.md) and the dated staging readiness audit.
+
+## Source editing
+
+See [Portal Source Code Editing Guide](docs/PORTAL_SOURCE_CODE_EDITING_GUIDE.md). All lasting source changes must be committed to the feature branch and checked in the staging preview. Production release remains a separate, explicitly approved step.
