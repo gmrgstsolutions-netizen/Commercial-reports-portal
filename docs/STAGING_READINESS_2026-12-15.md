@@ -13,17 +13,20 @@ This audit covers only the feature branch and the separate Vercel/Supabase stagi
 
 | Area | Status | Evidence |
 |---|---|---|
-| GitHub feature-branch build | PASS | Commit `ad067e3d7baa7fc5852d5664154c55747b183055`; workflow run `49283415044` completed successfully. |
+| GitHub feature-branch build | PASS | Commit `5a34f8f821e204b673eff549f961e082c24d2072`; workflow run `49474633087` completed successfully. |
 | CI diagnostics checks | PASS | Edge Function type-check, read-only inventory mapper test, and diagnostics response-contract validation completed successfully. |
 | Portal build | PASS | CI step **Build portal** completed successfully. |
-| Vercel staging preview | READY | Deployment `dpl_H2zZW8R3pbG2duNcgW944SHvaqbm`; preview URL below. |
-| Staging database migrations | APPLIED | Latest recorded migration is `20261214121230` / `20261214150000_allow_active_uploaders_report_access`. |
-| Recent Vercel warning/error logs | No matching entries | Last 30-minute preview query returned no warning/error/fatal records. This is not a substitute for browser testing. |
+| Vercel staging preview | READY | Deployment `dpl_7Q6cMTVQWRYR5ZEvkLbhnvMnQ1fy`; preview URL below. |
+| Staging database migrations | APPLIED | Latest recorded migration is `20261215055319_allow_active_uploader_dispatch_report_rpcs`. |
+| Uploader report-RPC role gates | STATIC CHECK PASS | Eight Dispatch report RPC definitions now include active uploader roles. Viewer-specific permission predicates remain for the reports that use them. This verifies stored function definitions, not a real user JWT/browser request. |
+| Uploader/admin profile records | PASS | `commercial@andhracements.in` is active with role `uploader`; `gmrgstsolutions@gmail.com` is active with role `admin`. |
+| Key-table RLS | ENABLED | Row Level Security is enabled on the checked report and Packing Plant stoppage tables. |
+| Recent Vercel warning/error logs | No matching entries in prior check | A previous 30-minute preview query returned no warning/error/fatal records. This is not a substitute for browser testing. |
 | Production isolation | PRESERVED | No production migration, data write, or production deployment was performed in this readiness pass. |
 
-Preview: https://commercial-reports-andhra-cements-staging-c9h962x3n.vercel.app
+Preview: https://commercial-reports-andhra-cements-staging-qfuwnbwko.vercel.app
 
-Deployment inspector: https://vercel.com/gmrgstsolutions-5080/commercial-reports-andhra-cements-staging/H2zZW8R3pbG2duNcgW944SHvaqbm
+Deployment inspector: https://vercel.com/gmrgstsolutions-5080/commercial-reports-andhra-cements-staging/7Q6cMTVQWRYR5ZEvkLbhnvMnQ1fy
 
 ## Staging database migration inventory
 
@@ -33,9 +36,27 @@ The staging project reports these latest migration entries:
 - `20261214115216` — atomic combined dispatch import
 - `20261214115356` — dispatch invoice-key normalization
 - `20261214115715` — latest Packslip Under Loading report
-- `20261214121230` — active uploader report access
+- `20261214121230` — active uploader report access helper
+- `20261215055319` — active uploader access for Dispatch report RPCs
 
 Earlier migration history includes the staging baseline, access hardening, login security, Cement source archive/import, Clinker cloud import, and Packing Bag receipt audit. Migration presence confirms application to staging, not end-to-end acceptance of every UI workflow.
+
+## Permission correction made in this pass
+
+The shared date-access helper had been updated to accept active uploader roles, but several Dispatch report RPCs still had a second, narrower `viewer/admin` check. This caused a role inconsistency: an active uploader could pass the shared helper and still be rejected by the report function.
+
+A source-controlled staging migration now updates these eight RPCs:
+
+- `get_state_district_report`
+- `get_trade_non_dispatches`
+- `get_invoice_filter_suggestions`
+- `get_invoice_wise_report_v2`
+- `get_month_wise_yearly_report`
+- `get_clinker_customer_report`
+- `get_transporter_dispatch_report`
+- `get_transporter_day_wise_report`
+
+The standard report checks now include `uploader`, `dispatch_uploader`, and `weighbridge_uploader`. Existing viewer-specific report permission conditions were retained. The migration does not change upload RLS policies or grant additional write permissions.
 
 ## Existing synthetic validation evidence
 
@@ -52,7 +73,7 @@ These were synthetic database tests and must not be described as real workbook a
 
 ## Outstanding operational acceptance gates
 
-1. **Authenticated uploader access:** reproduce the user's report-entry permission error using the actual `commercial@andhracements.in` browser session and capture the failing request/RPC. The account is confirmed active with role `uploader`; SQL-only checks have not reproduced the browser JWT context. Do not broaden database permissions without identifying the failing request.
+1. **Authenticated uploader access:** sign in using the actual `commercial@andhracements.in` browser session on the new preview. Verify Dispatch Reports opens, then test the report-entry screen that previously showed a permission error. Capture the failing request/RPC if any error remains. SQL-only checks have not reproduced the real browser JWT context.
 2. **Real workbook acceptance:** test the user's actual Cement, Clinker, Packslip Details, and Trade/Non-Trade workbooks in staging. Confirm preview row counts, validation messages, one Save to Cloud action, saved counts, and report output. Do not invent or substitute source data.
 3. **Combined upload acceptance:** test each supported selected-file combination, duplicate re-upload, partial source mismatch, and later-dataset failure. Confirm no partial cloud save.
 4. **Dispatch report parity:** reconcile Product-wise, State/District, Invoice-wise, Transporter-wise, Trade/Non-Trade, and Under Loading reports against approved source workbooks and known historical outputs.
@@ -65,12 +86,12 @@ These were synthetic database tests and must not be described as real workbook a
 
 ## Known documentation/source follow-ups
 
-- The README deployment paragraph previously said staging hosting was not configured; it is now updated to point to this audit and the actual preview.
+- README deployment information points to this audit and the active staging preview.
 - The master specification's working-branch label is aligned to the current feature branch.
 - A successful CI/Vercel build proves compilation and deployment only. It does not establish that uploads, reports, exports, authentication, or business calculations are fully operational.
 
 ## Readiness decision
 
-**Staging build: ready for controlled user acceptance. Production operations: not yet approved.**
+**Staging build: ready for controlled user acceptance. Dispatch uploader report gates: corrected in staging and statically verified. Production operations: not yet approved.**
 
 The remaining gates require authenticated browser use and real source-workbook reconciliation. Do not label the new portal production-ready until those gates pass and the user accepts the result.
