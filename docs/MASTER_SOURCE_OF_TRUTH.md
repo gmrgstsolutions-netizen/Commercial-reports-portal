@@ -3,7 +3,7 @@
 **Purpose:** This document is the durable requirements baseline for future development. Preserve these approved business rules, calculations, labels, layouts, and workflows when editing the portal, database functions, imports, exports, or Android viewer. Do not ask the user to repeat requirements already recorded here. If a new instruction conflicts with this document, follow the newest explicit user instruction and update this document in the same change.
 
 **Repository:** `gmrgstsolutions-netizen/Commercial-reports-portal`  
-**Working branch:** `source-import/starter-portal-2026-11-21`  
+**Working branch:** `feature/legacy-dispatch-weighbridge-rebuild`  
 **Important:** A Git commit is source history, not a production deployment. Keep migrations, frontend changes, and this specification in sync. Never claim a live change is deployed unless deployment and runtime verification succeeded.
 
 ## 1. Non-negotiable maintenance and data rules
