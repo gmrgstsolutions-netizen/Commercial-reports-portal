@@ -72,3 +72,6 @@ No bag usage, opening balance, receipt, baseline, or stock ledger data was chang
 
 - The Scrap calendar-date parser update passed feature-branch build check run #594.
 - A manual Vercel staging deployment of that code commit was attempted but the Vercel API rejected it because the team's free API deployment quota (>100 deployments/day) is exhausted for 24 hours. No deployment settings or billing were changed. The last confirmed READY deployment still points to commit `0b3dd5582a6225f97f269bd3a0823594d26182a8`, so the new Scrap date-parser change is committed and CI-verified but not yet included in the deployed staging URL.
+
+- Packing-bag stock statement acceptance query covered 23 consecutive dates (18-Nov through 10-Dec-2026), 184 bag/day rows. Verified zero negative closing balances, zero daily formula mismatches, and zero opening-to-prior-closing continuity mismatches.
+- Daily ledger source labels across that range: 5 actual-upload bag/day rows on 18-Nov, 3 rows marked “No actual upload (production excluded)” on 18-Nov, and 176 dispatch-derived rows from 19-Nov through 10-Dec. This confirms the intended historical cutoff and derived period separation; it does not resolve the three missing historical source records.
