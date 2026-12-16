@@ -150,3 +150,34 @@ A source review against the user's previously approved requirements identified t
 ### Readiness decision update
 
 The staging deployment remains available for internal development review, but user acceptance testing should wait until the authentication workflow and Packer allocation priority are corrected, source-controlled, deployed to staging, and covered by repeatable tests. No user testing is being requested at this stage.
+
+## 16-Dec-2026 Packing Plant OPC priority correction
+
+The allocation mismatch identified above has now been corrected in the staging database and committed to the feature branch.
+
+- Source migration: `supabase/migrations/20261216070000_correct_packing_plant_opc_packer_priority.sql`
+- Git commit: `a69bff1d2cb10e881cbb5dee5ebd6e283c2e81d6`
+- Staging migration history: `20261216004144_correct_packing_plant_opc_packer_priority`
+- Scope: staging Supabase project `tcyhmoazqycmvuuvkolh` only; no production migration or data write.
+- Both `get_packing_plant_stoppage_report` and `get_packing_plant_performance_report` now use the same grade allocation priority:
+  1. P1 receives OPC only.
+  2. Remaining OPC is assigned to P2 before P3.
+  3. P3 receives PPC before any residual OPC is assigned to its remaining capacity.
+  4. P2 receives residual PPC only after its OPC allocation and only against its remaining capacity.
+  5. Bulk remains unchanged.
+- The 0.50 MT allocation convention is preserved. Capacity checks cap each packer allocation; fractional dispatch values retain exact quantities. Historical grade-wise actuals through 03-Dec-2026 remain the authoritative source and are not rewritten.
+
+### Verification performed
+
+- Staging migration applied successfully.
+- Function-definition guards confirmed the new residual-OPC expression in both report RPC definitions.
+- Synthetic allocation scenarios passed for P2-first residual OPC, P3 PPC preference, insufficient total capacity, and P2 PPC fallback.
+- Separate 0.50 MT and fractional-precision SQL scenarios passed grade-total and rounded-capacity checks.
+- Direct invocation of the report RPC from the SQL maintenance connection was rejected by the active-account guard, as expected without an authenticated browser JWT. Therefore, live report parity is still unverified and remains part of later authenticated acceptance.
+- CI workflow run `49685778668` completed successfully for commit `a69bff1d2cb10e881cbb5dee5ebd6e283c2e81d6`.
+- Vercel staging preview deployment `dpl_HBQZQifQYv1W6tUHur3V5TLQASAb` is READY:
+  `https://commercial-reports-andhra-cements-plewscoks.vercel.app`
+
+### Remaining blocker before user testing
+
+The four-digit PIN enrollment/unlock, 15-minute inactivity lock, and removal of the manual Sign out control remain unimplemented. The authentication design must not store a plaintext PIN or treat a client-only PIN check as a secure replacement for Supabase authentication. User acceptance remains on hold until this workflow is implemented and reviewed. Real workbook reconciliation and authenticated report parity also remain outstanding.
