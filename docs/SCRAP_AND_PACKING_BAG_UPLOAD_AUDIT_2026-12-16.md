@@ -69,3 +69,6 @@ No bag usage, opening balance, receipt, baseline, or stock ledger data was chang
 - Feature-branch build check run #593 completed successfully for the earlier backend migration. The frontend date-parser update is a subsequent commit and its build is being checked separately.
 - Updated bag master reconciliation: OPC Grey and PPC Grey have opening quantity zero and recorded receipts through 18-Nov-2026 but no usage-upload rows in that period. PPC Super Laminated has no usage-upload rows through 18-Nov-2026; its later stock statement includes receipts and dispatch-derived usage. These are unresolved historical source gaps, not proof of zero actual consumption.
 - No bag history was synthesized, no opening balances were changed, and no Scrap operational rows were imported.
+
+- The Scrap calendar-date parser update passed feature-branch build check run #594.
+- A manual Vercel staging deployment of that code commit was attempted but the Vercel API rejected it because the team's free API deployment quota (>100 deployments/day) is exhausted for 24 hours. No deployment settings or billing were changed. The last confirmed READY deployment still points to commit `0b3dd5582a6225f97f269bd3a0823594d26182a8`, so the new Scrap date-parser change is committed and CI-verified but not yet included in the deployed staging URL.
