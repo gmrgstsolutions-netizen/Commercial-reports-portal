@@ -249,3 +249,11 @@ A focused sample of the SECURITY DEFINER RPC inventory was reviewed. Administrat
 - Authenticated browser sign-in and role-based screen acceptance have not been run.
 - Actual workbook acceptance and report reconciliation remain pending.
 - Production release and old-portal cutover remain explicitly out of scope until the user approves.
+
+### 16-Dec-2026 all-role PIN/session implementation design
+
+- Added `docs/SECURE_PORTAL_PIN_SESSION_DESIGN_2026-12-16.md` with the current portal/Edge Function inventory, all-role server-side session architecture, PIN verifier and lockout requirements, 15-minute idle enforcement boundary, staged rollout and acceptance tests.
+- Important compatibility finding: legacy `app-login` and `app-activity` Edge Functions currently allow only admin/viewer, while the current portal uses direct Supabase password sign-in and supports uploader roles. They cannot replace the current portal login unchanged.
+- The portal currently has no all-role session registration or idle timer in its main entry point. A client-only PIN overlay would not protect direct table/RPC/Edge Function access while the Auth JWT remains valid.
+- No session schema, PIN RPC, RLS policy, Auth setting, Edge Function or production configuration was changed. Implementation is deliberately held until the direct-access and RPC enforcement inventory is complete.
+- Design document: `docs/SECURE_PORTAL_PIN_SESSION_DESIGN_2026-12-16.md`.
