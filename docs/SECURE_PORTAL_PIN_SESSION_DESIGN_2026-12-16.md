@@ -275,3 +275,18 @@ A further read-only catalog pass examined every ordinary/partitioned table in `p
 - Several private trigger/maintenance functions are not executable by API roles and are invoked by triggers or other routines. They must remain in the dependency graph when changing function grants or `search_path`.
 
 No RLS, policy, grant, schema, function, Edge Function, Auth setting, or data changes were made. The next safe implementation step is to specify a complete session enforcement boundary and test harness first, then add the session primitives in staging without changing production.
+
+
+### Existing internal-table grant migration and session-table suitability check (16-Dec-2026)
+
+The repository contains `supabase/migrations/20261216100000_revoke_direct_dml_from_internal_tables.sql`; staging migration history confirms it was applied as version `20261216003829` (`revoke_direct_dml_from_internal_tables`). A post-migration privilege query verified for `public.app_login_security`, `public.app_report_activity`, `public.app_user_sessions`, and `public.pp_auto_packer_cleaning_adjustments` that:
+- `anon` has no direct SELECT/INSERT/UPDATE/DELETE privilege;
+- `authenticated` has no direct SELECT/INSERT/UPDATE/DELETE privilege;
+- `service_role` retains the expected direct privileges;
+- RLS remains enabled on all four tables.
+
+This is an already-applied staging-only hardening migration, not a new change in this review. The associated rows were not modified. Keep these internal tables behind guarded RPC/Edge Function paths.
+
+The existing `public.app_user_sessions` table is an Android activity/audit table with columns `id`, `user_id`, `device_label`, `app_version`, `login_at`, `last_seen_at`, `logout_at`, `is_active`, and `created_at`. It has no explicit Supabase JWT `session_id` binding, no PIN verifier/state, no locked-at or unlock-at field, and no server-enforced 15-minute state. `public.app_login_security` stores password-login failed-attempt/lock fields, not PIN verification state. These tables should not be assumed to implement the requested PIN feature; a new session model or a carefully versioned extension is required after compatibility analysis. The old Android activity semantics must not be silently repurposed.
+
+No new SQL migration was applied during this follow-up. Production remains untouched.
