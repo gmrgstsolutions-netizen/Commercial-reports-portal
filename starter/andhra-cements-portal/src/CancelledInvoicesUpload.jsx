@@ -2,17 +2,23 @@ import React, { useMemo, useState } from "react";
 
 const clean = v => String(v ?? "").replace(/\u00a0/g, " ").trim();
 const norm = v => clean(v).toLowerCase().replace(/[^a-z0-9]/g, "");
+const invoiceKey = v => clean(v).toUpperCase().replace(/\\s+/g, "");
 const isoDate = v => {
-  if (v instanceof Date && !Number.isNaN(v.getTime())) return [v.getFullYear(),String(v.getMonth()+1).padStart(2,"0"),String(v.getDate()).padStart(2,"0")].join("-");
+  const format=(year,month,day)=>{
+    const d=new Date(Date.UTC(year,month-1,day));
+    if(d.getUTCFullYear()!==year||d.getUTCMonth()+1!==month||d.getUTCDate()!==day)return "";
+    return year+"-"+String(month).padStart(2,"0")+"-"+String(day).padStart(2,"0");
+  };
+  if (v instanceof Date && !Number.isNaN(v.getTime())) return format(v.getFullYear(),v.getMonth()+1,v.getDate());
   if (typeof v === "number" && v > 0) {
     const d=new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000);
-    if(!Number.isNaN(d.getTime()))return [d.getUTCFullYear(),String(d.getUTCMonth()+1).padStart(2,"0"),String(d.getUTCDate()).padStart(2,"0")].join("-");
+    if(!Number.isNaN(d.getTime()))return format(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());
   }
-  const s = clean(v);
-  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-  if (m) return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");
-  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
-  return m ? m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0") : "";
+  const s=clean(v);
+  let m=s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/);
+  if(m)return format(+m[1],+m[2],+m[3]);
+  m=s.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);
+  return m?format(+m[3],+m[2],+m[1]):"";
 };
 
 export default function CancelledInvoicesUpload({ supabase, isAdmin, onUploaded }) {
