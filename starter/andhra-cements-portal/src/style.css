@@ -1233,19 +1233,19 @@ footer{margin-top:28px;color:#8796a4}
 
 
 /* Packing Plant report tables — distinguish descriptive fields from measured values. */
-.stoppage-master-table tbody td:nth-child(3),
-.stoppage-master-table tbody td:nth-child(6),
-.stoppage-master-table tbody td:nth-child(9),
-.stoppage-master-table tbody td:nth-child(10),
-.stoppage-master-table tbody td:nth-child(11){
+.stoppage-master-table:not(.running-hours-master-table) tbody td:nth-child(3),
+.stoppage-master-table:not(.running-hours-master-table) tbody td:nth-child(6),
+.stoppage-master-table:not(.running-hours-master-table) tbody td:nth-child(9),
+.stoppage-master-table:not(.running-hours-master-table) tbody td:nth-child(10),
+.stoppage-master-table:not(.running-hours-master-table) tbody td:nth-child(11){
   text-align:right;
   font-variant-numeric:tabular-nums;
 }
-.stoppage-master-table tbody .stoppage-asset-title td,
-.stoppage-master-table tbody .stoppage-grand-total td{
+.stoppage-master-table:not(.running-hours-master-table) tbody .stoppage-asset-title td,
+.stoppage-master-table:not(.running-hours-master-table) tbody .stoppage-grand-total td{
   text-align:center;
 }
-.stoppage-master-table tbody .stoppage-grand-total td:last-child{
+.stoppage-master-table:not(.running-hours-master-table) tbody .stoppage-grand-total td:last-child{
   text-align:right;
 }
 .running-hours-master-table tbody td:nth-child(n+6){
