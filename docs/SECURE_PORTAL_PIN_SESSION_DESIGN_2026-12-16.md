@@ -78,3 +78,24 @@ No broad grant/revoke or generic wrapper should be applied without this map; tha
 ## Current status
 
 Design/inventory only. No PIN/session schema, RLS policy, Auth setting, Edge Function, or production configuration was changed as part of this review. The staging portal must not be declared operationally ready until this implementation and its acceptance tests are complete.
+
+## Direct data paths confirmed in staging source and RLS review
+
+The following direct table access paths were found in portal components and must be included in the session-guard rollout. They are not all routed through SECURITY DEFINER RPCs.
+
+- Main portal: direct reads of `profiles`, `packing_bag_types`, and `packing_bag_receipts`; packing bag ledger/statement reads use RPCs.
+- Packing Plant shift entry: direct reads/writes on `pp_shifts`, `pp_running_intervals`, `pp_shift_staff`, and `pp_stoppages`; stoppage replacement also uses `replace_packing_plant_shift_stoppages`.
+- Packing Plant registers: direct reads/writes on `pp_employees`, `pp_holidays`, `pp_attendance`, `pp_bag_counting_sessions`, `pp_packslip_timestamps`, and `pp_overtime_entries`; it also calls `replace_pp_attendance_range`.
+- Packing Plant report screens: direct historical/performance edits and reads touch `packing_plant_grade_performance_daily`, `packing_plant_historical_stoppage_reason_daily`, `pp_daily_stoppage_reasons`, and `pp_stoppages`; report summaries also use RPCs.
+- Dispatch, clinker, combined dispatch, packing bag usage and weighbridge snapshot uploads use dedicated RPCs rather than direct table writes in their upload components.
+
+Selected staging RLS policies were inspected:
+- Attendance: active users can read; active admin/uploader can insert rows they create; only admin can update/delete. This preserves the approved uploader-first-submission/admin-edit rule.
+- Employees and holidays: active users can read; admin manages.
+- Overtime: active users can read; active admin/uploader can insert; admin alone can edit/delete.
+- Shift/run/staff records: active users can read; active admin/uploader can manage.
+- Stoppages: active users can read; admin/uploader can insert; admin alone can update/delete.
+- Packing bag receipts/types: active users can read; writes use admin-only RPCs.
+- Historical packing performance and historical reason rows: active users can read; admin manages.
+
+These policies currently use active-user checks but do not bind authorization to a PIN-unlocked app session. Session enforcement must be added without changing the role and attendance behaviors above. This inventory is a source scan plus selected RLS policy review, not yet a complete exhaustive manifest of every imported component, view, RPC, and Android route.
