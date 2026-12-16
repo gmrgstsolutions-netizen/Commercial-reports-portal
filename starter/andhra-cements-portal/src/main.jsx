@@ -911,11 +911,18 @@ function AdminAllReports({supabase,reportDate}) {
           if(span>92)throw new Error("Transaction-wise report supports a maximum 93-day date range.");
         }
         let data;
-        const response=await supabase.rpc(selected.rpc,selected.args());
-        if(response.error)throw response.error;
-        data=response.data;
-        if(reportType==="Weighbridge Reports"&&(selected.key==="pending"||selected.key==="outside"))
-          data={rows:Array.isArray(data)?data:(data?.rows||[]),report_date:date};
+        if(reportType==="Weighbridge Reports"){
+          const latest=await supabase.rpc("get_weighbridge_latest_dates",{p_date:date});
+          if(latest.error)throw latest.error;
+          const sourceDate=selected.key==="datewise"?(latest.data?.completed_date||date):selected.key==="pending"?(latest.data?.pending_date||date):(latest.data?.outside_date||date);
+          const response=await supabase.rpc(selected.rpc,{p_date:sourceDate});
+          if(response.error)throw response.error;
+          data=selected.key==="datewise"?{...(response.data||{}),report_date:date,source_date:sourceDate}:{rows:Array.isArray(response.data)?response.data:(response.data?.rows||[]),report_date:date,source_date:sourceDate};
+        }else{
+          const response=await supabase.rpc(selected.rpc,selected.args());
+          if(response.error)throw response.error;
+          data=response.data;
+        }
         if(!cancelled)setResult(data??null);
       }catch(e){if(!cancelled)setError(e.message||"Unable to load the selected report.");}
       finally{if(!cancelled)setBusy(false);}
