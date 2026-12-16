@@ -1326,7 +1326,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         { key: "opc_qty", width: 10 }, { key: "opc_run", width: 10 }, { key: "ppc_qty", width: 10 },
         { key: "ppc_run", width: 10 }, { key: "total_qty", width: 10 }, { key: "total_run", width: 10 }, { key: "tph", width: 8 }
       ];
-      ws.views = [{ showGridLines: false, zoomScale: 80, zoomScaleNormal: 100 }];
+      ws.views = [{ showGridLines: false, zoomScale: 100, zoomScaleNormal: 100 }];
       ws.mergeCells("B2:B5");
       ws.mergeCells("C2:M2"); ws.mergeCells("C3:M3"); ws.mergeCells("C4:M4"); ws.mergeCells("C5:M5");
       ws.getCell("C2").value = "ANDHRA CEMENTS LIMITED";
@@ -1442,7 +1442,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       workbook.creator = "Andhra Cements Limited";
       workbook.subject = "Packing Plant Performance Report";      workbook.title = "Andhra Cements Limited - Packing Plant Performance Report";
       const ws = workbook.addWorksheet("Performance", { pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,margins:{left:0.2,right:0.2,top:0.25,bottom:0.25,header:0.1,footer:0.1}} });
-      ws.views=[{showGridLines:false}];
+      ws.views=[{showGridLines:false,zoomScale:100,zoomScaleNormal:100}];
       ws.columns=[{width:5},{width:8},{width:9},{width:8},{width:8},{width:9},{width:8},{width:8},{width:9},{width:8},{width:8},{width:9},{width:8},{width:8},{width:9},{width:9},{width:9}];
       ws.mergeCells("A2:A5"); ws.mergeCells("B2:Q2"); ws.mergeCells("B3:Q3"); ws.mergeCells("B4:Q4"); ws.mergeCells("B5:Q5");
       ws.getCell("B2").value="ANDHRA CEMENTS LIMITED";
