@@ -175,8 +175,10 @@ The allocation mismatch identified above has now been corrected in the staging d
 - Separate 0.50 MT and fractional-precision SQL scenarios passed grade-total and rounded-capacity checks.
 - Direct invocation of the report RPC from the SQL maintenance connection was rejected by the active-account guard, as expected without an authenticated browser JWT. Therefore, live report parity is still unverified and remains part of later authenticated acceptance.
 - CI workflow run `49685778668` completed successfully for commit `a69bff1d2cb10e881cbb5dee5ebd6e283c2e81d6`.
-- Vercel staging preview deployment `dpl_HBQZQifQYv1W6tUHur3V5TLQASAb` is READY:
-  `https://commercial-reports-andhra-cements-plewscoks.vercel.app`
+- Vercel staging preview deployment for the allocation code commit `dpl_HBQZQifQYv1W6tUHur3V5TLQASAb` is READY:
+  `https://commercial-reports-andhra-cements-staging-plewscoks.vercel.app`
+- Latest feature-branch preview after the audit-document update `dpl_AmjkSD3ESTEahgqHtPfzgmKL9Wrp` is READY:
+  `https://commercial-reports-andhra-cements-staging-do4atk8wi.vercel.app`
 
 ### Remaining blocker before user testing
 
