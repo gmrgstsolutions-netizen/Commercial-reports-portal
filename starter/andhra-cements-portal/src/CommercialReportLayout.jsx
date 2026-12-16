@@ -84,7 +84,7 @@ function Trade({data}) {
  const regions=data?.regions||[], grand=regions.reduce((a,r)=>a+n(r.grand_total),0), rows=[];const states=[...new Set(regions.map(r=>r.state_name||""))];const keys=["dlr","dtr","godown","ins","msp","grand_total"];
  for(const st of states){const group=regions.filter(r=>(r.state_name||"")===st);const sub=keys.map(k=>group.reduce((a,r)=>a+n(r[k]),0));group.forEach((r,i)=>rows.push([i===0?text(st):"",text(r.district_name),...keys.map(k=>fmt(r[k])),pct(r.grand_total,grand)]));rows.push(["",<b>{st} Total</b>,...sub.map(fmt),pct(sub[5],grand)]);}
  const totals=keys.map(k=>regions.reduce((a,r)=>a+n(r[k]),0));
- return <Panel title="TRADE / NON-TRADE DISPATCHES" sub={monthLabel(data?.month)}><Table headers={["Month","Shippingstate","District","DLR","DTR","GODOWN","INS","MSP","Grand Total","Dispatch Share %"]} firstLeft={3} rows={rows.map((r,i)=>[i===0?monthLabel(data?.month):"",...r])} totals={[date(data?.month)+" Total","", "",...totals.map(fmt),"100.00%"]}/></Panel>;
+ return <Panel title="TRADE / NON-TRADE DISPATCHES" sub={monthLabel(data?.month)}><Table headers={["Month","Shipping State","District","DLR","DTR","Godown","INS","MSP","Grand Total","Dispatch Share %"]} firstLeft={3} rows={rows.map((r,i)=>[i===0?monthLabel(data?.month):"",...r])} totals={[date(data?.month)+" Total","", "",...totals.map(fmt),"100.00%"]}/></Panel>;
 }
 function MonthlyYearly({data}) {
  const rows=data?.rows||[],keys=["opc_bulk","opc_packed","opc_total","ppc_bulk","ppc_packed","ppc_laminate","ppc_total","total_cement","clinker"];
@@ -147,9 +147,9 @@ function RawMaterials({data}) {
 function Transaction({data}) {
  const rows=data?.rows||[];
  const keys=["month","pass_no","rf_code","vehicle_no","dc_no","dc_date","dc_qty","material","to_place","transporter","weigh_type","shift","first_weight","first_date","first_time","second_weight","second_date","second_time","net_weight","time_diff","invoice_date"];
- const headers=["Month","Pass No","RFCODE","Vehicle No","DCNO","DC Date","DC Qty","Material","To Place","Transportor","Weigh Type","Shift","Fst Wgt","Fst Date","Fst Time","Snd Wgt","Snd Date","Snd Time","Net Weight","Time_diff","Date"];
+ const headers=["Month","Pass No","RF Code","Vehicle No","DC No","DC Date","DC Qty","Material","To Place","Transporter","Weigh Type","Shift","First Weight","First Date","First Time","Second Weight","Second Date","Second Time","Net Weight","Time Difference","Date"];
  for(let i=0;i<5;i++){keys.push("__inv"+i,"__qty"+i);headers.push("Invoice No-"+(i+1),"Qty"+(i||""));}
- keys.push("total_invoice_qty","difference_qty","tolerance_percent","remarks","item_code");headers.push("Total Inv Qty","Diff.Qty","Tolerance %","Remarks","Item Code");
+ keys.push("total_invoice_qty","difference_qty","tolerance_percent","remarks","item_code");headers.push("Total Inv Qty","Difference Qty","Tolerance %","Remarks","Item Code");
  return <Panel title="WEIGHBRIDGE-TRANSACTION WISE" sub={(rows.length)+" transactions"}><Table headers={headers} firstLeft={6} numericColumns={[6,12,15,18,22,24,26,28,30,31,32,33]} rows={rows.map(r=>{const inv=r.invoices||[];return keys.map(k=>{if(k.startsWith("__inv"))return text(inv[Number(k.slice(5))]?.invoice_no);if(k.startsWith("__qty"))return fmt(inv[Number(k.slice(5))]?.quantity);if(k==="tolerance_percent")return r[k]==null?"—":n(r[k]).toFixed(2)+"%";if(["dc_date","first_date","second_date","invoice_date"].includes(k))return date(r[k]);if(["dc_qty","first_weight","second_weight","net_weight","total_invoice_qty","difference_qty"].includes(k))return fmt(r[k]);return text(r[k]);});})} small/></Panel>;
 }
 
