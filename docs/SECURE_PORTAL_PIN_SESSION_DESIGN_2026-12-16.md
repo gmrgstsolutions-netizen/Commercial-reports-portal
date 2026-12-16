@@ -143,3 +143,24 @@ The main portal also selects report RPC names dynamically from report configurat
 - The Android source/repository route has not yet been identified and mapped. The web portal's inventory cannot be treated as coverage of Android.
 - Views, SQL functions called indirectly by views/triggers, Storage buckets/policies, Edge Function callers, scheduled jobs, Realtime subscriptions and direct REST calls have not yet been exhaustively inventoried.
 - The direct-table and RPC findings are an access-path map for the next pass, not proof that all protected operations are PIN-session guarded.
+
+
+## Existing Android APK repository review (16-Dec-2026)
+
+The existing Android repository was located: `gmrgstsolutions-netizen/sales-dispatch-reports-android`, default branch `main`. Its primary activity is `app/src/main/java/com/bhushan/salesdispatch/MainActivity.java`.
+
+Observed Android behavior from the current source:
+
+- Email/password login is sent to the `app-login` Edge Function; the returned access and refresh tokens are persisted in Android `SharedPreferences`.
+- On app restore, the client refreshes the saved refresh token and calls `get_my_app_access`.
+- The activity starts `app-activity` monitoring and sends a heartbeat every 60 seconds while foregrounded. `onStop()` stops the heartbeat.
+- The app exposes a manual Logout button and clears the saved tokens when logout is invoked. This differs from the requested no-manual-logout user experience.
+- The `app-activity` Edge Function checks only active `admin` and `viewer` profiles. It records `start`, `heartbeat`, `end` and report-open events in `app_user_sessions` / `app_report_activity`. Its heartbeat path updates `last_seen_at`; it does not lock the session after 15 minutes or guard the Android app's report RPCs.
+- Android calls a separate app access/report RPC set, including `get_my_app_access`, dispatch/clinker/transporter/under-loading/monthly/state/trade/invoice reports, scrap reports, weighbridge reports, `get_shift_incharge`, and admin permission/activity functions. The Android list is not identical to the current web portal's set.
+- The Android login/activity implementation is therefore a legacy, separate authorization path, not a client already covered by the new all-role PIN design. Its role restrictions and session model must be reconciled before claiming Android parity.
+
+### Android security compatibility blocker
+
+The current Android activity heartbeat is an audit/online-presence signal only. It must not be treated as proof of a secure 15-minute idle lock. Its report calls continue to use the Supabase access token directly, and the activity endpoint does not gate those calls. In addition, its login/activity Edge Functions currently reject uploader roles. The Android client and server routes require a coordinated migration or an explicit release decision to exclude that APK from the new portal's supported-client scope.
+
+No Android source, Android APK, Supabase function, database schema or production setting was modified in this review.
