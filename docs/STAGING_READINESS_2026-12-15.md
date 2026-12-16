@@ -218,3 +218,12 @@ A further read-only audit was completed against staging after the portal preview
 - The advisor also reports unused-index and multiple-permissive-policy performance observations. No indexes or policies were removed because the current observation window is not enough to establish that those indexes are unnecessary and the policies encode different role/access paths.
 
 **No production changes:** all checks above were read-only against staging. No production schema, data, Auth configuration, or deployment was changed.
+
+### 16-Dec-2026 portal navigation and session-control update
+
+- The admin `Edit Portal Source` link now opens the feature-branch GitHub editor directly at `starter/andhra-cements-portal/src/main.jsx`.
+- Removed the visible manual Sign out button from the portal header, in line with the requested no-manual-logout user workflow. The internal sign-out path remains available for inactive-account enforcement.
+- This is not the PIN/inactivity-lock implementation. Supabase session persistence continues to be managed by the existing client auth configuration; the four-digit PIN unlock and secure server-enforced 15-minute inactivity deadline remain outstanding. Do not describe this partial UI change as satisfying those requirements.
+- Source commit for removal of the manual sign-out control and unused icon import: `9d8db8697c3d1c95b79f764934bf8946d3371758`.
+- Latest preview build for this commit was queued at the time of this audit update:
+  `https://commercial-reports-andhra-cements-staging-bcwwyiq8x.vercel.app`
