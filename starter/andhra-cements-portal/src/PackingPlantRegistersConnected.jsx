@@ -518,7 +518,7 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
    const batchSize=500;let uploaded=0;
    for(let i=0;i<payload.length;i+=batchSize){
     const batch=payload.slice(i,i+batchSize);
-    const {data,error}=await supabase.from("pp_attendance").upsert(batch,{onConflict:"business_date,shift_code,employee_id"}).select("id");
+    const write=admin?supabase.from("pp_attendance").upsert(batch,{onConflict:"business_date,shift_code,employee_id"}):supabase.from("pp_attendance").insert(batch);const {data,error}=await write.select("id");
     if(error)throw new Error("Attendance upload stopped after "+uploaded+" of "+payload.length+" rows: "+error.message);
     if((data||[]).length!==batch.length)throw new Error("Attendance upload verification mismatch in batch starting at row "+(i+1)+": expected "+batch.length+" rows but confirmed "+(data||[]).length+".");
     uploaded+=(data||[]).length;
