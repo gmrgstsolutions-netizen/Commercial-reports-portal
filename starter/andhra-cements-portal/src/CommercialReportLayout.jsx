@@ -21,16 +21,19 @@ function Table({headers,rows,totals,firstLeft=1,small=false,groups=null}) {
 function Title({children,sub}) { return <div className="cr-report-title"><b>{children}</b>{sub&&<small>{sub}</small>}</div>; }
 
 function ProductWise({data}) {
-  const raw=data?.products||[];
-  const groups=[["OPC",raw.filter(x=>String(x.product_code||"").toUpperCase().startsWith("OPC"))],["PPC",raw.filter(x=>String(x.product_code||"").toUpperCase().startsWith("PPC"))],["OTHER",raw.filter(x=>!String(x.product_code||"").toUpperCase().startsWith("OPC")&&!String(x.product_code||"").toUpperCase().startsWith("PPC"))]];
-  const totals=rows=>rows.reduce((t,r)=>({d:t.d+n(r.on_date_qty),m:t.m+n(r.mtd_qty),y:t.y+n(r.ytd_qty)}),{d:0,m:0,y:0});
+  const rows=data?.products||[];
+  const ytdTotal=rows.reduce((a,r)=>a+n(r.ytd_qty),0);
+  const onTotal=rows.reduce((a,r)=>a+n(r.on_date_qty),0);
+  const mtdTotal=rows.reduce((a,r)=>a+n(r.mtd_qty),0);
+  const underTotal=rows.reduce((a,r)=>a+n(r.under_loading_qty),0);
+  const truckTotal=rows.reduce((a,r)=>a+n(r.loading_truck_count),0);
   const clinker=data?.clinker||{};
-  const all=totals(raw);
-  return <Panel title="DISPATCH REPORT" sub={date(data?.report_date)+" · Qty in MT"}>
+  const headers=["Product","Product Name","On Date","MTD","YTD","Dispatch Share %","Under Loading","Loading Trucks"];
+  const body=rows.map(r=>[text(r.product_code),text(r.product_name||r.product_code),fmt(r.on_date_qty),fmt(r.mtd_qty),fmt(r.ytd_qty),r.dispatch_share_pct==null?pct(r.ytd_qty,ytdTotal):n(r.dispatch_share_pct).toFixed(2)+"%",fmt(r.under_loading_qty),fmt(r.loading_truck_count)]);
+  return <Panel title="PRODUCT-WISE DISPATCH" sub={date(data?.report_date)+" · Qty in MT"}>
     <Title sub={"Report date: "+date(data?.report_date)}>DISPATCH REPORT</Title>
-    {groups.map(([name,items])=><div className="cr-section" key={name}><h4>{name} CEMENT</h4><Table headers={["Product","On Date (MT)","MTD (MT)","YTD (MT)"]} firstLeft={1} rows={items.map(x=>[text(x.product_code),fmt(x.on_date_qty),fmt(x.mtd_qty),fmt(x.ytd_qty)])} totals={items.length?["Sub-Total",fmt(totals(items).d),fmt(totals(items).m),fmt(totals(items).y)]:null}/></div>)}
-    <Table headers={["Product","On Date (MT)","MTD (MT)","YTD (MT)"]} rows={[]} totals={["Grand Total",fmt(all.d),fmt(all.m),fmt(all.y)]}/>
-    <Table headers={["Product","On Date (MT)","MTD (MT)","YTD (MT)"]} rows={[]} totals={["Clinker",fmt(clinker.on_date_qty),fmt(clinker.mtd_qty),fmt(clinker.ytd_qty)]}/>
+    <Table headers={headers} firstLeft={2} rows={body} totals={["","Grand Total",fmt(onTotal),fmt(mtdTotal),fmt(ytdTotal),"100.00%",fmt(underTotal),fmt(truckTotal)]}/>
+    <div className="cr-section"><h4>CLINKER DISPATCH</h4><Table headers={["Product","Product Name","On Date","MTD","YTD"]} rows={[[ "CLINKER","Clinker",fmt(clinker.on_date_qty),fmt(clinker.mtd_qty),fmt(clinker.ytd_qty) ]]}/></div>
   </Panel>;
 }
 function StateDistrict({data}) {
@@ -97,16 +100,23 @@ function ScrapInvoice({data}) {
  return <Panel title="SCRAP SALES - INVOICE WISE" sub={data?.period_label||"Selected period"}><Table headers={headers} firstLeft={8} rows={rows.map(r=>keys.map((k,i)=>i<8?(k==="invoice_date"?date(r[k]):text(r[k])):fmt(r[k])))} totals={["Grand Total","","","","","","","",fmt(t.quantity),fmt(t.basic_value),fmt(t.cgst),fmt(t.sgst),fmt(t.igst),fmt(t.tax),fmt(t.total_value)]} small/></Panel>;
 }
 function Weighbridge({data}) {
- const completed=data?.rows||[], pending=data?.pending_rows||[], outside=data?.outside_rows||[];
- const map=new Map();
- const add=(r,stage)=>{let category=String(r.category||"").toLowerCase(),material=text(r.material);if(["CLN","CLINKER"].includes(material.toUpperCase()))category="clinker";if(!["raw","cement","clinker"].includes(category))return;const key=category+"|"+material.toUpperCase();if(!map.has(key))map.set(key,{category,material,uom:r.uom||"MT",v:[0,0,0,0,0]});const item=map.get(key);if(stage===0){item.v[0]+=n(r.on_date_qty);item.v[1]+=n(r.on_date_trucks);}else if(stage===1){item.v[2]+=n(r.qty);item.v[3]+=n(r.trucks);}else item.v[4]+=n(r.trucks);};
- completed.forEach(r=>add(r,0));pending.forEach(r=>add(r,1));outside.forEach(r=>add(r,2));
- const labels=[["raw","UN-LOADING COMPLETED","A","Raw Material Total"],["cement","LOADING COMPLETED","B","Cement Total"],["clinker","LOADING COMPLETED","C","Clinker"]];
- const grand=[0,0,0,0,0];
- return <Panel title="WEIGHBRIDGE REPORT" sub={date(data?.report_date)}><Title sub={"Completed: "+date(data?.completed_source_date||data?.report_date)+" · Under Loading: "+date(data?.pending_source_date||data?.report_date)+" · Outside: "+date(data?.outside_source_date||data?.report_date)}>WEIGHBRIDGE REPORT</Title>
-  {labels.map(([cat,title,letter,totalLabel])=>{const items=[...map.values()].filter(x=>x.category===cat);const sum=[0,0,0,0,0];items.forEach(x=>x.v.forEach((v,i)=>{sum[i]+=v;grand[i]+=v;}));return <div className="cr-section" key={cat}><h4>{title}</h4><Table headers={["SL NO.","PARTICULARS","UOM","QTY","NO. OF TRUCKS","QTY","NO. OF TRUCKS","NO. OF TRUCKS"]} firstLeft={3} groups={[{label:"",span:3},{label:"COMPLETED",span:2},{label:"UNDER LOADING",span:2},{label:"OUTSIDE",span:1}]} rows={items.map((x,i)=>[i+1,x.material,x.uom,fmt(x.v[0]),x.v[1]||"—",fmt(x.v[2]),x.v[3]||"—",x.v[4]||"—"])} totals={[letter,totalLabel,"MT",fmt(sum[0]),sum[1]||"—",fmt(sum[2]),sum[3]||"—",sum[4]||"—"]}/></div>;})}
-  <div className="cr-section"><Table headers={["SL NO.","PARTICULARS","UOM","QTY","NO. OF TRUCKS","QTY","NO. OF TRUCKS","NO. OF TRUCKS"]} rows={[]} totals={["","Grand Total (A+B+C)","MT",fmt(grand[0]),grand[1]||"—",fmt(grand[2]),grand[3]||"—",grand[4]||"—"]}/></div>
-  {data?.shift_incharge_name&&<p className="cr-shift">WEIGH BRIDGE SHIFT INCHARGE: {String(data.shift_incharge_name).toUpperCase()}</p>}
+ const completed=data?.rows||[];
+ const groups=[["raw","RAW MATERIAL & OTHERS - UNLOADING COMPLETED","A","Raw Materials Total"],["cement","CEMENT - LOADING COMPLETED","B","Cement Total"],["clinker","CLINKER - LOADING COMPLETED","C","Clinker Total"]];
+ const total={on:0,onTrucks:0,mtd:0,mtdTrucks:0,ytd:0,ytdTrucks:0};
+ const fields=["on_date_qty","on_date_trucks","mtd_qty","mtd_trucks","ytd_qty","ytd_trucks"];
+ return <Panel title="WEIGHBRIDGE REPORT" sub={date(data?.report_date)+" · Qty in MT"}>
+  <Title sub={"Report date: "+date(data?.report_date)}>WEIGHBRIDGE REPORT</Title>
+  {groups.map(([category,title,letter,totalLabel])=>{
+    const rows=completed.filter(r=>String(r.category||"").toLowerCase()===category);
+    const sums=fields.map(k=>rows.reduce((a,r)=>a+n(r[k]),0));
+    sums.forEach((v,i)=>{if(i===0)total.on+=v;else if(i===1)total.onTrucks+=v;else if(i===2)total.mtd+=v;else if(i===3)total.mtdTrucks+=v;else if(i===4)total.ytd+=v;else total.ytdTrucks+=v;});
+    return <div className="cr-section" key={category}><h4>{title}</h4>
+      <Table headers={["SL NO","PARTICULARS","UOM","ON DATE QTY","ON DATE TRUCKS","MTD QTY","MTD TRUCKS","YTD QTY","YTD TRUCKS"]} firstLeft={3}
+        rows={rows.map((r,i)=>[i+1,text(r.material),text(r.uom||"MT"),fmt(r.on_date_qty),fmt(r.on_date_trucks),fmt(r.mtd_qty),fmt(r.mtd_trucks),fmt(r.ytd_qty),fmt(r.ytd_trucks)])}
+        totals={[letter,totalLabel,"MT",...sums.map(fmt)]}/>
+    </div>;
+  })}
+  <div className="cr-section"><Table headers={["SL NO","PARTICULARS","UOM","ON DATE QTY","ON DATE TRUCKS","MTD QTY","MTD TRUCKS","YTD QTY","YTD TRUCKS"]} rows={[]} totals={["","GRAND TOTAL","MT",fmt(total.on),fmt(total.onTrucks),fmt(total.mtd),fmt(total.mtdTrucks),fmt(total.ytd),fmt(total.ytdTrucks)]}/></div>
  </Panel>;
 }
 function StatusRows({rows}) {
