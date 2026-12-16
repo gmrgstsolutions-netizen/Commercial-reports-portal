@@ -101,3 +101,28 @@ These were synthetic database tests and must not be described as real workbook a
 **Staging build: ready for controlled user acceptance. Dispatch uploader report gates: corrected in staging and statically verified. Production operations: not yet approved.**
 
 The remaining gates require authenticated browser use and real source-workbook reconciliation. Do not label the new portal production-ready until those gates pass and the user accepts the result.
+
+
+## 16-Dec-2026 staging security and performance review
+
+Read-only review performed against staging project `tcyhmoazqycmvuuvkolh`; no database schema, policy, Auth setting, or production resource was changed during this review.
+
+### Security findings
+
+- The Supabase security advisor reports 70 public `SECURITY DEFINER` RPCs executable by the `authenticated` role and zero executable by `anon`.
+- A staging catalog scan found zero authenticated-callable public `SECURITY DEFINER` functions without a visible identity or capability guard. The shared helpers inspected (`private.is_active_user()`, `private.is_admin()`, `private.can_upload()`, and `private.can_manage_packing_bags()`) all validate the current authenticated profile and active status; role-specific helpers enforce their intended role.
+- Two login-security maintenance RPCs (`record_app_login_failure` and `reset_app_login_security`) are not executable by either `anon` or `authenticated`, so the public advisor warning does not indicate an unauthenticated lockout-reset path.
+- The advisor reports 22 RLS-enabled tables without direct policies. The list includes private-schema source/audit/permission tables and selected public operational/session tables. These remain a review item for intended RPC-only access; no broad policies were added.
+- Supabase Auth reports leaked-password protection is disabled. This is a security-hardening item requiring an Auth configuration change; it has deliberately not been changed automatically during this readiness pass.
+
+### Performance findings
+
+- The advisor reports 13 Packing Plant RLS policies with per-row evaluation of `auth.uid()` / auth context. The affected policies are on `pp_bag_counting_sessions`, `pp_employees`, `pp_holidays`, `pp_packslip_timestamps`, `pp_production`, `pp_running_intervals`, `pp_shift_staff`, `pp_shifts`, `pp_stoppage_reasons`, `pp_stoppages`, and `pp_truck_loading`. This is a query-planning optimization opportunity; policy semantics should be preserved if these are revised.
+- The advisor also reports 23 unindexed foreign keys, 36 currently unused indexes, and 11 tables with multiple permissive policies. These findings need workload-aware review; unused indexes must not be dropped solely from a staging snapshot, and overlapping policies must not be removed without proving equivalent role coverage.
+- No index or RLS policy was modified as part of this review.
+
+### Current verification
+
+- CI for latest documentation commit `cbf1c25bb28ef345d79b6314cd49611885ea4d40` completed successfully (workflow run `49476178979`).
+- The latest staging preview's last 30-minute runtime-log query returned no warning/error records. The Vercel Hobby retention limit does not support a 24-hour runtime-log query; this is a retention limitation, not evidence that no earlier errors occurred.
+- Authenticated browser acceptance and real workbook reconciliation remain intentionally deferred until the portal is ready for the user's review.
