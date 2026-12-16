@@ -1,3 +1,4 @@
+import { createClient } from "npm:@supabase/supabase-js@2";
 import { isActiveAdminProfile } from "./request-contract.js";
 
 export type AuthorizedAdmin = {
@@ -30,7 +31,7 @@ export function preflight(req: Request): Response {
   if (origin === false) return response(req, 403, { error: { code: "ORIGIN_NOT_ALLOWED", message: "Request origin is not allowed." } });
   const headers = new Headers({
     "Access-Control-Allow-Methods": "POST, OPTIONS",
-    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
+    "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info, x-acl-app-session",
     "Access-Control-Max-Age": "600",
     "Vary": "Origin"
   });
@@ -49,6 +50,36 @@ export async function requireActiveAdmin(
   }
 
   try {
+    const appToken = req.headers.get("x-acl-app-session") ?? "";
+    const authorization = req.headers.get("Authorization") ?? "";
+    const accessToken = authorization.startsWith("Bearer ") ? authorization.slice(7) : "";
+    if (!appToken || !accessToken) {
+      return response(req, 401, { error: { code: "PIN_SESSION_REQUIRED", message: "Unlock the portal with your PIN first.", request_id: requestId } });
+    }
+    const jwtPart = accessToken.split(".")[1] ?? "";
+    const jwtJson = atob(jwtPart.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(jwtPart.length / 4) * 4, "="));
+    const claims = JSON.parse(jwtJson);
+    const authSessionId = String(claims.session_id ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(authSessionId)) {
+      return response(req, 401, { error: { code: "AUTH_SESSION_INVALID", message: "Sign in again and unlock with your PIN.", request_id: requestId } });
+    }
+    const serviceUrl = Deno.env.get("SUPABASE_URL") ?? "";
+    const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+    if (!serviceUrl || !serviceKey) throw new Error("PIN session verifier is not configured.");
+    const admin = createClient(serviceUrl, serviceKey, { auth: { autoRefreshToken: false, persistSession: false } });
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(appToken)));
+    const tokenHash = Array.from(digest, b => b.toString(16).padStart(2, "0")).join("");
+    const { data: appSession, error: appSessionError } = await admin.from("portal_app_sessions")
+      .select("id").eq("user_id", userId).eq("auth_session_id", authSessionId)
+      .eq("token_hash", tokenHash).is("revoked_at", null)
+      .gt("expires_at", new Date().toISOString())
+      .gt("last_seen_at", new Date(Date.now() - 15 * 60 * 1000).toISOString())
+      .maybeSingle();
+    if (appSessionError) throw appSessionError;
+    if (!appSession) {
+      return response(req, 401, { error: { code: "PIN_SESSION_EXPIRED", message: "Your PIN session expired. Unlock again.", request_id: requestId } });
+    }
+
     // The @supabase/server user-scoped client applies RLS. The existing
     // profiles SELECT policy permits a user to read their own role/status row.
     const { data: profile, error: profileError } = await context.supabase
