@@ -24,7 +24,9 @@ const anon = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const portalFetch = (input, init = {}) => {
   const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
   const requestUrl = input instanceof Request ? input.url : String(input);
-  const appToken = typeof window !== "undefined" && requestUrl.includes("/rest/v1/")
+  const needsPinHeader = requestUrl.includes("/rest/v1/") ||
+    (requestUrl.includes("/functions/v1/") && !requestUrl.includes("/functions/v1/portal-pin-session"));
+  const appToken = typeof window !== "undefined" && needsPinHeader
     ? sessionStorage.getItem("acl_portal_app_session_token") : null;
   if (appToken) headers.set("x-acl-app-session", appToken);
   return fetch(input, { ...init, headers });
