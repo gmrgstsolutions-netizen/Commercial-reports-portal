@@ -1,4 +1,5 @@
 import React,{useEffect,useMemo,useRef,useState} from "react";
+import { toISODate } from "./dispatch/isoDate.js";
 async function loadXLSX(){const module=await import("xlsx");return module.default??module;}
 const CATS=["Mechanical","Electrical","Instrumentation","Operational","Planned"];
 const STAFF=["Packer Operator","Loading Operator","Bulk Loading Operator","Belt Helper","Packing PLC Operator","Truck Loading Supervisor","Shift Incharge","Housekeeping Helper"];
@@ -129,15 +130,8 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
   XLSX.writeFile(wb,"Packing-Plant-Packer-Summary-"+packerFrom+"-to-"+packerTo+".xlsx");
  }
 
-  function parsePackslipDate(value){
-   if(value instanceof Date&&!Number.isNaN(value.getTime()))return isoLocalDate(value);
-   const raw=String(value??"").trim();if(!raw)return "";
-   let m=raw.match(/^(\\d{4})[/-](\\d{1,2})[/-](\\d{1,2})/);
-   if(m)return m[1]+"-"+String(m[2]).padStart(2,"0")+"-"+String(m[3]).padStart(2,"0");
-   m=raw.match(/^(\\d{1,2})[/-](\\d{1,2})[/-](\\d{4})/);
-   if(m)return m[3]+"-"+String(m[1]).padStart(2,"0")+"-"+String(m[2]).padStart(2,"0");
-   const d=new Date(raw);return Number.isNaN(d.getTime())?"":isoLocalDate(d);
-  }
+  function parsePackslipDate(value){return toISODate(value);}
+
   function parsePackslipTimestamp(value){
    if(value instanceof Date&&!Number.isNaN(value.getTime()))return isoLocalDateTime(value);
    const raw=String(value??"").trim();if(!raw)return "";
