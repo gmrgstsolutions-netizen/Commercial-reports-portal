@@ -984,3 +984,9 @@ footer{margin-top:28px;color:#8796a4}
 .history-diagnostics .history-boundary-grid p{grid-column:2;margin:0}
 @media(max-width:760px){.history-diagnostics .history-diagnostics-stats{grid-template-columns:repeat(3,minmax(0,1fr))}.history-diagnostics .history-boundary-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.history-diagnostics .history-diagnostics-stats{grid-template-columns:1fr}.history-diagnostics .history-check{grid-template-columns:28px minmax(0,1fr)}.history-diagnostics .history-check-state{grid-column:2;text-align:left}}
+
+
+/* Administrator All Reports selectors: keep native dropdown controls fully interactive. */
+.admin-report-select{display:block;width:100%;min-width:0;min-height:40px;appearance:auto;-webkit-appearance:menulist;background-color:#fff;color:#27394d;border:1px solid #cbd5e1;border-radius:8px;padding:9px 34px 9px 11px;font:inherit;line-height:1.35;cursor:pointer;pointer-events:auto;position:relative;z-index:1}
+.admin-report-select:focus{outline:2px solid #8bb8e8;outline-offset:1px;border-color:#3978b9}
+.admin-report-select option{background:#fff;color:#27394d}
