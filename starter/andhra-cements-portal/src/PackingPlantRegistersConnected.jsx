@@ -1,5 +1,6 @@
 import React,{useEffect,useMemo,useRef,useState} from "react";
 import { toISODate } from "./dispatch/isoDate.js";
+import { parsePackslipTimestamp } from "./dispatch/parsePackslipTimestamp.js";
 async function loadXLSX(){const module=await import("xlsx");return module.default??module;}
 const CATS=["Mechanical","Electrical","Instrumentation","Operational","Planned"];
 const STAFF=["Packer Operator","Loading Operator","Bulk Loading Operator","Belt Helper","Packing PLC Operator","Truck Loading Supervisor","Shift Incharge","Housekeeping Helper"];
@@ -132,15 +133,6 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
 
   function parsePackslipDate(value){return toISODate(value);}
 
-  function parsePackslipTimestamp(value){
-   if(value instanceof Date&&!Number.isNaN(value.getTime()))return isoLocalDateTime(value);
-   const raw=String(value??"").trim();if(!raw)return "";
-   const d=new Date(raw);if(!Number.isNaN(d.getTime()))return isoLocalDateTime(d);
-   const m=raw.match(/^(\\d{1,2})[/-](\\d{1,2})[/-](\\d{4})\\s+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?\\s*(AM|PM)?$/i);
-   if(!m)return "";
-   let h=Number(m[4]);const ap=(m[7]||"").toUpperCase();if(ap==="PM"&&h<12)h+=12;if(ap==="AM"&&h===12)h=0;
-   return m[3]+"-"+String(m[1]).padStart(2,"0")+"-"+String(m[2]).padStart(2,"0")+"T"+String(h).padStart(2,"0")+":"+m[5]+":"+String(m[6]||"00").padStart(2,"0");
-  }
   async function previewPackslipFile(file){
     const XLSX=await loadXLSX();
    setPackslipFile(file);setPackslipFileName(file?.name||"");setPackslipPreview([]);setNotice("");if(!file)return;
