@@ -7,6 +7,7 @@ test("accepts valid ISO and day-month-year dates", () => {
   assert.equal(toISODate("16/12/2026"), "2026-12-16");
   assert.equal(toISODate("16-12-2026"), "2026-12-16");
   assert.equal(toISODate("2026-12-16T09:30:00"), "2026-12-16");
+  assert.equal(toISODate("2026/12/16"), "2026-12-16");
 });
 
 test("rejects impossible calendar dates without JavaScript rollover", () => {
