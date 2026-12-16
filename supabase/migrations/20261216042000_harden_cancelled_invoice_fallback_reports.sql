@@ -7,12 +7,10 @@ DECLARE
   v_new text;
 BEGIN
   v_def := pg_get_functiondef('private.clinker_customer_report_data(date)'::regprocedure);
-  v_old := 'and not exists(select 1 from private.cancelled_dispatch_invoices c where upper(btrim(replace(coalesce(c.invoice_no,''''),
-    chr(160),'' ''))) = upper(btrim(replace(coalesce(s.source_ref,''''),chr(160),'' ''))))';
-  v_new := 'and not exists(select 1 from private.cancelled_dispatch_invoices c where upper(btrim(replace(coalesce(c.invoice_no,''''),
-    chr(160),'' ''))) = upper(btrim(replace(coalesce(nullif(btrim(s.source_ref),''''),d.invoice_no,''''),chr(160),'' ''))))';
-  IF position(v_old in v_def)=0 THEN
-    RAISE EXCEPTION 'Clinker customer report cancellation predicate not found; refusing change';
+  v_old := 'coalesce(s.source_ref,'''')';
+  v_new := 'coalesce(nullif(btrim(s.source_ref),''''),d.invoice_no,'''')';
+  IF length(v_def)-length(replace(v_def,v_old,'')) <> length(v_old) THEN
+    RAISE EXCEPTION 'Expected exactly one Clinker source_ref fallback; refusing change';
   END IF;
   EXECUTE replace(v_def,v_old,v_new);
 
