@@ -17,3 +17,7 @@ verify_jwt = true
 
 [functions.historical-diagnostics-exceptions]
 verify_jwt = true
+
+# Portal PIN session endpoint uses Supabase Auth JWT validation.
+[functions.portal-pin-session]
+verify_jwt = true
