@@ -888,11 +888,8 @@ function AdminAllReports({supabase,reportDate}) {
     ],
     "Weighbridge Reports":[
       {key:"datewise",label:"Weighbridge Completed Report",rpc:"get_weighbridge_report",args:()=>({p_date:date})},
-      {key:"product_summary",label:"Consolidated Product Summary",rpc:"get_weighbridge_product_summary",args:()=>({p_date:date})},
       {key:"pending",label:"Under Unloading & Loading Trucks",rpc:"get_weighbridge_pending_report",args:()=>({p_date:date})},
-      {key:"outside",label:"Trucks To Be Reported",rpc:"get_weighbridge_outside_report",args:()=>({p_date:date})},
-      {key:"raw_materials",label:"Weighbridge Report - Raw Materials",rpc:"get_weighbridge_raw_material_report",args:()=>({p_date_from:fromDate,p_date_to:toDate,p_pass_no:"",p_rf_code:"",p_vehicle_no:"",p_dc_no:"",p_material:"",p_supplier:"",p_transporter:"",p_shift:"",p_limit:2000}),range:true},
-      {key:"transaction_wise",label:"Weighbridge Transaction-wise",rpc:"get_weighbridge_transaction_report",args:()=>({p_date_from:fromDate,p_date_to:toDate}),range:true}
+      {key:"outside",label:"Trucks To Be Reported",rpc:"get_weighbridge_outside_report",args:()=>({p_date:date})}
     ],
     "Scrap Reports":[
       {key:"summary",label:"Scrap Sales Summary",rpc:"get_scrap_sales_report",args:()=>({p_date:date})},
@@ -914,27 +911,11 @@ function AdminAllReports({supabase,reportDate}) {
           if(span>92)throw new Error("Transaction-wise report supports a maximum 93-day date range.");
         }
         let data;
-        if(reportType==="Weighbridge Reports"&&selected.key==="datewise"){
-          const latest=await supabase.rpc("get_weighbridge_latest_dates",{p_date:date});
-          if(latest.error)throw latest.error;
-          const completedDate=latest.data?.completed_date||date;
-          const pendingDate=latest.data?.pending_date||date;
-          const outsideDate=latest.data?.outside_date||date;
-          const completed=await supabase.rpc("get_weighbridge_report",{p_date:completedDate});
-          if(completed.error)throw completed.error;
-          const pending=await supabase.rpc("get_weighbridge_pending_report",{p_date:pendingDate});
-          if(pending.error)throw pending.error;
-          const outside=await supabase.rpc("get_weighbridge_outside_report",{p_date:outsideDate});
-          if(outside.error)throw outside.error;
-          const signoff=await supabase.rpc("get_shift_incharge",{p_report_type:"weighbridge",p_report_date:date});
-          data={...(completed.data||{}),report_date:date,completed_source_date:completedDate,pending_source_date:pendingDate,outside_source_date:outsideDate,pending_rows:pending.data||[],outside_rows:outside.data||[],shift_incharge_name:signoff.error?"":signoff.data||""};
-        }else{
-          const response=await supabase.rpc(selected.rpc,selected.args());
-          if(response.error)throw response.error;
-          data=response.data;
-          if(reportType==="Weighbridge Reports"&&(selected.key==="pending"||selected.key==="outside"))
-            data={rows:Array.isArray(data)?data:(data?.rows||[]),report_date:date};
-        }
+        const response=await supabase.rpc(selected.rpc,selected.args());
+        if(response.error)throw response.error;
+        data=response.data;
+        if(reportType==="Weighbridge Reports"&&(selected.key==="pending"||selected.key==="outside"))
+          data={rows:Array.isArray(data)?data:(data?.rows||[]),report_date:date};
         if(!cancelled)setResult(data??null);
       }catch(e){if(!cancelled)setError(e.message||"Unable to load the selected report.");}
       finally{if(!cancelled)setBusy(false);}
