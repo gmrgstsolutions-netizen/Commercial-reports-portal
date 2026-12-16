@@ -23,7 +23,9 @@ const url = import.meta.env.VITE_SUPABASE_URL;
 const anon = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const portalFetch = (input, init = {}) => {
   const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
-  const appToken = typeof window !== "undefined" ? sessionStorage.getItem("acl_portal_app_session_token") : null;
+  const requestUrl = input instanceof Request ? input.url : String(input);
+  const appToken = typeof window !== "undefined" && requestUrl.includes("/rest/v1/")
+    ? sessionStorage.getItem("acl_portal_app_session_token") : null;
   if (appToken) headers.set("x-acl-app-session", appToken);
   return fetch(input, { ...init, headers });
 };
