@@ -32,7 +32,7 @@ begin
 
   with parsed as (
     select * from jsonb_to_recordset(p_rows) as x(
-      business_date date, shift_code text, employee_id uuid
+      business_date date, shift_code text, employee_id uuid, overtime_hours numeric
     )
   )
   select count(*),
@@ -41,7 +41,8 @@ begin
            or business_date > (pg_catalog.now() at time zone 'Asia/Kolkata')::date
            or shift_code is null
            or shift_code not in ('A', 'B', 'C', 'G')
-           or employee_id is null)
+           or employee_id is null
+           or coalesce(overtime_hours,0) < 0)
     into v_count, v_distinct, v_invalid
     from parsed;
 
@@ -55,7 +56,7 @@ begin
   if exists (
     with parsed as (
       select * from jsonb_to_recordset(p_rows) as x(
-        business_date date, shift_code text, employee_id uuid
+        business_date date, shift_code text, employee_id uuid, overtime_hours numeric
       )
     )
     select 1 from parsed r
@@ -67,7 +68,7 @@ begin
   if exists (
     with parsed as (
       select * from jsonb_to_recordset(p_rows) as x(
-        business_date date, shift_code text, employee_id uuid
+        business_date date, shift_code text, employee_id uuid, overtime_hours numeric
       )
     )
     select 1 from parsed r
@@ -81,11 +82,11 @@ begin
 
   with parsed as (
     select * from jsonb_to_recordset(p_rows) as x(
-      business_date date, shift_code text, employee_id uuid
+      business_date date, shift_code text, employee_id uuid, overtime_hours numeric
     )
   ),
   classified as (
-    select r.business_date, r.shift_code, r.employee_id,
+    select r.business_date, r.shift_code, r.employee_id, r.overtime_hours,
       case when exists (
         select 1 from public.pp_holidays h
          where h.holiday_date = r.business_date and h.is_active = true
@@ -102,10 +103,10 @@ begin
   )
   insert into public.pp_attendance (
     business_date, shift_code, employee_id, attendance_status,
-    duty_classification, created_by
+    duty_classification, created_by, overtime_hours
   )
   select c.business_date, c.shift_code, c.employee_id, 'present',
-         c.duty_classification, v_user_id
+         c.duty_classification, v_user_id, coalesce(c.overtime_hours,0)
     from classified c;
 
   get diagnostics v_inserted = row_count;
