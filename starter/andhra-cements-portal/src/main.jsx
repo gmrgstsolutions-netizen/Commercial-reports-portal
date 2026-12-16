@@ -357,6 +357,65 @@ function App() {
     } finally { setDispatchBusy(false); }
   }
 
+  async function downloadDispatchExcel() {
+    if (!dispatchData) return;
+    const XLSX = await loadXLSX();
+    const workbook = XLSX.utils.book_new();
+    const addSheet = (name, rows) => {
+      if (!Array.isArray(rows) || !rows.length) return;
+      const sheet = XLSX.utils.json_to_sheet(rows);
+      sheet["!cols"] = Object.keys(rows[0]).map(key => ({ wch: Math.min(36, Math.max(12, key.length + 3)) }));
+      XLSX.utils.book_append_sheet(workbook, sheet, name.slice(0, 31));
+    };
+    const addSummary = (name, value) => {
+      if (value && typeof value === "object" && !Array.isArray(value)) addSheet(name, [value]);
+    };
+
+    switch (dispatchReportKey) {
+      case "product_wise":
+        addSheet("Products", dispatchData.products || []);
+        addSummary("Clinker", dispatchData.clinker);
+        break;
+      case "state_district":
+        addSheet("State Districts", dispatchData.regions || []);
+        addSheet("Products", dispatchData.products || []);
+        addSummary("Clinker", dispatchData.clinker);
+        break;
+      case "transporter":
+        addSheet("Cement Transporters", dispatchData.cement_rows || []);
+        addSheet("Clinker Transporters", dispatchData.clinker_rows || []);
+        addSummary("Cement Totals", dispatchData.cement_totals);
+        addSummary("Clinker Totals", dispatchData.clinker_totals);
+        break;
+      case "transporter_day_wise":
+        addSheet("Transporter Day Wise", dispatchData.rows || []);
+        addSheet("Products", dispatchData.products || []);
+        break;
+      case "under_loading":
+        addSheet("Under Loading", dispatchData.rows || []);
+        break;
+      case "clinker_customer":
+        addSheet("Clinker Customers", dispatchData.rows || []);
+        addSummary("Totals", dispatchData.totals);
+        break;
+      case "invoice_wise":
+        addSheet("Invoice Details", dispatchData.rows || []);
+        addSheet("Report Info", [{ total_count: dispatchData.total_count, exported_rows: (dispatchData.rows || []).length, row_limit: dispatchData.limit }]);
+        break;
+      case "trade_non_trade":
+        addSheet("Trade Non Trade", dispatchData.regions || []);
+        break;
+      case "monthly_yearly":
+        addSheet("Monthly Yearly", dispatchData.rows || []);
+        addSummary("Totals", dispatchData.totals);
+        break;
+      default:
+        addSheet("Report", Array.isArray(dispatchData) ? dispatchData : dispatchData.rows || []);
+    }
+    if (!workbook.SheetNames.length) XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([["No rows available for the selected report."]]), "Report");
+    XLSX.writeFile(workbook, "Dispatch_" + dispatchReportKey + "_" + reportDate + ".xlsx");
+  }
+
   async function loadWeighbridge(rawFilterOverride = null) {
     if (!supabase || !session?.user) return;
     const selected = weighReports.find(x => x.key === weighReportKey);
@@ -759,7 +818,7 @@ function App() {
         {dispatchReportKey==="invoice_wise" && <div className="panel"><div className="panel-title"><h3>Invoice-wise filters</h3><span className="pill">Optional</span></div><div className="mapping-grid">{[["p_invno","Invoice number"],["p_dispatchdate","Dispatch date"],["p_customer","Customer"],["p_warehouse","Warehouse"],["p_itemcode","Product code"],["p_saleschannel","Sales channel"],["p_oano","OA number"],["p_packslipno","Packslip number"],["p_vehicleno","Vehicle number"],["p_shippingstate","Shipping state"],["p_district","District"],["p_transporter","Transporter"]].map(([key,label])=><label key={key}>{label}<input value={invoiceFilters[key]} onChange={e=>setInvoiceFilters(v=>({...v,[key]:e.target.value}))} placeholder={"Search "+label.toLowerCase()}/></label>)}</div><div className="date-tools"><button className="secondary" onClick={loadDispatch}>Search invoices</button><button className="text-btn" onClick={()=>{const cleared={p_invno:"",p_dispatchdate:"",p_customer:"",p_warehouse:"",p_itemcode:"",p_saleschannel:"",p_oano:"",p_packslipno:"",p_vehicleno:"",p_shippingstate:"",p_district:"",p_transporter:""};setInvoiceFilters(cleared);loadDispatch(cleared);}}>Clear filters</button></div></div>}
         {dispatchError && <div className="alert error">{dispatchError}</div>}
         {dispatchBusy && <div className="panel"><p>Loading report from Supabase…</p></div>}
-        {!dispatchBusy && dispatchData && <CommercialReportLayout type="dispatch" reportKey={dispatchReportKey} data={dispatchData}/> }
+        {!dispatchBusy && dispatchData && <><CommercialReportLayout type="dispatch" reportKey={dispatchReportKey} data={dispatchData}/><div className="date-tools"><button className="secondary" onClick={downloadDispatchExcel}><Download size={16}/>Download Excel</button></div></>}
         {!dispatchBusy && !dispatchError && dispatchData===null && <div className="panel"><p className="muted">Select Refresh to load the report.</p></div>}
         <div className="alert warning">These connected reports are read-only and use the report-specific layouts from the Android viewer. Invoice-wise results are limited to 1,000 rows; use the date range and filters to narrow the result. Trade / Non-Trade is month-scoped. Financial-year summary requires All dates permission.</div>
       </section>) : reportType === "Weighbridge Reports" ? (mainSection === "Reports" ? <section>
