@@ -456,7 +456,7 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
    };
    const employeeMap=new Map(employees.filter(e=>e.is_active&&e.employee_code!=null).map(e=>[normalizeEmployeeId(e.employee_code),e]));
    const parseDate=v=>{
-    if(v instanceof Date&&!Number.isNaN(v.getTime()))return v.toISOString().slice(0,10);
+    if(v instanceof Date&&!Number.isNaN(v.getTime()))return [v.getFullYear(),String(v.getMonth()+1).padStart(2,"0"),String(v.getDate()).padStart(2,"0")].join("-");
     const s=String(v??"").trim();if(!s)return "";
     const valid=(y,mo,d)=>{const dt=new Date(Date.UTC(y,mo-1,d));return dt.getUTCFullYear()===y&&dt.getUTCMonth()===mo-1&&dt.getUTCDate()===d?dt.toISOString().slice(0,10):"";};
     let m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2}|\d{4})(?:[ T].*)?$/);
