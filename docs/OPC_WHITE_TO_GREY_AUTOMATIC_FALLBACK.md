@@ -16,6 +16,8 @@ OPC53H dispatch sold through INS/MSP consumes OPC White bags first. When the ava
 Migrations:
 - `20261217010000_switch_opc_white_to_grey_when_stock_exhausted.sql`
 - `20261217020000_reserve_opc_bag_damages_before_stock_exhaustion.sql`
+- `20261217030000_reserve_opc_grey_damages_before_stock_exhaustion.sql`
+- `20261217040000_flag_opc_grey_fallback_shortage.sql`
 
 The staging `private.packing_bag_usage_daily` calculation now:
 1. Preserves actual historical uploads through 18-Nov-2026.
