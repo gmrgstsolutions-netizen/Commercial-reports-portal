@@ -320,7 +320,7 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
    const enteredMinutes=e.staff_category==="Housekeeping Helper"?wageOvertimeRows.filter(x=>x.employee_id===e.id).reduce((n,x)=>n+Number(x.overtime_minutes||0),0):0;
    const dutyDates=[...new Set(duties.map(x=>x.business_date))].length;
    const housekeeping=e.staff_category==="Housekeeping Helper";
-   const housekeepingDailyRate=594,housekeepingPay=housekeeping?dutyDates*housekeepingDailyRate:0;
+   const housekeepingDailyRate=594,housekeepingPay=housekeeping?totalDuties*housekeepingDailyRate:0;
    const housekeepingHours=housekeeping?legacyHours+enteredMinutes/60:0;
    const payroll=wagePayrollRows.find(x=>String(x.employeeCode)===String(e.employee_code||""));
    const excessDutyOvertimeHours=housekeeping?0:excessDuties*8,workbookOvertimeHours=housekeeping?0:Number(payroll?.workbookOvertimeHours||0);
