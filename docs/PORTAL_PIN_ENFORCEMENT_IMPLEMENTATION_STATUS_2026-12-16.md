@@ -40,3 +40,19 @@ Scope: `feature/legacy-dispatch-weighbridge-rebuild` and Supabase staging projec
 ## Safety boundary
 
 No production database, Auth configuration, Edge Function, Vercel production environment, old portal or Android APK was changed. The staging pre-request gate is enabled only on the isolated staging Supabase project.
+
+
+## Additional first-login hardening — 16-Dec-2026
+
+- Confirmed that the portal's existing `complete_initial_password_change()` RPC already existed and returns JSONB; preserved its return contract.
+- Added `profiles.password_change_required_at` and a trigger to timestamp each newly-required initial password change.
+- The completion RPC now verifies that the Auth user's `updated_at` is later than the required-change timestamp before clearing `must_change_password`. This prevents calling the RPC directly to skip changing the password.
+- The staging pre-request gate blocks all protected data access while the first-login password change is pending. It permits only the caller's RLS-filtered `GET /profiles` read and the completion RPC.
+- Verified the active profile's SELECT policy is limited to self or admin.
+- Staging SQL simulation passed: own-profile read allowed, protected report-table request rejected, completion RPC path allowed, and direct completion without a new Auth user update rejected.
+- The final Vercel preview for commit `b9f83679f46a3a4fc715c1afb8117844f2eb0845` is READY. GitHub build workflow 538 completed successfully, including diagnostics type-check, inventory mapper test, response-contract validation and portal build.
+- The subsequent password-update timestamp migration was applied to staging only. The latest Vercel build is also being prepared from commit `e42ba9c5123a013d86f755b5ed00bb1e9cc07bbf`; it includes no client UI change beyond the already READY build.
+
+## Remaining operational gate
+
+A real browser sign-in with the user's credentials is still required to verify the Auth password update timestamp behavior end-to-end. The user-facing password-change flow has not been exercised with real credentials; do not call the portal operationally ready until that and the workbook acceptance tests pass.
