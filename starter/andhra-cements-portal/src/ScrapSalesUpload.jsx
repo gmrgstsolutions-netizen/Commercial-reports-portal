@@ -8,18 +8,24 @@ const num = v => {
   return Number.isFinite(parsed) ? parsed : null;
 };
 const isoDate = v => {
+  const format = (year, month, day) => {
+    const y = Number(year), m = Number(month), d = Number(day);
+    const check = new Date(Date.UTC(y, m - 1, d));
+    if (check.getUTCFullYear() !== y || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d) return "";
+    return [String(y).padStart(4, "0"), String(m).padStart(2, "0"), String(d).padStart(2, "0")].join("-");
+  };
   if (v instanceof Date && !Number.isNaN(v.getTime())) {
-    return [v.getFullYear(), String(v.getMonth() + 1).padStart(2, "0"), String(v.getDate()).padStart(2, "0")].join("-");
+    return format(v.getFullYear(), v.getMonth() + 1, v.getDate());
   }
   if (typeof v === "number" && v > 0) {
-    const d=new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000);
-    if(!Number.isNaN(d.getTime()))return [d.getUTCFullYear(),String(d.getUTCMonth()+1).padStart(2,"0"),String(d.getUTCDate()).padStart(2,"0")].join("-");
+    const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000);
+    if (!Number.isNaN(d.getTime())) return format(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
   }
   const s = clean(v);
   let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-  if (m) { const d=new Date(Number(m[1]),Number(m[2])-1,Number(m[3])); return d.getFullYear()===Number(m[1])&&d.getMonth()===Number(m[2])-1&&d.getDate()===Number(m[3]) ? m[1] + "-" + m[2].padStart(2, "0") + "-" + m[3].padStart(2, "0") : ""; }
+  if (m) return format(m[1], m[2], m[3]);
   m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
-  if (m) return m[3] + "-" + m[2].padStart(2, "0") + "-" + m[1].padStart(2, "0");
+  if (m) return format(m[3], m[2], m[1]);
   return "";
 };
 
