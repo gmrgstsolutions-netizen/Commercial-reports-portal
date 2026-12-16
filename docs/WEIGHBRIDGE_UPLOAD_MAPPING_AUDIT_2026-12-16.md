@@ -50,3 +50,7 @@ Source: `starter/andhra-cements-portal/src/WeighbridgeUpload.jsx`.
 - Completed weighment report date uses DC date; transaction reconciliation range uses second-weighment date. For 12-Dec-2026, staging had 1 cement/clinker row with DC date 12-Dec and 37 with second date 12-Dec. These are different report-date semantics and should remain clearly labelled in the UI.
 - Introduced shared strict Excel date parser `src/dispatch/isoDate.js`; both Weighbridge and Scrap workbook previews now reject impossible calendar dates rather than accepting date rollover. Added node tests for ISO, DMY, timestamps, Excel serials, leap years, and invalid dates. Feature-branch workflow now runs this test file.
 - The latest feature branch commit is `e21b0208cfbc38d4b34d9b4db3c71de03a9d23cc`; GitHub Actions run #603 was in progress at the time of this note. No staging operational rows or production data were changed by these checks.
+
+- Shared parser follow-up: `src/dispatch/isoDate.js` is now used by both Scrap and Weighbridge workbook upload previews. Added `isoDate.test.js` for valid ISO/DMY dates, timestamp dates, Excel serials, Date objects, leap-year rules, and impossible calendar dates. CI workflow includes this test.
+- GitHub Actions feature-branch build check #603 completed successfully, including the new date parser tests and production Vite build.
+- Vercel staging deployment remains quota-blocked for new deployments; this code is committed and CI-verified but not yet deployed to the current staging URL.
