@@ -261,7 +261,12 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
     const removeIds=attendanceRows.filter(x=>!selectedIds.includes(x.employee_id)).map(x=>x.id);
     if(removeIds.length){const {error:de}=await supabase.from("pp_attendance").delete().in("id",removeIds);if(de)throw de;}
    }else{
-    const {error}=await supabase.from("pp_attendance").insert(records);if(error)throw error;
+    const {data,error}=await supabase.rpc("import_pp_attendance_batch",{
+     p_rows:records.map(r=>({business_date:r.business_date,shift_code:r.shift_code,employee_id:r.employee_id,overtime_hours:r.overtime_hours})),
+     p_expected_count:records.length
+    });
+    if(error)throw new Error("Atomic attendance entry failed: "+error.message);
+    if(Number(data)!==records.length)throw new Error("Attendance entry verification mismatch: expected "+records.length+" rows, server confirmed "+data+".");
    }
    setNotice("Attendance submitted successfully for "+selectedIds.length+" employees.");
    await load();
