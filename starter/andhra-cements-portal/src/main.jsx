@@ -44,6 +44,9 @@ function App() {
   const [pinError, setPinError] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordChangeBusy, setPasswordChangeBusy] = useState(false);
   const [error, setError] = useState("");
   const [reportType, setReportType] = useState(() => sessionStorage.getItem("ac_report_type") || "");
   const [shiftInchargeName, setShiftInchargeName] = useState(() => sessionStorage.getItem("ac_shift_incharge") || "");
@@ -206,7 +209,7 @@ function App() {
   }, [pinReady]);
 
   useEffect(() => {
-    if (!pinReady || !profile || !["Dispatch Reports", "Weighbridge Reports"].includes(reportType)) return;
+    if (!pinReady || !profile || profile.must_change_password || !["Dispatch Reports", "Weighbridge Reports"].includes(reportType)) return;
     if (!["admin", "uploader", "dispatch_uploader", "weighbridge_uploader"].includes(profile.role)) return;
     const key = reportType + "|" + shiftInchargeName.trim();
     if (!shiftInchargeName.trim() || sessionStorage.getItem("acl_shift_incharge_saved") === key) return;
@@ -431,6 +434,23 @@ function App() {
     } catch (err) { setPinError(err.message || "Unable to unlock portal."); }
     finally { setPinBusy(false); }
   }
+  async function completeInitialPasswordChange(e) {
+    e.preventDefault(); setError("");
+    if (newPassword.length < 8 || newPassword !== confirmPassword) {
+      setError("Passwords must match and contain at least 8 characters."); return;
+    }
+    setPasswordChangeBusy(true);
+    try {
+      const {error:authError} = await supabase.auth.updateUser({ password: newPassword });
+      if (authError) throw authError;
+      const {error:completeError} = await supabase.rpc("complete_initial_password_change");
+      if (completeError) throw completeError;
+      setProfile(current => ({ ...current, must_change_password: false }));
+      setNewPassword(""); setConfirmPassword("");
+    } catch (err) { setError(err.message || "Unable to update the initial password."); }
+    finally { setPasswordChangeBusy(false); }
+  }
+
   async function signOut() {
     sessionStorage.removeItem("acl_portal_app_session_token");
     sessionStorage.removeItem("acl_portal_app_session_id");
@@ -651,6 +671,15 @@ function App() {
       <button className="primary full" disabled={pinBusy || pinCode.length!==4}>{pinBusy ? "Please wait…" : pinConfigured ? "Unlock Portal" : "Set PIN & Continue"}</button>
       <small>Five incorrect PIN attempts temporarily lock PIN entry for 15 minutes.</small>
     </>}
+  </form></div>;
+
+  if (pinReady && !profile) return <div className="login-wrap"><div className="login-card"><p className="muted">Loading your authorised portal profile…</p>{error && <div className="alert error">{error}</div>}</div></div>;
+  if (pinReady && profile?.must_change_password) return <div className="login-wrap"><form className="login-card" onSubmit={completeInitialPasswordChange}>
+    <div className="login-brand"><img src={"data:image/png;base64," + logoBase64.trim()} alt="Andhra Cements logo"/><div><p className="eyebrow">ANDHRA CEMENTS LIMITED</p><h1>Update Initial Password</h1><p className="muted">A password change is required before portal access.</p></div></div>
+    <label>New password<input type="password" value={newPassword} onChange={e=>setNewPassword(e.target.value)} minLength={8} required autoComplete="new-password"/></label>
+    <label>Confirm new password<input type="password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} minLength={8} required autoComplete="new-password"/></label>
+    {error && <div className="alert error">{error}</div>}
+    <button className="primary full" disabled={passwordChangeBusy}>{passwordChangeBusy ? "Updating…" : "Update Password"}</button>
   </form></div>;
 
   return <div className="app-shell">
