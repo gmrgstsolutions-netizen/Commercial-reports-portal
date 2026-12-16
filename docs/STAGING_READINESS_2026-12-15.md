@@ -98,7 +98,7 @@ These were synthetic database tests and must not be described as real workbook a
 
 ## Readiness decision
 
-**Staging build: ready for controlled user acceptance. Dispatch uploader report gates: corrected in staging and statically verified. Production operations: not yet approved.**
+**Staging build: not yet ready for user acceptance. Dispatch uploader report gates: corrected in staging and statically verified. Production operations: not yet approved.**
 
 The remaining gates require authenticated browser use and real source-workbook reconciliation. Do not label the new portal production-ready until those gates pass and the user accepts the result.
 
@@ -126,3 +126,27 @@ Read-only review performed against staging project `tcyhmoazqycmvuuvkolh`; no da
 - CI for latest documentation commit `cbf1c25bb28ef345d79b6314cd49611885ea4d40` completed successfully (workflow run `49476178979`).
 - The latest staging preview's last 30-minute runtime-log query returned no warning/error records. The Vercel Hobby retention limit does not support a 24-hour runtime-log query; this is a retention limitation, not evidence that no earlier errors occurred.
 - Authenticated browser acceptance and real workbook reconciliation remain intentionally deferred until the portal is ready for the user's review.
+
+
+## 16-Dec-2026 additional functional gap review
+
+A source review against the user's previously approved requirements identified two further blockers. They are recorded here so that the preview is not incorrectly presented as ready for user testing.
+
+### Authentication workflow still incomplete
+
+- The current `main.jsx` login screen still asks for email and password at each sign-in.
+- No four-digit PIN setup/unlock flow was found in the current portal source or in the staging database's public PIN/login function inventory.
+- No 15-minute inactivity timeout/lock handler was found in `main.jsx`; no `setTimeout` or activity-based idle tracking is present.
+- A manual Sign out control is currently displayed in the header, contrary to the requested no-manual-logout user workflow.
+- These items are not marked complete. Implementing a four-digit PIN requires a safe device/session design and server-side attempt controls; it must not store a plaintext PIN or rely only on an easily bypassed client-side check.
+
+### Packing Plant allocation priority requires correction
+
+- The current staging `get_packing_plant_stoppage_report(date,date)` allocation CTE assigns P3 PPC first, then assigns residual OPC to P3, and only afterwards assigns OPC to P2.
+- The user's approved rule is P1 OPC first, then residual OPC to P2, and P3 only if required; P3 remains preferentially available for PPC, with residual OPC allowed only against P3's remaining TPH capacity.
+- This is a real business-rule mismatch in the current SQL. It has been identified but not changed in this review because the replacement allocation must preserve half-MT quantity precision, packer capacity limits, and the P2/P3 PPC fallback without over-allocating dispatch.
+- The 5-minute running-time controls and the database's 30-minute shift-window cleaning synchronisation are present in source/staging. They still require full date/shift scenario verification before acceptance.
+
+### Readiness decision update
+
+The staging deployment remains available for internal development review, but user acceptance testing should wait until the authentication workflow and Packer allocation priority are corrected, source-controlled, deployed to staging, and covered by repeatable tests. No user testing is being requested at this stage.
