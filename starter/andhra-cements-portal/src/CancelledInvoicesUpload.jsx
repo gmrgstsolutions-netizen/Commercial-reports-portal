@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 
 const clean = v => String(v ?? "").replace(/\u00a0/g, " ").trim();
 const norm = v => clean(v).toLowerCase().replace(/[^a-z0-9]/g, "");
-const invoiceKey = v => clean(v).toUpperCase().replace(/\\s+/g, "");
+const invoiceKey = v => clean(v).toUpperCase().replace(/\s+/g, "");
 const isoDate = v => {
   const format=(year,month,day)=>{
     const d=new Date(Date.UTC(year,month-1,day));
@@ -15,9 +15,9 @@ const isoDate = v => {
     if(!Number.isNaN(d.getTime()))return format(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());
   }
   const s=clean(v);
-  let m=s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})$/);
+  let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
   if(m)return format(+m[1],+m[2],+m[3]);
-  m=s.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);
+  m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
   return m?format(+m[3],+m[2],+m[1]):"";
 };
 
