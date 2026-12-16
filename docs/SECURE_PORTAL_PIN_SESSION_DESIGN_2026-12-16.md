@@ -319,3 +319,28 @@ The weighbridge date-gate chain was checked at source level:
 Important limitation: this is a catalog privilege and targeted function-body review, not a complete authorization certification. Runtime tests using real authenticated role tokens are still required for each direct table, RPC, Edge Function, and upload path. In particular, none of the inspected helper/entrypoint patterns adds the requested PIN-unlocked session requirement.
 
 No schema, grants, policies, functions, Edge Functions, Auth settings, or operational data were changed in this review. This update is documentation-only and staging-branch-only.
+
+
+### Function EXECUTE privilege matrix by schema and function type (16-Dec-2026)
+
+A compact repeat of the staging catalog privilege query grouped every routine in `public` and `private` by SECURITY DEFINER flag and effective EXECUTE rights:
+
+| Schema | SECURITY DEFINER | anon | authenticated | service_role | Count |
+|---|---:|---:|---:|---:|---:|
+| private | No | No | No | No | 2 |
+| private | Yes | No | No | No | 11 |
+| private | Yes | No | Yes | No | 8 |
+| public | No | No | Yes | Yes | 2 |
+| public | Yes | No | No | Yes | 2 |
+| public | Yes | No | Yes | No | 2 |
+| public | Yes | No | Yes | Yes | 68 |
+
+This snapshot contains 74 public routines (72 SECURITY DEFINER) and 21 private routines (19 SECURITY DEFINER). No routine in either schema is executable by `anon` under the effective privilege check. In public, 70 SECURITY DEFINER routines are executable by authenticated users; 68 are also executable by service_role, while two are authenticated-only and two are service_role-only. In private, eight SECURITY DEFINER helpers are executable by authenticated users; the other private routines in this snapshot are not directly executable by the API roles.
+
+This confirms that an authorization/session rollout must preserve the actual caller matrix rather than grant/revoke by schema or function type. In particular:
+- Do not assume service_role can call every authenticated-facing RPC.
+- Do not grant private helper routines to clients as a shortcut; current private schema/table exposure boundaries remain intentional.
+- Include the two public SECURITY INVOKER routines in the access-path manifest; SECURITY INVOKER does not make a granted RPC exempt from app-session checks.
+- Re-run this matrix after each staging migration and compare exact function signatures, not only function names.
+
+The query is a point-in-time staging catalog snapshot. It does not establish whether each routine's full body, nested calls, triggers or caller-specific data scope are correct, and it does not replace authenticated negative tests. No database changes were made.
