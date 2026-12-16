@@ -2,7 +2,7 @@
 begin;
 
 create or replace function public.complete_initial_password_change()
-returns void
+returns jsonb
 language plpgsql
 security definer
 set search_path = ''
@@ -20,10 +20,11 @@ begin
      and must_change_password is true;
   if not found then
     if exists (select 1 from public.profiles where id=v_user_id and is_active is true and must_change_password is false) then
-      return;
+      return jsonb_build_object('success',true);
     end if;
     raise insufficient_privilege using message = 'Active profile or initial password-change state not found.';
   end if;
+  return jsonb_build_object('success',true);
 end;
 $function$;
 
