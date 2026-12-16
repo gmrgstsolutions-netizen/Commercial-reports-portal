@@ -289,7 +289,7 @@ function App() {
     if (!selected) return;
     setDispatchBusy(true); setDispatchError("");
     try {
-      let args={p_date:reportDate};
+      let args={p_date:date};
       if (dispatchReportKey==="invoice_wise") args={
         p_months:[],p_date_from:dispatchFromDate || null,p_date_to:dispatchToDate || null,
         ...(filterOverride || invoiceFilters),p_limit:1000
@@ -389,7 +389,7 @@ function App() {
       } else if (weighReportKey === "transaction_wise") {
         const response=await supabase.rpc(selected.rpc,{p_date_from:transactionFrom,p_date_to:transactionTo}); if(response.error) throw response.error; result=response.data;
       } else if (weighReportKey === "datewise") {
-        const latest=await supabase.rpc("get_weighbridge_latest_dates",{p_date:reportDate}); if(latest.error) throw latest.error;
+        const latest=await supabase.rpc("get_weighbridge_latest_dates",{p_date:date}); if(latest.error) throw latest.error;
         const completedDate=latest.data?.completed_date||reportDate, pendingDate=latest.data?.pending_date||reportDate, outsideDate=latest.data?.outside_date||reportDate;
         const [completed,pending,outside,signoff]=await Promise.all([
           supabase.rpc("get_weighbridge_report",{p_date:completedDate}),
@@ -400,7 +400,7 @@ function App() {
         if(completed.error) throw completed.error; if(pending.error) throw pending.error; if(outside.error) throw outside.error;
         result={...(completed.data||{}),report_date:reportDate,completed_source_date:completedDate,pending_source_date:pendingDate,outside_source_date:outsideDate,pending_rows:pending.data||[],outside_rows:outside.data||[],shift_incharge_name:signoff.error?"":signoff.data||""};
       } else {
-        const response=await supabase.rpc(selected.rpc,{p_date:reportDate}); if(response.error) throw response.error;
+        const response=await supabase.rpc(selected.rpc,{p_date:date}); if(response.error) throw response.error;
         result=weighReportKey==="pending"||weighReportKey==="outside"?{rows:response.data||[],report_date:reportDate}:response.data;
       }
       setWeighData(result ?? null);
@@ -460,7 +460,7 @@ function App() {
     setScrapBusy(true); setScrapError("");
     try {
       let args;
-      if(scrapReportKey==="summary") args={p_date:reportDate};
+      if(scrapReportKey==="summary") args={p_date:date};
       else args={p_months:[],p_date_from:scrapFromDate||null,p_date_to:scrapToDate||null,...(filterOverride||scrapFilters),p_limit:500};
       const {data,error:rpcError}=await supabase.rpc(scrapReports.find(x=>x.key===scrapReportKey).rpc,args);
       if(rpcError) throw rpcError;
@@ -846,6 +846,7 @@ function App() {
 }
 
 function AdminAllReports({supabase,reportDate}) {
+  const [date,setDate]=useState(reportDate);
   const [data,setData]=useState(null);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
@@ -854,9 +855,9 @@ function AdminAllReports({supabase,reportDate}) {
     async function load(){
       setBusy(true);setError("");
       const requests=await Promise.all([
-        supabase.rpc("get_state_district_report",{p_date:reportDate}),
-        supabase.rpc("get_weighbridge_report",{p_date:reportDate}),
-        supabase.rpc("get_scrap_sales_report",{p_date:reportDate})
+        supabase.rpc("get_state_district_report",{p_date:date}),
+        supabase.rpc("get_weighbridge_report",{p_date:date}),
+        supabase.rpc("get_scrap_sales_report",{p_date:date})
       ]);
       if(cancelled)return;
       const names=["Dispatch Reports","Weighbridge Reports","Scrap Reports"];
@@ -866,9 +867,9 @@ function AdminAllReports({supabase,reportDate}) {
     }
     load();
     return ()=>{cancelled=true;};
-  },[supabase,reportDate]);
+  },[supabase,date]);
   return <section>
-    <div className="section-head"><div><span className="eyebrow">ADMINISTRATOR WORKSPACE</span><h1>All Reports</h1><p className="muted">Consolidated report overview across Dispatch, Weighbridge and Scrap, with Packing Plant reports below.</p></div><span className="pill">Report date: {reportDate}</span></div>
+    <div className="section-head"><div><span className="eyebrow">ADMINISTRATOR WORKSPACE</span><h1>All Reports</h1><p className="muted">Consolidated report overview across Dispatch, Weighbridge and Scrap, with Packing Plant reports below.</p></div><div className="date-tools"><label>Report date<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label></div></div>
     {busy&&<div className="panel"><p className="muted">Loading all report groups…</p></div>}
     {error&&<div className="alert error">{error}</div>}
     {data&&Object.entries(data).map(([name,value])=><div className="panel" key={name}><div className="panel-title"><h3>{name}</h3><span className="pill">{value?"Loaded":"No data"}</span></div>{value?<ReportDataView data={value}/>:<p className="muted">No report data returned.</p>}</div>)}
