@@ -867,43 +867,79 @@ function App() {
 
 function AdminAllReports({supabase,reportDate}) {
   const [date,setDate]=useState(reportDate);
-  const [data,setData]=useState(null);
+  const [fromDate,setFromDate]=useState(new Date(new Date().getFullYear(),new Date().getMonth(),1).toLocaleDateString("en-CA"));
+  const [toDate,setToDate]=useState(new Date().toLocaleDateString("en-CA"));
+  const [reportType,setReportType]=useState("");
+  const [reportKey,setReportKey]=useState("");
+  const [result,setResult]=useState(null);
   const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const reportGroups={
+    "Dispatch Reports":[
+      {key:"product_wise",label:"Product-wise Dispatch",rpc:"get_state_district_report",args:()=>({p_date:date})},
+      {key:"clinker_customer",label:"Clinker Sales - Customer wise",rpc:"get_clinker_customer_report",args:()=>({p_date:date})},
+      {key:"transporter",label:"Dispatches - Transporter wise",rpc:"get_transporter_dispatch_report",args:()=>({p_date:date})},
+      {key:"transporter_day_wise",label:"Transporter - Day wise",rpc:"get_transporter_day_wise_report",args:()=>({p_date:date})},
+      {key:"under_loading",label:"Under Loading",rpc:"get_under_loading_report",args:()=>({p_date:date})},
+      {key:"monthly_yearly",label:"Month wise-Yearly",rpc:"get_month_wise_yearly_report",args:()=>({p_fy_start:(()=>{const d=new Date(date+"T00:00:00");return d.getMonth()>=3?d.getFullYear():d.getFullYear()-1;})()})},
+      {key:"state_district",label:"State / District-wise Dispatch",rpc:"get_state_district_report",args:()=>({p_date:date})},
+      {key:"trade_non_trade",label:"Trade-Non-Trade Dispatches",rpc:"get_trade_non_dispatches",args:()=>({p_month:date.slice(0,7)+"-01"})},
+      {key:"invoice_wise",label:"Invoice-wise",rpc:"get_invoice_wise_report_v2",args:()=>({p_months:[],p_date_from:fromDate||null,p_date_to:toDate||null,p_invno:"",p_dispatchdate:"",p_customer:"",p_warehouse:"",p_itemcode:"",p_saleschannel:"",p_oano:"",p_packslipno:"",p_vehicleno:"",p_shippingstate:"",p_district:"",p_transporter:"",p_limit:1000}),range:true}
+    ],
+    "Weighbridge Reports":[
+      {key:"datewise",label:"Weighbridge Consolidated",rpc:"get_weighbridge_report",args:()=>({p_date:date})},
+      {key:"product_summary",label:"Consolidated Product Summary",rpc:"get_weighbridge_product_summary",args:()=>({p_date:date})},
+      {key:"pending",label:"Pending Report",rpc:"get_weighbridge_pending_report",args:()=>({p_date:date})},
+      {key:"outside",label:"Outside Main Gate",rpc:"get_weighbridge_outside_report",args:()=>({p_date:date})},
+      {key:"raw_materials",label:"Weighbridge Report - Raw Materials",rpc:"get_weighbridge_raw_material_report",args:()=>({p_date_from:fromDate,p_date_to:toDate,p_pass_no:"",p_rf_code:"",p_vehicle_no:"",p_dc_no:"",p_material:"",p_supplier:"",p_transporter:"",p_shift:"",p_limit:2000}),range:true},
+      {key:"transaction_wise",label:"Weighbridge Transaction-wise",rpc:"get_weighbridge_transaction_report",args:()=>({p_date_from:fromDate,p_date_to:toDate}),range:true}
+    ],
+    "Scrap Reports":[
+      {key:"summary",label:"Scrap Sales Summary",rpc:"get_scrap_sales_report",args:()=>({p_date:date})},
+      {key:"invoice_wise",label:"Scrap Sales - Invoice Wise",rpc:"get_scrap_invoice_wise_report_v2",args:()=>({p_months:[],p_date_from:fromDate||null,p_date_to:toDate||null,p_invno:"",p_invoicedate:"",p_itemcode:"",p_customercode:"",p_customer:"",p_vehicleno:"",p_destination:"",p_state:"",p_limit:500}),range:true}
+    ]
+  };
+  const options=reportGroups[reportType]||[];
+  const selected=options.find(x=>x.key===reportKey);
+  useEffect(()=>{setReportKey("");setResult(null);setError("");},[reportType]);
   useEffect(()=>{
+    if(!selected)return;
     let cancelled=false;
     async function load(){
-      setBusy(true);
-      setData({});
-      const requests=[
-        {name:"Dispatch Reports",rpc:"get_state_district_report",args:{p_date:date}},
-        {name:"Weighbridge Reports",rpc:"get_weighbridge_report",args:{p_date:date}},
-        {name:"Scrap Reports",rpc:"get_scrap_sales_report",args:{p_date:date}}
-      ];
-      const results={};
-      // Run the heavier financial-year reports one at a time. The prior
-      // Promise.all competed with the Packing Plant report on the staging
-      // database's short API statement timeout and caused false "No data".
-      for (const request of requests) {
-        try {
-          const {data:value,error:rpcError}=await supabase.rpc(request.rpc,request.args);
-          if(cancelled)return;
-          results[request.name]={value:value??null,error:rpcError?.message||""};
-        } catch (e) {
-          if(cancelled)return;
-          results[request.name]={value:null,error:e?.message||"Unable to load this report."};
+      setBusy(true);setError("");setResult(null);
+      try{
+        if(selected.key==="transaction_wise"){
+          const span=(new Date(toDate+"T00:00:00")-new Date(fromDate+"T00:00:00"))/86400000;
+          if(span<0)throw new Error("From date must be before To date.");
+          if(span>92)throw new Error("Transaction-wise report supports a maximum 93-day date range.");
         }
-        setData({...results});
-      }
-      if(!cancelled)setBusy(false);
+        const {data,error:rpcError}=await supabase.rpc(selected.rpc,selected.args());
+        if(rpcError)throw rpcError;
+        if(!cancelled)setResult(data??null);
+      }catch(e){if(!cancelled)setError(e.message||"Unable to load the selected report.");}
+      finally{if(!cancelled)setBusy(false);}
     }
     load();
-    return ()=>{cancelled=true;};
-  },[supabase,date]);
+    return()=>{cancelled=true;};
+  },[supabase,reportType,reportKey,date,fromDate,toDate]);
   return <section>
-    <div className="section-head"><div><span className="eyebrow">ADMINISTRATOR WORKSPACE</span><h1>All Reports</h1><p className="muted">Consolidated report overview across Dispatch, Weighbridge and Scrap, with Packing Plant reports below.</p></div><div className="date-tools"><label>Report date<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label></div></div>
-    {busy&&<div className="panel"><p className="muted">Loading report groups in sequence to protect the staging database…</p></div>}
-    {data&&Object.entries(data).map(([name,result])=><div className="panel" key={name}><div className="panel-title"><h3>{name}</h3><span className="pill">{result.error?"Error":result.value?"Loaded":"No data"}</span></div>{result.error?<div className="alert error">{result.error}</div>:result.value?<ReportDataView data={result.value}/>:<p className="muted">No report data returned for this date.</p>}</div>)}
-    <div className="panel"><div className="panel-title"><h3>Packing Plant Reports</h3><span className="pill">Connected reports</span></div><PackingPlantReportsConnected supabase={supabase} isAdmin={true} workspaceMode="reports" initialTab="reports"/></div>
+    <div className="section-head"><div><span className="eyebrow">ADMINISTRATOR WORKSPACE</span><h1>All Reports</h1><p className="muted">Choose a report type to display its available reports and the corresponding report controls.</p></div></div>
+    <div className="panel">
+      <div className="mapping-grid">
+        <label>Report Type<select value={reportType} onChange={e=>setReportType(e.target.value)}><option value="">Select Report Type</option><option value="Dispatch Reports">Dispatch Reports</option><option value="Weighbridge Reports">Weighbridge Reports</option><option value="Scrap Reports">Scrap Reports</option><option value="Packing Plant Reports">Packing Plant Reports</option></select></label>
+        {reportType&&reportType!=="Packing Plant Reports"&&<label>Report<select value={reportKey} onChange={e=>setReportKey(e.target.value)}><option value="">Select {reportType} report</option>{options.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label>}
+        {selected?.range?<><label>From date<input type="date" value={fromDate} onChange={e=>setFromDate(e.target.value)}/></label><label>To date<input type="date" value={toDate} onChange={e=>setToDate(e.target.value)}/></label></>:reportType&&reportType!=="Packing Plant Reports"&&<label>Report date<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>}
+      </div>
+      {reportType&&reportType!=="Packing Plant Reports"&&<p className="muted">Select a report to load its data. Available filters and date controls update according to the selected report.</p>}
+    </div>
+    {reportType==="Packing Plant Reports"&&<PackingPlantReportsConnected supabase={supabase} isAdmin={true} workspaceMode="reports" initialTab="reports"/>}
+    {reportType&&reportType!=="Packing Plant Reports"&&!reportKey&&<div className="panel"><p className="muted">Select a {reportType} report from the dropdown to continue.</p></div>}
+    {reportKey&&<div className="panel"><div className="panel-title"><h3>{selected?.label}</h3><span className="pill">{selected?.range?fromDate+" to "+toDate:date}</span></div>
+      {busy&&<p className="muted">Loading selected report…</p>}
+      {error&&<div className="alert error">{error}</div>}
+      {!busy&&!error&&result!==null&&<ReportDataView data={result}/>}
+      {!busy&&!error&&result===null&&<p className="muted">No report data returned for the selected criteria.</p>}
+    </div>}
   </section>;
 }
 
