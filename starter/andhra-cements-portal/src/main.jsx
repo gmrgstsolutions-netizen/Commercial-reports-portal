@@ -172,7 +172,7 @@ function App() {
         .select("id,email,full_name,role,is_active,must_change_password")
         .eq("id",session.user.id).single();
       if (cancelled) return;
-      if (profileError) { setError(profileError.message); setPinReady(false); return; }
+      if (profileError) { setError(profileError.message); setPinError(profileError.message); setPinReady(false); return; }
       if (!data.is_active) { await supabase.auth.signOut(); setError("This account is inactive. Contact the administrator."); return; }
       setProfile(data);
     }
