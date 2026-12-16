@@ -20,6 +20,7 @@ export default function CancelledInvoicesUpload({ supabase, isAdmin, onUploaded 
   const [rows,setRows] = useState([]);
   const [error,setError] = useState("");
   const [message,setMessage] = useState("");
+  const [saving,setSaving] = useState(false);
 
   async function readFile(selected) {
     setFile(selected); setRows([]); setError(""); setMessage("");
@@ -60,6 +61,20 @@ export default function CancelledInvoicesUpload({ supabase, isAdmin, onUploaded 
   const invalid=rows.filter(x=>x._issues.length).length;
   const duplicates=rows.filter(x=>x._duplicate).length;
 
+  async function saveCancelledInvoices(){
+    if(!isAdmin||!supabase?.rpc||valid.length===0||saving)return;
+    setSaving(true);setError("");setMessage("");
+    try{
+      const payload=valid.map(({invoice_no,invoice_date,invoice_type})=>({invoice_no,invoice_date,invoice_type}));
+      const {data,error:saveError}=await supabase.rpc("save_cancelled_dispatch_invoices",{p_rows:payload});
+      if(saveError)throw saveError;
+      if(!data?.success)throw new Error("Database did not confirm the cancellation import.");
+      setMessage("Saved to cloud: "+(data.processed_rows??valid.length)+" cancellation rows processed. Existing invoice references were refreshed where applicable.");
+      if(onUploaded){try{await onUploaded();}catch{setError("Cancellation rows were saved, but the report view did not refresh automatically.");}}
+    }catch(e){setError(e?.message||"Cancelled invoice upload failed. No rows were saved.");}
+    finally{setSaving(false);}
+  }
+
   if(!isAdmin)return <div className="panel"><div className="panel-title"><h3>Cancelled Invoices upload</h3><span className="pill">Administrator only</span></div><p className="muted">Cancellation uploads are restricted to an active administrator.</p></div>;
 
   return <div className="panel">
@@ -75,7 +90,9 @@ export default function CancelledInvoicesUpload({ supabase, isAdmin, onUploaded 
         {rows.slice(0,25).map(x=><tr key={x._row}><td>{x._row}</td><td>{x.invoice_type||"—"}</td><td>{x.invoice_no}</td><td>{x.invoice_date||"—"}</td><td>{x._issues.join(", ")||(x._duplicate?"Duplicate skipped":"OK")}</td></tr>)}
       </tbody></table></div>
       {rows.length>25&&<p className="muted">Preview shows first 25 rows; all rows are validated.</p>}
-      <div className="alert warning">V1 database submission is temporarily disabled. This preview must not write to the legacy cancellation register. Submission will be enabled after the approved append-only V1 cancellation API is implemented.</div>
+      <div className="alert info">Only an active administrator can save cancellation records. The database checks permissions again, rejects invalid or duplicate invoice numbers, and processes the complete workbook in one transaction.</div>
+      {!supabase?.rpc&&<div className="alert warning">Cloud database connection is unavailable.</div>}
+      <button className="primary" disabled={saving||valid.length===0||!supabase?.rpc} onClick={saveCancelledInvoices}>{saving?"Saving cancellation rows…":"Save Cancelled Invoices to Cloud"}</button>
     </>}
   </div>;
 }
