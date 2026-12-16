@@ -33,7 +33,7 @@ Source: `starter/andhra-cements-portal/src/WeighbridgeUpload.jsx`.
 - Completed table: 84,688 rows; date range 2026-01-01 through 2026-12-12.
 - No blank Pass No values and no blank/duplicate normalized line keys.
 - Pass No repeats across dates are common (35,446 groups); therefore a global Pass No uniqueness rule would be unsafe without confirming the pass-number reset convention.
-- 170 Pass No groups repeat on the same DC date. These require source-workbook reconciliation before enabling completed uploads; examples include same-date repeated passes associated with different vehicles.
+- 170 Pass No groups repeat on the same DC date: 149 groups have the same vehicle on both rows, while 21 groups have different vehicles. No group has more than two rows. These require source-workbook reconciliation before enabling completed uploads; the 21 different-vehicle groups are the highest-priority exceptions.
 - Current snapshot tables: 2 Pending rows and 8 Outside Gate rows, all dated 2026-12-12.
 
 ## Result / next steps
