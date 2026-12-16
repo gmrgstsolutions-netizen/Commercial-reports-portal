@@ -164,3 +164,55 @@ Observed Android behavior from the current source:
 The current Android activity heartbeat is an audit/online-presence signal only. It must not be treated as proof of a secure 15-minute idle lock. Its report calls continue to use the Supabase access token directly, and the activity endpoint does not gate those calls. In addition, its login/activity Edge Functions currently reject uploader roles. The Android client and server routes require a coordinated migration or an explicit release decision to exclude that APK from the new portal's supported-client scope.
 
 No Android source, Android APK, Supabase function, database schema or production setting was modified in this review.
+
+
+## Staging database catalog and security review (16-Dec-2026)
+
+Read-only catalog inspection was performed against staging project `tcyhmoazqycmvuuvkolh`. No database objects, grants, policies, functions, or Auth settings were changed.
+
+### RLS-disabled private tables: advisor finding and grant verification
+
+Supabase Security Advisor reports these nine `private` tables as RLS-disabled (critical):
+
+- `private.app_flash_messages`
+- `private.app_flash_settings`
+- `private.cancelled_dispatch_invoices`
+- `private.cement_dispatch_details`
+- `private.packing_bag_stock_baselines`
+- `private.report_import_lines`
+- `private.report_saved_lines`
+- `private.scrap_sales`
+- `private.shift_incharge_signoffs`
+
+Important qualification from a separate PostgreSQL privilege check: the `private` schema has no USAGE grant to `anon`, and no table-level SELECT/INSERT/UPDATE/DELETE privileges were found for `anon`, `authenticated`, or `service_role` on these nine tables (or the other sampled private tables). `authenticated` does have schema USAGE on `private`, but no direct table privileges. Thus the advisor's broad "fully exposed through anon/authenticated" wording is not corroborated by the current direct schema/table grants inspected. This is not a reason to ignore the RLS finding: RLS should remain enabled as defense in depth, and effective access through owner/definer functions must be audited separately. Do not run the advisor's blanket enable-RLS SQL without policy/owner/function dependency review; no remediation was applied.
+
+### Function and view inventory
+
+- Catalog contains 74 functions in `public`; 72 are SECURITY DEFINER. 70 SECURITY DEFINER functions are executable by `authenticated`. None of the sampled public/private SECURITY DEFINER functions are executable by `anon`.
+- Catalog contains 21 functions in `private`; 19 are SECURITY DEFINER. Eight private SECURITY DEFINER functions are executable by `authenticated`.
+- No views were returned from `pg_views` for `public`, `private`, or `storage`.
+- Storage currently has no buckets and no Storage policies were returned.
+- There are existing database triggers for Packing Plant cleaning synchronization, stoppage overlap checks, and interval overlap checks. These trigger functions and any invoked definer routines must be treated as part of the protected write path.
+
+The large SECURITY DEFINER inventory is not automatically a defect: many RPCs are deliberately privileged to read/write private-schema operational data. It is a high-priority audit requirement. Each callable function must be classified as read, write, admin-only, uploader, or general active-user; inspect its full body for `auth.uid()`, active-profile/role checks, date bounds, input validation, and private-schema exposure. Do not bulk revoke or convert to SECURITY INVOKER: that would break legitimate portal reports and transactional uploads until replacement grants/policies are proven.
+
+### Edge Function configuration and authentication
+
+Staging has three active Edge Functions: `app-login`, `app-activity`, and `manage-viewers`. All three currently have platform `verify_jwt=false`, so their own code must authenticate requests.
+
+- `app-login` intentionally accepts email/password and calls Supabase Auth `signInWithPassword`; it checks an active profile but currently permits only `admin` and `viewer`, not `uploader`. Viewer-only failed-password lockout is implemented in this function; this path is legacy and not the web portal's current direct Auth login.
+- `app-activity` manually validates the bearer token with `admin.auth.getUser(token)` and checks active profile, but permits only `admin` and `viewer`. It records heartbeats and report activity; it does not enforce idle lock and does not guard all report RPCs. Its service-role database access makes its explicit identity/role checks security-critical.
+- `manage-viewers` manually validates the bearer token with `getUser(token)` and checks active admin profile before viewer-management operations. Its actions and role restrictions require review before reusing for all-role PIN/session administration.
+
+The PIN/session rollout must either set platform JWT verification appropriately or preserve deliberate unauthenticated login behavior while requiring explicit token verification on every other endpoint. It must extend role handling to the current `admin`, `viewer`, and `uploader` model without weakening administrator checks.
+
+### Remaining verification
+
+- Inspect all 70 authenticated-callable public SECURITY DEFINER function bodies, plus eight authenticated-callable private SECURITY DEFINER routines, against the actual role matrix and PIN-session enforcement plan.
+- Inspect grants on functions by exact signature, including inherited PUBLIC privileges, and identify functions exposed by PostgREST.
+- Inspect table ownership, default privileges, sequences, composite types, and any SECURITY DEFINER call graph.
+- Confirm all API-exposed schemas and Data API configuration; direct SQL grants checked here do not alone prove API exposure settings.
+- Inspect Android report RPCs against the same function catalog and confirm uploader/admin/viewer authorization parity.
+- Test each path with authenticated browser sessions; catalog inspection is not a substitute for runtime negative tests.
+
+No staging or production schema, function, grant, RLS policy, Edge Function, or Auth configuration was modified by this review.
