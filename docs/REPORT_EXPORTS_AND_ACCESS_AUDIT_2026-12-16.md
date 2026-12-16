@@ -78,3 +78,5 @@ Read-only source and staging checks were completed for the post-adjustment perio
 - The report's cleaning rows are represented as Process / Planned / Packer Cleaning, and the C-shift cross-midnight rows carry the next calendar date while retaining the original business date.
 
 This was a read-only authenticated staging RPC test inside a transaction that was rolled back. No production records, historical submissions, or staging business data were changed. The report function's calculation output is verified for the available staging sample; final workbook appearance and full business acceptance still require browser verification after a current deployment.
+
+- A second calculation check used the report's unrounded `day_running_minutes` field (not the display-rounded hours): all **32 asset/day rows** with dispatch-derived production fell inside their configured TPH bands; minimum achieved rate was 95.000 TPH and maximum was 130.839 TPH. No row had positive production with zero running minutes. This avoids a false warning caused by recomputing TPH from the two-decimal display-hours field.
