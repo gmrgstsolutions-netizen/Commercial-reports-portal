@@ -1,19 +1,9 @@
 import React,{useMemo,useState} from "react";
+import { toISODate } from "./dispatch/isoDate.js";
 
 const clean=v=>String(v??"").replace(/\u00a0/g," ").trim();
 const norm=v=>clean(v).toLowerCase().replace(/[^a-z0-9]/g,"");
 const num=v=>{if(v===null||v===undefined||clean(v)==="")return null;const n=Number(String(v).replace(/,/g,""));return Number.isFinite(n)?n:null;};
-const dateISO=v=>{
- const format=(year,month,day)=>{
-  const y=Number(year),m=Number(month),d=Number(day),check=new Date(Date.UTC(y,m-1,d));
-  if(check.getUTCFullYear()!==y||check.getUTCMonth()!==m-1||check.getUTCDate()!==d)return "";
-  return [String(y).padStart(4,"0"),String(m).padStart(2,"0"),String(d).padStart(2,"0")].join("-");
- };
- if(v instanceof Date&&!Number.isNaN(v.getTime()))return format(v.getFullYear(),v.getMonth()+1,v.getDate());
- if(typeof v==="number"&&v>0){const d=new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000);if(!Number.isNaN(d.getTime()))return format(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());}
- const s=clean(v);let m=s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:$|T)/);if(m)return format(m[1],m[2],m[3]);
- m=s.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);return m?format(m[3],m[2],m[1]):"";
-};
 const timeValue=v=>{const s=clean(v);if(!s)return "";if(v instanceof Date)return String(v.getHours()).padStart(2,"0")+":"+String(v.getMinutes()).padStart(2,"0")+":"+String(v.getSeconds()).padStart(2,"0");if(typeof v==="number"&&v>=0&&v<1){const sec=Math.round(v*86400);return String(Math.floor(sec/3600)).padStart(2,"0")+":"+String(Math.floor(sec%3600/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");}return s;};
 
 export default function WeighbridgeUpload({supabase,profile,onUploaded}){
@@ -33,7 +23,7 @@ export default function WeighbridgeUpload({supabase,profile,onUploaded}){
    for(let i=hi+1;i<matrix.length;i++){
     const r=matrix[i];if(!r.some(v=>clean(v)))continue;
     if(kind==="pending"){
-     const pass=clean(get(r,"Pass No")).toUpperCase(),vehicle=clean(get(r,"Vehicle No")).toUpperCase(),firstDate=dateISO(get(r,"Fst Date")),dcDate=dateISO(get(r,"DC Date")),firstWeight=num(get(r,"Fst Wgt")),dcQty=num(get(r,"DC Qty"));
+     const pass=clean(get(r,"Pass No")).toUpperCase(),vehicle=clean(get(r,"Vehicle No")).toUpperCase(),firstDate=toISODate(get(r,"Fst Date")),dcDate=dateISO(get(r,"DC Date")),firstWeight=num(get(r,"Fst Wgt")),dcQty=num(get(r,"DC Qty"));
      const secondWeighmentValues=[get(r,"Snd Wgt","Second Weight","Second Wgt"),get(r,"Snd Date","Second Date"),get(r,"Snd Time","Second Time"),get(r,"Net Wgt","Net Weight")];
      if(!pass&&!vehicle)continue;
      const issues=[];if(!pass)issues.push("Pass No missing");if(!vehicle)issues.push("Vehicle No missing");if(!firstDate)issues.push("Invalid first weighment date");if(!dcDate)issues.push("Invalid DC date");if(firstWeight===null||firstWeight<=0)issues.push("First weight must be greater than zero");if(dcQty===null||dcQty<=0)issues.push("DC Qty must be greater than zero");
