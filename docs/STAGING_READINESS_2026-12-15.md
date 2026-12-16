@@ -197,3 +197,24 @@ A deeper review of the staging auth/session schema confirms that a client-only P
 The implementation plan is to bind each browser device to a server-recorded session, store only a server-side salted PIN verifier (never plaintext), enforce per-device PIN attempt limits, and make protected data RPCs/RLS respect the device session's unlocked state and server-side 15-minute inactivity deadline. Initial email/password authentication and session enrollment must remain available, and the PIN-unlock RPC must be the narrow exception that can restore an expired/locked device session. The scope of direct table reads and existing RPCs must be inventoried before enabling this gate so the change does not accidentally lock out valid uploaders, viewers, or the Android client.
 
 No auth schema, policy, or function was changed during this design review. This is still a readiness blocker; the PIN feature will not be represented as secure until both the server-side gate and browser workflow are implemented and verified.
+
+### 16-Dec-2026 staging access and database security audit
+
+A further read-only audit was completed against staging after the portal preview became READY.
+
+**Attendance role distinction confirmed**
+- The Attendance Excel Upload screen is admin-only in the UI.
+- Manual Attendance Register entry is intentionally available to active uploaders for first submission of a date/shift; an uploader cannot modify a submitted shift. Administrators can update it.
+- The `pp_attendance` RLS policy mirrors that distinction: active admin/uploader can insert their own rows; only admin can update or delete. The date-range replacement RPC is admin-only.
+- No attendance permission change was made. This preserves the earlier general-uploader workflow while keeping the Excel upload and replacement controls restricted to administrators.
+
+**Private source-table exposure check**
+- The 18 staging private-schema tables flagged by the Supabase linter as “RLS enabled, no policy” were checked for direct table grants.
+- For each checked table, `anon` has no SELECT privilege and `authenticated` has no SELECT, INSERT, UPDATE, or DELETE privilege. The no-policy lint is therefore consistent with intentional private-schema isolation; no broad policies were added.
+
+**Security Advisor review**
+- The advisor reports 70 SECURITY DEFINER functions executable by `authenticated`. The warning alone does not prove a bypass: sampled administrative functions contain explicit active-admin checks inside their bodies, and the staging private source tables are not directly accessible to authenticated clients. Do not bulk-revoke these RPC grants because several are required by the portal. Continue a per-function guard review, especially for any RPC that writes sensitive records.
+- Supabase Auth leaked-password protection is reported disabled. Enabling it is an Auth project configuration change and remains a staging configuration task; it was not toggled as part of this database-only review.
+- The advisor also reports unused-index and multiple-permissive-policy performance observations. No indexes or policies were removed because the current observation window is not enough to establish that those indexes are unnecessary and the policies encode different role/access paths.
+
+**No production changes:** all checks above were read-only against staging. No production schema, data, Auth configuration, or deployment was changed.
