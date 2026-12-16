@@ -223,21 +223,21 @@ function App() {
   }, [pinReady, profile, reportType, shiftInchargeName]);
 
   useEffect(() => {
-    if (pinReady && session?.user && reportType==="Packing Plant Reports") loadData();
+    if (pinReady && profile && !profile.must_change_password && session?.user && reportType==="Packing Plant Reports") loadData();
     if (!session?.user) { setBagTypes([]); setStockStatement(null); setReceipts([]); }
-  }, [session, pinReady, reportDate, reportType]);
+  }, [session, pinReady, profile, reportDate, reportType]);
 
   useEffect(() => {
-    if (pinReady && session?.user && reportType==="Dispatch Reports") loadDispatch();
-  }, [session, pinReady, reportDate, reportType, dispatchReportKey, dispatchFromDate, dispatchToDate]);
+    if (pinReady && profile && !profile.must_change_password && session?.user && reportType==="Dispatch Reports") loadDispatch();
+  }, [session, pinReady, profile, reportDate, reportType, dispatchReportKey, dispatchFromDate, dispatchToDate]);
 
   useEffect(() => {
-    if (pinReady && session?.user && reportType==="Weighbridge Reports") loadWeighbridge();
-  }, [session, pinReady, reportDate, reportType, weighReportKey, weighFromDate, weighToDate, rawFromDate, rawToDate]);
+    if (pinReady && profile && !profile.must_change_password && session?.user && reportType==="Weighbridge Reports") loadWeighbridge();
+  }, [session, pinReady, profile, reportDate, reportType, weighReportKey, weighFromDate, weighToDate, rawFromDate, rawToDate]);
 
   useEffect(() => {
-    if (pinReady && session?.user && reportType==="Scrap Reports") loadScrap();
-  }, [session, pinReady, reportDate, reportType, scrapReportKey, scrapFromDate, scrapToDate]);
+    if (pinReady && profile && !profile.must_change_password && session?.user && reportType==="Scrap Reports") loadScrap();
+  }, [session, pinReady, profile, reportDate, reportType, scrapReportKey, scrapFromDate, scrapToDate]);
 
   async function loadPackingBagLedger() {
     if (!supabase || !session?.user) return;
