@@ -290,3 +290,32 @@ This is an already-applied staging-only hardening migration, not a new change in
 The existing `public.app_user_sessions` table is an Android activity/audit table with columns `id`, `user_id`, `device_label`, `app_version`, `login_at`, `last_seen_at`, `logout_at`, `is_active`, and `created_at`. It has no explicit Supabase JWT `session_id` binding, no PIN verifier/state, no locked-at or unlock-at field, and no server-enforced 15-minute state. `public.app_login_security` stores password-login failed-attempt/lock fields, not PIN verification state. These tables should not be assumed to implement the requested PIN feature; a new session model or a carefully versioned extension is required after compatibility analysis. The old Android activity semantics must not be silently repurposed.
 
 No new SQL migration was applied during this follow-up. Production remains untouched.
+
+
+### Exact callable-function privilege and hardened-path review (16-Dec-2026)
+
+A read-only catalog query enumerated every function in `public` and `private`, including identity arguments, SECURITY DEFINER status, configured search_path, owner, and effective EXECUTE privilege for `anon`, `authenticated`, and `service_role`.
+
+- No function in either schema was executable by `anon` in this snapshot.
+- Authenticated users can execute the expected public RPC surface and a small number of private helper routines; trigger/maintenance routines are not directly executable by API roles.
+- The catalog includes both SECURITY DEFINER and SECURITY INVOKER entrypoints. The latter must also be included in the session boundary because an authenticated client can call them directly when granted EXECUTE.
+- The role matrix is not uniform: some import RPCs are callable by `authenticated` but not `service_role` under the effective privilege check, while trusted-server-only login-security routines are executable only by `service_role`. Do not normalize these grants without tracing the actual caller.
+
+The review specifically inspected the functions configured with an empty search_path:
+- `private.packing_bag_usage_daily(date,date)`
+- `public.get_packing_bag_ledger(date,date)`
+- `public.get_packing_bag_stock_statement(date)`
+- `public.get_weighbridge_latest_dates(date)`
+- `public.get_weighbridge_outside_report(date)`
+- `public.get_weighbridge_pending_report(date)`
+
+Their inspected SQL bodies use schema-qualified application objects; built-in PostgreSQL functions/types resolve through the implicit system catalog path. An empty path is a deliberate hardening pattern here, not an unset path. Keep it intact unless a complete dependency review proves a change necessary.
+
+The weighbridge date-gate chain was checked at source level:
+- `get_weighbridge_latest_dates` invokes `private.assert_viewer_date_access(p_date)` before returning date metadata.
+- `get_weighbridge_pending_report` explicitly checks active admin/uploader/viewer role and invokes viewer date access for viewer accounts.
+- `get_weighbridge_outside_report` gates its report data through `get_weighbridge_report(p_date)`; this is a transitive dependency and must be included in the runtime negative-test matrix rather than assumed safe from this source scan alone.
+
+Important limitation: this is a catalog privilege and targeted function-body review, not a complete authorization certification. Runtime tests using real authenticated role tokens are still required for each direct table, RPC, Edge Function, and upload path. In particular, none of the inspected helper/entrypoint patterns adds the requested PIN-unlocked session requirement.
+
+No schema, grants, policies, functions, Edge Functions, Auth settings, or operational data were changed in this review. This update is documentation-only and staging-branch-only.
