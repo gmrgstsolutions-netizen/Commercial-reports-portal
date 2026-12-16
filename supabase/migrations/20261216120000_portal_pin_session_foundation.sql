@@ -88,6 +88,27 @@ $function$;
 revoke all on function public.enforce_portal_pin_session() from public, anon, authenticated;
 grant execute on function public.enforce_portal_pin_session() to authenticator, service_role;
 
+
+create or replace function public.record_portal_pin_failure(p_user_id uuid)
+returns table(failed_attempts integer, locked_until timestamptz)
+language plpgsql
+security definer
+set search_path = ''
+as $function$
+begin
+  return query
+  update public.portal_pin_credentials c
+     set failed_attempts = case when c.failed_attempts + 1 >= 5 then 0 else c.failed_attempts + 1 end,
+         locked_until = case when c.failed_attempts + 1 >= 5 then now() + interval '15 minutes' else null end,
+         updated_at = now()
+   where c.user_id = p_user_id
+  returning c.failed_attempts, c.locked_until;
+end;
+$function$;
+
+revoke all on function public.record_portal_pin_failure(uuid) from public, anon, authenticated;
+grant execute on function public.record_portal_pin_failure(uuid) to service_role;
+
 comment on table public.portal_pin_credentials is
   'Portal-only PIN verifier. PBKDF2 hash and salt; never expose through user Data API.';
 comment on table public.portal_app_sessions is
