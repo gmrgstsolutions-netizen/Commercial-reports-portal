@@ -559,7 +559,7 @@ function App() {
       {isAdmin && <>
         <div className="nav-label">ADMIN MAINTENANCE</div>
         <button className="nav" onClick={()=>setMainSection("Historical Diagnostics")}><ShieldCheck size={17}/>Historical Diagnostics</button>
-        <a className="nav" href="https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/tree/feature/legacy-dispatch-weighbridge-rebuild/starter/andhra-cements-portal" target="_blank" rel="noreferrer"><Code2 size={17}/>Edit Portal Source</a>
+        <a className="nav" href="https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/edit/feature/legacy-dispatch-weighbridge-rebuild/starter/andhra-cements-portal/src/main.jsx" target="_blank" rel="noreferrer"><Code2 size={17}/>Edit Portal Source</a>
         <a className="nav" href="https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/pull/2" target="_blank" rel="noreferrer"><GitPullRequest size={17}/>Review Changes</a>
         <a className="nav" href="https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/actions" target="_blank" rel="noreferrer"><Workflow size={17}/>Build Status</a>
       </>}<div className="sidebar-bottom"><ShieldCheck size={16}/><span>{profile?.role || "user"} access</span></div>
