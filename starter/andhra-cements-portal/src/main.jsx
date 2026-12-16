@@ -888,8 +888,11 @@ function AdminAllReports({supabase,reportDate}) {
     ],
     "Weighbridge Reports":[
       {key:"datewise",label:"Weighbridge Completed Report",rpc:"get_weighbridge_report",args:()=>({p_date:date})},
+      {key:"product_summary",label:"Consolidated Product Summary",rpc:"get_weighbridge_product_summary",args:()=>({p_date:date})},
       {key:"pending",label:"Under Unloading & Loading Trucks",rpc:"get_weighbridge_pending_report",args:()=>({p_date:date})},
-      {key:"outside",label:"Trucks To Be Reported",rpc:"get_weighbridge_outside_report",args:()=>({p_date:date})}
+      {key:"outside",label:"Trucks To Be Reported",rpc:"get_weighbridge_outside_report",args:()=>({p_date:date})},
+      {key:"raw_materials",label:"Weighbridge Report - Raw Materials",rpc:"get_weighbridge_raw_material_report",args:()=>({p_date_from:fromDate||null,p_date_to:toDate||null,p_pass_no:"",p_rf_code:"",p_vehicle_no:"",p_dc_no:"",p_material:"",p_supplier:"",p_transporter:"",p_shift:"",p_limit:2000}),range:true},
+      {key:"transaction_wise",label:"Weighbridge Transaction-wise",rpc:"get_weighbridge_transaction_report",args:()=>({p_date_from:fromDate||null,p_date_to:toDate||null}),range:true}
     ],
     "Scrap Reports":[
       {key:"summary",label:"Scrap Sales Summary",rpc:"get_scrap_sales_report",args:()=>({p_date:date})},
@@ -911,18 +914,28 @@ function AdminAllReports({supabase,reportDate}) {
           if(span>92)throw new Error("Transaction-wise report supports a maximum 93-day date range.");
         }
         let data;
-        if(reportType==="Weighbridge Reports"){
+        if(reportType==="Weighbridge Reports"&&["datewise","pending","outside"].includes(selected.key)){
           const latest=await supabase.rpc("get_weighbridge_latest_dates",{p_date:date});
           if(latest.error)throw latest.error;
           const sourceDate=selected.key==="datewise"?(latest.data?.completed_date||date):selected.key==="pending"?(latest.data?.pending_date||date):(latest.data?.outside_date||date);
           const response=await supabase.rpc(selected.rpc,{p_date:sourceDate});
           if(response.error)throw response.error;
           if(selected.key==="datewise"){
-            const signoff=await supabase.rpc("get_shift_incharge",{p_report_type:"weighbridge",p_report_date:date});
-            data={...(response.data||{}),report_date:date,source_date:sourceDate,shift_incharge_name:signoff.error?"":signoff.data||""};
+            const [pending,outside,signoff]=await Promise.all([
+              supabase.rpc("get_weighbridge_pending_report",{p_date:latest.data?.pending_date||date}),
+              supabase.rpc("get_weighbridge_outside_report",{p_date:latest.data?.outside_date||date}),
+              supabase.rpc("get_shift_incharge",{p_report_type:"weighbridge",p_report_date:date})
+            ]);
+            if(pending.error)throw pending.error;
+            if(outside.error)throw outside.error;
+            data={...(response.data||{}),report_date:date,source_date:sourceDate,pending_source_date:latest.data?.pending_date||date,outside_source_date:latest.data?.outside_date||date,pending_rows:pending.data||[],outside_rows:outside.data||[],shift_incharge_name:signoff.error?"":signoff.data||""};
           }else{
             data={rows:Array.isArray(response.data)?response.data:(response.data?.rows||[]),report_date:date,source_date:sourceDate};
           }
+        }else if(reportType==="Weighbridge Reports"){
+          const response=await supabase.rpc(selected.rpc,selected.args());
+          if(response.error)throw response.error;
+          data=response.data;
         }else{
           const response=await supabase.rpc(selected.rpc,selected.args());
           if(response.error)throw response.error;
@@ -954,9 +967,22 @@ function AdminAllReports({supabase,reportDate}) {
         case "monthly_yearly": add("Monthly Yearly",result.rows||[]);summary("Totals",result.totals);break;
       }
     }else if(reportType==="Weighbridge Reports"){
-      if(reportKey==="datewise")add("Completed",result.rows||[]);
-      else add(reportKey==="pending"?"Under Loading":"Outside Gate",result.rows||[]);
-      add("Report Info",[{report_date:result.report_date,source_date:result.source_date,shift_incharge_name:result.shift_incharge_name||""}]);
+      if(reportKey==="datewise"){
+        add("Completed",result.rows||[]);
+        add("Under Loading",result.pending_rows||[]);
+        add("Outside Main Gate",result.outside_rows||[]);
+        add("Report Info",[{report_date:result.report_date,completed_source_date:result.source_date,pending_source_date:result.pending_source_date,outside_source_date:result.outside_source_date,shift_incharge_name:result.shift_incharge_name||""}]);
+      }else if(reportKey==="product_summary"){
+        add("Completed Products",result.completed_products||[]);
+        add("Under Loading",result.trucks_under_loading||[]);
+        add("Outside Main Gate",result.outside_main_gate||[]);
+      }else if(reportKey==="raw_materials"||reportKey==="transaction_wise"){
+        add(reportKey==="raw_materials"?"Raw Materials":"Transactions",result.rows||[]);
+        add("Report Info",[{total_count:result.total_count??(result.rows||[]).length,exported_rows:(result.rows||[]).length,from_date:fromDate,to_date:toDate}]);
+      }else{
+        add(reportKey==="pending"?"Under Loading":"Outside Gate",result.rows||[]);
+        add("Report Info",[{report_date:result.report_date,source_date:result.source_date}]);
+      }
     }else{
       add(reportKey==="summary"?"Scrap Summary":"Scrap Invoice Details",result.rows||[]);
       summary("Totals",result.totals);
