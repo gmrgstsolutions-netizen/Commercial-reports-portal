@@ -38,6 +38,7 @@ function App() {
   const [pinConfigured, setPinConfigured] = useState(false);
   const [pinCode, setPinCode] = useState("");
   const [pinBusy, setPinBusy] = useState(false);
+  const [pinChecking, setPinChecking] = useState(false);
   const [pinError, setPinError] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -131,16 +132,16 @@ function App() {
     let cancelled = false;
     async function checkPinState() {
       if (!session?.user) {
-        setPinReady(false); setProfile(null); setPinConfigured(false);
+        setPinReady(false); setProfile(null); setPinConfigured(false); setPinChecking(false);
         sessionStorage.removeItem("acl_portal_app_session_token");
         sessionStorage.removeItem("acl_portal_app_session_id");
         return;
       }
-      setPinReady(false); setProfile(null); setPinError("");
+      setPinReady(false); setProfile(null); setPinError(""); setPinChecking(true);
       const {data:status,error:statusError} = await supabase.functions.invoke("portal-pin-session", { body: { action: "status" } });
       if (cancelled) return;
-      if (statusError) { setPinError(statusError.message || "Unable to check PIN setup."); return; }
-      setPinConfigured(status?.pin_configured === true);
+      if (statusError) { setPinError(statusError.message || "Unable to check PIN setup."); setPinChecking(false); return; }
+      setPinConfigured(status?.pin_configured === true); setPinChecking(false);
       const savedToken = sessionStorage.getItem("acl_portal_app_session_token");
       const savedId = sessionStorage.getItem("acl_portal_app_session_id");
       if (savedToken && savedId) {
@@ -594,6 +595,16 @@ function App() {
     <label>Shift Incharge Name<input type="text" value={shiftInchargeName} onChange={e=>setShiftInchargeName(e.target.value)} required maxLength={100} placeholder="Enter Shift Incharge Name"/></label>
     {error && <div className="alert error">{error}</div>}<button className="primary full">Sign in</button>
     <small>Use your existing portal account. Password reset is managed by the administrator.</small>
+  </form></div>;
+
+  if (session && !pinReady) return <div className="login-wrap"><form className="login-card" onSubmit={submitPin}>
+    <div className="login-brand"><img src={"data:image/png;base64," + logoBase64.trim()} alt="Andhra Cements logo"/><div><p className="eyebrow">ANDHRA CEMENTS LIMITED</p><h1>{pinConfigured ? "Unlock Commercial Operations" : "Set Your 4-Digit PIN"}</h1><p className="muted">Dachepalli · Secure Reporting</p></div></div>
+    {pinChecking ? <p className="muted">Checking your secure PIN session…</p> : <>
+      <label>{pinConfigured ? "4-Digit PIN" : "Create 4-Digit PIN"}<input type="password" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={pinCode} onChange={e=>setPinCode(e.target.value.replace(/\D/g,"").slice(0,4))} required autoComplete="off" autoFocus/></label>
+      {pinError && <div className="alert error">{pinError}</div>}
+      <button className="primary full" disabled={pinBusy || pinCode.length!==4}>{pinBusy ? "Please wait…" : pinConfigured ? "Unlock Portal" : "Set PIN & Continue"}</button>
+      <small>Five incorrect PIN attempts temporarily lock PIN entry for 15 minutes.</small>
+    </>}
   </form></div>;
 
   return <div className="app-shell">
