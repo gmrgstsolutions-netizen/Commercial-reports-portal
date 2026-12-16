@@ -52,3 +52,15 @@ The older READY preview must not be treated as containing the latest report expo
 ## Data protection
 
 No production writes, employee/attendance PII copies, historical report rewrites, or old-portal changes were performed as part of this audit.
+
+
+## Active uploader report-RPC smoke test — 16-Dec-2026
+
+Using the active staging uploader identity `commercial@andhracements.in`, read-only report calls were executed inside a transaction and rolled back. No data was changed.
+
+- Dispatch invoice-wise report returned successfully for 12-Dec-2026: 26 matching rows in the report count, 10 returned under the explicit test limit.
+- Scrap invoice-wise report returned successfully for 1-Dec through 16-Dec-2026: 0 matching rows in that date range (no authorization or function error).
+- Scrap summary returned the expected `rows`, `fy_start`, and `report_date` structure.
+- Weighbridge date report, product summary, transaction report, raw-material report, pending report, and outside-gate report all returned successfully for 12-Dec-2026. The JSON report functions returned their expected top-level data keys; pending/outside reports returned grouped result rows.
+- Under Loading, Clinker Customer, and Packing Plant Day Dispatches report calls also returned successfully; Packing Plant Day Dispatches returned 26 rows.
+- This verifies staging database RPC execution and response shapes for the active uploader identity. It is not a substitute for browser UI testing or checking downloaded workbook formatting and totals.
