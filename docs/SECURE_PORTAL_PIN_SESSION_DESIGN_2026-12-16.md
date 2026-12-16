@@ -99,3 +99,47 @@ Selected staging RLS policies were inspected:
 - Historical packing performance and historical reason rows: active users can read; admin manages.
 
 These policies currently use active-user checks but do not bind authorization to a PIN-unlocked app session. Session enforcement must be added without changing the role and attendance behaviors above. This inventory is a source scan plus selected RLS policy review, not yet a complete exhaustive manifest of every imported component, view, RPC, and Android route.
+
+
+## Expanded source inventory pass (16-Dec-2026)
+
+The following first-party portal modules were fetched from the staging branch commit above and scanned for literal Supabase `.from()` and `.rpc()` calls:
+
+- `src/main.jsx`
+- `src/PackingPlantConnected.jsx`
+- `src/PackingPlantRegistersConnected.jsx`
+- `src/PackingPlantReportsConnected.jsx`
+- `src/CombinedDispatchUpload.jsx`
+- `src/PackingBagUsageUpload.jsx`
+- `src/CommercialReportLayout.jsx`
+- `src/ScrapSalesUpload.jsx`
+- `src/CancelledInvoicesUpload.jsx`
+- `src/WeighbridgeUpload.jsx`
+- `src/HistoricalDiagnostics.jsx`
+
+### Literal direct-table access by module
+
+- `main.jsx`: `profiles`, `packing_bag_types`, `packing_bag_receipts`.
+- `PackingPlantConnected.jsx`: `pp_shifts`, `pp_running_intervals`, `pp_shift_staff`, `pp_stoppage_reasons`, `pp_stoppages`.
+- `PackingPlantRegistersConnected.jsx`: `pp_employees`, `pp_holidays`, `pp_stoppage_reasons`, `pp_attendance`, `pp_bag_counting_sessions`, `pp_packslip_timestamps`, `pp_overtime_entries`.
+- `PackingPlantReportsConnected.jsx`: `profiles`, `packing_plant_grade_performance_daily`, `packing_plant_historical_stoppage_reason_daily`, `pp_daily_stoppage_reasons`, `pp_stoppages`.
+- The other listed upload/layout/diagnostic modules had no literal `.from()` calls in this scan; that does not rule out indirect access through callbacks, imported helpers, or dynamically named tables.
+
+### Literal RPC calls by module
+
+- `main.jsx`: `get_packing_bag_ledger`, `get_packing_bag_stock_statement`, `get_shift_incharge`, `get_weighbridge_latest_dates`, `get_weighbridge_outside_report`, `get_weighbridge_pending_report`, `get_weighbridge_report`, `save_shift_incharge`, `save_packing_bag_receipts`, `update_packing_bag_receipt`, `delete_packing_bag_receipt`.
+- `PackingPlantConnected.jsx`: `replace_packing_plant_shift_stoppages`.
+- `PackingPlantRegistersConnected.jsx`: `get_pp_dispatch_matches`, `replace_pp_attendance_range`.
+- `PackingPlantReportsConnected.jsx`: `get_packing_plant_daily_stoppage_report`, `get_packing_plant_performance_report`, `get_packing_plant_stoppage_report`.
+- `CombinedDispatchUpload.jsx`: `save_combined_dispatch_import`.
+- `PackingBagUsageUpload.jsx`: `save_packing_bag_usage_upload`.
+- `WeighbridgeUpload.jsx`: `replace_weighbridge_snapshot`.
+
+The main portal also selects report RPC names dynamically from report configuration arrays and invokes them through `supabase.rpc(selected.rpc, args)` or `supabase.rpc(rpcName, rpcArgs)`. Therefore, the literal-call list above is not the complete RPC allowlist. The dispatch, weighbridge and scrap report configuration arrays, plus all dynamic report branches, still need to be enumerated against the deployed staging function catalog.
+
+### Remaining inventory gaps
+
+- This pass did not establish a complete recursive source-tree listing; imported modules and transitive helpers outside the listed files may add access paths.
+- The Android source/repository route has not yet been identified and mapped. The web portal's inventory cannot be treated as coverage of Android.
+- Views, SQL functions called indirectly by views/triggers, Storage buckets/policies, Edge Function callers, scheduled jobs, Realtime subscriptions and direct REST calls have not yet been exhaustively inventoried.
+- The direct-table and RPC findings are an access-path map for the next pass, not proof that all protected operations are PIN-session guarded.
