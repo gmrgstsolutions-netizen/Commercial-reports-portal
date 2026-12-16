@@ -1230,3 +1230,32 @@ footer{margin-top:28px;color:#8796a4}
   .user-area{gap:6px}
   .user-area span{font-size:10px}
 }
+
+
+/* Packing Plant report tables — distinguish descriptive fields from measured values. */
+.stoppage-master-table tbody td:nth-child(3),
+.stoppage-master-table tbody td:nth-child(6),
+.stoppage-master-table tbody td:nth-child(9),
+.stoppage-master-table tbody td:nth-child(10),
+.stoppage-master-table tbody td:nth-child(11){
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+.stoppage-master-table tbody .stoppage-asset-title td,
+.stoppage-master-table tbody .stoppage-grand-total td{
+  text-align:center;
+}
+.stoppage-master-table tbody .stoppage-grand-total td:last-child{
+  text-align:right;
+}
+.running-hours-master-table tbody td:nth-child(n+6){
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+.running-hours-master-table tbody .stoppage-asset-title td,
+.running-hours-master-table tbody .stoppage-grand-total td{
+  text-align:center;
+}
+.running-hours-master-table tbody .stoppage-grand-total td:nth-child(n+5){
+  text-align:right;
+}
