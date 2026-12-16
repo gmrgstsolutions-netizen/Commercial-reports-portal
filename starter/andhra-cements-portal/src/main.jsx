@@ -869,30 +869,40 @@ function AdminAllReports({supabase,reportDate}) {
   const [date,setDate]=useState(reportDate);
   const [data,setData]=useState(null);
   const [busy,setBusy]=useState(false);
-  const [error,setError]=useState("");
   useEffect(()=>{
     let cancelled=false;
     async function load(){
-      setBusy(true);setError("");
-      const requests=await Promise.all([
-        supabase.rpc("get_state_district_report",{p_date:date}),
-        supabase.rpc("get_weighbridge_report",{p_date:date}),
-        supabase.rpc("get_scrap_sales_report",{p_date:date})
-      ]);
-      if(cancelled)return;
-      const names=["Dispatch Reports","Weighbridge Reports","Scrap Reports"];
-      const failures=requests.map((r,i)=>r.error?names[i]+": "+r.error.message:null).filter(Boolean);
-      setData(Object.fromEntries(requests.map((r,i)=>[names[i],r.data??null])));
-      setError(failures.join(" · "));setBusy(false);
+      setBusy(true);
+      setData({});
+      const requests=[
+        {name:"Dispatch Reports",rpc:"get_state_district_report",args:{p_date:date}},
+        {name:"Weighbridge Reports",rpc:"get_weighbridge_report",args:{p_date:date}},
+        {name:"Scrap Reports",rpc:"get_scrap_sales_report",args:{p_date:date}}
+      ];
+      const results={};
+      // Run the heavier financial-year reports one at a time. The prior
+      // Promise.all competed with the Packing Plant report on the staging
+      // database's short API statement timeout and caused false "No data".
+      for (const request of requests) {
+        try {
+          const {data:value,error:rpcError}=await supabase.rpc(request.rpc,request.args);
+          if(cancelled)return;
+          results[request.name]={value:value??null,error:rpcError?.message||""};
+        } catch (e) {
+          if(cancelled)return;
+          results[request.name]={value:null,error:e?.message||"Unable to load this report."};
+        }
+        setData({...results});
+      }
+      if(!cancelled)setBusy(false);
     }
     load();
     return ()=>{cancelled=true;};
   },[supabase,date]);
   return <section>
     <div className="section-head"><div><span className="eyebrow">ADMINISTRATOR WORKSPACE</span><h1>All Reports</h1><p className="muted">Consolidated report overview across Dispatch, Weighbridge and Scrap, with Packing Plant reports below.</p></div><div className="date-tools"><label>Report date<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label></div></div>
-    {busy&&<div className="panel"><p className="muted">Loading all report groups…</p></div>}
-    {error&&<div className="alert error">{error}</div>}
-    {data&&Object.entries(data).map(([name,value])=><div className="panel" key={name}><div className="panel-title"><h3>{name}</h3><span className="pill">{value?"Loaded":"No data"}</span></div>{value?<ReportDataView data={value}/>:<p className="muted">No report data returned.</p>}</div>)}
+    {busy&&<div className="panel"><p className="muted">Loading report groups in sequence to protect the staging database…</p></div>}
+    {data&&Object.entries(data).map(([name,result])=><div className="panel" key={name}><div className="panel-title"><h3>{name}</h3><span className="pill">{result.error?"Error":result.value?"Loaded":"No data"}</span></div>{result.error?<div className="alert error">{result.error}</div>:result.value?<ReportDataView data={result.value}/>:<p className="muted">No report data returned for this date.</p>}</div>)}
     <div className="panel"><div className="panel-title"><h3>Packing Plant Reports</h3><span className="pill">Connected reports</span></div><PackingPlantReportsConnected supabase={supabase} isAdmin={true} workspaceMode="reports" initialTab="reports"/></div>
   </section>;
 }
