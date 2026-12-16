@@ -364,22 +364,30 @@ function App() {
     e.preventDefault(); setError("");
     if (!reportType || !shiftInchargeName.trim()) return setError("Select a Report Type and enter the Shift Incharge Name.");
     if (!supabase) return setError("Portal configuration is missing. Add the Supabase URL and public anon/publishable key in .env.");
-    const {data, error} = await supabase.auth.signInWithPassword({email,password});
+    const {error} = await supabase.auth.signInWithPassword({email,password});
     if (error) { setError(error.message); return; }
     sessionStorage.setItem("ac_report_type", reportType);
     sessionStorage.setItem("ac_shift_incharge", shiftInchargeName.trim());
-    if (reportType === "Dispatch Reports" || reportType === "Weighbridge Reports") {
-      const {data: account} = await supabase.from("profiles").select("role,is_active").eq("id", data.user.id).single();
-      if (account?.is_active && ["admin","uploader","dispatch_uploader","weighbridge_uploader"].includes(account.role)) {
-        const {error: signoffError} = await supabase.rpc("save_shift_incharge", {
-          p_report_type: reportType === "Dispatch Reports" ? "dispatch" : "weighbridge",
-          p_shift_incharge_name: shiftInchargeName.trim()
-        });
-        if (signoffError) setError("Signed in, but Shift Incharge details could not be saved: " + signoffError.message);
-      }
-    }
+  }
+  async function submitPin(e) {
+    e.preventDefault(); setPinError("");
+    const action = pinConfigured ? "unlock" : "setup";
+    if (!/^\d{4}$/.test(pinCode)) { setPinError("Enter exactly four digits."); return; }
+    setPinBusy(true);
+    try {
+      const {data,error:pinActionError} = await supabase.functions.invoke("portal-pin-session", { body: { action, pin: pinCode } });
+      if (pinActionError) throw pinActionError;
+      if (!data?.app_session_token || !data?.app_session_id) throw new Error(data?.error || "PIN session was not created.");
+      sessionStorage.setItem("acl_portal_app_session_token", data.app_session_token);
+      sessionStorage.setItem("acl_portal_app_session_id", data.app_session_id);
+      setPinConfigured(true); setPinCode(""); setPinReady(true);
+    } catch (err) { setPinError(err.message || "Unable to unlock portal."); }
+    finally { setPinBusy(false); }
   }
   async function signOut() {
+    sessionStorage.removeItem("acl_portal_app_session_token");
+    sessionStorage.removeItem("acl_portal_app_session_id");
+    setPinReady(false);
     await supabase.auth.signOut();
     setPassword("");
     sessionStorage.removeItem("ac_report_type");
