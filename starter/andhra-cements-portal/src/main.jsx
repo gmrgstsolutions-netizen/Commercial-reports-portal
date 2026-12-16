@@ -128,9 +128,38 @@ function App() {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    async function checkPinState() {
+      if (!session?.user) {
+        setPinReady(false); setProfile(null); setPinConfigured(false);
+        sessionStorage.removeItem("acl_portal_app_session_token");
+        sessionStorage.removeItem("acl_portal_app_session_id");
+        return;
+      }
+      setPinReady(false); setProfile(null); setPinError("");
+      const {data:status,error:statusError} = await supabase.functions.invoke("portal-pin-session", { body: { action: "status" } });
+      if (cancelled) return;
+      if (statusError) { setPinError(statusError.message || "Unable to check PIN setup."); return; }
+      setPinConfigured(status?.pin_configured === true);
+      const savedToken = sessionStorage.getItem("acl_portal_app_session_token");
+      const savedId = sessionStorage.getItem("acl_portal_app_session_id");
+      if (savedToken && savedId) {
+        const {error:heartbeatError} = await supabase.functions.invoke("portal-pin-session", {
+          body: { action: "heartbeat", app_session_token: savedToken, app_session_id: savedId }
+        });
+        if (!cancelled && !heartbeatError) { setPinReady(true); return; }
+        sessionStorage.removeItem("acl_portal_app_session_token");
+        sessionStorage.removeItem("acl_portal_app_session_id");
+      }
+    }
+    checkPinState();
+    return () => { cancelled = true; };
+  }, [session?.user?.id, session?.access_token]);
+
+  useEffect(() => {
     let cancelled=false;
     async function loadProfile() {
-      if (!session?.user) { setProfile(null); return; }
+      if (!session?.user || !pinReady) { setProfile(null); return; }
       const {data,error:profileError}=await supabase.from("profiles")
         .select("id,email,full_name,role,is_active,must_change_password")
         .eq("id",session.user.id).single();
@@ -141,7 +170,7 @@ function App() {
     }
     loadProfile();
     return () => { cancelled=true; };
-  }, [session]);
+  }, [session, pinReady]);
 
   useEffect(() => {
     if (session?.user && reportType==="Packing Plant Reports") loadData();
