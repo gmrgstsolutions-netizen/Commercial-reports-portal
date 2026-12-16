@@ -4,10 +4,15 @@ const clean=v=>String(v??"").replace(/\u00a0/g," ").trim();
 const norm=v=>clean(v).toLowerCase().replace(/[^a-z0-9]/g,"");
 const num=v=>{if(v===null||v===undefined||clean(v)==="")return null;const n=Number(String(v).replace(/,/g,""));return Number.isFinite(n)?n:null;};
 const dateISO=v=>{
- if(v instanceof Date&&!Number.isNaN(v.getTime()))return [v.getFullYear(),String(v.getMonth()+1).padStart(2,"0"),String(v.getDate()).padStart(2,"0")].join("-");
- if(typeof v==="number"&&v>0){const d=new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000);if(!Number.isNaN(d.getTime()))return [d.getUTCFullYear(),String(d.getUTCMonth()+1).padStart(2,"0"),String(d.getUTCDate()).padStart(2,"0")].join("-");}
- const s=clean(v);let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");
- m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);return m?m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"):"";
+ const format=(year,month,day)=>{
+  const y=Number(year),m=Number(month),d=Number(day),check=new Date(Date.UTC(y,m-1,d));
+  if(check.getUTCFullYear()!==y||check.getUTCMonth()!==m-1||check.getUTCDate()!==d)return "";
+  return [String(y).padStart(4,"0"),String(m).padStart(2,"0"),String(d).padStart(2,"0")].join("-");
+ };
+ if(v instanceof Date&&!Number.isNaN(v.getTime()))return format(v.getFullYear(),v.getMonth()+1,v.getDate());
+ if(typeof v==="number"&&v>0){const d=new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000);if(!Number.isNaN(d.getTime()))return format(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());}
+ const s=clean(v);let m=s.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})(?:$|T)/);if(m)return format(m[1],m[2],m[3]);
+ m=s.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);return m?format(m[3],m[2],m[1]):"";
 };
 const timeValue=v=>{const s=clean(v);if(!s)return "";if(v instanceof Date)return String(v.getHours()).padStart(2,"0")+":"+String(v.getMinutes()).padStart(2,"0")+":"+String(v.getSeconds()).padStart(2,"0");if(typeof v==="number"&&v>=0&&v<1){const sec=Math.round(v*86400);return String(Math.floor(sec/3600)).padStart(2,"0")+":"+String(Math.floor(sec%3600/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");}return s;};
 
