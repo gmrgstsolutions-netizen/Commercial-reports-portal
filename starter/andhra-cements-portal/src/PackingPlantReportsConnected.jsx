@@ -1516,7 +1516,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     return Object.fromEntries(totalKeys.map(k => [k, rows.reduce((sum, row) => sum + (Number(row[k]) || 0), 0)]));
   }, [columns, rows]);
 
-  return <section>
+  return <section className="packing-plant-reports">
     <div className="section-head">
       <div><span className="eyebrow">{activeTab==="reports"?"PACKING PLANT · REPORTS":activeTab==="daily_reason"?"PACKING PLANT · DATA ENTRY":["historical_upload","historical_grade_upload","common_reason_upload"].includes(activeTab)?"PACKING PLANT · UPLOADS":"PACKING PLANT · MASTER DATA"}</span><h1>{activeTab==="all_reasons"?"All Stoppage Reasons":activeTab==="daily_reason"?"Daily Stoppage Reason Entry":activeTab==="historical_upload"?"Historical Packer-wise Stoppage Reasons Upload":activeTab==="historical_grade_upload"?"Historical Grade-wise Production & Running Hours Upload":activeTab==="common_reason_upload"?"Common Stoppage Reasons – Annexure Upload":selected.label}</h1><p className="muted">{activeTab==="reports"?"Connected to Packing Plant, Dispatch and Weighbridge data. Source records are read-only.":activeTab==="daily_reason"?"Enter and maintain daily stoppage reasons for the selected business date.":activeTab==="all_reasons"?"Review, edit and remove the common stoppage-reason master list.":"Import historical Packing Plant data using the approved upload templates."}</p></div>
       {activeTab==="reports" && <div className="date-tools">
