@@ -77,16 +77,11 @@ begin
     and s.last_seen_at > now() - interval '15 minutes'
     and p.is_active is true
     and p.role in ('admin','uploader','dispatch_uploader','weighbridge_uploader','viewer')
-  for update of s;
+  ;
 
   if v_session_id is null then
     raise insufficient_privilege using message = 'Portal PIN session expired. Unlock again.';
   end if;
-
-  update public.portal_app_sessions
-     set last_seen_at = now(),
-         expires_at = now() + interval '15 minutes'
-   where id = v_session_id;
 end;
 $function$;
 
