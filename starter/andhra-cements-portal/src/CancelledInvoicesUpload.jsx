@@ -40,14 +40,15 @@ export default function CancelledInvoicesUpload({ supabase, isAdmin, onUploaded 
       for(let i=headerIndex+1;i<matrix.length;i++){
         const row=matrix[i]; if(!row.some(v=>clean(v))) continue;
         const invoice=clean(row[ix("Invoiceno")]).toUpperCase();
+        const key=invoiceKey(invoice);
         const invoiceDate=isoDate(row[ix("Invoicedate")]);
         const invoiceType=clean(row[ix("InvoiceType")]);
         if(!invoice&&!invoiceDate&&!invoiceType) continue;
         const issues=[];
         if(!invoice) issues.push("Invoice number missing");
         if(!invoiceDate) issues.push("Invalid invoice date");
-        const duplicate=Boolean(invoice&&seen.has(invoice));
-        if(invoice) seen.add(invoice);
+        const duplicate=Boolean(key&&seen.has(key));
+        if(key) seen.add(key);
         parsed.push({invoice_no:invoice,invoice_date:invoiceDate,invoice_type:invoiceType,_row:i+1,_issues:issues,_duplicate:duplicate});
       }
       if(!parsed.length) throw new Error("No cancelled invoice rows found below the header.");
