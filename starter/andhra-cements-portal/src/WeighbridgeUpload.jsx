@@ -20,7 +20,7 @@ export default function WeighbridgeUpload({supabase,profile,onUploaded}){
   try{
    const xlsxModule=await import("xlsx");const XLSX=xlsxModule.default??xlsxModule;
    const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true});let matrix=null,hi=-1,sheet="";
-   for(const name of wb.SheetNames){const data=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true});const idx=data.findIndex(row=>{const h=row.map(norm);return kind==="pending"?(h.includes("passno")&&h.includes("fstwgt")&&h.includes("sndate")===false&&h.includes("invno")):(h.includes("rfcode")&&h.includes("vehicleNo".toLowerCase())&&h.includes("invweight"));});if(idx>=0){matrix=data;hi=idx;sheet=name;break;}}
+   for(const name of wb.SheetNames){const data=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true});const idx=data.findIndex(row=>{const h=row.map(norm);return kind==="pending"?(h.includes("passno")&&h.includes("fstwgt")&&h.includes("invno")):(h.includes("rfcode")&&h.includes("vehicleNo".toLowerCase())&&h.includes("invweight"));});if(idx>=0){matrix=data;hi=idx;sheet=name;break;}}
    if(!matrix)throw new Error(kind==="pending"?"Pending workbook header not found. Expected Pass No, Fst Wgt, Fst Date and Inv NO.":"Card Issue workbook header not found. Expected RF CODE, Vehicle No, Date and Inv.weight.");
    const h=matrix[hi].map(norm),ix=(...names)=>{for(const name of names){const j=h.indexOf(norm(name));if(j>=0)return j;}return -1;};
    const get=(r,...names)=>{const j=ix(...names);return j<0?"":r[j]??"";};
@@ -29,8 +29,10 @@ export default function WeighbridgeUpload({supabase,profile,onUploaded}){
     const r=matrix[i];if(!r.some(v=>clean(v)))continue;
     if(kind==="pending"){
      const pass=clean(get(r,"Pass No")).toUpperCase(),vehicle=clean(get(r,"Vehicle No")).toUpperCase(),firstDate=dateISO(get(r,"Fst Date")),dcDate=dateISO(get(r,"DC Date")),firstWeight=num(get(r,"Fst Wgt")),dcQty=num(get(r,"DC Qty"));
+     const secondWeighmentValues=[get(r,"Snd Wgt","Second Weight","Second Wgt"),get(r,"Snd Date","Second Date"),get(r,"Snd Time","Second Time"),get(r,"Net Wgt","Net Weight")];
      if(!pass&&!vehicle)continue;
      const issues=[];if(!pass)issues.push("Pass No missing");if(!vehicle)issues.push("Vehicle No missing");if(!firstDate)issues.push("Invalid first weighment date");if(!dcDate)issues.push("Invalid DC date");if(firstWeight===null||firstWeight<=0)issues.push("First weight must be greater than zero");if(dcQty===null||dcQty<=0)issues.push("DC Qty must be greater than zero");
+     if(secondWeighmentValues.some(v=>clean(v)!==""))issues.push("Second weighment is present; this row belongs in Completed, not Pending");
      const duplicate=Boolean(pass&&seen.has(pass));if(pass)seen.add(pass);
      mapped.push({line_key:"pending:"+pass,report_date:firstDate,pass_no:pass,rf_code:clean(get(r,"RFCODE")).toUpperCase(),vehicle_no:vehicle,po_no:clean(get(r,"PONo")),lr_no:clean(get(r,"LRNo")),lr_date:dateISO(get(r,"LR Date"))||null,dc_no:clean(get(r,"DCNO")),dc_date:dcDate,dc_qty:dcQty,material:clean(get(r,"Material")),from_place:clean(get(r,"From Place")),to_place:clean(get(r,"To Place")),transporter:clean(get(r,"Transportor","Transporter")),supplier:clean(get(r,"supplier","Supplier")),weigh_type:clean(get(r,"Weigh Type")),shift:clean(get(r,"shift","Shift")),first_weight:firstWeight,first_date:firstDate,first_time:timeValue(get(r,"Fst Time")),invoice_no:clean(get(r,"Inv NO")),invoice_date:dateISO(get(r,"Inv Date"))||null,invoice_qty:num(get(r,"Inv Qty")),_row:i+1,_issues:issues,_duplicate:duplicate});
     }else{
