@@ -174,6 +174,50 @@ function App() {
   }, [session, pinReady]);
 
   useEffect(() => {
+    if (!pinReady) return;
+    let lastActivity = Date.now();
+    const markActivity = () => { lastActivity = Date.now(); };
+    const events = ["pointerdown", "keydown", "touchstart", "mousemove"];
+    events.forEach(name => window.addEventListener(name, markActivity, { passive: true }));
+    const timer = setInterval(async () => {
+      if (Date.now() - lastActivity >= 15 * 60 * 1000) {
+        sessionStorage.removeItem("acl_portal_app_session_token");
+        sessionStorage.removeItem("acl_portal_app_session_id");
+        setPinReady(false);
+        setPinError("Portal locked after 15 minutes of inactivity. Enter your PIN to continue.");
+        return;
+      }
+      const token = sessionStorage.getItem("acl_portal_app_session_token");
+      const id = sessionStorage.getItem("acl_portal_app_session_id");
+      if (!token || !id) { setPinReady(false); return; }
+      const {error:heartbeatError} = await supabase.functions.invoke("portal-pin-session", {
+        body: { action: "heartbeat", app_session_token: token, app_session_id: id }
+      });
+      if (heartbeatError) {
+        sessionStorage.removeItem("acl_portal_app_session_token");
+        sessionStorage.removeItem("acl_portal_app_session_id");
+        setPinReady(false);
+        setPinError("Portal session expired. Enter your PIN to unlock again.");
+      }
+    }, 60000);
+    return () => { clearInterval(timer); events.forEach(name => window.removeEventListener(name, markActivity)); };
+  }, [pinReady]);
+
+  useEffect(() => {
+    if (!pinReady || !profile || !["Dispatch Reports", "Weighbridge Reports"].includes(reportType)) return;
+    if (!["admin", "uploader", "dispatch_uploader", "weighbridge_uploader"].includes(profile.role)) return;
+    const key = reportType + "|" + shiftInchargeName.trim();
+    if (!shiftInchargeName.trim() || sessionStorage.getItem("acl_shift_incharge_saved") === key) return;
+    supabase.rpc("save_shift_incharge", {
+      p_report_type: reportType === "Dispatch Reports" ? "dispatch" : "weighbridge",
+      p_shift_incharge_name: shiftInchargeName.trim()
+    }).then(({error:signoffError}) => {
+      if (signoffError) setError("Signed in, but Shift Incharge details could not be saved: " + signoffError.message);
+      else sessionStorage.setItem("acl_shift_incharge_saved", key);
+    });
+  }, [pinReady, profile, reportType, shiftInchargeName]);
+
+  useEffect(() => {
     if (pinReady && session?.user && reportType==="Packing Plant Reports") loadData();
     if (!session?.user) { setBagTypes([]); setStockStatement(null); setReceipts([]); }
   }, [session, pinReady, reportDate, reportType]);
