@@ -119,6 +119,23 @@ Deno.serve(async (req: Request) => {
       return reply(200, { success: true, app_session_id: created.id, app_session_token: opaque, idle_timeout_seconds: 900 });
     }
 
+    if (action === "heartbeat") {
+      const appToken = String(body.app_session_token ?? "");
+      const appSessionId = String(body.app_session_id ?? "");
+      if (!appToken || !/^[0-9a-f-]{36}$/i.test(appSessionId)) return reply(400, { error: "Invalid portal session." });
+      const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(appToken)));
+      const tokenHash = Array.from(digest, b => b.toString(16).padStart(2, "0")).join("");
+      const now = new Date().toISOString();
+      const { data, error } = await admin.from("portal_app_sessions").update({
+        last_seen_at: now, expires_at: new Date(Date.now() + 15 * 60 * 1000).toISOString(),
+      }).eq("id", appSessionId).eq("user_id", auth.user.id).eq("auth_session_id", authSessionId)
+        .eq("token_hash", tokenHash).is("revoked_at", null).gt("expires_at", now)
+        .select("id").maybeSingle();
+      if (error) throw error;
+      if (!data) return reply(401, { error: "Portal session expired. Unlock with your PIN." });
+      return reply(200, { success: true, idle_timeout_seconds: 900 });
+    }
+
     if (action === "admin_reset") {
       if (profile.role !== "admin") return reply(403, { error: "Administrator access required." });
       const target = String(body.user_id ?? "");
