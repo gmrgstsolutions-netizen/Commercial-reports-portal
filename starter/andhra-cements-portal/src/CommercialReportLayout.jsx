@@ -125,6 +125,8 @@ function Weighbridge({data}) {
     </div>;
   })}
   <div className="cr-section"><Table headers={["SL NO","PARTICULARS","UOM","ON DATE QTY","ON DATE TRUCKS","MTD QTY","MTD TRUCKS","YTD QTY","YTD TRUCKS"]} rows={[]} totals={["","GRAND TOTAL","MT",fmt(total.on),fmt(total.onTrucks),fmt(total.mtd),fmt(total.mtdTrucks),fmt(total.ytd),fmt(total.ytdTrucks)]}/></div>
+  {Array.isArray(data?.pending_rows)&&<div className="cr-section"><h4>UNDER UNLOADING & LOADING TRUCKS</h4><StatusRows rows={data.pending_rows}/></div>}
+  {Array.isArray(data?.outside_rows)&&<div className="cr-section"><h4>TRUCKS TO BE REPORTED</h4><StatusRows rows={data.outside_rows}/></div>}
  </Panel>;
 }
 function StatusRows({rows}) {
