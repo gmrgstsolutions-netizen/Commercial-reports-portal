@@ -241,3 +241,23 @@ Examples confirmed in function bodies:
 - Report-line staging/commit uses `private.can_upload()`, per-import owner binding, and uploader date bounds.
 
 This is a partial body review and does not yet certify every function's complete authorization logic, parameter validation, or date restrictions.
+
+
+### Follow-up SECURITY DEFINER privilege and search_path checks (16-Dec-2026)
+
+A further read-only catalog pass was completed after the initial body-pattern scan:
+
+- Public schema contains 72 SECURITY DEFINER functions; 70 are executable by `authenticated`, and zero are executable by `anon` according to PostgreSQL's effective `has_function_privilege` check.
+- All 70 authenticated-callable public SECURITY DEFINER functions in this pass contained an `auth.uid()` reference or one of the recognised role/session/date/ownership guard helpers/patterns. A filtered query for callable functions with none of those markers returned no rows. This is a useful screening result, not proof that every branch is correctly authorized: the complete bodies, nested helper calls, and function-specific role matrix still need review.
+- No public SECURITY DEFINER function lacked a `search_path` function setting in this catalog snapshot. Sixty-seven have a configured path that includes one or more of `public`, `private`, or another non-system schema. Schema privilege checks showed that neither `anon` nor `authenticated` has CREATE on `public`, `private`, or `extensions`; `private` also has no USAGE for `anon`. Therefore the presence of these schemas in the configured path is not, by itself, evidence of an exploitable object-shadowing path. Still review unqualified object references, schema ownership, migration/owner privileges, and nested calls before changing any function configuration.
+- The schema privilege check showed `public` and `extensions` USAGE for both API roles; `private` USAGE for authenticated only; and no CREATE for anon/authenticated on those schemas.
+- Latest Supabase Security Advisor snapshot: 22 RLS-enabled tables without policies (INFO), 70 authenticated-callable SECURITY DEFINER functions (WARN), and leaked-password protection disabled (WARN). The advisor output also included the known private RLS-disabled table finding set from the earlier inspection. These findings need table-by-table and function-by-function treatment; they are not instructions to apply blanket changes.
+
+### Latest staging preview verification (16-Dec-2026)
+
+- Deployment `dpl_33GdaZ2HKVzUXC5PuXqxK9R5w1nS` for commit `4995bd90f070da3a17d0f718e6f039ddca18df03` reached Vercel state `READY`.
+- GitHub workflow run `49691507382` for that commit completed with conclusion `success`.
+- Preview URL: https://commercial-reports-andhra-cements-staging-dhf3rmvzs.vercel.app
+- This was a documentation-only commit/deployment. It does not mean PIN/session enforcement is implemented or that authenticated operational workflows have passed acceptance testing.
+
+No schema, function, grant, policy, Edge Function, Auth setting, or operational data was modified during this follow-up review.
