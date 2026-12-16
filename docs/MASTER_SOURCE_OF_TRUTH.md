@@ -21,6 +21,9 @@
 
 ## 2. Portal login, roles, and session behavior
 
+- Sign in with the existing account email and password; do not require a four-digit PIN setup, unlock, or re-entry flow.
+- Provide a visible Logout button in the authenticated portal header. Logout must end the Supabase Auth session and clear local report/session selections.
+- Admin users have an **All Reports** workspace that consolidates the available Dispatch, Weighbridge, Scrap, and Packing Plant report groups. The workspace must retain each module's existing server-side authorization and report-specific filters.
 - Login requires a Report Type selection: **Dispatch Reports**, **Weighbridge Reports**, or **Packing Plant Reports**.
 - Shift Incharge Name is mandatory where required by the upload workflow; retain the recorded shift-incharge identity with the upload/audit record.
 - Auto sign-out after 15 minutes of inactivity.
