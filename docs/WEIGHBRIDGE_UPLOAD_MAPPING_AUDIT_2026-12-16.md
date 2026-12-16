@@ -1,0 +1,44 @@
+# Weighbridge upload mapping audit — 16 December 2026
+
+Scope: feature branch `feature/legacy-dispatch-weighbridge-rebuild` and Supabase staging project only. No production data or old portal was changed.
+
+## Frontend mapping verified
+
+Source: `starter/andhra-cements-portal/src/WeighbridgeUpload.jsx`.
+
+### Pending / Under Loading
+
+- UI selects the `pending` workbook type and calls `replace_weighbridge_snapshot` with `p_kind: "under_loading"`.
+- Workbook parser identifies the header by Pass No, Fst Wgt and Inv NO.
+- Maps Pass No, Vehicle No, DC Date, DC Qty, Material, supplier/transporter, first weight/date/time, invoice details and related source fields.
+- Second weighment fields are not required; if any second weighment value is populated, the row is rejected as belonging in Completed.
+- Duplicate Pass No values inside the workbook are skipped in the preview.
+- The UI blocks invalid rows and snapshots above 1,000 rows. It warns that this is a full snapshot replacement and must not be split into multiple uploads.
+
+### Card Issue / Outside Main Gate
+
+- UI calls `replace_weighbridge_snapshot` with `p_kind: "outside_gate"`.
+- Maps RF CODE, Vehicle No, date, material, supplier/transporter and invoice weight.
+- Duplicate RF CODE values inside the workbook are skipped.
+- Database contract removes vehicles already represented in Pending.
+
+### Completed weighments
+
+- There is no completed-weighment workbook uploader in the current UI.
+- The main portal explicitly labels completed weighments read-only pending historical Pass No reconciliation.
+- Backend save RPC is `save_weighbridge_completed(jsonb,text)`; a staging migration now rejects duplicate normalized `line_key` values within one batch before upsert.
+
+## Staging data observations
+
+- Completed table: 84,688 rows; date range 2026-01-01 through 2026-12-12.
+- No blank Pass No values and no blank/duplicate normalized line keys.
+- Pass No repeats across dates are common (35,446 groups); therefore a global Pass No uniqueness rule would be unsafe without confirming the pass-number reset convention.
+- 170 Pass No groups repeat on the same DC date. These require source-workbook reconciliation before enabling completed uploads; examples include same-date repeated passes associated with different vehicles.
+- Current snapshot tables: 2 Pending rows and 8 Outside Gate rows, all dated 2026-12-12.
+
+## Result / next steps
+
+- Pending and Outside Gate frontend-to-RPC names and core field mapping are aligned.
+- Do not enable completed upload or impose global Pass No uniqueness until the 170 same-date duplicate groups are reconciled against original weighbridge workbooks.
+- Browser upload acceptance tests still require a valid authorized uploader/admin session.
+- Portal is not approved for operations yet.
