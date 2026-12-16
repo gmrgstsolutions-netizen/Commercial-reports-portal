@@ -917,7 +917,12 @@ function AdminAllReports({supabase,reportDate}) {
           const sourceDate=selected.key==="datewise"?(latest.data?.completed_date||date):selected.key==="pending"?(latest.data?.pending_date||date):(latest.data?.outside_date||date);
           const response=await supabase.rpc(selected.rpc,{p_date:sourceDate});
           if(response.error)throw response.error;
-          data=selected.key==="datewise"?{...(response.data||{}),report_date:date,source_date:sourceDate}:{rows:Array.isArray(response.data)?response.data:(response.data?.rows||[]),report_date:date,source_date:sourceDate};
+          if(selected.key==="datewise"){
+            const signoff=await supabase.rpc("get_shift_incharge",{p_report_type:"weighbridge",p_report_date:date});
+            data={...(response.data||{}),report_date:date,source_date:sourceDate,shift_incharge_name:signoff.error?"":signoff.data||""};
+          }else{
+            data={rows:Array.isArray(response.data)?response.data:(response.data?.rows||[]),report_date:date,source_date:sourceDate};
+          }
         }else{
           const response=await supabase.rpc(selected.rpc,selected.args());
           if(response.error)throw response.error;
@@ -930,6 +935,37 @@ function AdminAllReports({supabase,reportDate}) {
     load();
     return()=>{cancelled=true;};
   },[supabase,reportType,reportKey,date,fromDate,toDate]);
+  async function downloadSelectedExcel(){
+    if(!result)return;
+    const XLSX=await loadXLSX();
+    const wb=XLSX.utils.book_new();
+    const add=(name,rows)=>{if(Array.isArray(rows)&&rows.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows),name.slice(0,31));};
+    const summary=(name,value)=>{if(value&&typeof value==="object"&&!Array.isArray(value))add(name,[value]);};
+    if(reportType==="Dispatch Reports"){
+      switch(reportKey){
+        case "product_wise": add("Products",result.products||[]);summary("Clinker",result.clinker);break;
+        case "state_district": add("State Districts",result.regions||[]);add("Products",result.products||[]);summary("Clinker",result.clinker);break;
+        case "transporter": add("Cement Transporters",result.cement_rows||[]);add("Clinker Transporters",result.clinker_rows||[]);summary("Cement Totals",result.cement_totals);summary("Clinker Totals",result.clinker_totals);break;
+        case "transporter_day_wise": add("Transporter Day Wise",result.rows||[]);add("Products",result.products||[]);break;
+        case "under_loading": add("Under Loading",result.rows||[]);break;
+        case "clinker_customer": add("Clinker Customers",result.rows||[]);summary("Totals",result.totals);break;
+        case "invoice_wise": add("Invoice Details",result.rows||[]);add("Report Info",[{total_count:result.total_count,exported_rows:(result.rows||[]).length,row_limit:result.limit||1000}]);break;
+        case "trade_non_trade": add("Trade Non Trade",result.regions||[]);break;
+        case "monthly_yearly": add("Monthly Yearly",result.rows||[]);summary("Totals",result.totals);break;
+      }
+    }else if(reportType==="Weighbridge Reports"){
+      if(reportKey==="datewise")add("Completed",result.rows||[]);
+      else add(reportKey==="pending"?"Under Loading":"Outside Gate",result.rows||[]);
+      add("Report Info",[{report_date:result.report_date,source_date:result.source_date,shift_incharge_name:result.shift_incharge_name||""}]);
+    }else{
+      add(reportKey==="summary"?"Scrap Summary":"Scrap Invoice Details",result.rows||[]);
+      summary("Totals",result.totals);
+      if(reportKey==="invoice_wise")add("Report Info",[{period_label:result.period_label||"",total_count:result.total_count??(result.rows||[]).length,exported_rows:(result.rows||[]).length,row_limit:500}]);
+    }
+    if(!wb.SheetNames.length)XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([["No rows available for the selected report."]]),"Report");
+    const period=selected?.range?fromDate+"_to_"+toDate:date;
+    XLSX.writeFile(wb,reportType.replaceAll(" ","_")+"_"+reportKey+"_"+period+".xlsx");
+  }
   const layoutType=reportType==="Dispatch Reports"?"dispatch":reportType==="Weighbridge Reports"?"weighbridge":"scrap";
   return <section>
     <div className="section-head"><div><span className="eyebrow">ADMINISTRATOR WORKSPACE</span><h1>All Reports</h1><p className="muted">Select a report category and report. The selected report uses its dedicated APK-aligned layout and report-specific data sections.</p></div></div>
@@ -943,7 +979,7 @@ function AdminAllReports({supabase,reportDate}) {
     </div>
     {reportType==="Packing Plant Reports"&&<PackingPlantReportsConnected supabase={supabase} isAdmin={true} workspaceMode="reports" initialTab="reports"/>}
     {reportType&&reportType!=="Packing Plant Reports"&&!reportKey&&<div className="panel"><p className="muted">Select a {reportType} report from the dropdown to continue.</p></div>}
-    {reportKey&&<div className="panel"><div className="panel-title"><h3>{selected?.label}</h3><span className="pill">{selected?.range?fromDate+" to "+toDate:date}</span></div>
+    {reportKey&&<div className="panel"><div className="panel-title"><h3>{selected?.label}</h3><div className="actions"><span className="pill">{selected?.range?fromDate+" to "+toDate:date}</span>{!busy&&!error&&result!==null&&<button type="button" className="secondary" onClick={downloadSelectedExcel}>Download Excel</button>}</div></div>
       {busy&&<p className="muted">Loading selected report…</p>}
       {error&&<div className="alert error">{error}</div>}
       {!busy&&!error&&result!==null&&<CommercialReportLayout type={layoutType} reportKey={reportKey} data={result}/>}
