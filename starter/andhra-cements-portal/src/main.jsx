@@ -898,7 +898,7 @@ function AdminAllReports({supabase,reportDate}) {
   };
   const options=reportGroups[reportType]||[];
   const selected=options.find(x=>x.key===reportKey);
-  useEffect(()=>{setReportKey("");setResult(null);setError("");},[reportType]);
+  function changeReportType(value){setReportKey("");setResult(null);setError("");setReportType(value);}
   useEffect(()=>{
     if(!selected)return;
     let cancelled=false;
@@ -971,8 +971,8 @@ function AdminAllReports({supabase,reportDate}) {
     <div className="section-head"><div><span className="eyebrow">ADMINISTRATOR WORKSPACE</span><h1>All Reports</h1><p className="muted">Select a report category and report. The selected report uses its dedicated APK-aligned layout and report-specific data sections.</p></div></div>
     <div className="panel">
       <div className="mapping-grid">
-        <label>Report Type<select value={reportType} onChange={e=>setReportType(e.target.value)}><option value="">Select Report Type</option><option value="Dispatch Reports">Dispatch Reports</option><option value="Weighbridge Reports">Weighbridge Reports</option><option value="Scrap Reports">Scrap Reports</option><option value="Packing Plant Reports">Packing Plant Reports</option></select></label>
-        {reportType&&reportType!=="Packing Plant Reports"&&<label>Report<select value={reportKey} onChange={e=>setReportKey(e.target.value)}><option value="">Select {reportType} report</option>{options.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label>}
+        <label>Report Type<select className="admin-report-select" value={reportType} onChange={e=>changeReportType(e.target.value)}><option value="">Select Report Type</option><option value="Dispatch Reports">Dispatch Reports</option><option value="Weighbridge Reports">Weighbridge Reports</option><option value="Scrap Reports">Scrap Reports</option><option value="Packing Plant Reports">Packing Plant Reports</option></select></label>
+        {reportType&&reportType!=="Packing Plant Reports"&&<label>Report<select className="admin-report-select" value={reportKey} onChange={e=>{setReportKey(e.target.value);setResult(null);setError("");}}><option value="">Select {reportType} report</option>{options.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label>}
         {selected?.range?<><label>From date<input type="date" value={fromDate} onChange={e=>setFromDate(e.target.value)}/></label><label>To date<input type="date" value={toDate} onChange={e=>setToDate(e.target.value)}/></label></>:reportType&&reportType!=="Packing Plant Reports"&&<label>Report date<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>}
       </div>
       {reportType&&reportType!=="Packing Plant Reports"&&<p className="muted">Report-specific columns, grouping, totals and quantity presentation are rendered by the existing report layout components.</p>}
