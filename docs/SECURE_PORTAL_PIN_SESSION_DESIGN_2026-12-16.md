@@ -216,3 +216,28 @@ The PIN/session rollout must either set platform JWT verification appropriately 
 - Test each path with authenticated browser sessions; catalog inspection is not a substitute for runtime negative tests.
 
 No staging or production schema, function, grant, RLS policy, Edge Function, or Auth configuration was modified by this review.
+
+
+### Initial SECURITY DEFINER body-pattern review
+
+A first body scan of all 70 authenticated-callable public SECURITY DEFINER functions found:
+
+- 12 directly call `private.assert_viewer_date_access(...)`.
+- 6 call `private.apply_viewer_date_range(...)`.
+- The remaining functions use other patterns (direct active-profile/role checks, `private.is_active_user()`, `private.can_upload()`, `private.can_manage_packing_bags()`, admin-only helper checks, or workflow-specific ownership checks). The counts above are pattern matches, not a pass/fail security verdict; they are not mutually exclusive.
+- `private.is_active_user()` currently checks only `profiles.id = auth.uid()` and `profiles.is_active`. It does not check a PIN-unlocked application session.
+- `private.is_admin()` checks active profile and role=admin, but not PIN-session state.
+- `private.can_upload()` checks active profile and role in admin/dispatch_uploader/uploader, but not PIN-session state.
+- `private.can_manage_packing_bags()` checks active admin profile, but not PIN-session state.
+- Critically, `private.assert_viewer_device_session()` is explicitly a no-op in staging (its body returns immediately). `private.assert_viewer_date_access()` calls it only when the current role is viewer. This confirms that the legacy viewer device/session binding is disabled and is not a basis for the requested all-role 15-minute lock.
+
+The current role/date/ownership checks are useful controls and must be preserved. The PIN/session design must add a server-side unlocked-session predicate without replacing those checks, and must cover all 70 authenticated-callable SECURITY DEFINER functions, including those that do not call the existing date/session helpers. Any central helper change must be paired with an explicit function-entrypoint audit because many functions perform their own profile checks rather than calling `private.is_active_user()`.
+
+Examples confirmed in function bodies:
+- Dispatch and clinker import RPCs check active profiles and uploader/admin roles, validate payloads, and enforce the uploader date window.
+- Cancelled invoice and scrap uploads are admin-only through `private.is_admin()`.
+- Packing-bag receipt maintenance is admin-only through `private.can_manage_packing_bags()`; bag usage/opening balance paths use admin guards.
+- Attendance replacement is explicitly admin-only; Packing Plant stoppage replacement checks active admin/uploader roles.
+- Report-line staging/commit uses `private.can_upload()`, per-import owner binding, and uploader date bounds.
+
+This is a partial body review and does not yet certify every function's complete authorization logic, parameter validation, or date restrictions.
