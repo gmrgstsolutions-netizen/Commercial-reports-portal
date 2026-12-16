@@ -113,10 +113,14 @@ function App() {
 
 
   useEffect(() => {
+    if (profile?.role === "admin") {
+      setMainSection("All Reports");
+      return;
+    }
     setMainSection("Reports");
-    setTab(reportType === "Packing Plant Reports" ? "Integrated Reports" : "Integrated Reports");
+    setTab("Integrated Reports");
     setEntryTab(reportType === "Dispatch Reports" ? "Cement Dispatch" : reportType === "Packing Plant Reports" ? "Running Hours & Stoppage" : reportType === "Weighbridge Reports" ? "Weighbridge Uploads" : "Data Entry");
-  }, [reportType]);
+  }, [reportType, profile?.role]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -491,12 +495,23 @@ function App() {
 
   async function signIn(e) {
     e.preventDefault(); setError("");
-    if (!reportType || !shiftInchargeName.trim()) return setError("Select a Report Type and enter the Shift Incharge Name.");
     if (!supabase) return setError("Portal configuration is missing. Add the Supabase URL and public anon/publishable key in .env.");
+    setReportType(""); setShiftInchargeName("");
+    sessionStorage.removeItem("ac_report_type");
+    sessionStorage.removeItem("ac_shift_incharge");
     const {error} = await supabase.auth.signInWithPassword({email,password});
     if (error) { setError(error.message); return; }
+  }
+
+  function saveReportContext(e) {
+    e.preventDefault(); setError("");
+    if (!reportType || !shiftInchargeName.trim()) {
+      setError("Select a Report Type and enter the Shift Incharge Name.");
+      return;
+    }
     sessionStorage.setItem("ac_report_type", reportType);
     sessionStorage.setItem("ac_shift_incharge", shiftInchargeName.trim());
+    setMainSection("Reports");
   }
 
   async function completeInitialPasswordChange(e) {
@@ -722,8 +737,6 @@ function App() {
     <div className="login-brand"><img src={`data:image/png;base64,${logoBase64.trim()}`} alt="Andhra Cements logo"/><div><p className="eyebrow">ANDHRA CEMENTS LIMITED</p><h1>Commercial Operations</h1><p className="muted">Dachepalli · Secure Reporting</p></div></div>
     <label>Email address<input type="email" value={email} onChange={e=>setEmail(e.target.value)} required autoComplete="username"/></label>
     <label>Password<input type="password" value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="current-password"/></label>
-    <label>Report Type<select className="report-select login-select" value={reportType} onChange={e=>setReportType(e.target.value)} required><option value="">Select Report Type</option><option>Dispatch Reports</option><option>Weighbridge Reports</option><option>Scrap Reports</option><option>Packing Plant Reports</option></select></label>
-    <label>Shift Incharge Name<input type="text" value={shiftInchargeName} onChange={e=>setShiftInchargeName(e.target.value)} required maxLength={100} placeholder="Enter Shift Incharge Name"/></label>
     {error && <div className="alert error">{error}</div>}<button className="primary full">Sign in</button>
     <small>Use your existing portal account. Password reset is managed by the administrator.</small>
   </form></div>;
@@ -737,6 +750,13 @@ function App() {
     <label>Confirm new password<input type="password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)} minLength={8} required autoComplete="new-password"/></label>
     {error && <div className="alert error">{error}</div>}
     <button className="primary full" disabled={passwordChangeBusy}>{passwordChangeBusy ? "Updating…" : "Update Password"}</button>
+  </form></div>;
+
+  if (profile && profile.role !== "admin" && (!reportType || !shiftInchargeName.trim())) return <div className="login-wrap"><form className="login-card" onSubmit={saveReportContext}>
+    <div className="login-brand"><img src={`data:image/png;base64,${logoBase64.trim()}`} alt="Andhra Cements logo"/><div><p className="eyebrow">ANDHRA CEMENTS LIMITED</p><h1>Select Reporting Context</h1><p className="muted">Choose the report workspace and enter the Shift Incharge Name.</p></div></div>
+    <label>Report Type<select className="report-select login-select" value={reportType} onChange={e=>setReportType(e.target.value)} required><option value="">Select Report Type</option><option>Dispatch Reports</option><option>Weighbridge Reports</option><option>Scrap Reports</option><option>Packing Plant Reports</option></select></label>
+    <label>Shift Incharge Name<input type="text" value={shiftInchargeName} onChange={e=>setShiftInchargeName(e.target.value)} required maxLength={100} placeholder="Enter Shift Incharge Name"/></label>
+    {error && <div className="alert error">{error}</div>}<button className="primary full">Continue</button>
   </form></div>;
 
   return <div className="app-shell">
