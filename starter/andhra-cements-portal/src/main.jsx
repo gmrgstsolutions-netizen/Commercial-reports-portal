@@ -24,11 +24,6 @@ const anon = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const portalFetch = (input, init = {}) => {
   const headers = new Headers(init.headers || (input instanceof Request ? input.headers : undefined));
   const requestUrl = input instanceof Request ? input.url : String(input);
-  const needsPinHeader = requestUrl.includes("/rest/v1/") ||
-    (requestUrl.includes("/functions/v1/") && !requestUrl.includes("/functions/v1/portal-pin-session"));
-  const appToken = typeof window !== "undefined" && needsPinHeader
-    ? sessionStorage.getItem("acl_portal_app_session_token") : null;
-  if (appToken) headers.set("x-acl-app-session", appToken);
   return fetch(input, { ...init, headers });
 };
 const rawSupabase = url && anon ? createClient(url, anon, { global: { fetch: portalFetch } }) : null;
@@ -39,11 +34,6 @@ function App() {
   const [session, setSession] = useState(null);
   const [profile, setProfile] = useState(null);
   const [pinReady, setPinReady] = useState(false);
-  const [pinConfigured, setPinConfigured] = useState(false);
-  const [pinCode, setPinCode] = useState("");
-  const [pinBusy, setPinBusy] = useState(false);
-  const [pinChecking, setPinChecking] = useState(false);
-  const [pinError, setPinError] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -136,33 +126,9 @@ function App() {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    async function checkPinState() {
-      if (!session?.user) {
-        setPinReady(false); setProfile(null); setPinConfigured(false); setPinChecking(false);
-        sessionStorage.removeItem("acl_portal_app_session_token");
-        sessionStorage.removeItem("acl_portal_app_session_id");
-        return;
-      }
-      setPinReady(false); setProfile(null); setPinError(""); setPinChecking(true);
-      const {data:status,error:statusError} = await supabase.functions.invoke("portal-pin-session", { body: { action: "status" } });
-      if (cancelled) return;
-      if (statusError) { setPinError(statusError.message || "Unable to check PIN setup."); setPinChecking(false); return; }
-      setPinConfigured(status?.pin_configured === true); setPinChecking(false);
-      const savedToken = sessionStorage.getItem("acl_portal_app_session_token");
-      const savedId = sessionStorage.getItem("acl_portal_app_session_id");
-      if (savedToken && savedId) {
-        const {error:heartbeatError} = await supabase.functions.invoke("portal-pin-session", {
-          body: { action: "heartbeat", app_session_token: savedToken, app_session_id: savedId }
-        });
-        if (!cancelled && !heartbeatError) { setPinReady(true); return; }
-        sessionStorage.removeItem("acl_portal_app_session_token");
-        sessionStorage.removeItem("acl_portal_app_session_id");
-      }
-    }
-    checkPinState();
-    return () => { cancelled = true; };
-  }, [session?.user?.id, session?.access_token]);
+    setPinReady(Boolean(session?.user));
+    if (!session?.user) setProfile(null);
+  }, [session?.user?.id]);
 
   useEffect(() => {
     let cancelled=false;
@@ -181,34 +147,19 @@ function App() {
   }, [session, pinReady]);
 
   useEffect(() => {
-    if (!pinReady) return;
+    if (!session?.user || !profile) return;
     let lastActivity = Date.now();
     const markActivity = () => { lastActivity = Date.now(); };
     const events = ["pointerdown", "keydown", "touchstart", "mousemove"];
     events.forEach(name => window.addEventListener(name, markActivity, { passive: true }));
     const timer = setInterval(async () => {
       if (Date.now() - lastActivity >= 15 * 60 * 1000) {
-        sessionStorage.removeItem("acl_portal_app_session_token");
-        sessionStorage.removeItem("acl_portal_app_session_id");
-        setPinReady(false);
-        setPinError("Portal locked after 15 minutes of inactivity. Enter your PIN to continue.");
-        return;
+        await supabase.auth.signOut();
+        setError("You were signed out after 15 minutes of inactivity.");
       }
-      const token = sessionStorage.getItem("acl_portal_app_session_token");
-      const id = sessionStorage.getItem("acl_portal_app_session_id");
-      if (!token || !id) { setPinReady(false); return; }
-      const {error:heartbeatError} = await supabase.functions.invoke("portal-pin-session", {
-        body: { action: "heartbeat", app_session_token: token, app_session_id: id }
-      });
-      if (heartbeatError) {
-        sessionStorage.removeItem("acl_portal_app_session_token");
-        sessionStorage.removeItem("acl_portal_app_session_id");
-        setPinReady(false);
-        setPinError("Portal session expired. Enter your PIN to unlock again.");
-      }
-    }, 60000);
+    }, 30000);
     return () => { clearInterval(timer); events.forEach(name => window.removeEventListener(name, markActivity)); };
-  }, [pinReady]);
+  }, [session?.user?.id, profile?.id]);
 
   useEffect(() => {
     if (!pinReady || !profile || profile.must_change_password || !["Dispatch Reports", "Weighbridge Reports"].includes(reportType)) return;
@@ -547,21 +498,7 @@ function App() {
     sessionStorage.setItem("ac_report_type", reportType);
     sessionStorage.setItem("ac_shift_incharge", shiftInchargeName.trim());
   }
-  async function submitPin(e) {
-    e.preventDefault(); setPinError("");
-    const action = pinConfigured ? "unlock" : "setup";
-    if (!/^\d{4}$/.test(pinCode)) { setPinError("Enter exactly four digits."); return; }
-    setPinBusy(true);
-    try {
-      const {data,error:pinActionError} = await supabase.functions.invoke("portal-pin-session", { body: { action, pin: pinCode } });
-      if (pinActionError) throw pinActionError;
-      if (!data?.app_session_token || !data?.app_session_id) throw new Error(data?.error || "PIN session was not created.");
-      sessionStorage.setItem("acl_portal_app_session_token", data.app_session_token);
-      sessionStorage.setItem("acl_portal_app_session_id", data.app_session_id);
-      setPinConfigured(true); setPinCode(""); setPinReady(true);
-    } catch (err) { setPinError(err.message || "Unable to unlock portal."); }
-    finally { setPinBusy(false); }
-  }
+
   async function completeInitialPasswordChange(e) {
     e.preventDefault(); setError("");
     if (newPassword.length < 8 || newPassword !== confirmPassword) {
@@ -791,15 +728,7 @@ function App() {
     <small>Use your existing portal account. Password reset is managed by the administrator.</small>
   </form></div>;
 
-  if (session && !pinReady) return <div className="login-wrap"><form className="login-card" onSubmit={submitPin}>
-    <div className="login-brand"><img src={"data:image/png;base64," + logoBase64.trim()} alt="Andhra Cements logo"/><div><p className="eyebrow">ANDHRA CEMENTS LIMITED</p><h1>{pinConfigured ? "Unlock Commercial Operations" : "Set Your 4-Digit PIN"}</h1><p className="muted">Dachepalli · Secure Reporting</p></div></div>
-    {pinChecking ? <p className="muted">Checking your secure PIN session…</p> : <>
-      <label>{pinConfigured ? "4-Digit PIN" : "Create 4-Digit PIN"}<input type="password" inputMode="numeric" pattern="[0-9]{4}" maxLength={4} value={pinCode} onChange={e=>setPinCode(e.target.value.replace(/\D/g,"").slice(0,4))} required autoComplete="off" autoFocus/></label>
-      {pinError && <div className="alert error">{pinError}</div>}
-      <button className="primary full" disabled={pinBusy || pinCode.length!==4}>{pinBusy ? "Please wait…" : pinConfigured ? "Unlock Portal" : "Set PIN & Continue"}</button>
-      <small>Five incorrect PIN attempts temporarily lock PIN entry for 15 minutes.</small>
-    </>}
-  </form></div>;
+
 
   if (pinReady && !profile) return <div className="login-wrap"><div className="login-card"><p className="muted">Loading your authorised portal profile…</p>{error && <div className="alert error">{error}</div>}</div></div>;
   if (pinReady && profile?.must_change_password) return <div className="login-wrap"><form className="login-card" onSubmit={completeInitialPasswordChange}>
@@ -816,6 +745,7 @@ function App() {
       <div className="nav-label">WORKSPACE</div>
       {canAccessUploads && <button className={mainSection==="Uploads"?"nav active":"nav"} onClick={()=>{setMainSection("Uploads");setUploadTab("Primary Upload");}}><UploadCloud size={17}/>Uploads</button>}
       <button className={mainSection==="Reports"?"nav active":"nav"} onClick={()=>{setMainSection("Reports");setTab("Integrated Reports");}}><LayoutDashboard size={17}/>Reports</button>
+      {isAdmin && <button className={mainSection==="All Reports"?"nav active":"nav"} onClick={()=>setMainSection("All Reports")}><LayoutDashboard size={17}/>All Reports</button>}
       {isAdmin && <button className={mainSection==="Master Data"?"nav active":"nav"} onClick={()=>{setMainSection("Master Data");setMasterTab("Employee Master");}}><ShieldCheck size={17}/>Master Data</button>}
       <button className={mainSection==="Data Entry"?"nav active":"nav"} onClick={()=>{setMainSection("Data Entry");setEntryTab("Running Hours & Stoppage");}}><FileSpreadsheet size={17}/>Data Entry</button>
       {isAdmin && <>
@@ -827,9 +757,9 @@ function App() {
       </>}<div className="sidebar-bottom"><ShieldCheck size={16}/><span>{profile?.role || "user"} access</span></div>
     </aside>
     <main className="main">
-      <header className="topbar"><div className="topbar-brand"><img src={`data:image/png;base64,${logoBase64.trim()}`} alt="Andhra Cements logo"/><div><span className="eyebrow">ANDHRA CEMENTS LIMITED · DACHEPALLI</span><h2>Commercial Operations</h2></div></div><div className="user-area"><span>{shiftInchargeName} · {profile?.full_name || profile?.email}</span></div></header>
+      <header className="topbar"><div className="topbar-brand"><img src={`data:image/png;base64,${logoBase64.trim()}`} alt="Andhra Cements logo"/><div><span className="eyebrow">ANDHRA CEMENTS LIMITED · DACHEPALLI</span><h2>Commercial Operations</h2></div></div><div className="user-area"><span>{shiftInchargeName} · {profile?.full_name || profile?.email}</span><button className="secondary" onClick={signOut}>Logout</button></div></header>
       
-      {mainSection==="Historical Diagnostics" && isAdmin ? <HistoricalDiagnostics/> : reportType === "Dispatch Reports" ? (mainSection === "Master Data" ? <section><div className="section-head"><div><span className="eyebrow">MASTER DATA</span><h1>Dispatch Master Data</h1><p className="muted">Existing dispatch mappings remain in use. Dispatch master-data maintenance screens are not yet connected to this workspace.</p></div></div></section> : mainSection === "Data Entry" ? <section><div className="section-head"><div><span className="eyebrow">DISPATCH DATA ENTRY</span><h1>Data Entry</h1><p className="muted">Dispatch source data is maintained through the upload workflow. Choose Uploads to import all selected dispatch source workbooks in one coordinated save.</p></div></div></section> : mainSection === "Uploads" ? (canUploadDispatch ? <section><div className="section-head"><div><span className="eyebrow">DISPATCH UPLOAD CENTRE</span><h1>Uploads</h1><p className="muted">Select any combination of Cement, Clinker, Packslip Details and Trade/Non-Trade files. Review all selected workbooks, then save the complete batch in one cloud transaction.</p></div></div><label className="workspace-subselect">Select upload<select value={uploadTab} onChange={e=>setUploadTab(e.target.value)}><option value="Primary Upload">Choose upload type</option><option value="Combined Dispatch Reports">Upload Dispatch Reports</option>{isAdmin&&<option value="Cancelled Invoices">Cancelled Invoices</option>}</select></label>{uploadTab==="Combined Dispatch Reports"&&<CombinedDispatchUpload supabase={supabase} onUploaded={loadDispatch} readOnly={previewReadOnly}/ >}{uploadTab==="Cancelled Invoices"&&isAdmin&&<CancelledInvoicesUpload supabase={supabase} isAdmin={isAdmin} onUploaded={loadDispatch}/>}</section> : <section><div className="section-head"><div><h1>Uploads unavailable</h1><p className="muted">Dispatch uploader or administrator access is required.</p></div></div></section>) : <section>
+      {mainSection==="All Reports" && isAdmin ? <AdminAllReports supabase={supabase} reportDate={reportDate}/> : mainSection==="Historical Diagnostics" && isAdmin ? <HistoricalDiagnostics/> : reportType === "Dispatch Reports" ? (mainSection === "Master Data" ? <section><div className="section-head"><div><span className="eyebrow">MASTER DATA</span><h1>Dispatch Master Data</h1><p className="muted">Existing dispatch mappings remain in use. Dispatch master-data maintenance screens are not yet connected to this workspace.</p></div></div></section> : mainSection === "Data Entry" ? <section><div className="section-head"><div><span className="eyebrow">DISPATCH DATA ENTRY</span><h1>Data Entry</h1><p className="muted">Dispatch source data is maintained through the upload workflow. Choose Uploads to import all selected dispatch source workbooks in one coordinated save.</p></div></div></section> : mainSection === "Uploads" ? (canUploadDispatch ? <section><div className="section-head"><div><span className="eyebrow">DISPATCH UPLOAD CENTRE</span><h1>Uploads</h1><p className="muted">Select any combination of Cement, Clinker, Packslip Details and Trade/Non-Trade files. Review all selected workbooks, then save the complete batch in one cloud transaction.</p></div></div><label className="workspace-subselect">Select upload<select value={uploadTab} onChange={e=>setUploadTab(e.target.value)}><option value="Primary Upload">Choose upload type</option><option value="Combined Dispatch Reports">Upload Dispatch Reports</option>{isAdmin&&<option value="Cancelled Invoices">Cancelled Invoices</option>}</select></label>{uploadTab==="Combined Dispatch Reports"&&<CombinedDispatchUpload supabase={supabase} onUploaded={loadDispatch} readOnly={previewReadOnly}/ >}{uploadTab==="Cancelled Invoices"&&isAdmin&&<CancelledInvoicesUpload supabase={supabase} isAdmin={isAdmin} onUploaded={loadDispatch}/>}</section> : <section><div className="section-head"><div><h1>Uploads unavailable</h1><p className="muted">Dispatch uploader or administrator access is required.</p></div></div></section>) : <section>
         <div className="section-head"><div><span className="eyebrow">DISPATCH REPORTS · READ-ONLY PREVIEW</span><h1>{dispatchReports.find(x=>x.key===dispatchReportKey)?.label}</h1><p className="muted">Connected to the existing authenticated Supabase report function. Existing production data is read only.</p></div>
           <div className="date-tools">{dispatchReportKey==="invoice_wise" ? <><label>From date<input type="date" value={dispatchFromDate} onChange={e=>setDispatchFromDate(e.target.value)}/></label><label>To date<input type="date" value={dispatchToDate} onChange={e=>setDispatchToDate(e.target.value)}/></label></> : <label>{dispatchReportKey==="monthly_yearly"?"Financial year reference date":"Report date"}<input type="date" value={reportDate} onChange={e=>setReportDate(e.target.value)}/></label>}<button className="secondary" onClick={loadDispatch}><RefreshCw size={16}/>Refresh</button></div></div>
         <div className="panel"><div className="panel-title"><h3>Select report</h3><span className="pill">{dispatchReportKey==="invoice_wise"?dispatchFromDate+" to "+dispatchToDate:dispatchReportKey==="monthly_yearly"?"FY "+(new Date(reportDate+"T00:00:00").getMonth()>=3?new Date(reportDate+"T00:00:00").getFullYear():new Date(reportDate+"T00:00:00").getFullYear()-1)+"-"+String((new Date(reportDate+"T00:00:00").getMonth()>=3?new Date(reportDate+"T00:00:00").getFullYear()+1:new Date(reportDate+"T00:00:00").getFullYear()) ).slice(-2):reportDate}</span></div>
@@ -913,6 +843,37 @@ function App() {
       <footer>Commercial Reports Andhra Cements <span>Secure portal · {busy?"Refreshing…":"Connected"}</span></footer>
     </main>
   </div>;
+}
+
+function AdminAllReports({supabase,reportDate}) {
+  const [data,setData]=useState(null);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  useEffect(()=>{
+    let cancelled=false;
+    async function load(){
+      setBusy(true);setError("");
+      const requests=await Promise.all([
+        supabase.rpc("get_state_district_report",{p_date:reportDate}),
+        supabase.rpc("get_weighbridge_report",{p_date:reportDate}),
+        supabase.rpc("get_scrap_sales_report",{p_date:reportDate})
+      ]);
+      if(cancelled)return;
+      const names=["Dispatch Reports","Weighbridge Reports","Scrap Reports"];
+      const failures=requests.map((r,i)=>r.error?names[i]+": "+r.error.message:null).filter(Boolean);
+      setData(Object.fromEntries(requests.map((r,i)=>[names[i],r.data??null])));
+      setError(failures.join(" · "));setBusy(false);
+    }
+    load();
+    return ()=>{cancelled=true;};
+  },[supabase,reportDate]);
+  return <section>
+    <div className="section-head"><div><span className="eyebrow">ADMINISTRATOR WORKSPACE</span><h1>All Reports</h1><p className="muted">Consolidated report overview across Dispatch, Weighbridge and Scrap, with Packing Plant reports below.</p></div><span className="pill">Report date: {reportDate}</span></div>
+    {busy&&<div className="panel"><p className="muted">Loading all report groups…</p></div>}
+    {error&&<div className="alert error">{error}</div>}
+    {data&&Object.entries(data).map(([name,value])=><div className="panel" key={name}><div className="panel-title"><h3>{name}</h3><span className="pill">{value?"Loaded":"No data"}</span></div>{value?<ReportDataView data={value}/>:<p className="muted">No report data returned.</p>}</div>)}
+    <div className="panel"><div className="panel-title"><h3>Packing Plant Reports</h3><span className="pill">Connected reports</span></div><PackingPlantReportsConnected supabase={supabase} isAdmin={true} workspaceMode="reports" initialTab="reports"/></div>
+  </section>;
 }
 
 function ProductWiseDispatchView({data}) {
