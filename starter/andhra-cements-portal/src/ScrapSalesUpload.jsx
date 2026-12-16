@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { toISODate } from "./dispatch/isoDate.js";
 
 const clean = v => String(v ?? "").replace(/\u00a0/g, " ").trim();
 const norm = v => clean(v).toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -7,28 +8,6 @@ const num = v => {
   const parsed = Number(String(v).replace(/,/g, "").replace(/[₹$]/g, ""));
   return Number.isFinite(parsed) ? parsed : null;
 };
-const isoDate = v => {
-  const format = (year, month, day) => {
-    const y = Number(year), m = Number(month), d = Number(day);
-    const check = new Date(Date.UTC(y, m - 1, d));
-    if (check.getUTCFullYear() !== y || check.getUTCMonth() !== m - 1 || check.getUTCDate() !== d) return "";
-    return [String(y).padStart(4, "0"), String(m).padStart(2, "0"), String(d).padStart(2, "0")].join("-");
-  };
-  if (v instanceof Date && !Number.isNaN(v.getTime())) {
-    return format(v.getFullYear(), v.getMonth() + 1, v.getDate());
-  }
-  if (typeof v === "number" && v > 0) {
-    const d = new Date(Date.UTC(1899, 11, 30) + Math.floor(v) * 86400000);
-    if (!Number.isNaN(d.getTime())) return format(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
-  }
-  const s = clean(v);
-  let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
-  if (m) return format(m[1], m[2], m[3]);
-  m = s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
-  if (m) return format(m[3], m[2], m[1]);
-  return "";
-};
-
 export default function ScrapSalesUpload({ supabase, isAdmin, onUploaded }) {
   const [file, setFile] = useState(null);
   const [rows, setRows] = useState([]);
@@ -103,7 +82,7 @@ export default function ScrapSalesUpload({ supabase, isAdmin, onUploaded }) {
         const source = matrix[i];
         if (!source.some(value => clean(value))) continue;
         const invoice = clean(get(source, "invoice")).toUpperCase();
-        const invoiceDate = isoDate(get(source, "date"));
+        const invoiceDate = toISODate(get(source, "date"));
         const itemCode = clean(get(source, "item")).toUpperCase();
         const quantity = num(get(source, "quantity"));
         if (!invoice && !invoiceDate && !itemCode) continue;
