@@ -398,6 +398,53 @@ function App() {
     finally { setWeighBusy(false); }
   }
 
+  async function downloadWeighbridgeExcel() {
+    if (!weighData) return;
+    const XLSX = await loadXLSX();
+    const workbook = XLSX.utils.book_new();
+    const addSheet = (name, rows) => {
+      if (!Array.isArray(rows) || !rows.length) return;
+      const safeRows = rows.map(row => {
+        const out = { ...row };
+        if (Array.isArray(out.invoices)) {
+          out.invoice_details = out.invoices.map(x => [x.invoice_no, x.invoice_date, x.item_code, x.quantity].filter(v => v !== null && v !== undefined && v !== "").join(" | ")).join(" ; ");
+          delete out.invoices;
+        }
+        return out;
+      });
+      const sheet = XLSX.utils.json_to_sheet(safeRows);
+      sheet["!cols"] = Object.keys(safeRows[0]).map(key => ({ wch: Math.min(36, Math.max(12, key.length + 3)) }));
+      XLSX.utils.book_append_sheet(workbook, sheet, name.slice(0, 31));
+    };
+
+    if (weighReportKey === "datewise") {
+      addSheet("Completed", weighData.rows || []);
+      addSheet("Under Loading", weighData.pending_rows || []);
+      addSheet("Outside Main Gate", weighData.outside_rows || []);
+      addSheet("Report Info", [{
+        report_date: weighData.report_date,
+        completed_source_date: weighData.completed_source_date,
+        pending_source_date: weighData.pending_source_date,
+        outside_source_date: weighData.outside_source_date,
+        shift_incharge_name: weighData.shift_incharge_name || ""
+      }]);
+    } else if (weighReportKey === "product_summary") {
+      addSheet("Completed Products", weighData.completed_products || []);
+      addSheet("Under Loading", weighData.trucks_under_loading || []);
+      addSheet("Outside Main Gate", weighData.outside_main_gate || []);
+    } else {
+      const rows = Array.isArray(weighData) ? weighData : (weighData.rows || []);
+      addSheet(weighReportKey === "transaction_wise" ? "Transactions" : weighReportKey === "raw_materials" ? "Raw Materials" : weighReportKey === "pending" ? "Pending" : "Outside Gate", rows);
+    }
+
+    if (!workbook.SheetNames.length) {
+      const sheet = XLSX.utils.aoa_to_sheet([["No rows available for the selected report."]]);
+      XLSX.utils.book_append_sheet(workbook, sheet, "Report");
+    }
+    const fileDate = weighReportKey === "transaction_wise" ? (weighFromDate + "_to_" + weighToDate) : weighReportKey === "raw_materials" ? (rawFromDate + "_to_" + rawToDate) : reportDate;
+    XLSX.writeFile(workbook, "Weighbridge_" + weighReportKey + "_" + fileDate + ".xlsx");
+  }
+
   async function loadScrap(filterOverride = null) {
     if (!supabase || !session?.user) return;
     setScrapBusy(true); setScrapError("");
@@ -721,7 +768,7 @@ function App() {
         <div className="panel"><div className="panel-title"><h3>Select report</h3><span className="pill">{weighReportKey==="raw_materials" ? rawFromDate+" to "+rawToDate : weighReportKey==="transaction_wise" ? weighFromDate+" to "+weighToDate : reportDate}</span></div><div className="mapping-grid"><label>Report<select value={weighReportKey} onChange={e=>setWeighReportKey(e.target.value)}>{weighReports.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label></div></div>
         {weighError && <div className="alert error">{weighError}</div>}
         {weighBusy && <div className="panel"><p>Loading report from Supabase…</p></div>}
-        {!weighBusy && weighData && <CommercialReportLayout type="weighbridge" reportKey={weighReportKey} data={weighData}/>}
+        {!weighBusy && weighData && <><CommercialReportLayout type="weighbridge" reportKey={weighReportKey} data={weighData}/><div className="date-tools"><button className="secondary" onClick={downloadWeighbridgeExcel}><Download size={16}/>Download Excel</button></div></>}
         {!weighBusy && !weighError && weighData===null && <div className="panel"><p className="muted">Select Refresh to load the report.</p></div>}
         {weighReportKey==="transaction_wise" && <div className="alert warning">Transaction-wise report supports a maximum 93-day date range. Use the date range to narrow large results.</div>}
       {weighReportKey==="raw_materials" && <div className="panel"><div className="panel-title"><h3>Raw material search filters</h3><span className="pill">Optional</span></div><div className="mapping-grid">{[["p_pass_no","Pass No"],["p_rf_code","RF Code"],["p_vehicle_no","Vehicle No"],["p_dc_no","DC No"],["p_material","Material"],["p_supplier","Supplier"],["p_transporter","Transporter"],["p_shift","Shift"]].map(([key,label])=><label key={key}>{label}<input value={rawFilters[key]} onChange={e=>setRawFilters(v=>({...v,[key]:e.target.value}))} placeholder={"Search "+label}/></label>)}</div><div className="date-tools"><button className="secondary" onClick={loadWeighbridge}>Search transactions</button><button className="text-btn" onClick={()=>{const cleared={p_pass_no:"",p_rf_code:"",p_vehicle_no:"",p_dc_no:"",p_material:"",p_supplier:"",p_transporter:"",p_shift:""};setRawFilters(cleared);loadWeighbridge(cleared);}}>Clear filters</button></div></div>}
