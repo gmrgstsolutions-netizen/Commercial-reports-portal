@@ -75,3 +75,12 @@ No bag usage, opening balance, receipt, baseline, or stock ledger data was chang
 
 - Packing-bag stock statement acceptance query covered 23 consecutive dates (18-Nov through 10-Dec-2026), 184 bag/day rows. Verified zero negative closing balances, zero daily formula mismatches, and zero opening-to-prior-closing continuity mismatches.
 - Daily ledger source labels across that range: 5 actual-upload bag/day rows on 18-Nov, 3 rows marked “No actual upload (production excluded)” on 18-Nov, and 176 dispatch-derived rows from 19-Nov through 10-Dec. This confirms the intended historical cutoff and derived period separation; it does not resolve the three missing historical source records.
+
+
+## Latest staging ledger recheck — 16-Dec-2026
+
+- Queried `public.get_packing_bag_ledger` using the active staging uploader identity in a read-only transaction; transaction was rolled back after the query.
+- Coverage: 18-Nov through 16-Dec-2026 inclusive, 29 consecutive days, all 8 active bag types (232 bag/day rows).
+- Verified 0 negative closing balances, 0 daily formula mismatches, and 0 opening-to-prior-closing continuity mismatches.
+- This extends the previously audited 18-Nov–10-Dec range through 16-Dec. It does not resolve the historical missing usage-upload records for OPC Grey, PPC Grey, and PPC Super Laminated; the authoritative `PP Bags.xlsx` remains required before backfilling those dates.
+- No stock rows, receipts, opening balances, or usage records were changed by this verification.
