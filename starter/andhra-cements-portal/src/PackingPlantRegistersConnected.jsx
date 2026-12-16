@@ -333,10 +333,10 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
    const dutyDates=[...new Set(duties.map(x=>x.business_date))].length;
    const housekeeping=e.staff_category==="Housekeeping Helper";
    const housekeepingDailyRate=594,housekeepingPay=housekeeping?dutyDates*housekeepingDailyRate:0;
-   const housekeepingHours=housekeeping?0:legacyHours+enteredMinutes/60;
+   const housekeepingHours=housekeeping?legacyHours+enteredMinutes/60:0;
    const payroll=wagePayrollRows.find(x=>String(x.employeeCode)===String(e.employee_code||""));
    const excessDutyOvertimeHours=housekeeping?0:excessDuties*8,workbookOvertimeHours=housekeeping?0:Number(payroll?.workbookOvertimeHours||0);
-   const overtimeHours=housekeeping?0:workbookOvertimeHours+excessDutyOvertimeHours;
+   const overtimeHours=housekeeping?housekeepingHours:workbookOvertimeHours+excessDutyOvertimeHours;
    const monthlySalary=housekeeping?housekeepingDailyRate:Number(payroll?.monthlySalary||0),otherAllowance=housekeeping?0:Number(payroll?.otherAllowance||0),professionalTax=housekeeping?0:Number(payroll?.professionalTax||0),factor=regularDuties/26;
    const basic=housekeeping?0:monthlySalary*.90*factor,hra=housekeeping?0:monthlySalary*.05*factor,wa=housekeeping?0:monthlySalary*.05*factor,salary=housekeeping?housekeepingPay:monthlySalary*factor,allowance=housekeeping?0:otherAllowance*factor,gross=housekeeping?housekeepingPay:salary+allowance;
    const employeePf=housekeeping?0:basic*.12,employeeEsi=housekeeping?0:Math.ceil(salary*.0075),deductions=housekeeping?0:employeePf+employeeEsi+professionalTax,netPayable=housekeeping?housekeepingPay:gross-deductions;
