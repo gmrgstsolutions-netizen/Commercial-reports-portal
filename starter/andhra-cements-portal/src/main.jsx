@@ -319,7 +319,22 @@ function App() {
     const addSheet = (name, rows) => {
       if (!Array.isArray(rows) || !rows.length) return;
       const sheet = XLSX.utils.json_to_sheet(rows);
-      sheet["!cols"] = Object.keys(rows[0]).map(key => ({ wch: Math.min(36, Math.max(12, key.length + 3)) }));
+      const keys = Object.keys(rows[0]);
+      sheet["!cols"] = keys.map((key, index) => {
+        const sampleWidth = rows.slice(0, 100).reduce((width, row) => Math.max(width, String(row[key] ?? "").length), key.length);
+        return { wch: Math.min(38, Math.max(12, sampleWidth + 2)) };
+      });
+      const range = XLSX.utils.decode_range(sheet["!ref"]);
+      sheet["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: range.e.r, c: range.e.c } }) };
+      for (let col = 0; col < keys.length; col++) {
+        const key = keys[col];
+        if (/qty|quantity|weight|amount|value|total|balance|rate|percent|share|mt|nos|count|trucks|difference|variance/i.test(key)) {
+          for (let row = 1; row <= range.e.r; row++) {
+            const cell = sheet[XLSX.utils.encode_cell({ r: row, c: col })];
+            if (cell && typeof cell.v === "number") cell.z = Number.isInteger(cell.v) ? "#,##0;[Red](#,##0);-" : "#,##0.00;[Red](#,##0.00);-";
+          }
+        }
+      }
       XLSX.utils.book_append_sheet(workbook, sheet, name.slice(0, 31));
     };
     const addSummary = (name, value) => {
@@ -427,7 +442,21 @@ function App() {
         return out;
       });
       const sheet = XLSX.utils.json_to_sheet(safeRows);
-      sheet["!cols"] = Object.keys(safeRows[0]).map(key => ({ wch: Math.min(36, Math.max(12, key.length + 3)) }));
+      const keys = Object.keys(safeRows[0]);
+      sheet["!cols"] = keys.map(key => {
+        const sampleWidth = safeRows.slice(0, 100).reduce((width, row) => Math.max(width, String(row[key] ?? "").length), key.length);
+        return { wch: Math.min(38, Math.max(12, sampleWidth + 2)) };
+      });
+      const range = XLSX.utils.decode_range(sheet["!ref"]);
+      sheet["!autofilter"] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: range.e.r, c: range.e.c } }) };
+      for (let col = 0; col < keys.length; col++) {
+        if (/qty|quantity|weight|amount|value|total|balance|rate|percent|share|mt|nos|count|trucks|difference|variance/i.test(keys[col])) {
+          for (let row = 1; row <= range.e.r; row++) {
+            const cell = sheet[XLSX.utils.encode_cell({ r: row, c: col })];
+            if (cell && typeof cell.v === "number") cell.z = Number.isInteger(cell.v) ? "#,##0;[Red](#,##0);-" : "#,##0.00;[Red](#,##0.00);-";
+          }
+        }
+      }
       XLSX.utils.book_append_sheet(workbook, sheet, name.slice(0, 31));
     };
 
