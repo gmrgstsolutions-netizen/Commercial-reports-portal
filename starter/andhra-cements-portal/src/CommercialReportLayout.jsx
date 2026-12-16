@@ -99,20 +99,28 @@ function ScrapInvoice({data}) {
  const headers=["Inv No","Invoice Date","Item Code","Customer Code","Customer Name","Vehicle No","Destination Name","State Name","Quantity","Basic Value","CGST","SGST","IGST","Total Tax","Total Value"];
  return <Panel title="SCRAP SALES - INVOICE WISE" sub={data?.period_label||"Selected period"}><Table headers={headers} firstLeft={8} rows={rows.map(r=>keys.map((k,i)=>i<8?(k==="invoice_date"?date(r[k]):text(r[k])):fmt(r[k])))} totals={["Grand Total","","","","","","","",fmt(t.quantity),fmt(t.basic_value),fmt(t.cgst),fmt(t.sgst),fmt(t.igst),fmt(t.tax),fmt(t.total_value)]} small/></Panel>;
 }
+function wbCategory(r) {
+ const raw=String(r.category||r.weigh_type||r.material_type||r.report_type||"").toLowerCase();
+ if(/raw|external|material|unload/.test(raw)) return "raw";
+ if(/cement/.test(raw)) return "cement";
+ if(/clinker|cln/.test(raw)) return "clinker";
+ return "other";
+}
 function Weighbridge({data}) {
  const completed=data?.rows||[];
- const groups=[["raw","RAW MATERIAL & OTHERS - UNLOADING COMPLETED","A","Raw Materials Total"],["cement","CEMENT - LOADING COMPLETED","B","Cement Total"],["clinker","CLINKER - LOADING COMPLETED","C","Clinker Total"]];
+ const groups=[["raw","RAW MATERIAL & OTHERS","A","RAW MATERIAL & OTHERS TOTAL"],["cement","CEMENT - LOADING COMPLETED","B","CEMENT TOTAL"],["clinker","CLINKER - LOADING COMPLETED","C","CLINKER TOTAL"],["other","OTHER WEIGHMENTS","D","OTHER TOTAL"]];
  const total={on:0,onTrucks:0,mtd:0,mtdTrucks:0,ytd:0,ytdTrucks:0};
  const fields=["on_date_qty","on_date_trucks","mtd_qty","mtd_trucks","ytd_qty","ytd_trucks"];
  return <Panel title="WEIGHBRIDGE REPORT" sub={date(data?.report_date)+" · Qty in MT"}>
   <Title sub={"Report date: "+date(data?.report_date)}>WEIGHBRIDGE REPORT</Title>
   {groups.map(([category,title,letter,totalLabel])=>{
-    const rows=completed.filter(r=>String(r.category||"").toLowerCase()===category);
+    const rows=completed.filter(r=>wbCategory(r)===category);
+    if(!rows.length)return null;
     const sums=fields.map(k=>rows.reduce((a,r)=>a+n(r[k]),0));
     sums.forEach((v,i)=>{if(i===0)total.on+=v;else if(i===1)total.onTrucks+=v;else if(i===2)total.mtd+=v;else if(i===3)total.mtdTrucks+=v;else if(i===4)total.ytd+=v;else total.ytdTrucks+=v;});
     return <div className="cr-section" key={category}><h4>{title}</h4>
       <Table headers={["SL NO","PARTICULARS","UOM","ON DATE QTY","ON DATE TRUCKS","MTD QTY","MTD TRUCKS","YTD QTY","YTD TRUCKS"]} firstLeft={3}
-        rows={rows.map((r,i)=>[i+1,text(r.material),text(r.uom||"MT"),fmt(r.on_date_qty),fmt(r.on_date_trucks),fmt(r.mtd_qty),fmt(r.mtd_trucks),fmt(r.ytd_qty),fmt(r.ytd_trucks)])}
+        rows={rows.map((r,i)=>[i+1,text(r.material||r.particulars||r.product_name),text(r.uom||"MT"),fmt(r.on_date_qty??r.on_date),fmt(r.on_date_trucks??r.trucks),fmt(r.mtd_qty),fmt(r.mtd_trucks),fmt(r.ytd_qty),fmt(r.ytd_trucks)])}
         totals={[letter,totalLabel,"MT",...sums.map(fmt)]}/>
     </div>;
   })}
@@ -120,9 +128,9 @@ function Weighbridge({data}) {
  </Panel>;
 }
 function StatusRows({rows}) {
- const groups=[["raw","UN-LOADING"],["cement","CEMENT"],["clinker","CLINKER"]];
+ const groups=[["raw","UN-LOADING"],["cement","CEMENT"],["clinker","CLINKER"],["other","OTHER"]];
  const dcQty=r=>n(r.dc_qty??r.document_qty??r.qty);
- return <>{groups.map(([key,label])=>{const rs=rows.filter(r=>String(r.category||"").toLowerCase()===key);if(!rs.length)return null;return <div key={key}><h5>{label}</h5><Table headers={["SL NO","PRODUCT","QTY","TRUCKS"]} rows={rs.map((r,i)=>[i+1,text(r.material),fmt(dcQty(r)),fmt(r.trucks)])} totals={["","Total",fmt(rs.reduce((a,r)=>a+dcQty(r),0)),fmt(rs.reduce((a,r)=>a+n(r.trucks),0))]}/></div>;})}</>;
+ return <>{groups.map(([key,label])=>{const rs=rows.filter(r=>wbCategory(r)===key);if(!rs.length)return null;return <div key={key}><h5>{label}</h5><Table headers={["SL NO","PRODUCT","QTY","TRUCKS"]} rows={rs.map((r,i)=>[i+1,text(r.material||r.product_name||r.particulars),fmt(dcQty(r)),fmt(r.trucks??r.truck_count)])} totals={["","Total",fmt(rs.reduce((a,r)=>a+dcQty(r),0)),fmt(rs.reduce((a,r)=>a+n(r.trucks??r.truck_count),0))]}/></div>;})}</>;
 }
 
 function WeighbridgeProduct({data}) {
