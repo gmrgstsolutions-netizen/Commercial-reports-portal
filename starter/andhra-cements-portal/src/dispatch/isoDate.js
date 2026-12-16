@@ -17,7 +17,7 @@ export function toISODate(value) {
   }
 
   const source = clean(value);
-  let match = source.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:$|T)/);
+  let match = source.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:$|T)/);
   if (match) return format(match[1], match[2], match[3]);
   match = source.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
   return match ? format(match[3], match[2], match[1]) : "";
