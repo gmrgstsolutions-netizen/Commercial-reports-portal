@@ -82,5 +82,14 @@ No bag usage, opening balance, receipt, baseline, or stock ledger data was chang
 - Queried `public.get_packing_bag_ledger` using the active staging uploader identity in a read-only transaction; transaction was rolled back after the query.
 - Coverage: 18-Nov through 16-Dec-2026 inclusive, 29 consecutive days, all 8 active bag types (232 bag/day rows).
 - Verified 0 negative closing balances, 0 daily formula mismatches, and 0 opening-to-prior-closing continuity mismatches.
-- This extends the previously audited 18-Nov–10-Dec range through 16-Dec. It does not resolve the historical missing usage-upload records for OPC Grey, PPC Grey, and PPC Super Laminated; the authoritative `PP Bags.xlsx` remains required before backfilling those dates.
+- This extends the previously audited 18-Nov–10-Dec range through 16-Dec. It does not resolve the historical missing usage-upload records for OPC Grey, PPC Grey, and PPC Super Laminated; a complete authoritative workbook covering those types and the later dates is still required before backfilling.
 - No stock rows, receipts, opening balances, or usage records were changed by this verification.
+
+
+## Library workbook reconciliation — 16-Dec-2026
+
+- Located two prior Library workbooks: `PP Bags.xlsx` and `PP Bags(1).xlsx`.
+- `PP Bags(1).xlsx` contains 1,005 nonblank records for five bag types, 01-Apr through 18-Oct-2026. Its date/type/consumption/damages rows produce the same MD5 as the matching 1,005 staging rows; the row-level ordered hash matches exactly.
+- `PP Bags.xlsx` contains only 201 OPC Yellow records for 01-Apr through 18-Oct-2026; it is an older/narrower copy.
+- Neither workbook includes OPC Grey, PPC Grey, or PPC Super Laminated. Neither contains records after 18-Oct-2026. The staging upload ledger already has 232 days through 18-Nov for the five populated types.
+- These files therefore validate the five populated bag types through 18-Oct but do not authorize any backfill for the three missing types or 19-Oct–18-Nov. No staging rows were changed.
