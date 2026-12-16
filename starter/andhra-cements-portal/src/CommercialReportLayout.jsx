@@ -122,7 +122,7 @@ function Weighbridge({data}) {
 function StatusRows({rows}) {
  const groups=[["raw","UN-LOADING"],["cement","CEMENT"],["clinker","CLINKER"]];
  const dcQty=r=>n(r.dc_qty??r.document_qty??r.qty);
- return <>{groups.map(([key,label])=>{const rs=rows.filter(r=>String(r.category||"").toLowerCase()===key);if(!rs.length)return null;return <div key={key}><h5>{label}</h5><Table headers={["SL NO","PRODUCT","DC QTY","TRUCKS"]} rows={rs.map((r,i)=>[i+1,text(r.material),fmt(dcQty(r)),fmt(r.trucks)])} totals={["","Total",fmt(rs.reduce((a,r)=>a+dcQty(r),0)),fmt(rs.reduce((a,r)=>a+n(r.trucks),0))]}/></div>;})}</>;
+ return <>{groups.map(([key,label])=>{const rs=rows.filter(r=>String(r.category||"").toLowerCase()===key);if(!rs.length)return null;return <div key={key}><h5>{label}</h5><Table headers={["SL NO","PRODUCT","QTY","TRUCKS"]} rows={rs.map((r,i)=>[i+1,text(r.material),fmt(dcQty(r)),fmt(r.trucks)])} totals={["","Total",fmt(rs.reduce((a,r)=>a+dcQty(r),0)),fmt(rs.reduce((a,r)=>a+n(r.trucks),0))]}/></div>;})}</>;
 }
 
 function WeighbridgeProduct({data}) {
