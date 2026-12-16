@@ -42,3 +42,11 @@ Source: `starter/andhra-cements-portal/src/WeighbridgeUpload.jsx`.
 - Do not enable completed upload or impose global Pass No uniqueness until the 170 same-date duplicate groups are reconciled against original weighbridge workbooks.
 - Browser upload acceptance tests still require a valid authorized uploader/admin session.
 - Portal is not approved for operations yet.
+
+## Follow-up report and import validation — 16 Dec 2026
+
+- Staging transaction report for 12-Dec-2026 returned 37 completed transactions: 13 exact matches, 23 within the configured 1% quantity tolerance, 1 unmatched, and 0 duplicate rows excluded.
+- The unmatched row is Pass No. 600290 / vehicle AP16TJ0659 / material OPC53H / net 31.96 MT. The function reason is no dispatch record for this vehicle within the allowed +/-1 day window. It remains explicitly unmatched.
+- Completed weighment report date uses DC date; transaction reconciliation range uses second-weighment date. For 12-Dec-2026, staging had 1 cement/clinker row with DC date 12-Dec and 37 with second date 12-Dec. These are different report-date semantics and should remain clearly labelled in the UI.
+- Introduced shared strict Excel date parser `src/dispatch/isoDate.js`; both Weighbridge and Scrap workbook previews now reject impossible calendar dates rather than accepting date rollover. Added node tests for ISO, DMY, timestamps, Excel serials, leap years, and invalid dates. Feature-branch workflow now runs this test file.
+- The latest feature branch commit is `e21b0208cfbc38d4b34d9b4db3c71de03a9d23cc`; GitHub Actions run #603 was in progress at the time of this note. No staging operational rows or production data were changed by these checks.
