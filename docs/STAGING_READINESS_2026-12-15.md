@@ -183,3 +183,17 @@ The allocation mismatch identified above has now been corrected in the staging d
 ### Remaining blocker before user testing
 
 The four-digit PIN enrollment/unlock, 15-minute inactivity lock, and removal of the manual Sign out control remain unimplemented. The authentication design must not store a plaintext PIN or treat a client-only PIN check as a secure replacement for Supabase authentication. User acceptance remains on hold until this workflow is implemented and reviewed. Real workbook reconciliation and authenticated report parity also remain outstanding.
+
+### 16-Dec-2026 device-session and PIN security design review
+
+A deeper review of the staging auth/session schema confirms that a client-only PIN screen would not be a safe implementation.
+
+- `private.assert_viewer_device_session()` currently returns immediately; device/session binding is intentionally disabled.
+- `private.is_active_user()` currently verifies only that the authenticated profile is active. It does not enforce a device-session lock or inactivity deadline.
+- `public.app_user_sessions` currently records session metadata (`user_id`, device label, app version, login/last-seen/logout timestamps, and active state), but has no PIN verifier, PIN-attempt counter, or PIN lockout state.
+- `public.app_login_security` and its existing RPCs address password-login failures, not device PIN verification. Those maintenance RPCs are not executable by `anon` or `authenticated`.
+- Therefore, simply hashing a PIN in browser storage and displaying an overlay would only be a UI convenience; it would not prevent access through an existing Supabase session or direct API calls.
+
+The implementation plan is to bind each browser device to a server-recorded session, store only a server-side salted PIN verifier (never plaintext), enforce per-device PIN attempt limits, and make protected data RPCs/RLS respect the device session's unlocked state and server-side 15-minute inactivity deadline. Initial email/password authentication and session enrollment must remain available, and the PIN-unlock RPC must be the narrow exception that can restore an expired/locked device session. The scope of direct table reads and existing RPCs must be inventoried before enabling this gate so the change does not accidentally lock out valid uploaders, viewers, or the Android client.
+
+No auth schema, policy, or function was changed during this design review. This is still a readiness blocker; the PIN feature will not be represented as secure until both the server-side gate and browser workflow are implemented and verified.
