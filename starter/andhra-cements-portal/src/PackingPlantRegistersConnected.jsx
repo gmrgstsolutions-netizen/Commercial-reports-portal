@@ -292,10 +292,12 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
      const h=grid[hi].map(norm),ix=(...keys)=>h.findIndex(v=>keys.includes(v)),id=ix("idno"),sal=ix("salary"),allow=ix("otherallw","otherallow","otherallowance"),pt=ix("pt"),hrs=ix("othrs","othours","overtimehours");
      if(kind==="regular"&&(sal<0||allow<0||pt<0))throw new Error("Salary / Other Allowance / PT columns missing in "+sheetName);
      if(kind==="ot"&&hrs<0)throw new Error("OT HRS column missing in "+sheetName);
-     const out={};grid.slice(hi+1).forEach(row=>{const key=String(row[id]??"").trim();if(!key)return;const n=v=>{const x=Number(String(v??"0").replace(/,/g,"").trim());return Number.isFinite(x)?x:0;};out[key]=kind==="regular"?{employeeCode:key,monthlySalary:n(row[sal]),otherAllowance:n(row[allow]),professionalTax:n(row[pt])}:{workbookOvertimeHours:n(row[hrs])};});return out;
+     const out={};grid.slice(hi+1).forEach((row,rowIndex)=>{const key=String(row[id]??"").trim();if(!key)return;if(out[key])throw new Error("Duplicate Employee ID "+key+" in "+sheetName+" (workbook row "+(hi+rowIndex+2)+").");const n=(v,column)=>{const raw=String(v??"").replace(/,/g,"").trim();if(raw==="")return 0;const x=Number(raw);if(!Number.isFinite(x)||x<0)throw new Error("Invalid or negative "+column+" for Employee ID "+key+" in "+sheetName+" (workbook row "+(hi+rowIndex+2)+").");return x;};out[key]=kind==="regular"?{employeeCode:key,monthlySalary:n(row[sal],"Salary"),otherAllowance:n(row[allow],"Other Allowance"),professionalTax:n(row[pt],"PT")}:{workbookOvertimeHours:n(row[hrs],"OT HRS")};});return out;
     };
     const regular=parse("Regular Duties","regular"),ot=parse("Overtime","ot"),ids=Object.keys(regular);
     if(!ids.length)throw new Error("No employee salary rows found.");
+    const unmatchedOtIds=Object.keys(ot).filter(id=>!regular[id]);
+    if(unmatchedOtIds.length)throw new Error("Overtime sheet contains Employee IDs not present in Regular Duties: "+unmatchedOtIds.slice(0,10).join(", ")+(unmatchedOtIds.length>10?" …":"")+".");
     setWagePayrollRows(ids.map(id=>({...regular[id],workbookOvertimeHours:ot[id]?.workbookOvertimeHours||0})));
     setWagePayrollFileName(file.name);setNotice("Loaded salary and overtime data for "+ids.length+" employees. Matching is by Employee ID.");
    }catch(err){setNotice("Payroll workbook not imported: "+err.message);}
