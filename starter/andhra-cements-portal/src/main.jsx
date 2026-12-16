@@ -518,6 +518,26 @@ function App() {
     finally { setScrapBusy(false); }
   }
 
+  async function downloadScrapExcel() {
+    if (!scrapData) return;
+    const XLSX = await loadXLSX();
+    const workbook = XLSX.utils.book_new();
+    const rows = Array.isArray(scrapData.rows) ? scrapData.rows : [];
+    const sheet = XLSX.utils.json_to_sheet(rows);
+    sheet["!cols"] = rows.length ? Object.keys(rows[0]).map(key => ({ wch: Math.min(36, Math.max(12, key.length + 3)) })) : [{ wch: 24 }];
+    XLSX.utils.book_append_sheet(workbook, sheet, scrapReportKey === "invoice_wise" ? "Scrap Invoice Details" : "Scrap Summary");
+    if (scrapData.totals) XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet([scrapData.totals]), "Totals");
+    if (scrapReportKey === "invoice_wise") {
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet([{
+        period_label: scrapData.period_label || "",
+        total_count: scrapData.total_count ?? rows.length,
+        exported_rows: rows.length,
+        row_limit: 500
+      }]), "Report Info");
+    }
+    XLSX.writeFile(workbook, "Scrap_" + scrapReportKey + "_" + (scrapReportKey === "invoice_wise" ? scrapFromDate + "_to_" + scrapToDate : reportDate) + ".xlsx");
+  }
+
   async function signIn(e) {
     e.preventDefault(); setError("");
     if (!reportType || !shiftInchargeName.trim()) return setError("Select a Report Type and enter the Shift Incharge Name.");
@@ -837,7 +857,7 @@ function App() {
         <div className="panel"><div className="panel-title"><h3>Select report</h3><span className="pill">{scrapReportKey==="invoice_wise"?scrapFromDate+" to "+scrapToDate:reportDate}</span></div><div className="mapping-grid"><label>Report<select value={scrapReportKey} onChange={e=>setScrapReportKey(e.target.value)}>{scrapReports.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label></div></div>
         {scrapReportKey==="invoice_wise" && <div className="panel"><div className="panel-title"><h3>Scrap invoice filters</h3><span className="pill">Optional</span></div><div className="mapping-grid">{[["p_invno","Invoice number"],["p_invoicedate","Invoice date"],["p_itemcode","Item code"],["p_customercode","Customer code"],["p_customer","Customer name"],["p_vehicleno","Vehicle number"],["p_destination","Destination"],["p_state","State"]].map(([key,label])=><label key={key}>{label}<input value={scrapFilters[key]} onChange={e=>setScrapFilters(v=>({...v,[key]:e.target.value}))} placeholder={"Search "+label.toLowerCase()}/></label>)}</div><div className="date-tools"><button className="secondary" onClick={()=>loadScrap()}>Search invoices</button><button className="text-btn" onClick={()=>{const cleared={p_invno:"",p_invoicedate:"",p_itemcode:"",p_customercode:"",p_customer:"",p_vehicleno:"",p_destination:"",p_state:""};setScrapFilters(cleared);loadScrap(cleared);}}>Clear filters</button></div></div>}
         {scrapError && <div className="alert error">{scrapError}</div>}{scrapBusy && <div className="panel"><p>Loading report from Supabase…</p></div>}
-        {!scrapBusy && scrapData && <CommercialReportLayout type="scrap" reportKey={scrapReportKey} data={scrapData}/>}
+        {!scrapBusy && scrapData && <><CommercialReportLayout type="scrap" reportKey={scrapReportKey} data={scrapData}/><div className="date-tools"><button className="secondary" onClick={downloadScrapExcel}><Download size={16}/>Download Excel</button></div></>}
         {!scrapBusy && !scrapError && scrapData===null && <div className="panel"><p className="muted">Select Refresh to load the report.</p></div>}
       </section> : mainSection==="Uploads" ? <section><div className="section-head"><div><span className="eyebrow">SCRAP UPLOADS</span><h1>Uploads</h1><p className="muted">All Scrap Sales imports are handled here. Invoice/item lines are previewed before saving.</p></div></div><ScrapSalesUpload supabase={supabase} isAdmin={isAdmin} onUploaded={loadScrap}/></section> : mainSection==="Data Entry" ? <section><div className="section-head"><div><span className="eyebrow">SCRAP DATA ENTRY</span><h1>Data Entry</h1><p className="muted">Scrap sales data is currently available through the connected reporting source; no separate manual entry screen is connected here.</p></div></div></section> : <section><div className="section-head"><div><span className="eyebrow">SCRAP MASTER DATA</span><h1>Master Data</h1><p className="muted">Scrap master-data maintenance is not currently connected to this portal workspace.</p></div></div></section>) :
       <>
