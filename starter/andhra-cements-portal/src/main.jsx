@@ -887,10 +887,10 @@ function AdminAllReports({supabase,reportDate}) {
       {key:"invoice_wise",label:"Invoice-wise",rpc:"get_invoice_wise_report_v2",args:()=>({p_months:[],p_date_from:fromDate||null,p_date_to:toDate||null,p_invno:"",p_dispatchdate:"",p_customer:"",p_warehouse:"",p_itemcode:"",p_saleschannel:"",p_oano:"",p_packslipno:"",p_vehicleno:"",p_shippingstate:"",p_district:"",p_transporter:"",p_limit:1000}),range:true}
     ],
     "Weighbridge Reports":[
-      {key:"datewise",label:"Weighbridge Consolidated",rpc:"get_weighbridge_report",args:()=>({p_date:date})},
+      {key:"datewise",label:"Weighbridge Completed Report",rpc:"get_weighbridge_report",args:()=>({p_date:date})},
       {key:"product_summary",label:"Consolidated Product Summary",rpc:"get_weighbridge_product_summary",args:()=>({p_date:date})},
-      {key:"pending",label:"Pending Report",rpc:"get_weighbridge_pending_report",args:()=>({p_date:date})},
-      {key:"outside",label:"Outside Main Gate",rpc:"get_weighbridge_outside_report",args:()=>({p_date:date})},
+      {key:"pending",label:"Under Unloading & Loading Trucks",rpc:"get_weighbridge_pending_report",args:()=>({p_date:date})},
+      {key:"outside",label:"Trucks To Be Reported",rpc:"get_weighbridge_outside_report",args:()=>({p_date:date})},
       {key:"raw_materials",label:"Weighbridge Report - Raw Materials",rpc:"get_weighbridge_raw_material_report",args:()=>({p_date_from:fromDate,p_date_to:toDate,p_pass_no:"",p_rf_code:"",p_vehicle_no:"",p_dc_no:"",p_material:"",p_supplier:"",p_transporter:"",p_shift:"",p_limit:2000}),range:true},
       {key:"transaction_wise",label:"Weighbridge Transaction-wise",rpc:"get_weighbridge_transaction_report",args:()=>({p_date_from:fromDate,p_date_to:toDate}),range:true}
     ],
@@ -913,8 +913,28 @@ function AdminAllReports({supabase,reportDate}) {
           if(span<0)throw new Error("From date must be before To date.");
           if(span>92)throw new Error("Transaction-wise report supports a maximum 93-day date range.");
         }
-        const {data,error:rpcError}=await supabase.rpc(selected.rpc,selected.args());
-        if(rpcError)throw rpcError;
+        let data;
+        if(reportType==="Weighbridge Reports"&&selected.key==="datewise"){
+          const latest=await supabase.rpc("get_weighbridge_latest_dates",{p_date:date});
+          if(latest.error)throw latest.error;
+          const completedDate=latest.data?.completed_date||date;
+          const pendingDate=latest.data?.pending_date||date;
+          const outsideDate=latest.data?.outside_date||date;
+          const completed=await supabase.rpc("get_weighbridge_report",{p_date:completedDate});
+          if(completed.error)throw completed.error;
+          const pending=await supabase.rpc("get_weighbridge_pending_report",{p_date:pendingDate});
+          if(pending.error)throw pending.error;
+          const outside=await supabase.rpc("get_weighbridge_outside_report",{p_date:outsideDate});
+          if(outside.error)throw outside.error;
+          const signoff=await supabase.rpc("get_shift_incharge",{p_report_type:"weighbridge",p_report_date:date});
+          data={...(completed.data||{}),report_date:date,completed_source_date:completedDate,pending_source_date:pendingDate,outside_source_date:outsideDate,pending_rows:pending.data||[],outside_rows:outside.data||[],shift_incharge_name:signoff.error?"":signoff.data||""};
+        }else{
+          const response=await supabase.rpc(selected.rpc,selected.args());
+          if(response.error)throw response.error;
+          data=response.data;
+          if(reportType==="Weighbridge Reports"&&(selected.key==="pending"||selected.key==="outside"))
+            data={rows:Array.isArray(data)?data:(data?.rows||[]),report_date:date};
+        }
         if(!cancelled)setResult(data??null);
       }catch(e){if(!cancelled)setError(e.message||"Unable to load the selected report.");}
       finally{if(!cancelled)setBusy(false);}
@@ -922,22 +942,23 @@ function AdminAllReports({supabase,reportDate}) {
     load();
     return()=>{cancelled=true;};
   },[supabase,reportType,reportKey,date,fromDate,toDate]);
+  const layoutType=reportType==="Dispatch Reports"?"dispatch":reportType==="Weighbridge Reports"?"weighbridge":"scrap";
   return <section>
-    <div className="section-head"><div><span className="eyebrow">ADMINISTRATOR WORKSPACE</span><h1>All Reports</h1><p className="muted">Choose a report type to display its available reports and the corresponding report controls.</p></div></div>
+    <div className="section-head"><div><span className="eyebrow">ADMINISTRATOR WORKSPACE</span><h1>All Reports</h1><p className="muted">Select a report category and report. The selected report uses its dedicated APK-aligned layout and report-specific data sections.</p></div></div>
     <div className="panel">
       <div className="mapping-grid">
         <label>Report Type<select value={reportType} onChange={e=>setReportType(e.target.value)}><option value="">Select Report Type</option><option value="Dispatch Reports">Dispatch Reports</option><option value="Weighbridge Reports">Weighbridge Reports</option><option value="Scrap Reports">Scrap Reports</option><option value="Packing Plant Reports">Packing Plant Reports</option></select></label>
         {reportType&&reportType!=="Packing Plant Reports"&&<label>Report<select value={reportKey} onChange={e=>setReportKey(e.target.value)}><option value="">Select {reportType} report</option>{options.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label>}
         {selected?.range?<><label>From date<input type="date" value={fromDate} onChange={e=>setFromDate(e.target.value)}/></label><label>To date<input type="date" value={toDate} onChange={e=>setToDate(e.target.value)}/></label></>:reportType&&reportType!=="Packing Plant Reports"&&<label>Report date<input type="date" value={date} onChange={e=>setDate(e.target.value)}/></label>}
       </div>
-      {reportType&&reportType!=="Packing Plant Reports"&&<p className="muted">Select a report to load its data. Available filters and date controls update according to the selected report.</p>}
+      {reportType&&reportType!=="Packing Plant Reports"&&<p className="muted">Report-specific columns, grouping, totals and quantity presentation are rendered by the existing report layout components.</p>}
     </div>
     {reportType==="Packing Plant Reports"&&<PackingPlantReportsConnected supabase={supabase} isAdmin={true} workspaceMode="reports" initialTab="reports"/>}
     {reportType&&reportType!=="Packing Plant Reports"&&!reportKey&&<div className="panel"><p className="muted">Select a {reportType} report from the dropdown to continue.</p></div>}
     {reportKey&&<div className="panel"><div className="panel-title"><h3>{selected?.label}</h3><span className="pill">{selected?.range?fromDate+" to "+toDate:date}</span></div>
       {busy&&<p className="muted">Loading selected report…</p>}
       {error&&<div className="alert error">{error}</div>}
-      {!busy&&!error&&result!==null&&<ReportDataView data={result}/>}
+      {!busy&&!error&&result!==null&&<CommercialReportLayout type={layoutType} reportKey={reportKey} data={result}/>}
       {!busy&&!error&&result===null&&<p className="muted">No report data returned for the selected criteria.</p>}
     </div>}
   </section>;
