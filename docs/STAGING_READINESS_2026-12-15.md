@@ -227,3 +227,25 @@ A further read-only audit was completed against staging after the portal preview
 - Source commit for removal of the manual sign-out control and unused icon import: `9d8db8697c3d1c95b79f764934bf8946d3371758`.
 - Latest preview build for this commit was queued at the time of this audit update:
   `https://commercial-reports-andhra-cements-staging-bcwwyiq8x.vercel.app`
+
+### 16-Dec-2026 final CI and preview confirmation
+
+- The no-manual-sign-out source change commit `30240f7135d0a364ad3686eefdbea2363faf176c` passed CI run `49686529623`.
+- Its cleanup commit removing the now-unused `LogOut` icon import, `9d8db8697c3d1c95b79f764934bf8946d3371758`, passed CI run `49686546920`.
+- Latest feature-branch audit/documentation commit: `39a6162677194b0e3cb3a1ef1ef17f98bbbc08f6`.
+- CI run `49686572820` completed successfully for that latest commit (diagnostics type-check, mapper test, response-contract validation and Vite production build all passed).
+- Latest staging preview: `dpl_FQ6LagS77PqG9xadaKZyD75pc2W1`, state READY:
+  `https://commercial-reports-andhra-cements-staging-9xizs6zzp.vercel.app`
+- Runtime log check for the preview over the inspected 30-minute window returned no error, warning or fatal entries. This is not a substitute for authenticated UI testing.
+- The visible manual Sign out control is absent from the source; the internal `signOut()` function remains for account deactivation and other enforced sign-out conditions.
+
+### Security review follow-up
+
+A focused sample of the SECURITY DEFINER RPC inventory was reviewed. Administrative write functions such as flash-message maintenance, packing-bag master/receipt operations, scrap sales, and viewer account maintenance contain active-admin checks. Dispatch and weighbridge writers contain active-role checks; staging internal source tables are not directly accessible through table grants. `complete_initial_password_change()` requires an authenticated UID and an active profile row before changing the caller's own flag. `get_app_flash_messages()` requires an active profile. No blanket function revocation was made because the portal depends on these RPCs and the reviewed functions use role-specific checks.
+
+### Remaining release blockers (unchanged)
+
+- Secure four-digit PIN enrollment/unlock and server-enforced 15-minute inactivity expiry are not implemented. The current `viewer_device_sessions` table and RPCs are viewer-device specific and are not a complete all-role PIN/session solution.
+- Authenticated browser sign-in and role-based screen acceptance have not been run.
+- Actual workbook acceptance and report reconciliation remain pending.
+- Production release and old-portal cutover remain explicitly out of scope until the user approves.
