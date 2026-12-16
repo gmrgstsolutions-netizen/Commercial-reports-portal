@@ -1,0 +1,54 @@
+# Report Exports and Read-Access Audit — 16 December 2026
+
+## Scope
+
+Reviewed the feature branch `feature/legacy-dispatch-weighbridge-rebuild` and staging Supabase project only. No production database, existing portal, scheduled uploads, or APK was changed.
+
+## Excel exports present in the feature branch
+
+- **Dispatch:** `downloadDispatchExcel` creates an XLSX workbook for the selected dispatch report view.
+- **Weighbridge:** `downloadWeighbridgeExcel` creates an XLSX workbook for the selected weighbridge report view. Transaction invoice arrays are flattened into invoice-detail columns.
+- **Scrap:** `downloadScrapExcel` creates an XLSX workbook for the selected Scrap report view.
+- **Packing Bags Daily Stock Ledger:** `downloadPackingBagLedgerExcel` exports the filtered date range and optional bag type. It includes opening balance, receipts, consumption, damages, closing balance, and consumption source; quantities retain decimal precision.
+
+These are source-code checks, not workbook acceptance tests against user-provided operational workbooks. Final Excel layout/values still require internal runtime verification after a current staging deployment is available.
+
+## Scrap invoice-wise read permission correction
+
+The portal exposes Scrap invoice-wise reporting to active report users, but the staging RPC `public.get_scrap_invoice_wise_report_v2` originally permitted only `viewer` and `admin` roles. This conflicted with the active uploader roles used elsewhere in the portal.
+
+Migration `20261216223000_allow_active_uploaders_to_read_scrap_invoice_reports.sql` was applied to staging and committed to the feature branch.
+
+Verified after migration:
+- `viewer`, `admin`, `uploader`, `dispatch_uploader`, and `weighbridge_uploader` are included in the function's active-role check.
+- The viewer date-range helper remains in place.
+- The function remains SECURITY DEFINER.
+- No write privileges or direct table DML grants were added by this migration.
+
+## Build verification
+
+- GitHub Actions feature-branch build run #615 completed successfully.
+- Diagnostics Edge Function type-check passed.
+- Read-only inventory mapper tests passed.
+- Diagnostics response contract validation passed.
+- Vite portal build passed.
+
+## Release blocker
+
+The latest READY Vercel preview still points to commit `0c52ed8b11640af012dfda742750ea4ee67b02c2`, while the feature branch is at `cd620a297a54b1643207126a84a0c4f86be808c7`. The Vercel API refused a new preview deployment with `402 payment_required` and `api-deployments-free-per-day` (more than 100 deployments in the daily window; retry-after 24 hours). No billing or plan settings were changed.
+
+The older READY preview must not be treated as containing the latest report export, shared date parser, payroll display, or Scrap invoice permission changes.
+
+## Remaining acceptance items
+
+1. Deploy the current feature-branch commit to the staging Vercel project once the deployment quota permits.
+2. Verify sign-in, PIN enrollment/session continuity, uploader and viewer permissions in the browser.
+3. Load representative dispatch, weighbridge, Scrap, Packing Plant, and bag-ledger reports and inspect each generated workbook's sheet names, row counts, totals, dates, and numeric precision.
+4. Keep attendance/payroll acceptance blocked until authorized staging employee master data and a representative attendance workbook are supplied.
+5. Keep three bag-type historical usage gaps blocked until the authoritative `PP Bags.xlsx` is available.
+6. Keep Scrap Sales cloud save disabled until stable source-line identity is confirmed.
+7. Complete outstanding Weighbridge unmatched-record reconciliation without forcing a match.
+
+## Data protection
+
+No production writes, employee/attendance PII copies, historical report rewrites, or old-portal changes were performed as part of this audit.
