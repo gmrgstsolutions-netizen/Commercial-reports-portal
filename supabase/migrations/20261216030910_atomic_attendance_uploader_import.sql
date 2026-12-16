@@ -38,7 +38,8 @@ begin
   select count(*),
          count(distinct (business_date, shift_code, employee_id)),
          count(*) filter (where business_date is null
-           or business_date > current_date
+           or business_date > (pg_catalog.now() at time zone 'Asia/Kolkata')::date
+           or shift_code is null
            or shift_code not in ('A', 'B', 'C', 'G')
            or employee_id is null)
     into v_count, v_distinct, v_invalid
