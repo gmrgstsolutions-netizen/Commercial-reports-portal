@@ -95,12 +95,11 @@ Deno.serve(async (req: Request) => {
         }
         const candidate = await derive(pin, fromB64(credential.pin_salt), Number(credential.hash_iterations));
         if (!equal(candidate, fromB64(credential.pin_hash))) {
-          const attempts = Number(credential.failed_attempts ?? 0) + 1;
-          const lockedUntil = attempts >= 5 ? new Date(Date.now() + 15 * 60 * 1000).toISOString() : null;
-          const { error } = await admin.from("portal_pin_credentials").update({
-            failed_attempts: attempts >= 5 ? 0 : attempts, locked_until: lockedUntil, updated_at: new Date().toISOString(),
-          }).eq("user_id", auth.user.id);
+          const { data: failureRows, error } = await admin.rpc("record_portal_pin_failure", { p_user_id: auth.user.id });
           if (error) throw error;
+          const failure = failureRows?.[0];
+          const lockedUntil = failure?.locked_until ?? null;
+          const attempts = Number(failure?.failed_attempts ?? 0);
           return reply(401, { error: lockedUntil ? "Too many incorrect PIN attempts. PIN locked for 15 minutes." : `Incorrect PIN. ${5 - attempts} attempt(s) remaining.` });
         }
         const { error } = await admin.from("portal_pin_credentials").update({ failed_attempts: 0, locked_until: null, updated_at: new Date().toISOString() }).eq("user_id", auth.user.id);
