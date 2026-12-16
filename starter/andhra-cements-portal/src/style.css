@@ -1296,3 +1296,61 @@ footer{margin-top:28px;color:#8796a4}
   .packing-plant-reports .table-scroll:not(:has(.stoppage-master-table)) thead th,
   .packing-plant-reports .table-scroll:not(:has(.stoppage-master-table)) tbody td{padding:6px 7px}
 }
+
+
+/* Packing Bags Stock Statement: precise grouped-header geometry and readable stock columns. */
+.packing-bag-statement{padding:12px}
+.packing-bag-statement .bag-statement-title{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:18px;min-height:82px;text-align:center}
+.packing-bag-statement .bag-statement-title img{width:78px;height:64px;object-fit:contain;flex:0 0 auto}
+.packing-bag-statement .bag-statement-title>div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.packing-bag-statement .bag-statement-title strong{font-size:13px;letter-spacing:.35px}
+.packing-bag-statement .bag-statement-title b{font-size:15px}
+.packing-bag-statement .bag-statement-title small{font-size:10px}
+.packing-bag-statement .cr-scroll{max-height:calc(100vh - 330px);overflow:auto;border:1px solid #9eafbf}
+.packing-bag-statement .bag-stock-table{width:100%;min-width:1510px;table-layout:fixed;border-collapse:separate;border-spacing:0}
+.packing-bag-statement .bag-stock-table th{position:sticky;top:0;z-index:3;padding:7px 6px;white-space:normal;line-height:1.2;text-align:center}
+.packing-bag-statement .bag-stock-table thead tr:nth-child(2) th{top:32px;z-index:2}
+.packing-bag-statement .bag-stock-table th:nth-child(1){width:46px}
+.packing-bag-statement .bag-stock-table th:nth-child(2){width:112px}
+.packing-bag-statement .bag-stock-table th:nth-child(3){width:290px;text-align:left}
+.packing-bag-statement .bag-stock-table th:nth-child(4){width:48px}
+.packing-bag-statement .bag-stock-table th:nth-child(n+5){width:92px}
+.packing-bag-statement .bag-stock-table td{padding:7px 8px;white-space:nowrap}
+.packing-bag-statement .bag-stock-table td:first-child,
+.packing-bag-statement .bag-stock-table td:nth-child(4){text-align:center}
+.packing-bag-statement .bag-stock-table td:nth-child(2){font-weight:700;color:#36546d}
+.packing-bag-statement .bag-stock-table td:nth-child(3){white-space:normal;text-align:left}
+.packing-bag-statement .bag-stock-table td.num{text-align:right;font-variant-numeric:tabular-nums}
+.packing-bag-statement .bag-stock-table .bag-stock-grand-total td{position:static;background:#e5edf4;color:#173653;border-top:2px solid #71869a;font-weight:800}
+.packing-bag-statement .bag-stock-table .bag-stock-grand-total td:first-child{text-align:left}
+.packing-bag-statement .footnote{margin:9px 2px 0;padding:8px 10px;border-left:3px solid #8aa5bb;background:#f4f7fa;color:#52677b;font-size:10px;line-height:1.45}
+@media(max-width:760px){
+ .packing-bag-statement{padding:8px}
+ .packing-bag-statement .bag-statement-title{gap:8px;min-height:68px}
+ .packing-bag-statement .bag-statement-title img{width:58px;height:50px}
+ .packing-bag-statement .bag-statement-title b{font-size:12px}
+ .packing-bag-statement .cr-scroll{max-height:none}
+}
+
+/* Packing Bags Daily Stock Ledger: fixed date/item columns, numeric alignment and source visibility. */
+.packing-bag-ledger .section-head{align-items:flex-end;gap:14px}
+.packing-bag-ledger .section-head .date-tools{display:flex;flex-wrap:wrap;align-items:flex-end;gap:7px}
+.packing-bag-ledger .section-head .date-tools label{font-size:10px}
+.packing-bag-ledger .section-head .date-tools input,
+.packing-bag-ledger .section-head .date-tools select{min-height:34px;padding:6px 8px;font-size:11px}
+.packing-bag-ledger .table-scroll{max-height:calc(100vh - 300px);overflow:auto;border:1px solid #c3d0dc;border-radius:6px}
+.packing-bag-ledger .bag-ledger-table{width:100%;min-width:1180px;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+.packing-bag-ledger .bag-ledger-table th{position:sticky;top:0;z-index:2;padding:8px 9px;background:#e5edf4;color:#203a52;border:1px solid #aebdcb;font-size:10px;text-align:center;white-space:normal}
+.packing-bag-ledger .bag-ledger-table td{padding:7px 9px;border:1px solid #d8e1e9;font-size:11px;vertical-align:middle}
+.packing-bag-ledger .bag-ledger-table tbody tr:nth-child(even) td{background:#f6f9fb}
+.packing-bag-ledger .bag-ledger-table td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.packing-bag-ledger .bag-ledger-table td:nth-child(1),
+.packing-bag-ledger .bag-ledger-table td:nth-child(2),
+.packing-bag-ledger .bag-ledger-table td:nth-child(4){white-space:nowrap}
+.packing-bag-ledger .bag-ledger-table td:nth-child(9){font-weight:800;color:#173653}
+.packing-bag-ledger .bag-ledger-table td:last-child{min-width:250px;white-space:normal;color:#52677b;font-size:10px}
+@media(max-width:760px){
+ .packing-bag-ledger .section-head{align-items:stretch}
+ .packing-bag-ledger .section-head .date-tools{justify-content:flex-start}
+ .packing-bag-ledger .table-scroll{max-height:none}
+}
