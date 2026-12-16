@@ -514,6 +514,18 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
     setNotice("Attendance replaced and verified successfully: "+replaced+" records from "+dateFrom+" through "+dateTo+". Records outside this range were preserved.");
     setAttendanceImportRows([]);setAttendanceFile("");await load();return;
    }
+   if(!admin){
+    const {data,error}=await supabase.rpc("import_pp_attendance_batch",{
+     p_rows:payload.map(r=>({business_date:r.business_date,shift_code:r.shift_code,employee_id:r.employee_id})),
+     p_expected_count:payload.length
+    });
+    if(error)throw new Error("Atomic attendance import failed: "+error.message);
+    const uploaded=Number(data);
+    if(uploaded!==payload.length)throw new Error("Attendance upload verification mismatch: expected "+payload.length+" rows, server confirmed "+uploaded+".");
+    setNotice("Attendance uploaded and verified successfully: "+uploaded+" present records across "+keys.length+" date/shift combinations. All rows were saved in one transaction; employees not listed were not entered as present.");
+    setAttendanceImportRows([]);setAttendanceFile("");await load();return;
+   }
+   // Administrator import retains the existing upsert/replacement workflow.
    // Upload in small batches so a large annual workbook is not sent as one oversized request.
    const batchSize=500;let uploaded=0;
    for(let i=0;i<payload.length;i+=batchSize){
