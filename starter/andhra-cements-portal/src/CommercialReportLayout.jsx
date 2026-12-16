@@ -12,10 +12,10 @@ const text = v => v===null||v===undefined||v==="" ? "—" : String(v);
 const pct = (v,t) => n(t) ? (n(v)*100/n(t)).toFixed(2)+"%" : "—";
 const monthLabel = v => { if(!v) return "—"; const d=new Date(String(v).slice(0,10)+"T00:00:00"); return Number.isNaN(d.getTime())?String(v):d.toLocaleDateString("en-IN",{month:"short",year:"numeric"}); };
 const Panel = ({title,sub,children}) => <div className="panel cr-panel"><div className="panel-title"><h3>{title}</h3>{sub&&<span className="pill">{sub}</span>}</div>{children}</div>;
-function Table({headers,rows,totals,firstLeft=1,small=false,groups=null}) {
-  return <div className="table-scroll cr-scroll"><table className={small?"cr-table cr-small":"cr-table"}><thead>{groups&&<tr className="cr-group-head">{groups.map((g,i)=><th key={i} colSpan={g.span}>{g.label}</th>)}</tr>}<tr>{headers.map((h,i)=><th key={i} className={i>=firstLeft?"num":""}>{h}</th>)}</tr></thead><tbody>
-    {rows.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j} className={j>=firstLeft?"num":""}>{v===null||v===undefined?"—":v}</td>)}</tr>)}
-    {totals&&<tr className="total">{totals.map((v,i)=><td key={i} className={i>=firstLeft?"num":""}>{v??""}</td>)}</tr>}
+function Table({headers,rows,totals,firstLeft=1,small=false,groups=null,numericColumns=null}) {
+  return <div className="table-scroll cr-scroll"><table className={small?"cr-table cr-small":"cr-table"}><thead>{groups&&<tr className="cr-group-head">{groups.map((g,i)=><th key={i} colSpan={g.span}>{g.label}</th>)}</tr>}<tr>{headers.map((h,i)=><th key={i} className={(numericColumns?numericColumns.includes(i):i>=firstLeft)?"num":""}>{h}</th>)}</tr></thead><tbody>
+    {rows.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j} className={(numericColumns?numericColumns.includes(j):j>=firstLeft)?"num":""}>{v===null||v===undefined?"—":v}</td>)}</tr>)}
+    {totals&&<tr className="total">{totals.map((v,i)=><td key={i} className={(numericColumns?numericColumns.includes(i):i>=firstLeft)?"num":""}>{v??""}</td>)}</tr>}
   </tbody></table></div>;
 }
 function Title({children,sub}) { return <div className="cr-report-title"><b>{children}</b>{sub&&<small>{sub}</small>}</div>; }
@@ -132,7 +132,7 @@ function Weighbridge({data}) {
 function StatusRows({rows}) {
  const groups=[["raw","UN-LOADING"],["cement","CEMENT"],["clinker","CLINKER"],["other","OTHER"]];
  const dcQty=r=>n(r.dc_qty??r.document_qty??r.qty);
- return <>{groups.map(([key,label])=>{const rs=rows.filter(r=>wbCategory(r)===key);if(!rs.length)return null;return <div key={key}><h5>{label}</h5><Table headers={["SL NO","PRODUCT","QTY","TRUCKS"]} rows={rs.map((r,i)=>[i+1,text(r.material||r.product_name||r.particulars),fmt(dcQty(r)),fmt(r.trucks??r.truck_count)])} totals={["","Total",fmt(rs.reduce((a,r)=>a+dcQty(r),0)),fmt(rs.reduce((a,r)=>a+n(r.trucks??r.truck_count),0))]}/></div>;})}</>;
+ return <>{groups.map(([key,label])=>{const rs=rows.filter(r=>wbCategory(r)===key);if(!rs.length)return null;return <div key={key}><h5>{label}</h5><Table headers={["SL NO","PRODUCT","QTY","TRUCKS"]} rows={rs.map((r,i)=>[i+1,text(r.material||r.product_name||r.particulars),fmt(dcQty(r)),fmt(r.trucks??r.truck_count)])} numericColumns={[2,3]} totals={["","Total",fmt(rs.reduce((a,r)=>a+dcQty(r),0)),fmt(rs.reduce((a,r)=>a+n(r.trucks??r.truck_count),0))]}/></div>;})}</>;
 }
 
 function WeighbridgeProduct({data}) {
@@ -142,7 +142,7 @@ function WeighbridgeProduct({data}) {
 function RawMaterials({data}) {
  const keys=["pass_no","rf_code","vehicle_no","dc_no","dc_date","dc_qty","material","supplier","from_place","to_place","transporter","shift","first_weight","first_date","first_time","second_weight","second_date","second_time","net_weight","time_diff"];
  const headers=["Pass No","RF Code","Vehicle No","DC No","DC Date","DC Qty","Material","Supplier","From","To","Transporter","Shift","1st Weight","1st Date","1st Time","2nd Weight","2nd Date","2nd Time","Net Weight","Time Diff"];
- return <Panel title="WEIGHBRIDGE REPORT - RAW MATERIALS" sub={(data?.rows||[]).length+" records"}><Table headers={headers} firstLeft={6} rows={(data?.rows||[]).map(r=>keys.map(k=>["dc_qty","first_weight","second_weight","net_weight"].includes(k)?fmt(r[k]):["dc_date","first_date","second_date"].includes(k)?date(r[k]):text(r[k])))} small/></Panel>;
+ return <Panel title="WEIGHBRIDGE REPORT - RAW MATERIALS" sub={(data?.rows||[]).length+" records"}><Table headers={headers} firstLeft={6} rows={(data?.rows||[]).map(r=>keys.map(k=>["dc_qty","first_weight","second_weight","net_weight"].includes(k)?fmt(r[k]):["dc_date","first_date","second_date"].includes(k)?date(r[k]):text(r[k])))} numericColumns={[5,12,15,18]} small/></Panel>;
 }
 function Transaction({data}) {
  const rows=data?.rows||[];
@@ -150,7 +150,7 @@ function Transaction({data}) {
  const headers=["Month","Pass No","RFCODE","Vehicle No","DCNO","DC Date","DC Qty","Material","To Place","Transportor","Weigh Type","Shift","Fst Wgt","Fst Date","Fst Time","Snd Wgt","Snd Date","Snd Time","Net Weight","Time_diff","Date"];
  for(let i=0;i<5;i++){keys.push("__inv"+i,"__qty"+i);headers.push("Invoice No-"+(i+1),"Qty"+(i||""));}
  keys.push("total_invoice_qty","difference_qty","tolerance_percent","remarks","item_code");headers.push("Total Inv Qty","Diff.Qty","Tolerance %","Remarks","Item Code");
- return <Panel title="WEIGHBRIDGE-TRANSACTION WISE" sub={(rows.length)+" transactions"}><Table headers={headers} firstLeft={6} rows={rows.map(r=>{const inv=r.invoices||[];return keys.map(k=>{if(k.startsWith("__inv"))return text(inv[Number(k.slice(5))]?.invoice_no);if(k.startsWith("__qty"))return fmt(inv[Number(k.slice(5))]?.quantity);if(k==="tolerance_percent")return r[k]==null?"—":n(r[k]).toFixed(2)+"%";if(["dc_date","first_date","second_date","invoice_date"].includes(k))return date(r[k]);if(["dc_qty","first_weight","second_weight","net_weight","total_invoice_qty","difference_qty"].includes(k))return fmt(r[k]);return text(r[k]);});})} small/></Panel>;
+ return <Panel title="WEIGHBRIDGE-TRANSACTION WISE" sub={(rows.length)+" transactions"}><Table headers={headers} firstLeft={6} numericColumns={[6,12,15,18,22,24,26,28,29,30]} rows={rows.map(r=>{const inv=r.invoices||[];return keys.map(k=>{if(k.startsWith("__inv"))return text(inv[Number(k.slice(5))]?.invoice_no);if(k.startsWith("__qty"))return fmt(inv[Number(k.slice(5))]?.quantity);if(k==="tolerance_percent")return r[k]==null?"—":n(r[k]).toFixed(2)+"%";if(["dc_date","first_date","second_date","invoice_date"].includes(k))return date(r[k]);if(["dc_qty","first_weight","second_weight","net_weight","total_invoice_qty","difference_qty"].includes(k))return fmt(r[k]);return text(r[k]);});})} small/></Panel>;
 }
 
 export default function CommercialReportLayout({type,reportKey,data}) {
