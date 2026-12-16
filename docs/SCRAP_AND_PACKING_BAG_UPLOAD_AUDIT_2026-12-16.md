@@ -61,3 +61,11 @@ No bag usage, opening balance, receipt, baseline, or stock ledger data was chang
 - Scrap Sales is not yet an operational cloud uploader; it remains a validated preview/export page.
 - Packing Bag Usage has a connected atomic database save path, but historical master-data reconciliation for three bag types and the three-date stock-ledger acceptance test remain open.
 - This audit is staging-only. Production database, legacy portal, scheduled uploads, and APK were not touched.
+
+## Follow-up hardening — 16 Dec 2026
+
+- Staging migration `20261216210000_harden_scrap_sales_batch_duplicate_keys.sql` now rejects blank line keys, negative quantities, and duplicate line keys within one request before the upsert. Authenticated execute remains granted; the RPC still requires an active administrator. Historical Scrap row count remains 371.
+- Scrap workbook date parsing now validates calendar dates for both ISO and day/month/year inputs. Impossible dates such as 31/02/2026 are rejected in preview rather than reaching the database cast.
+- Feature-branch build check run #593 completed successfully for the earlier backend migration. The frontend date-parser update is a subsequent commit and its build is being checked separately.
+- Updated bag master reconciliation: OPC Grey and PPC Grey have opening quantity zero and recorded receipts through 18-Nov-2026 but no usage-upload rows in that period. PPC Super Laminated has no usage-upload rows through 18-Nov-2026; its later stock statement includes receipts and dispatch-derived usage. These are unresolved historical source gaps, not proof of zero actual consumption.
+- No bag history was synthesized, no opening balances were changed, and no Scrap operational rows were imported.
