@@ -293,7 +293,7 @@ function App() {
     if (!selected) return;
     setDispatchBusy(true); setDispatchError("");
     try {
-      let args={p_date:date};
+      let args={p_date:reportDate};
       if (dispatchReportKey==="invoice_wise") args={
         p_months:[],p_date_from:dispatchFromDate || null,p_date_to:dispatchToDate || null,
         ...(filterOverride || invoiceFilters),p_limit:1000
