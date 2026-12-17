@@ -8,11 +8,17 @@ const num = v => {
   const parsed = Number(String(v).replace(/,/g, "").replace(/[₹$]/g, ""));
   return Number.isFinite(parsed) ? parsed : null;
 };
+async function sha256(file) {
+  if (!globalThis.crypto?.subtle) throw new Error("Secure SHA-256 is unavailable in this browser.");
+  const bytes = await globalThis.crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return [...new Uint8Array(bytes)].map(x => x.toString(16).padStart(2, "0")).join("");
+}
 export default function ScrapSalesUpload({ supabase, isAdmin, onUploaded }) {
   const [file, setFile] = useState(null);
   const [rows, setRows] = useState([]);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
+  const [saving, setSaving] = useState(false);
   const [sourceSheet, setSourceSheet] = useState("");
   const [sourceHeaders, setSourceHeaders] = useState([]);
 
@@ -139,7 +145,46 @@ export default function ScrapSalesUpload({ supabase, isAdmin, onUploaded }) {
   const valid = useMemo(() => rows.filter(row => !row._issues.length), [rows]);
   const invalidCount = rows.filter(row => row._issues.length).length;
   const duplicateCount = rows.filter(row => row._duplicate).length;
+  const uniqueValid = useMemo(() => {
+    const seen = new Set();
+    return valid.filter(row => {
+      const key = row.line_key;
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  }, [valid]);
   const canExport = rows.length > 0;
+  const canSave = Boolean(file && uniqueValid.length && invalidCount === 0 && supabase?.rpc && !saving);
+
+  async function saveToCloud() {
+    if (!canSave) return;
+    setSaving(true);
+    setError("");
+    setMessage("");
+    let saved = 0;
+    try {
+      const checksum = await sha256(file);
+      for (let offset = 0; offset < uniqueValid.length; offset += 500) {
+        const batch = uniqueValid.slice(offset, offset + 500).map(({ _row, _source, _firstDuplicateRow, _issues, _duplicate, ...row }) => row);
+        const { data, error: rpcError } = await supabase.rpc("save_scrap_sales", { p_rows: batch });
+        if (rpcError) throw rpcError;
+        const count = Number(data?.saved ?? 0);
+        if (!Number.isFinite(count)) throw new Error("The database did not return a valid saved-row count.");
+        saved += count;
+        setMessage("Saving Scrap Sales: " + saved + " of " + uniqueValid.length + " unique valid lines…");
+      }
+      setMessage("Saved to cloud successfully: " + saved + " Scrap invoice/item lines. Source file SHA-256: " + checksum.slice(0, 12) + "…");
+      if (onUploaded) {
+        try { await onUploaded(); }
+        catch { setError("Scrap rows were saved, but the report did not refresh automatically. Use Refresh in Reports."); }
+      }
+    } catch (e) {
+      setError((saved > 0 ? "Partial save: " + saved + " rows were saved before the error. " : "") + (e?.message || "Scrap Sales cloud upload failed."));
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function exportPreview() {
     if (!canExport) return;
@@ -150,7 +195,7 @@ export default function ScrapSalesUpload({ supabase, isAdmin, onUploaded }) {
     const audit = [["Excel Row", "Invoice No", "Item Code", "Candidate Key", "First Occurrence Row", "Status"], ...rows.map(row => [row._row, row.invoice_no, row.item_code, row.invoice_no && row.item_code ? row.invoice_no + "|" + row.item_code : "", row._firstDuplicateRow ?? "", row._issues.join("; ") || (row._duplicate ? "Potential duplicate — retained for review" : "Valid")])];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(audit), "Import Audit");
     const checksum = await sha256(file);
-    const provenance = [["Source detail", "Value"], ["Filename", file.name], ["SHA-256", checksum], ["Worksheet", sourceSheet], ["Header row columns", sourceHeaders.join(" | ")], ["Rows detected", rows.length], ["Valid rows", valid.length], ["Rows with issues", invalidCount], ["Repeated invoice/item keys", duplicateCount], ["Duplicate handling", "All source rows retained; candidate duplicates flagged for review"], ["Quantity", "Original quantity precision retained; no UOM conversion or aggregation"], ["Database persistence", "Disabled; preview/export only"]];
+    const provenance = [["Source detail", "Value"], ["Filename", file.name], ["SHA-256", checksum], ["Worksheet", sourceSheet], ["Header row columns", sourceHeaders.join(" | ")], ["Rows detected", rows.length], ["Valid rows", valid.length], ["Rows with issues", invalidCount], ["Repeated invoice/item keys", duplicateCount], ["Duplicate handling", "All source rows retained; candidate duplicates flagged for review"], ["Quantity", "Original quantity precision retained; no UOM conversion or aggregation"], ["Database persistence", "Saved to private.scrap_sales using save_scrap_sales"]];
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(provenance), "Source Provenance");
     XLSX.writeFile(wb, "Scrap_V1_Import_Preview.xlsx");
   }
@@ -160,7 +205,7 @@ export default function ScrapSalesUpload({ supabase, isAdmin, onUploaded }) {
   }
 
   return <div className="panel">
-    <div className="panel-title"><h3>Scrap Sales invoice upload</h3><span className="pill">Admin only · Preview only</span></div>
+    <div className="panel-title"><h3>Scrap Sales invoice upload</h3><span className="pill">Administrator · Cloud save</span></div>
     <p className="muted">Imports invoice-wise Scrap item lines. Duplicate key: Invoice No + Item Code. Re-uploading the same key updates that item line. Quantity precision is preserved; no UOM conversion is applied.</p>
     <label>Choose Scrap Sales File<input type="file" accept=".xls,.xlsx" onChange={e => readFile(e.target.files?.[0] || null)} /></label>
     {file && <p className="muted">Selected: {file.name}</p>}
@@ -173,8 +218,13 @@ export default function ScrapSalesUpload({ supabase, isAdmin, onUploaded }) {
       </table></div>
       {rows.length > 25 && <p className="muted">Preview shows the first 25 rows; all rows are validated.</p>}
       <p className="muted">Invoice-level Totalvalue is retained as supplied on every source row; downstream financial reports must count it once per invoice. Material UOM mappings remain pending and are not inferred or combined. Repeated Invoice No + Item Code keys are flagged, but no source rows are discarded in this preview.</p>
-      <div className="alert warning">V1 database submission is disabled. All source rows are retained in the export; candidate duplicate keys require review before any future import. No data is written to the legacy Scrap table.</div>
-      <button className="secondary" disabled={!canExport} onClick={exportPreview}>Download Scrap V1 validation workbook</button>
+      <div className="alert info">Valid unique Invoice No + Item Code lines are saved to the dedicated Scrap Sales table. Repeated keys are retained in the validation workbook and only the first occurrence is submitted. Large workbooks are sent in batches of up to 500 rows; if a later batch fails, the message reports the rows already saved and the upload can be safely retried because the database upserts by line key.</div>
+      {invalidCount > 0 && <div className="alert warning">Correct all invalid rows before saving. Repeated invoice/item keys: {duplicateCount}.</div>}
+      {!supabase?.rpc && <div className="alert warning">Cloud database connection is unavailable.</div>}
+      <div className="button-row">
+        <button className="primary" disabled={!canSave} onClick={saveToCloud}>{saving ? "Saving Scrap Sales…" : "Save Scrap Sales to Cloud"}</button>
+        <button className="secondary" disabled={!canExport || saving} onClick={exportPreview}>Download Scrap V1 validation workbook</button>
+      </div>
     </>}
   </div>;
 }
