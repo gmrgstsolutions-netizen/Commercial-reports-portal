@@ -53,6 +53,7 @@ export default function CancelledInvoicesUpload({ supabase, isAdmin, onUploaded 
         const issues=[];
         if(!invoice) issues.push("Invoice number missing");
         if(!invoiceDate) issues.push("Invalid invoice date");
+        if(!invoiceType) issues.push("Invoice type missing");
         const duplicate=Boolean(key&&seen.has(key));
         if(key) seen.add(key);
         parsed.push({invoice_no:invoice,invoice_date:invoiceDate,invoice_type:invoiceType,_row:i+1,_issues:issues,_duplicate:duplicate});
