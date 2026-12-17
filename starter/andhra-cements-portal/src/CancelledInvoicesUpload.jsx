@@ -85,7 +85,7 @@ export default function CancelledInvoicesUpload({ supabase, isAdmin, onUploaded 
   if(!isAdmin)return <div className="panel"><div className="panel-title"><h3>Cancelled Invoices upload</h3><span className="pill">Administrator only</span></div><p className="muted">Cancellation uploads are restricted to an active administrator.</p></div>;
 
   return <div className="panel">
-    <div className="panel-title"><h3>Cancelled invoices upload</h3><span className="pill">Admin only · Preview only</span></div>
+    <div className="panel-title"><h3>Cancelled invoices upload</h3><span className="pill">Administrator · Cloud save</span></div>
     <p className="muted">Reads the ReversedInvoice workbook. Duplicate cancellation invoice numbers are skipped; re-uploading an existing invoice refreshes its cancellation reference through the existing database function.</p>
     <label>Choose Cancelled Invoices File<input type="file" accept=".xls,.xlsx" onChange={e=>readFile(e.target.files?.[0]||null)}/></label>
     {file&&<p className="muted">Selected: {file.name}</p>}
