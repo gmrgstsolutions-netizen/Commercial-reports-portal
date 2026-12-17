@@ -38,7 +38,11 @@ export default function ScrapSalesUpload({ supabase, isAdmin, onUploaded }) {
         const candidate = XLSX.utils.sheet_to_json(wb.Sheets[sheetName], { header: 1, defval: "", raw: true });
         const idx = candidate.findIndex(row => {
           const headers = row.map(norm);
-          return headers.includes("invno") && headers.includes("invoicedate") && headers.includes("itemcode") && headers.includes("quantity");
+          const has = (...aliases) => aliases.some(alias => headers.includes(norm(alias)));
+          return has("InvNo", "InvoiceNo", "InvoiceNumber", "Invoice") &&
+            has("InvoiceDate", "BillDate", "Date") &&
+            has("ItemCode", "Item", "MaterialCode") &&
+            has("Quantity", "Qty");
         });
         if (idx >= 0) {
           matrix = candidate;
@@ -61,25 +65,25 @@ export default function ScrapSalesUpload({ supabase, isAdmin, onUploaded }) {
         return -1;
       };
       const columns = {
-        invoice: ix("InvNo", "InvoiceNo"),
-        date: ix("InvoiceDate"),
-        item: ix("ItemCode"),
-        customerCode: ix("CustomerCode"),
-        customerName: ix("CustomerName"),
-        vehicle: ix("VehicleNo", "VehicleNumber"),
-        destination: ix("DestinationName"),
-        mandal: ix("MandalName"),
-        district: ix("DistrictName"),
-        state: ix("StateName"),
-        channel: ix("SalesChannel"),
-        warehouse: ix("Warehouse", "Warehosue"),
+        invoice: ix("InvNo", "InvoiceNo", "InvoiceNumber", "Invoice"),
+        date: ix("InvoiceDate", "BillDate", "Date"),
+        item: ix("ItemCode", "Item", "MaterialCode"),
+        customerCode: ix("CustomerCode", "PartyCode"),
+        customerName: ix("CustomerName", "PartyName", "Customer"),
+        vehicle: ix("VehicleNo", "VehicleNumber", "TruckNo", "TruckNumber"),
+        destination: ix("DestinationName", "Destination", "City"),
+        mandal: ix("MandalName", "Mandal"),
+        district: ix("DistrictName", "District"),
+        state: ix("StateName", "State"),
+        channel: ix("SalesChannel", "Channel"),
+        warehouse: ix("Warehouse", "Warehosue", "Godown"),
         quantity: ix("Quantity", "Qty"),
-        basic: ix("BasicValue"),
-        cgst: ix("CGST"),
-        sgst: ix("SGST"),
-        igst: ix("IGST"),
-        tax: ix("Tax"),
-        total: ix("Totalvalue", "TotalValue")
+        basic: ix("BasicValue", "BasicAmount", "TaxableValue"),
+        cgst: ix("CGST", "CGSTAmount"),
+        sgst: ix("SGST", "SGSTAmount"),
+        igst: ix("IGST", "IGSTAmount"),
+        tax: ix("Tax", "TotalTax", "GST"),
+        total: ix("Totalvalue", "TotalValue", "InvoiceValue", "TotalAmount")
       };
       const get = (row, key) => columns[key] < 0 ? "" : row[columns[key]] ?? "";
       const seen = new Set();
