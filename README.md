@@ -40,3 +40,8 @@ Recent implementation decisions and source-control records are maintained in [do
 ## Source editing
 
 See [Portal Source Code Editing Guide](docs/PORTAL_SOURCE_CODE_EDITING_GUIDE.md). All lasting source changes must be committed to the feature branch and checked in the staging preview. Production release remains a separate, explicitly approved step.
+
+
+## Mandatory project-wide source-control rule
+
+Every lasting change across the portal, Supabase, Android app, ERP Import Helper, report logic, business rules, tests, and operating procedures must be incorporated into editable source and committed to the appropriate version-controlled repository. Chat-only, local-only, or preview-only changes are not complete. See [Mandatory Project-Wide Source-Control Rule](docs/PROJECT_WIDE_SOURCE_CONTROL_RULE.md). Production protection and explicit release approval remain in force.
