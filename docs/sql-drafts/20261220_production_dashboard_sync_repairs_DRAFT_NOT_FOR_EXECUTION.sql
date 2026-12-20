@@ -129,6 +129,8 @@ lines AS (
       AND regexp_replace(upper(coalesce(x.vehicle_no,'')),'[^A-Z0-9]','','g')
         =regexp_replace(upper(coalesce(s.truck,'')),'[^A-Z0-9]','','g')
       AND nullif(btrim(x.customer_name),'') IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices cx
+        WHERE upper(btrim(cx.invoice_no))=upper(btrim(x.invoice_no)))
   ) exact_match ON true
   LEFT JOIN LATERAL (
     SELECT CASE WHEN count(*)=1 THEN min(customer_name) ELSE NULL END AS customer_name
@@ -139,6 +141,8 @@ lines AS (
         AND regexp_replace(upper(coalesce(x.vehicle_no,'')),'[^A-Z0-9]','','g')
           =regexp_replace(upper(coalesce(s.truck,'')),'[^A-Z0-9]','','g')
         AND nullif(btrim(x.customer_name),'') IS NOT NULL
+        AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices cx
+          WHERE upper(btrim(cx.invoice_no))=upper(btrim(x.invoice_no)))
       GROUP BY upper(btrim(x.customer_name))
       HAVING abs(sum(x.qty)-s.qty)<0.01
     ) matched_customers
@@ -160,6 +164,8 @@ lines AS (
             AND nullif(regexp_replace(upper(coalesce(current_row.vehicle_no,'')),'[^A-Z0-9]','','g'),'') IS NOT NULL
             AND regexp_replace(upper(coalesce(current_row.vehicle_no,'')),'[^A-Z0-9]','','g')
               =regexp_replace(upper(coalesce(s.truck,'')),'[^A-Z0-9]','','g')
+            AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices cc
+              WHERE upper(btrim(cc.invoice_no))=upper(btrim(current_row.invoice_no)))
         )
         AND NOT EXISTS (
           SELECT 1
@@ -168,6 +174,8 @@ lines AS (
             AND nullif(regexp_replace(upper(coalesce(split_rows.vehicle_no,'')),'[^A-Z0-9]','','g'),'') IS NOT NULL
             AND regexp_replace(upper(coalesce(split_rows.vehicle_no,'')),'[^A-Z0-9]','','g')
               =regexp_replace(upper(coalesce(s.truck,'')),'[^A-Z0-9]','','g')
+            AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices cs
+              WHERE upper(btrim(cs.invoice_no))=upper(btrim(split_rows.invoice_no)))
           GROUP BY split_rows.dispatch_date,
             regexp_replace(upper(coalesce(split_rows.vehicle_no,'')),'[^A-Z0-9]','','g')
           HAVING abs(sum(split_rows.qty)-s.qty)<0.01
