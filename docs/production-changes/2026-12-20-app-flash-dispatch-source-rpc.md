@@ -22,7 +22,8 @@ The existing function signature and JSON shape are preserved. The active-profile
 - Read-back confirms `SECURITY DEFINER`, fixed `search_path`, and active-profile check are preserved.
 - The function no longer references legacy `private.report_saved_lines`.
 - Read-only source totals for the current India-local date at verification: Cement **4,099.72 MT**; Clinker **1,928.96 MT**.
-- An authenticated in-app RPC invocation has not yet been performed, so device display verification remains outstanding.
+- Invoked the Production function in a read-only SQL test context using the active admin profile claim. Returned automatic messages show Cement **4,099.72 MT** (102.5% of 4,000 MT target) and Clinker **1,928.96 MT** (128.6% of 1,500 MT target); monthly and FY high/low messages also returned successfully.
+- This SQL-level auth-context test is not an Android device test. Device display verification remains outstanding.
 
 ## Scope boundary
 
