@@ -310,3 +310,15 @@ The draft now normalizes each legacy state, district and channel value with `upp
 Read-only Production checks for the current cement table found 100 blank line keys and zero blank invoice numbers. The audited legacy cement rows had zero blank line keys, so the blank-key guard does not change the observed current-period match population. Current channel values were observed as INS, DLR, GODOWN, DTR, MSP and blank; the normalized fallback preserves the five supported buckets and labels missing channel metadata as UNMAPPED CHANNEL.
 
 An isolated fixture Test E now verifies whitespace-only state fallback and padded district/channel normalization. The fixture suite contains five DO blocks with matching dollar-quote delimiters and a final ROLLBACK. This is a static structure check only; none of the fixture tests have been executed in PostgreSQL.
+
+
+### Latest Under-Loading item-code coverage
+
+A further read-only query grouped the 62 rows in the latest Production upload by item code:
+
+- CLN: 14 rows / 496.00 MT
+- OPC53B: 26 rows / 719.50 MT
+- OPC53H: 9 rows / 158.00 MT
+- PPCH: 13 rows / 280.00 MT
+
+These four supported codes account for all 62 rows and exactly 1,653.50 MT. No unexpected item code was present in the latest snapshot, so the current pivot columns account for the complete observed quantity. PPCB was absent from this upload; the draft still returns its existing PPCB response field as zero.
