@@ -244,3 +244,32 @@ SELECT d.uploaded_at,
 FROM private.dispatch_under_loading_current d
 WHERE d.uploaded_at=(SELECT uploaded_at FROM latest)
 GROUP BY d.uploaded_at;
+
+
+-- 11. Current-source geography/transporter completeness used to validate the
+--     day-wise fallback. This is a diagnostic only; it does not change rows.
+SELECT 'clinker_current' AS source,
+       count(*) AS rows,
+       count(*) FILTER(WHERE nullif(btrim(transporter_code),'') IS NOT NULL) AS transporter_present,
+       count(*) FILTER(WHERE nullif(btrim(state_name),'') IS NOT NULL) AS state_present,
+       count(*) FILTER(WHERE nullif(btrim(district_name),'') IS NOT NULL) AS district_present,
+       count(*) FILTER(WHERE nullif(btrim(customer_name),'') IS NOT NULL) AS customer_present
+FROM private.clinker_dispatch_invoices
+WHERE dispatch_date>=DATE '2026-04-01' AND dispatch_date<DATE '2026-12-21';
+
+-- 12. Number of matched clinker current rows whose geography can be enriched
+--     from the legacy row. The corrected day-wise RPC uses these fields only
+--     when the current-source state/district is blank.
+SELECT count(*) AS matched_rows,
+       count(*) FILTER(WHERE nullif(btrim(d.state_name),'') IS NULL
+         AND nullif(btrim(l.state_name),'') IS NOT NULL) AS state_fallback_rows,
+       count(*) FILTER(WHERE nullif(btrim(d.district_name),'') IS NULL
+         AND nullif(btrim(l.district_name),'') IS NOT NULL) AS district_fallback_rows
+FROM private.clinker_dispatch_invoices d
+JOIN private.report_saved_lines l
+  ON l.kind='invoiced'
+ AND upper(btrim(l.product_code)) IN ('CLN','CLINKER')
+ AND l.report_date=d.dispatch_date AND l.qty=d.qty
+ AND regexp_replace(upper(coalesce(l.truck,'')),'[^A-Z0-9]','','g')
+   =regexp_replace(upper(coalesce(d.vehicle_no,'')),'[^A-Z0-9]','','g')
+WHERE d.dispatch_date>=DATE '2026-04-01' AND d.dispatch_date<DATE '2026-12-21';
