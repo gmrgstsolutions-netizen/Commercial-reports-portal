@@ -369,3 +369,25 @@ The live `get_packing_plant_stoppage_report(date,date)` uses current `cement_dis
 - The helper upload schedule and live portal/APK remain untouched.
 - Before any Production application: execute isolated fixtures, compare source totals and cancellations, test bag stock continuity/white-to-grey fallback, and recheck function owner/security/search_path/ACLs.
 - For 20-Dec Daily Stoppage, verify/enter the missing shift record and running intervals using the existing authorized workflow; the report cannot infer a packer split from dispatch invoices alone.
+
+
+### Client-side reporting clarification committed
+
+The portal and Android source now make the missing-shift condition explicit without fabricating production:
+
+- The Daily Stoppage Report keeps **allocated production** separate from **unallocated dispatch**.
+- If the selected date has dispatch quantity but no Packing Plant shift/run record, the report displays that quantity as **UNALLOCATED DISPATCH**, with a clear warning that it cannot be assigned to packers until the real shift/run record is entered.
+- The Android Daily Stoppage loader now also reads the existing performance RPC's `Total.on_date` value for that diagnostic. It does not use that amount as a packer production value.
+- Existing JSON keys and report RPC signatures are unchanged.
+
+Source commits:
+- Portal UI diagnostic: `18d3b0ae9d1ab21405286854b93ea2d05067eeac`
+- Android UI diagnostic: `2a2827ec05c203f6f1e49589edf22ffccd370533`
+- Dashboard repair SQL draft and ACL-preserving refinement: `a36ee5dcc9695bf8e549a6a3e590aebd2e127d56`, `f791c8ebf03a39b9dac6927c0ec4273e24468c48`, `22be8c3d50dc08ddc15ace38cb4ccbecf99cb502`, `4098f148c61fea2eb99081facb0cba83cf7d9813`
+- Read-only source regression SQL: `ed04ee81d6ea30a1437de23cba37d4217b359930`
+
+Validation status:
+- Static inspection confirms three function definitions in the new SQL draft, six matching `$function$` delimiters, no GRANT/REVOKE statements, and the bag helper's dispatch input now references `cement_dispatch_details` rather than `report_saved_lines`.
+- Portal and Android source edits were checked for the new diagnostic text and data path. No local portal build or Android Gradle build has been run in this environment.
+- GitHub Actions for the Android commit reported a Build Android APK workflow in progress at the time of this audit. This is not yet a passing build and does not mean an APK has been released or installed.
+- No Production SQL, deployment, live portal, APK release, or Import Helper schedule change was performed.
