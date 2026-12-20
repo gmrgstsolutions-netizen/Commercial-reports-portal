@@ -722,7 +722,9 @@ lines AS (
   FROM private.report_saved_lines s
   CROSS JOIN bounds b
   LEFT JOIN private.clinker_dispatch_invoices d
-    ON d.invoice_no=nullif(btrim(s.source_ref),'')
+    ON d.dispatch_date=s.report_date AND d.qty=s.qty
+   AND regexp_replace(upper(coalesce(d.vehicle_no,'')),'[^A-Z0-9]','','g')
+     =regexp_replace(upper(coalesce(s.truck,'')),'[^A-Z0-9]','','g')
   LEFT JOIN LATERAL (
     SELECT CASE WHEN count(DISTINCT upper(btrim(x.customer_name)))=1
       THEN min(btrim(x.customer_name)) ELSE NULL END AS customer_name
