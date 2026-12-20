@@ -22,6 +22,10 @@ Branch: `work/production-dispatch-read-path-audit`
 - `8d1b171e8fd0a041481a74025b5103e4461bd549` removed a potentially multiplying direct join from the Clinker hybrid SQL draft.
 - `b065906b0e570426b2c45809e824ae249d67f73f` updated this audit record.
 - `618bd30272b516e37668ed46f335ae02524da415` added a versioned candidate migration for the hybrid Clinker helper; it is explicitly not for Production execution.
+- `5e2649ae1d27645109bae14c31f1de2d65fcfece` added invoice-identity exclusion to the candidate migration's legacy anti-join.
+- `67b3c799707e12d15a9dbf8c92325bfd2184980d` aligned the SQL draft with the candidate migration.
+- `ea492a3d03b71017c95e9dcd5523340fbaf6ea7c` recorded the read-only live Clinker comparison.
+- `c87943ddab81a534f31d0d175612120b5cc22af4` added a branch-specific build-only GitHub Actions workflow; it does not deploy.
 
 ## Production deployment dependencies
 The UI calls `public.get_product_wise_under_loading_summary(date)`, whose SQL definition is in `docs/sql-drafts/20261220_product_wise_underloading_current_snapshot_DRAFT_NOT_FOR_EXECUTION.sql`. This RPC is not applied to Production. Until separately approved and applied, the report will show dispatch quantities and current timestamp, but Under-Loading columns remain unavailable through this new path.
@@ -29,6 +33,8 @@ The UI calls `public.get_product_wise_under_loading_summary(date)`, whose SQL de
 The upload timestamp uses `public.get_latest_data_upload_details()`, which was separately approved and already applied to Production.
 
 ## Clinker Customer report
+
+See `docs/clinker-customer-live-read-audit-2026-12-20.md` for the read-only comparison of live and candidate totals, source composition, access checks and validation gates. For 20-Dec-2026, candidate totals are 2,034.88 MT on-date, 32,183.62 MT MTD and 379,488.18 MT FY YTD, versus the live legacy helper's 1,253.60 MT, 30,375.98 MT and 377,680.54 MT respectively. The unmatched legacy component must be confirmed with Commercial before applying the candidate.
 No Clinker helper SQL was applied. The live helper remains legacy-quantity-based. Read-only Production inventory checks found 8,665 dedicated Clinker invoice rows, no duplicate normalized invoice groups, 10,436 FY legacy Clinker rows, 8,614 legacy rows matching a dedicated row by date/quantity/normalized vehicle, and 1,822 legacy-only rows. No duplicate dedicated date/quantity/normalized-vehicle groups were found in the current snapshot. The hybrid-source SQL in `docs/sql-drafts/20261220_production_dashboard_sync_repairs_DRAFT_NOT_FOR_EXECUTION.sql` retains unmatched legacy rows to avoid dropping history, and its direct legacy-to-dedicated row join was removed to avoid future row multiplication. It still requires isolated PostgreSQL regression testing for:
 - current-source invoice uniqueness and duplicate handling;
 - legacy-only rows without double-counting;
@@ -38,7 +44,7 @@ No Clinker helper SQL was applied. The live helper remains legacy-quantity-based
 - authenticated admin/viewer permission behaviour and unchanged JSON response shape.
 
 ## Validation status
-Source changes were reviewed against the exact Under-Loading draft JSON contract (`snapshot_date`, `snapshot_uploaded_at`, `products[]`) and the existing ProductWise renderer contract (`under_loading_qty`, `loading_truck_count`). The main report-rendering path was checked and corrected to use the merge; the earlier integration was in a separate loader and did not cover the primary App `loadDispatch()` path. The portal package exposes `vite build` only. A local build could not be run because this environment has no GitHub network access; the existing GitHub build workflows are not configured to trigger on this working branch, and no workflow run was available for the latest commit. Build status therefore remains unverified. The Clinker hybrid SELECT body was separately submitted to Production as `EXPLAIN (COSTS OFF)` only; PostgreSQL parsed and planned it successfully, with no data execution or database mutation. This validates SQL syntax/planning against the live schema, not correctness of returned report totals. No fixture DML, function replacement, grant, or deployment was run.
+Source changes were reviewed against the exact Under-Loading draft JSON contract (`snapshot_date`, `snapshot_uploaded_at`, `products[]`) and the existing ProductWise renderer contract (`under_loading_qty`, `loading_truck_count`). The main report-rendering path was checked and corrected to use the merge; the earlier integration was in a separate loader and did not cover the primary App `loadDispatch()` path. The portal package exposes `vite build` only. A local build could not be run because this environment has no GitHub network access; the existing GitHub build workflows are not configured to trigger on this working branch, and no workflow run was available for the latest commit. Build status remains pending. A dedicated non-deploying GitHub Actions build workflow was added for this branch; no run was returned for its creation commit. A subsequent source commit will trigger it. The Clinker hybrid SELECT body was separately submitted to Production as `EXPLAIN (COSTS OFF)` only; PostgreSQL parsed and planned it successfully, with no data execution or database mutation. This validates SQL syntax/planning against the live schema, not correctness of returned report totals. No fixture DML, function replacement, grant, or deployment was run.
 
 ## Safety
 No Production function, table, data, grant, RLS policy, portal deployment, APK, Import Helper configuration, or Windows scheduled task was changed. The 30-minute Production Import Helper remains undisturbed. Staging remains paused.
