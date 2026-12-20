@@ -882,3 +882,8 @@ A production portal build/deployment and authenticated browser verification are 
   - 09-Dec: 591.00 / 1,206.50 / 319.00 MT (total 2,116.50 MT).
   - 10-Dec: 599.50 / 1,754.50 / 676.00 MT (total 3,030.00 MT).
 - Source migration: `20261211090000_round_packer_grade_allocations_to_half_mt.sql`. This is a feature-branch source change only until separately approved and applied to live Supabase.
+
+
+## 10. Mandatory project-wide source-control rule
+
+Every project change must be implemented in the appropriate editable source and committed to its authoritative version-controlled repository. This applies across the portal, Supabase SQL/migrations/RPCs/policies, Android app, ERP Import Helper, report calculations, business rules, tests, and operating procedures. Update this Master Source of Truth whenever an approved business rule or workflow changes. Chat-only, local-only, temporary-preview-only, or undocumented manual database changes are not complete deliverables. Follow [PROJECT_WIDE_SOURCE_CONTROL_RULE.md](PROJECT_WIDE_SOURCE_CONTROL_RULE.md) for the required workflow, validation, release-status reporting, and Production protections.
