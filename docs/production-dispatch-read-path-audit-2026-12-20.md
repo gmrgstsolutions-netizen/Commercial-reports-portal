@@ -205,3 +205,12 @@ The follow-up source audit found 129 rows / 4,645.84 MT with product code CLN in
 
 The reconciliation key is now triangulated across all three sources for this observed snapshot. Repeat the check after later imports because the source files continue to update.
 
+
+
+### Follow-up field-completeness checks and draft refinements
+
+- Current cement FY rows have populated transporter names and sales channels; 64 rows have no district value and none of those 64 had a district value in the matched legacy row. The Trade Non-Dispatch draft now labels missing dimensions explicitly as `UNMAPPED STATE`, `UNMAPPED DISTRICT`, or `UNMAPPED CHANNEL` rather than emitting null group labels.
+- Dedicated clinker source has 8,643 FY rows, but only 929 have transporter code, state and district populated; customer name is populated on all 8,643 rows.
+- In the 8,614 date + quantity + normalized-truck matched clinker legacy rows, 1,675 rows have state/district values in legacy where the dedicated current row is blank. The day-wise RPC draft now falls back to those matched legacy state/district values. Legacy carrier code does not fill a blank current transporter code in the matched set (zero rows).
+- The monthly totals CTE was also aligned with the monthly report CTE: the cement invoice fallback match is constrained to the same dispatch date and cement product class. This avoids a match on an invoice key outside the same report date/source class.
+- These metadata checks do not change quantities; they improve the grouping dimensions while preserving the current-source quantity as authoritative.
