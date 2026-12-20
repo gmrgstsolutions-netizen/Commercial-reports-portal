@@ -283,15 +283,19 @@ BEGIN
         WHERE upper(btrim(c.invoice_no))=upper(btrim(d.invoice_no)))
     UNION ALL
     SELECT l.qty,
-      upper(btrim(coalesce(nullif(dl.state_name,''),nullif(di.state_name,''),nullif(l.state_name,''),'UNMAPPED STATE'))),
-      upper(btrim(coalesce(nullif(dl.district_name,''),nullif(di.district_name,''),nullif(l.district_name,''),'UNMAPPED DISTRICT'))),
-      upper(btrim(coalesce(dl.sales_channel,di.sales_channel,'')))
+      coalesce(nullif(upper(btrim(dl.state_name)),''),nullif(upper(btrim(di.state_name)),''),nullif(upper(btrim(l.state_name)),''),'UNMAPPED STATE'),
+      coalesce(nullif(upper(btrim(dl.district_name)),''),nullif(upper(btrim(di.district_name)),''),nullif(upper(btrim(l.district_name)),''),'UNMAPPED DISTRICT'),
+      coalesce(nullif(upper(btrim(dl.sales_channel)),''),nullif(upper(btrim(di.sales_channel)),''),'UNMAPPED CHANNEL')
     FROM private.report_saved_lines l
-    LEFT JOIN private.cement_dispatch_details dl ON dl.line_key=l.line_key
+    LEFT JOIN private.cement_dispatch_details dl
+      ON dl.line_key=l.line_key
+      AND nullif(btrim(l.line_key),'') IS NOT NULL
+      AND nullif(btrim(dl.line_key),'') IS NOT NULL
       AND dl.dispatch_date=l.report_date
       AND upper(btrim(dl.product_code)) NOT IN ('CLN','CLINKER')
     LEFT JOIN private.cement_dispatch_details di
       ON upper(btrim(di.invoice_no))=upper(btrim(l.source_ref))
+      AND nullif(btrim(l.source_ref),'') IS NOT NULL
       AND di.dispatch_date=l.report_date
       AND upper(btrim(di.product_code)) NOT IN ('CLN','CLINKER')
       AND dl.invoice_no IS NULL
