@@ -172,9 +172,10 @@ A direct switch from legacy to current tables would drop legitimate rows. The im
 - This composite key is a proposed reconciliation key; it must be rechecked on future uploads and against a representative test fixture before deployment.
 
 **Under-Loading:**
-- Latest current upload timestamp: 20-Dec-2026 11:16:31 UTC.
-- 50 rows, 50 unique packslip keys, all 50 allocated, five item codes, 1,473.00 MT.
-- The draft selects the latest current upload timestamp and pivots the current item codes into the existing response fields. A second successive upload still needs a fixture test to confirm the replacement/latest-file behavior.
+- Latest current upload timestamp observed in the follow-up check: 20-Dec-2026 11:47:50 UTC.
+- Latest snapshot: 48 rows, 48 unique packslip keys, four item codes (CLN, OPC53B, OPC53H, PPCH), 1,368.50 MT. No blank item codes were found; PPCB was absent in this file.
+- An earlier snapshot at 11:16:31 UTC contained 50 rows / 1,473.00 MT. The newer upload supersedes it; report logic must always select the latest upload timestamp.
+- The draft selects the latest current upload timestamp and pivots the current item codes into the existing response fields. A second successive upload still needs a fixture test to confirm replacement/latest-file behavior.
 
 ### Source-controlled implementation files
 
@@ -191,3 +192,16 @@ The SQL proposal retains the current public function signatures, JSON response k
 - The Android 2.1.9 JSON contract remains the target; response-level regression against the actual Android parser remains required.
 - Under-Loading latest-file replacement and the clinker composite-key match require fixture testing.
 - These files are a reviewed implementation proposal, not a migration ready for Production execution.
+
+
+### Additional clinker-source triangulation
+
+The follow-up source audit found 129 rows / 4,645.84 MT with product code CLN inside `cement_dispatch_details`. These are not cement quantities and must not be added to cement report totals. Their identities were reconciled against the dedicated clinker and legacy sources:
+
+- 50 of the 129 rows match `clinker_dispatch_invoices` by normalized invoice number; all 50 have the same dispatch date and quantity.
+- The remaining 79 rows (2,842.82 MT) are absent from the dedicated clinker table but each matches a legacy `report_saved_lines` clinker row by invoice number, dispatch date and quantity.
+- Therefore, the existing hybrid clinker source (dedicated current clinker rows plus legacy clinker rows unmatched by date + quantity + normalized truck) already retains the 79 rows and does not require adding `cement_dispatch_details.CLN` as a third additive source.
+- Do not count those 129 CLN rows in cement. Do not union them into clinker without invoice-level de-duplication; doing so would duplicate the 50 rows already in the dedicated source and the 79 already represented by legacy rows.
+
+The reconciliation key is now triangulated across all three sources for this observed snapshot. Repeat the check after later imports because the source files continue to update.
+
