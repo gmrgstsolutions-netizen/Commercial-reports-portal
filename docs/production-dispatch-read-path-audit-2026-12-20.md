@@ -391,3 +391,12 @@ Validation status:
 - Portal and Android source edits were checked for the new diagnostic text and data path. No local portal build or Android Gradle build has been run in this environment.
 - GitHub Actions for the Android commit reported a Build Android APK workflow in progress at the time of this audit. This is not yet a passing build and does not mean an APK has been released or installed.
 - No Production SQL, deployment, live portal, APK release, or Import Helper schedule change was performed.
+
+
+### Follow-up CI verification — 20-Dec-2026 21:08 IST
+
+- Android commit `2a2827ec05c203f6f1e49589edf22ffccd370533` was built by GitHub Actions run [50626929087](https://github.com/gmrgstsolutions-netizen/sales-dispatch-reports-android/actions/runs/50626929087).
+- Run head SHA matches the Android source commit exactly; build, signing, workflow artifact upload, and draft-release publication all completed successfully.
+- Workflow artifact: `Sales-Dispatch-Viewer-APK-349` (not expired at verification time).
+- This is a successful branch build, not a Production APK release or installation. The generated build contains the stoppage diagnostic only; it does not by itself fix the server-side banner, clinker or bag RPCs.
+- The repair SQL remains unexecuted because no isolated PostgreSQL runtime was available in this session. Production remains untouched.
