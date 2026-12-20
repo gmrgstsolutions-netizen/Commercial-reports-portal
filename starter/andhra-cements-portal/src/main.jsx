@@ -969,6 +969,28 @@ function AdminAllReports({supabase,reportDate}) {
           const response=await supabase.rpc(selected.rpc,selected.args());
           if(response.error)throw response.error;
           data=response.data;
+          if(reportType==="Dispatch Reports"&&selected.key==="product_wise"){
+            const [underLoading,uploadStatus]=await Promise.all([
+              supabase.rpc("get_product_wise_under_loading_summary",{p_date:date}),
+              supabase.rpc("get_latest_data_upload_details")
+            ]);
+            if(underLoading.error)throw underLoading.error;
+            if(uploadStatus.error)throw uploadStatus.error;
+            const snapshot=underLoading.data||{};
+            if(snapshot.snapshot_date===date){
+              const byProduct=new Map((snapshot.products||[]).map(row=>[String(row.product_code||"").trim().toUpperCase(),row]));
+              const products=(data?.products||[]).map(row=>{
+                const current=byProduct.get(String(row.product_code||"").trim().toUpperCase());
+                if(current)byProduct.delete(String(row.product_code||"").trim().toUpperCase());
+                return {...row,under_loading_qty:Number(current?.under_loading_qty||0),loading_truck_count:Number(current?.loading_truck_count||0),carrier_codes:current?.carrier_codes||""};
+              });
+              for(const [product_code,row] of byProduct){
+                products.push({product_code,on_date_qty:0,mtd_qty:0,ytd_qty:0,under_loading_qty:Number(row.under_loading_qty||0),loading_truck_count:Number(row.loading_truck_count||0),carrier_codes:row.carrier_codes||""});
+              }
+              data={...data,products,under_loading_snapshot_date:snapshot.snapshot_date,under_loading_uploaded_at:snapshot.snapshot_uploaded_at};
+            }
+            data={...data,dispatch_uploaded_at:uploadStatus.data?.dispatch_uploaded_at||null};
+          }
         }
         if(!cancelled)setResult(data??null);
       }catch(e){if(!cancelled)setError(e.message||"Unable to load the selected report.");}
