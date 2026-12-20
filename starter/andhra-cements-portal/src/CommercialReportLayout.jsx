@@ -11,7 +11,7 @@ const date = v => {
 const text = v => v===null||v===undefined||v==="" ? "—" : String(v);
 const pct = (v,t) => n(t) ? (n(v)*100/n(t)).toFixed(2)+"%" : "—";
 const monthLabel = v => { if(!v) return "—"; const d=new Date(String(v).slice(0,10)+"T00:00:00"); return Number.isNaN(d.getTime())?String(v):d.toLocaleDateString("en-IN",{month:"short",year:"numeric"}); };
-const Panel = ({title,sub,children}) => <div className="panel cr-panel"><div className="panel-title"><h3>{title}</h3>{sub&&<span className="pill">{sub}</span>}</div>{children}</div>;
+const Panel = ({title,sub,children}) => <div className="panel cr-panel"><div className="panel-title"><h3>{title}</h3>{sub&&<span className="pill">{sub}</span>}</div><p className="muted cr-coverage-note">Historical results include source-backed records only. Missing source periods are not filled with artificial rows.</p>{children}</div>;
 function LimitNotice({data,rows,label="records"}) { const total=Number(data?.total_count ?? rows.length); return total>rows.length ? <p className="muted cr-limit-notice">Showing {rows.length.toLocaleString("en-IN")} of {total.toLocaleString("en-IN")} {label}. Narrow the date range or add filters to retrieve the remaining rows.</p> : null; }
 function Table({headers,rows,totals,firstLeft=1,small=false,groups=null}) {
   return <div className="table-scroll cr-scroll"><table className={small?"cr-table cr-small":"cr-table"}><thead>{groups&&<tr className="cr-group-head">{groups.map((g,i)=><th key={i} colSpan={g.span}>{g.label}</th>)}</tr>}<tr>{headers.map((h,i)=><th key={i} className={i>=firstLeft?"num":""}>{h}</th>)}</tr></thead><tbody>
