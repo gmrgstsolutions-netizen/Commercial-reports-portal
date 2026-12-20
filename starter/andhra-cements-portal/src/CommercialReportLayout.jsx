@@ -37,6 +37,7 @@ function ProductWise({data}) {
   const body=rows.map(r=>[text(r.product_code),text(r.product_name||r.product_code),fmt(r.on_date_qty),fmt(r.mtd_qty),fmt(r.ytd_qty),r.dispatch_share_pct==null?pct(r.ytd_qty,ytdTotal):n(r.dispatch_share_pct).toFixed(2)+"%",fmt(r.under_loading_qty),fmt(r.loading_truck_count)]);
   return <Panel title="PRODUCT-WISE DISPATCH" sub={date(data?.report_date)+" · Qty in MT"}>
     <Title sub={"Report date: "+date(data?.report_date)+" · Latest dispatch upload: "+timestampIST(data?.dispatch_uploaded_at)}>DISPATCH REPORT</Title>
+    {data?.dispatch_upload_status_pending&&<p className="muted">Latest dispatch upload time could not be retrieved from the Production upload-status API.</p>}
     {data?.under_loading_source_pending&&<p className="muted">Latest Under-Loading source is not yet available through the Production report API. Dispatch quantities are shown; Under-Loading columns will populate after the separately approved RPC rollout.</p>}
     <Table headers={headers} firstLeft={2} rows={body} totals={["","Grand Total",fmt(onTotal),fmt(mtdTotal),fmt(ytdTotal),"100.00%",fmt(underTotal),fmt(truckTotal)]}/>
     <div className="cr-section"><h4>CLINKER DISPATCH</h4><Table headers={["Product","Product Name","On Date","MTD","YTD"]} rows={[[ "CLINKER","Clinker",fmt(clinker.on_date_qty),fmt(clinker.mtd_qty),fmt(clinker.ytd_qty) ]]}/></div>
