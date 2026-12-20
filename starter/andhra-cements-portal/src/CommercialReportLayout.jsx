@@ -12,6 +12,7 @@ const text = v => v===null||v===undefined||v==="" ? "—" : String(v);
 const pct = (v,t) => n(t) ? (n(v)*100/n(t)).toFixed(2)+"%" : "—";
 const monthLabel = v => { if(!v) return "—"; const d=new Date(String(v).slice(0,10)+"T00:00:00"); return Number.isNaN(d.getTime())?String(v):d.toLocaleDateString("en-IN",{month:"short",year:"numeric"}); };
 const Panel = ({title,sub,children}) => <div className="panel cr-panel"><div className="panel-title"><h3>{title}</h3>{sub&&<span className="pill">{sub}</span>}</div>{children}</div>;
+function LimitNotice({data,rows,label="records"}) { const total=Number(data?.total_count ?? rows.length); return total>rows.length ? <p className="muted cr-limit-notice">Showing {rows.length.toLocaleString("en-IN")} of {total.toLocaleString("en-IN")} {label}. Narrow the date range or add filters to retrieve the remaining rows.</p> : null; }
 function Table({headers,rows,totals,firstLeft=1,small=false,groups=null}) {
   return <div className="table-scroll cr-scroll"><table className={small?"cr-table cr-small":"cr-table"}><thead>{groups&&<tr className="cr-group-head">{groups.map((g,i)=><th key={i} colSpan={g.span}>{g.label}</th>)}</tr>}<tr>{headers.map((h,i)=><th key={i} className={i>=firstLeft?"num":""}>{h}</th>)}</tr></thead><tbody>
     {rows.map((r,i)=><tr key={i}>{r.map((v,j)=><td key={j} className={j>=firstLeft?"num":""}>{v===null||v===undefined?"—":v}</td>)}</tr>)}
@@ -75,7 +76,7 @@ function Invoice({data}) {
  const rows=data?.rows||[], keys=["invoice_no","dispatch_date","customer_name","product_code","sales_channel","oa_no","packslip_no","vehicle_no","shipping_state","district_name","transporter_name","qty","taxable_value","igst","cgst","sgst","total_tax","total_value"];
  const headers=["InvNo","Dispatch date","Customer name / Warehouse","Item code","Sales channel","OA No","Packslip No","Vehicle No","Shipping state","District","Transporter name","Qty","Taxable value","IGST","CGST","SGST","Total tax","Total value"];
  const totals=keys.slice(11).map(k=>rows.reduce((a,r)=>a+n(r[k]),0));
- return <Panel title="INVOICE-WISE DISPATCH DETAILS" sub={(data?.rows||[]).length+" rows"}><Table headers={headers} firstLeft={11} rows={rows.map(r=>keys.map((k,i)=>i<11?text(k==="customer_name"?(r.customer_name||r.warehouse):r[k]):fmt(r[k])))} totals={["","","","","","","","","","","Grand Total",...totals.map(fmt)]} small/></Panel>;
+ return <Panel title="INVOICE-WISE DISPATCH DETAILS" sub={(data?.rows||[]).length+" of "+Number(data?.total_count ?? (data?.rows||[]).length)+" rows"}><LimitNotice data={data} rows={rows} label="invoices"/><Table headers={headers} firstLeft={11} rows={rows.map(r=>keys.map((k,i)=>i<11?text(k==="customer_name"?(r.customer_name||r.warehouse):r[k]):fmt(r[k])))} totals={["","","","","","","","","","","Grand Total",...totals.map(fmt)]} small/></Panel>;
 }
 function Trade({data}) {
  const regions=data?.regions||[], grand=regions.reduce((a,r)=>a+n(r.grand_total),0), rows=[];const states=[...new Set(regions.map(r=>r.state_name||""))];const keys=["dlr","dtr","godown","ins","msp","grand_total"];
@@ -94,7 +95,7 @@ function ScrapInvoice({data}) {
  const rows=data?.rows||[],t=data?.totals||{};
  const keys=["invoice_no","invoice_date","item_code","customer_code","customer_name","vehicle_no","destination_name","state_name","quantity","basic_value","cgst","sgst","igst","total_tax","total_value"];
  const headers=["Inv No","Invoice Date","Item Code","Customer Code","Customer Name","Vehicle No","Destination Name","State Name","Quantity","Basic Value","CGST","SGST","IGST","Total Tax","Total Value"];
- return <Panel title="SCRAP SALES - INVOICE WISE" sub={data?.period_label||"Selected period"}><Table headers={headers} firstLeft={8} rows={rows.map(r=>keys.map((k,i)=>i<8?(k==="invoice_date"?date(r[k]):text(r[k])):fmt(r[k])))} totals={["Grand Total","","","","","","","",fmt(t.quantity),fmt(t.basic_value),fmt(t.cgst),fmt(t.sgst),fmt(t.igst),fmt(t.tax),fmt(t.total_value)]} small/></Panel>;
+ return <Panel title="SCRAP SALES - INVOICE WISE" sub={data?.period_label||"Selected period"}><LimitNotice data={data} rows={rows} label="invoices"/><Table headers={headers} firstLeft={8} rows={rows.map(r=>keys.map((k,i)=>i<8?(k==="invoice_date"?date(r[k]):text(r[k])):fmt(r[k])))} totals={["Grand Total","","","","","","","",fmt(t.quantity),fmt(t.basic_value),fmt(t.cgst),fmt(t.sgst),fmt(t.igst),fmt(t.tax),fmt(t.total_value)]} small/></Panel>;
 }
 function Weighbridge({data}) {
  const completed=data?.rows||[], pending=data?.pending_rows||[], outside=data?.outside_rows||[];
@@ -120,7 +121,7 @@ function WeighbridgeProduct({data}) {
 function RawMaterials({data}) {
  const keys=["pass_no","rf_code","vehicle_no","dc_no","dc_date","dc_qty","material","supplier","from_place","to_place","transporter","shift","first_weight","first_date","first_time","second_weight","second_date","second_time","net_weight","time_diff"];
  const headers=["Pass No","RF Code","Vehicle No","DC No","DC Date","DC Qty","Material","Supplier","From","To","Transporter","Shift","1st Weight","1st Date","1st Time","2nd Weight","2nd Date","2nd Time","Net Weight","Time Diff"];
- return <Panel title="WEIGHBRIDGE REPORT - RAW MATERIALS" sub={(data?.rows||[]).length+" records"}><Table headers={headers} firstLeft={6} rows={(data?.rows||[]).map(r=>keys.map(k=>["dc_qty","first_weight","second_weight","net_weight"].includes(k)?fmt(r[k]):["dc_date","first_date","second_date"].includes(k)?date(r[k]):text(r[k])))} small/></Panel>;
+ return <Panel title="WEIGHBRIDGE REPORT - RAW MATERIALS" sub={(data?.rows||[]).length+" records"}><LimitNotice data={data} rows={data?.rows||[]} label="transactions"/><Table headers={headers} firstLeft={6} rows={(data?.rows||[]).map(r=>keys.map(k=>["dc_qty","first_weight","second_weight","net_weight"].includes(k)?fmt(r[k]):["dc_date","first_date","second_date"].includes(k)?date(r[k]):text(r[k])))} small/></Panel>;
 }
 function Transaction({data}) {
  const rows=data?.rows||[];
