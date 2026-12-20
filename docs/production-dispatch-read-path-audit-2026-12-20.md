@@ -322,3 +322,50 @@ A further read-only query grouped the 62 rows in the latest Production upload by
 - PPCH: 13 rows / 280.00 MT
 
 These four supported codes account for all 62 rows and exactly 1,653.50 MT. No unexpected item code was present in the latest snapshot, so the current pivot columns account for the complete observed quantity. PPCB was absent from this upload; the draft still returns its existing PPCB response field as zero.
+
+
+## Sixth-pass Production dashboard sync audit — 20-Dec-2026
+
+This pass investigated the four reported symptoms against the live Production function definitions, current source timestamps, and the Android/portal source. It was read-only.
+
+### Confirmed latest-source timestamps
+
+| Production object | Rows | Latest timestamp (UTC) | Latest business date |
+|---|---:|---|---|
+| `public.report_uploads` | 1,349 | 20-Dec 10:35:47 | — |
+| `private.cement_dispatch_details` | 123,080 | 20-Dec 12:19:00 | 20-Dec |
+| `private.clinker_dispatch_invoices` | 8,646 | 20-Dec 12:19:01 | 20-Dec |
+| `private.dispatch_under_loading_current` | 62 | 20-Dec 12:19:02 | 20-Dec |
+| `public.packing_bag_usage_uploads` | 1,160 | 03-Dec 09:17:42 | 18-Nov |
+
+The Android 2.1.9 upload banner calls `get_latest_data_upload_details()`. The live RPC currently calculates dispatch time only from `max(public.report_uploads.uploaded_at)`, so it cannot show the later updates in the dedicated cement, clinker and under-loading sources. The exact live values above confirm why the banner is behind the latest helper upload.
+
+### Clinker customer report
+
+The live `private.clinker_customer_report_data(date)` still starts its `lines` CTE from `private.report_saved_lines`. It enriches from `private.clinker_dispatch_invoices`, but it does not use the dedicated table as the current-source quantity base. The already committed six-RPC draft contains a hybrid current-clinker + unmatched-legacy helper while preserving the Android JSON keys. That draft has not been applied to Production.
+
+### Packing-bag consumption
+
+The live `private.packing_bag_usage_daily(date,date)` still derives `dispatch_daily` from `private.report_saved_lines` and only joins `private.cement_dispatch_details` for sales-channel metadata. The actual usage upload table ends at 18-Nov-2026. The current dedicated cement source has later dispatch updates, but those rows are not the quantity base of the live bag calculation. The 17-Dec bag migration in the repository also still contains the legacy base, so it must be superseded by a new reviewed source change rather than assumed to have fixed this path.
+
+The new draft changes only the dispatch input CTE to use `cement_dispatch_details.dispatch_date`, `invoice_no`, `product_code`, `qty`, and `sales_channel`. It retains the actual-upload historical cutoff, cancellation exclusion, bag-type product/channel mapping, damage calculation, and OPC White-to-Grey fallback recursion.
+
+### Daily stoppage production quantity
+
+The live `get_packing_plant_stoppage_report(date,date)` uses current `cement_dispatch_details` for dispatch quantities and allocates production against Packing Plant shift/run records. The read-only Production check found `pp_shifts` rows for 17, 18 and 19-Dec (D shift), but no `pp_shifts` row for 20-Dec. There are dispatch rows dated 20-Dec, but no valid shift/run basis for assigning that day's quantity to Packer 1, Packer 2, Packer 3 or Bulk. The portal additionally gates packer-wise production display on a running record. This is a missing operational shift-data issue for 20-Dec, not a stale cement dispatch source. Do not fabricate per-packer quantities; enter/verify the actual shift/run record through the authorized Packing Plant workflow.
+
+### Source-controlled repair proposal
+
+- New proposal: [20261220_production_dashboard_sync_repairs_DRAFT_NOT_FOR_EXECUTION.sql](sql-drafts/20261220_production_dashboard_sync_repairs_DRAFT_NOT_FOR_EXECUTION.sql)
+- It contains a revised upload-banner RPC, the current/legacy hybrid Clinker Customer helper, and a bag-usage helper using the current cement dispatch source.
+- Existing six-RPC draft remains separately documented and includes the Clinker Customer helper correction. The new draft repeats that helper so the dashboard repair proposal can be reviewed as one unit.
+- No Android Java rendering change is required for the banner or Clinker Customer report: the existing app already calls the RPCs and consumes the existing response keys.
+- Daily stoppage requires real shift/run data for the affected date; no client-side allocation patch has been made.
+
+### Validation and release status
+
+- Production checks were SELECT/catalog reads only. No Production table, function, policy, grant, schema, or data was changed.
+- The new SQL is a draft only. It has not been parsed or executed in PostgreSQL, and no isolated PostgreSQL runtime test has been run.
+- The helper upload schedule and live portal/APK remain untouched.
+- Before any Production application: execute isolated fixtures, compare source totals and cancellations, test bag stock continuity/white-to-grey fallback, and recheck function owner/security/search_path/ACLs.
+- For 20-Dec Daily Stoppage, verify/enter the missing shift record and running intervals using the existing authorized workflow; the report cannot infer a packer split from dispatch invoices alone.
