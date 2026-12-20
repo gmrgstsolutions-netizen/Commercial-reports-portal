@@ -199,9 +199,18 @@ BEGIN
       UNION ALL
       SELECT l.report_date,'CLN'::text,l.qty
       FROM private.report_saved_lines l
-      WHERE p_fy_start<2026 AND l.kind='invoiced'
+      WHERE l.kind='invoiced'
         AND l.report_date>=v_start AND l.report_date<v_end
         AND upper(btrim(l.product_code)) IN ('CLN','CLINKER')
+        AND (
+          p_fy_start<2026
+          OR NOT EXISTS (
+            SELECT 1 FROM private.clinker_dispatch_invoices d
+            WHERE d.dispatch_date=l.report_date AND d.qty=l.qty
+              AND regexp_replace(upper(coalesce(d.vehicle_no,'')),'[^A-Z0-9]','','g')
+                =regexp_replace(upper(coalesce(l.truck,'')),'[^A-Z0-9]','','g')
+          )
+        )
         AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices c
           WHERE upper(btrim(c.invoice_no))=upper(btrim(coalesce(l.source_ref,''))))
     ) all_source
