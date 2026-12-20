@@ -1621,7 +1621,8 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
                   </tr>)}
                 </React.Fragment>;
               })}
-              <tr className="stoppage-grand-total"><td colSpan={8}></td><td colSpan={2}>TOTAL PRODUCTION (MT)</td><td>{stoppageGroups.reduce((total,group)=>total+(group.dayProductionMt==null?0:Number(group.dayProductionMt)||0),0).toFixed(2)}</td></tr>
+              {performanceDays.filter(day=>day.date>=fromDate&&day.date<=toDate&&Number(day.grades?.Total?.on_date||0)>0&&!stoppageGroups.some(group=>group.date===day.date)).map(day=><tr key={"unallocated-"+day.date} className="stoppage-grand-total"><td colSpan={8}>DISPATCH AVAILABLE — NO PACKING SHIFT / RUN RECORD; NOT ALLOCATED TO PACKERS ({reportDate(day.date)})</td><td colSpan={2}>UNALLOCATED DISPATCH (MT)</td><td>{Number(day.grades.Total.on_date).toFixed(2)}</td></tr>)}
+              <tr className="stoppage-grand-total"><td colSpan={8}></td><td colSpan={2}>TOTAL ALLOCATED PRODUCTION (MT)</td><td>{stoppageGroups.reduce((total,group)=>total+(group.dayProductionMt==null?0:Number(group.dayProductionMt)||0),0).toFixed(2)}</td></tr>
             </tbody>
           </table>
         </div>
