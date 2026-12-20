@@ -129,3 +129,69 @@ SELECT 'under_loading',upper(btrim(item_code)),count(*),sum(qty)
 FROM private.dispatch_under_loading_current
 GROUP BY 1,2
 ORDER BY 1,2;
+
+
+-- 7. Cement legacy/current reconciliation keys. Expected on the audited period:
+--    line_key and invoice matches must have identical date/product/quantity;
+--    report unmatched legacy rows and current-only rows for review.
+WITH current_rows AS (
+  SELECT line_key,upper(btrim(invoice_no)) invoice_key,dispatch_date,
+         upper(btrim(product_code)) product_code,qty
+  FROM private.cement_dispatch_details
+  WHERE dispatch_date>=DATE '2026-04-01' AND dispatch_date<DATE '2026-12-21'
+),
+legacy_rows AS (
+  SELECT line_key,upper(btrim(coalesce(source_ref,''))) invoice_key,report_date,
+         upper(btrim(product_code)) product_code,qty
+  FROM private.report_saved_lines
+  WHERE kind='invoiced' AND report_date>=DATE '2026-04-01'
+    AND report_date<DATE '2026-12-21'
+    AND upper(btrim(product_code)) NOT IN ('CLN','CLINKER')
+),
+legacy_match AS (
+  SELECT l.*,
+    CASE WHEN EXISTS (SELECT 1 FROM current_rows c
+      WHERE nullif(l.line_key,'') IS NOT NULL AND c.line_key=l.line_key)
+      THEN 'line_key'
+      WHEN EXISTS (SELECT 1 FROM current_rows c
+      WHERE l.invoice_key<>'' AND c.invoice_key=l.invoice_key)
+      THEN 'invoice'
+      ELSE 'unmatched' END AS match_type
+  FROM legacy_rows l
+)
+SELECT match_type,count(*) AS legacy_rows
+FROM legacy_match
+GROUP BY match_type
+ORDER BY match_type;
+
+-- 8. Clinker legacy/current composite reconciliation. No invoice reference is
+--    required because 6,040 historical/current legacy clinker rows have blank
+--    source_ref values; the match uses date + exact quantity + normalized truck.
+SELECT
+  (SELECT count(*) FROM private.clinker_dispatch_invoices d
+   WHERE d.dispatch_date>=DATE '2026-04-01' AND d.dispatch_date<DATE '2026-12-21'
+     AND EXISTS (SELECT 1 FROM private.report_saved_lines l
+       WHERE l.kind='invoiced' AND upper(btrim(l.product_code)) IN ('CLN','CLINKER')
+         AND l.report_date=d.dispatch_date AND l.qty=d.qty
+         AND regexp_replace(upper(coalesce(l.truck,'')),'[^A-Z0-9]','','g')
+           =regexp_replace(upper(coalesce(d.vehicle_no,'')),'[^A-Z0-9]','','g')
+     )
+  ) AS current_rows_with_legacy_match,
+  (SELECT count(*) FROM private.clinker_dispatch_invoices d
+   WHERE d.dispatch_date>=DATE '2026-04-01' AND d.dispatch_date<DATE '2026-12-21'
+     AND NOT EXISTS (SELECT 1 FROM private.report_saved_lines l
+       WHERE l.kind='invoiced' AND upper(btrim(l.product_code)) IN ('CLN','CLINKER')
+         AND l.report_date=d.dispatch_date AND l.qty=d.qty
+         AND regexp_replace(upper(coalesce(l.truck,'')),'[^A-Z0-9]','','g')
+           =regexp_replace(upper(coalesce(d.vehicle_no,'')),'[^A-Z0-9]','','g')
+     )
+  ) AS current_only_rows,
+  (SELECT count(*) FROM private.report_saved_lines l
+   WHERE l.kind='invoiced' AND upper(btrim(l.product_code)) IN ('CLN','CLINKER')
+     AND l.report_date>=DATE '2026-04-01' AND l.report_date<DATE '2026-12-21'
+     AND NOT EXISTS (SELECT 1 FROM private.clinker_dispatch_invoices d
+       WHERE d.dispatch_date=l.report_date AND d.qty=l.qty
+         AND regexp_replace(upper(coalesce(d.vehicle_no,'')),'[^A-Z0-9]','','g')
+           =regexp_replace(upper(coalesce(l.truck,'')),'[^A-Z0-9]','','g')
+     )
+  ) AS legacy_only_rows;
