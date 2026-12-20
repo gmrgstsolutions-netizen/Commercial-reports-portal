@@ -157,8 +157,20 @@ lines AS (
         AND NOT EXISTS (
           SELECT 1 FROM private.clinker_dispatch_invoices current_row
           WHERE current_row.dispatch_date=s.report_date AND current_row.qty=s.qty
+            AND nullif(regexp_replace(upper(coalesce(current_row.vehicle_no,'')),'[^A-Z0-9]','','g'),'') IS NOT NULL
             AND regexp_replace(upper(coalesce(current_row.vehicle_no,'')),'[^A-Z0-9]','','g')
               =regexp_replace(upper(coalesce(s.truck,'')),'[^A-Z0-9]','','g')
+        )
+        AND NOT EXISTS (
+          SELECT 1
+          FROM private.clinker_dispatch_invoices split_rows
+          WHERE split_rows.dispatch_date=s.report_date
+            AND nullif(regexp_replace(upper(coalesce(split_rows.vehicle_no,'')),'[^A-Z0-9]','','g'),'') IS NOT NULL
+            AND regexp_replace(upper(coalesce(split_rows.vehicle_no,'')),'[^A-Z0-9]','','g')
+              =regexp_replace(upper(coalesce(s.truck,'')),'[^A-Z0-9]','','g')
+          GROUP BY split_rows.dispatch_date,
+            regexp_replace(upper(coalesce(split_rows.vehicle_no,'')),'[^A-Z0-9]','','g')
+          HAVING abs(sum(split_rows.qty)-s.qty)<0.01
         )
       )
     )
