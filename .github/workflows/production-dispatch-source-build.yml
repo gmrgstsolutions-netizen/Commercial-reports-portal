@@ -1,0 +1,30 @@
+name: Production dispatch source branch build check
+
+on:
+  push:
+    branches:
+      - work/production-dispatch-read-path-audit
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install portal dependencies
+        working-directory: starter/andhra-cements-portal
+        run: npm install --no-audit --no-fund
+      - name: Build portal bundle
+        working-directory: starter/andhra-cements-portal
+        env:
+          VITE_SUPABASE_URL: https://arimgpcocnbuumwfxkmp.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_5vhp__aUNrAC4vVmZ-IKRA_XWp_Fm8H
+        run: npm run build
