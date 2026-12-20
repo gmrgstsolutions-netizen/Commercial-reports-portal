@@ -82,9 +82,9 @@ BEGIN
         p_fy_start < 2026
         OR (
           NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
-            WHERE nullif(l.line_key,'') IS NOT NULL AND d.line_key=l.line_key)
+            WHERE d.dispatch_date=l.report_date AND nullif(l.line_key,'') IS NOT NULL AND d.line_key=l.line_key)
           AND NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
-            WHERE nullif(l.source_ref,'') IS NOT NULL
+            WHERE d.dispatch_date=l.report_date AND nullif(l.source_ref,'') IS NOT NULL
               AND upper(btrim(d.invoice_no))=upper(btrim(l.source_ref)))
         )
       )
@@ -204,7 +204,7 @@ BEGIN
           p_fy_start<2026
           OR (
             NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
-              WHERE nullif(l.line_key,'') IS NOT NULL AND d.line_key=l.line_key)
+              WHERE d.dispatch_date=l.report_date AND nullif(l.line_key,'') IS NOT NULL AND d.line_key=l.line_key)
             AND NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
               WHERE nullif(l.source_ref,'') IS NOT NULL
                 AND upper(btrim(d.invoice_no))=upper(btrim(l.source_ref)))
@@ -294,9 +294,9 @@ BEGIN
         v_month<DATE '2026-04-01'
         OR (
           NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
-            WHERE nullif(l.line_key,'') IS NOT NULL AND d.line_key=l.line_key)
+            WHERE d.dispatch_date=l.report_date AND nullif(l.line_key,'') IS NOT NULL AND d.line_key=l.line_key)
           AND NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
-            WHERE nullif(l.source_ref,'') IS NOT NULL
+            WHERE d.dispatch_date=l.report_date AND nullif(l.source_ref,'') IS NOT NULL
               AND upper(btrim(d.invoice_no))=upper(btrim(l.source_ref)))
         )
       )
@@ -390,9 +390,9 @@ BEGIN
         v_fy_start<DATE '2026-04-01'
         OR (
           NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
-            WHERE nullif(l.line_key,'') IS NOT NULL AND d.line_key=l.line_key)
+            WHERE d.dispatch_date=l.report_date AND nullif(l.line_key,'') IS NOT NULL AND d.line_key=l.line_key)
           AND NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
-            WHERE nullif(l.source_ref,'') IS NOT NULL
+            WHERE d.dispatch_date=l.report_date AND nullif(l.source_ref,'') IS NOT NULL
               AND upper(btrim(d.invoice_no))=upper(btrim(l.source_ref)))
         )
       )
@@ -532,9 +532,9 @@ BEGIN
         p_date<DATE '2026-04-01'
         OR (
           NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
-            WHERE nullif(l.line_key,'') IS NOT NULL AND d.line_key=l.line_key)
+            WHERE d.dispatch_date=l.report_date AND nullif(l.line_key,'') IS NOT NULL AND d.line_key=l.line_key)
           AND NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
-            WHERE nullif(l.source_ref,'') IS NOT NULL
+            WHERE d.dispatch_date=l.report_date AND nullif(l.source_ref,'') IS NOT NULL
               AND upper(btrim(d.invoice_no))=upper(btrim(l.source_ref)))
         )
       )
