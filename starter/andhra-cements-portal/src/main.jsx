@@ -974,9 +974,8 @@ function AdminAllReports({supabase,reportDate}) {
               supabase.rpc("get_product_wise_under_loading_summary",{p_date:date}),
               supabase.rpc("get_latest_data_upload_details")
             ]);
-            if(underLoading.error)throw underLoading.error;
             if(uploadStatus.error)throw uploadStatus.error;
-            const snapshot=underLoading.data||{};
+            const snapshot=underLoading.error?{}:(underLoading.data||{});
             if(snapshot.snapshot_date===date){
               const byProduct=new Map((snapshot.products||[]).map(row=>[String(row.product_code||"").trim().toUpperCase(),row]));
               const products=(data?.products||[]).map(row=>{
@@ -989,7 +988,7 @@ function AdminAllReports({supabase,reportDate}) {
               }
               data={...data,products,under_loading_snapshot_date:snapshot.snapshot_date,under_loading_uploaded_at:snapshot.snapshot_uploaded_at};
             }
-            data={...data,dispatch_uploaded_at:uploadStatus.data?.dispatch_uploaded_at||null};
+            data={...data,dispatch_uploaded_at:uploadStatus.data?.dispatch_uploaded_at||null,under_loading_source_pending:Boolean(underLoading.error)};
           }
         }
         if(!cancelled)setResult(data??null);
