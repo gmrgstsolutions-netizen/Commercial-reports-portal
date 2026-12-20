@@ -1,0 +1,32 @@
+name: Validate Andhra Cements replacement portal
+
+on:
+  push:
+    branches:
+      - work/all-reports-apr-2023-portal
+  pull_request:
+    branches:
+      - source-import/starter-portal-2026-11-21
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        working-directory: starter/andhra-cements-portal
+        run: npm install --no-audit --no-fund
+      - name: Build replacement portal (no deployment)
+        working-directory: starter/andhra-cements-portal
+        env:
+          VITE_SUPABASE_URL: https://arimgpcocnbuumwfxkmp.supabase.co
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: npm run build
