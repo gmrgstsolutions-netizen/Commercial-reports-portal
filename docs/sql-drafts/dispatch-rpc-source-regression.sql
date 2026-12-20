@@ -195,3 +195,52 @@ SELECT
            =regexp_replace(upper(coalesce(l.truck,'')),'[^A-Z0-9]','','g')
      )
   ) AS legacy_only_rows;
+
+
+-- 9. Triangulate CLN rows found in cement_dispatch_details against the
+--    dedicated clinker source and the legacy clinker invoice source.
+--    These rows are excluded from cement totals; do not add them as a third
+--    clinker source unless this de-duplication check is redesigned.
+WITH cement_cln AS (
+  SELECT invoice_no,dispatch_date,qty
+  FROM private.cement_dispatch_details
+  WHERE upper(btrim(product_code)) IN ('CLN','CLINKER')
+    AND dispatch_date>=DATE '2026-04-01' AND dispatch_date<DATE '2026-12-21'
+)
+SELECT
+  count(*) AS cement_cln_rows,
+  coalesce(sum(c.qty),0) AS cement_cln_qty_mt,
+  count(*) FILTER(WHERE k.invoice_no IS NOT NULL) AS dedicated_clinker_invoice_matches,
+  count(*) FILTER(WHERE k.invoice_no IS NOT NULL
+    AND (k.dispatch_date<>c.dispatch_date OR k.qty<>c.qty)) AS dedicated_match_differences,
+  count(*) FILTER(WHERE k.invoice_no IS NULL
+    AND EXISTS (SELECT 1 FROM private.report_saved_lines l
+      WHERE l.kind='invoiced' AND upper(btrim(l.product_code)) IN ('CLN','CLINKER')
+        AND upper(btrim(coalesce(l.source_ref,'')))=upper(btrim(c.invoice_no))
+        AND l.report_date=c.dispatch_date AND l.qty=c.qty
+    )) AS legacy_invoice_date_qty_matches,
+  count(*) FILTER(WHERE k.invoice_no IS NULL
+    AND NOT EXISTS (SELECT 1 FROM private.report_saved_lines l
+      WHERE l.kind='invoiced' AND upper(btrim(l.product_code)) IN ('CLN','CLINKER')
+        AND upper(btrim(coalesce(l.source_ref,'')))=upper(btrim(c.invoice_no))
+        AND l.report_date=c.dispatch_date AND l.qty=c.qty
+    )) AS unresolved_cement_cln_rows
+FROM cement_cln c
+LEFT JOIN private.clinker_dispatch_invoices k
+  ON upper(btrim(k.invoice_no))=upper(btrim(c.invoice_no));
+
+-- 10. Verify the exact latest Under-Loading file snapshot, including blank
+--     item-code rows, product count, packslip uniqueness and total quantity.
+WITH latest AS (
+  SELECT max(uploaded_at) AS uploaded_at
+  FROM private.dispatch_under_loading_current
+)
+SELECT d.uploaded_at,
+       count(*) AS rows,
+       count(DISTINCT d.packslip_key) AS distinct_packslip_keys,
+       count(*) FILTER(WHERE nullif(btrim(d.item_code),'') IS NULL) AS blank_item_code_rows,
+       count(DISTINCT upper(btrim(d.item_code))) AS distinct_item_codes,
+       coalesce(sum(d.qty),0) AS qty_mt
+FROM private.dispatch_under_loading_current d
+WHERE d.uploaded_at=(SELECT uploaded_at FROM latest)
+GROUP BY d.uploaded_at;
