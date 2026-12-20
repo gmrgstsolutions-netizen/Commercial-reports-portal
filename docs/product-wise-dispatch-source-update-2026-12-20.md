@@ -23,6 +23,9 @@ Branch: `work/production-dispatch-read-path-audit`
 - `b065906b0e570426b2c45809e824ae249d67f73f` updated this audit record.
 - `618bd30272b516e37668ed46f335ae02524da415` added a versioned candidate migration for the hybrid Clinker helper; it is explicitly not for Production execution.
 - `5e2649ae1d27645109bae14c31f1de2d65fcfece` added invoice-identity exclusion to the candidate migration's legacy anti-join.
+- `056b451122d28b5b2bc83dc622b671b08426d6ff` added split-load aggregate exclusion to prevent a legacy combined-quantity row from duplicating multiple dedicated invoices.
+- `80039e0bb7ca778f0765fb298cac20431fedef17` aligned the SQL draft with split-load protection.
+- `e519547e4f1da7404fa8a1bc40503a17111bdb72` refreshed the Clinker audit with the split-load regression finding.
 - `67b3c799707e12d15a9dbf8c92325bfd2184980d` aligned the SQL draft with the candidate migration.
 - `ea492a3d03b71017c95e9dcd5523340fbaf6ea7c` recorded the read-only live Clinker comparison.
 - `c87943ddab81a534f31d0d175612120b5cc22af4` added a branch-specific build-only GitHub Actions workflow; it does not deploy.
@@ -34,7 +37,7 @@ The upload timestamp uses `public.get_latest_data_upload_details()`, which was s
 
 ## Clinker Customer report
 
-See `docs/clinker-customer-live-read-audit-2026-12-20.md` for the read-only comparison of live and candidate totals, source composition, access checks and validation gates. For 20-Dec-2026, candidate totals are 2,034.88 MT on-date, 32,183.62 MT MTD and 379,488.18 MT FY YTD, versus the live legacy helper's 1,253.60 MT, 30,375.98 MT and 377,680.54 MT respectively. The unmatched legacy component must be confirmed with Commercial before applying the candidate.
+See `docs/clinker-customer-live-read-audit-2026-12-20.md` for the read-only comparison of live and candidate totals, source composition, access checks and validation gates. For 20-Dec-2026, candidate totals are 2,034.88 MT on-date, 32,183.62 MT MTD and 379,488.18 MT FY YTD, versus the live legacy helper's 1,253.60 MT, 30,375.98 MT and 377,680.54 MT respectively. The unmatched legacy component is 65,530.50 MT (1,817 rows) after invoice identity, exact vehicle/date/quantity, split-load aggregate and cancellation exclusions; this still must be confirmed with Commercial before applying the candidate.
 No Clinker helper SQL was applied. The live helper remains legacy-quantity-based. Read-only Production inventory checks found 8,665 dedicated Clinker invoice rows, no duplicate normalized invoice groups, 10,436 FY legacy Clinker rows, 8,614 legacy rows matching a dedicated row by date/quantity/normalized vehicle, and 1,822 legacy-only rows. No duplicate dedicated date/quantity/normalized-vehicle groups were found in the current snapshot. The hybrid-source SQL in `docs/sql-drafts/20261220_production_dashboard_sync_repairs_DRAFT_NOT_FOR_EXECUTION.sql` retains unmatched legacy rows to avoid dropping history, and its direct legacy-to-dedicated row join was removed to avoid future row multiplication. It still requires isolated PostgreSQL regression testing for:
 - current-source invoice uniqueness and duplicate handling;
 - legacy-only rows without double-counting;
