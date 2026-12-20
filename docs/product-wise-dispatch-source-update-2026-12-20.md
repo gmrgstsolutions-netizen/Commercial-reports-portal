@@ -21,6 +21,7 @@ Branch: `work/production-dispatch-read-path-audit`
 - `0f05a21b660a3172dd2b8c8b6320039d06e1d714` explicit upload-status fallback warning.
 - `8d1b171e8fd0a041481a74025b5103e4461bd549` removed a potentially multiplying direct join from the Clinker hybrid SQL draft.
 - `b065906b0e570426b2c45809e824ae249d67f73f` updated this audit record.
+- `618bd30272b516e37668ed46f335ae02524da415` added a versioned candidate migration for the hybrid Clinker helper; it is explicitly not for Production execution.
 
 ## Production deployment dependencies
 The UI calls `public.get_product_wise_under_loading_summary(date)`, whose SQL definition is in `docs/sql-drafts/20261220_product_wise_underloading_current_snapshot_DRAFT_NOT_FOR_EXECUTION.sql`. This RPC is not applied to Production. Until separately approved and applied, the report will show dispatch quantities and current timestamp, but Under-Loading columns remain unavailable through this new path.
