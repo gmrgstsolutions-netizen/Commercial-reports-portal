@@ -118,4 +118,50 @@ BEGIN
   END IF;
 END $$;
 
+
+-- Test D: Legacy cement metadata enrichment must not cross dispatch dates or
+-- source classes. Only the exact same-date cement row may be used.
+DO $
+DECLARE line_matches integer; invoice_matches integer;
+BEGIN
+  WITH legacy AS (
+    SELECT DATE '2026-04-01' report_date,'C-LINE-1'::text line_key,
+      'CEM-100'::text source_ref,'OPC53B'::text product_code
+  ),
+  current_rows AS (
+    SELECT * FROM (VALUES
+      ('C-LINE-1','CEM-100',DATE '2026-04-02','OPC53B'),
+      ('C-LINE-1','CEM-100',DATE '2026-04-01','CLN'),
+      ('C-LINE-1','CEM-100',DATE '2026-04-01','OPC53B')
+    ) v(line_key,invoice_no,dispatch_date,product_code)
+  )
+  SELECT count(*) INTO line_matches
+  FROM legacy l JOIN current_rows d
+    ON d.line_key=l.line_key
+   AND d.dispatch_date=l.report_date
+   AND upper(btrim(d.product_code)) NOT IN ('CLN','CLINKER');
+
+  WITH legacy AS (
+    SELECT DATE '2026-04-01' report_date,'CEM-100'::text source_ref,
+      'OPC53B'::text product_code
+  ),
+  current_rows AS (
+    SELECT * FROM (VALUES
+      ('CEM-100',DATE '2026-04-02','OPC53B'),
+      ('CEM-100',DATE '2026-04-01','CLN'),
+      ('CEM-100',DATE '2026-04-01','OPC53B')
+    ) v(invoice_no,dispatch_date,product_code)
+  )
+  SELECT count(*) INTO invoice_matches
+  FROM legacy l JOIN current_rows d
+    ON upper(btrim(d.invoice_no))=upper(btrim(l.source_ref))
+   AND d.dispatch_date=l.report_date
+   AND upper(btrim(d.product_code)) NOT IN ('CLN','CLINKER');
+
+  IF line_matches<>1 OR invoice_matches<>1 THEN
+    RAISE EXCEPTION 'Cement metadata date/class test failed: line %, invoice %',
+      line_matches,invoice_matches;
+  END IF;
+END $;
+
 ROLLBACK;
