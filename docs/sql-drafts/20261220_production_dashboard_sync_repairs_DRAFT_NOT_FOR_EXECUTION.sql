@@ -57,10 +57,9 @@ BEGIN
 
   -- The helper writes to the dedicated current-source tables. Do not let the
   -- older generic report_uploads log hide a newer successful source import.
-  SELECT max(x) INTO v_dispatch
-  FROM unnest(ARRAY[
+  v_dispatch := greatest(
     v_dispatch_report,v_cement_source,v_clinker_source,v_under_loading_source
-  ]) AS x;
+  );
 
   IF v_dispatch IS NULL AND v_weighbridge IS NULL THEN
     v_latest := NULL;
