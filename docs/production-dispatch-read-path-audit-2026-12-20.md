@@ -135,3 +135,59 @@ Under-Loading key check:
 - The simple key check is not sufficient to decide which records should be included. A proper comparison still needs packslip number, truck, order, item/product mapping, quantity, and status, including duplicate/multi-item packslips.
 
 These checks strengthen the source-switch case but do not justify a live RPC replacement. The new source tables appear internally unique by invoice in the audited period; they still need invoice-level comparison to legacy history and business-rule validation before cutover.
+
+
+## Fourth-pass implementation draft — source reconciliation and RPC proposal
+
+Read-only inspection of the live Production function bodies was completed for the six report paths: the five public RPCs below and the private data helper called by the Clinker Customer report.
+
+- `public.get_month_wise_yearly_report(integer)`
+- `public.get_trade_non_dispatches(date)`
+- `public.get_transporter_dispatch_report(date)`
+- `public.get_transporter_day_wise_report(date)`
+- `public.get_under_loading_report(date)`
+- `private.clinker_customer_report_data(date)` (called by the public `get_clinker_customer_report(date)` wrapper)
+
+### Refined source reconciliation
+
+A direct switch from legacy to current tables would drop legitimate rows. The implementation draft therefore uses current rows plus legacy rows that have no matching current record, with separate matching keys for cement and clinker.
+
+**Cement, 01-Apr-2026 through 20-Dec-2026 (latest repeated read-only check):**
+- Legacy invoiced source: 35,059 rows.
+- Current cement source: 35,308 rows.
+- Legacy-to-current matches: 35,056 rows — 30,053 by nonblank `line_key`, and a further 5,003 by normalized invoice number.
+- Three legacy rows remain unmatched and are retained by the draft.
+- All 35,056 matched rows have identical dispatch date, product code and quantity.
+- Current source has 252 rows not present in the legacy set; these are retained as new current rows.
+- Current cement source has 35,296 rows in an earlier check; the latest read-only check returned 35,308. This is consistent with ongoing uploads and is why the 30-minute Production import schedule must remain undisturbed.
+- The audited cancellation check returned 846 cancelled cement invoices / 19,732.90 MT. The RPC draft applies the normalized cancellation exclusion to current and legacy invoice references.
+
+**Clinker, 01-Apr-2026 through 20-Dec-2026:**
+- Current dedicated source: 8,643 rows.
+- Legacy source: 10,436 rows.
+- Exact composite matching by dispatch date + quantity + normalized vehicle number found 8,614 common rows, 1,822 legacy-only rows and 29 current-only rows.
+- Neither source had duplicate composite keys in this audited period.
+- The hybrid source query preserves the legacy-only rows and adds the 29 current-only rows. It reproduces legacy monthly totals through November; December adds the 29 new current-only rows (current 31,402.34 MT versus legacy 30,375.98 MT, a +1,026.36 MT difference).
+- Current clinker had no cancellation matches in the audited period.
+- This composite key is a proposed reconciliation key; it must be rechecked on future uploads and against a representative test fixture before deployment.
+
+**Under-Loading:**
+- Latest current upload timestamp: 20-Dec-2026 11:16:31 UTC.
+- 50 rows, 50 unique packslip keys, all 50 allocated, five item codes, 1,473.00 MT.
+- The draft selects the latest current upload timestamp and pivots the current item codes into the existing response fields. A second successive upload still needs a fixture test to confirm the replacement/latest-file behavior.
+
+### Source-controlled implementation files
+
+- Proposed function replacements (five public RPCs plus the private Clinker Customer data helper): [20261220_corrected_dispatch_report_rpcs_DRAFT_NOT_FOR_EXECUTION.sql](sql-drafts/20261220_corrected_dispatch_report_rpcs_DRAFT_NOT_FOR_EXECUTION.sql)
+- Read-only source regression checks: [dispatch-rpc-source-regression.sql](sql-drafts/dispatch-rpc-source-regression.sql)
+
+The SQL proposal retains the current public function signatures, JSON response keys, viewer date checks, report permission keys, `SECURITY DEFINER` attributes and search paths. It preserves legacy cement enrichment for historical unmatched rows and the existing transporter alias normalization. The private Clinker Customer helper remains `SECURITY INVOKER`.
+
+### Status and remaining gates
+
+- Source draft committed to this feature branch only; no Production SQL was executed.
+- No Production function, schema, table, RLS policy, grant, data, portal, APK, or Import Helper scheduler was changed.
+- The SQL has not yet been run as DDL against a non-Production database. Syntax/runtime validation with representative authenticated viewer/admin claims remains required before any deployment approval.
+- The Android 2.1.9 JSON contract remains the target; response-level regression against the actual Android parser remains required.
+- Under-Loading latest-file replacement and the clinker composite-key match require fixture testing.
+- These files are a reviewed implementation proposal, not a migration ready for Production execution.
