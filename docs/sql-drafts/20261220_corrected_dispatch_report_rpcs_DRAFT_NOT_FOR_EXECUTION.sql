@@ -206,7 +206,9 @@ BEGIN
             NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
               WHERE d.dispatch_date=l.report_date AND upper(btrim(d.product_code)) NOT IN ('CLN','CLINKER') AND nullif(l.line_key,'') IS NOT NULL AND d.line_key=l.line_key)
             AND NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
-              WHERE nullif(l.source_ref,'') IS NOT NULL
+              WHERE d.dispatch_date=l.report_date
+                AND upper(btrim(d.product_code)) NOT IN ('CLN','CLINKER')
+                AND nullif(l.source_ref,'') IS NOT NULL
                 AND upper(btrim(d.invoice_no))=upper(btrim(l.source_ref)))
           )
         )
