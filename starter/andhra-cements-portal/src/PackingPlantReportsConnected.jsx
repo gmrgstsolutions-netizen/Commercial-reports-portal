@@ -234,7 +234,7 @@ async function downloadCommonReasonAnnexureTemplate() {
   XLSX.writeFile(wb,"Andhra_Cements_Common_Stoppage_Reasons_Annexure.xlsx");
 }
 
-export default function PackingPlantReportsConnected({ supabase, isAdmin = false, initialTab = "reports", workspaceMode = "all" }) {
+export default function PackingPlantReportsConnected({ supabase, isAdmin = false, canUpload = false, initialTab = "reports", workspaceMode = "all" }) {
   const [reportKey, setReportKey] = useState("shift_production");
   const [selectedPacker, setSelectedPacker] = useState("All Packers");
   const [fromDate, setFromDate] = useState(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toLocaleDateString("en-CA"));
@@ -684,7 +684,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     }catch(e){setHistoryPreview([]);setHistoryMessage(e.message||"Unable to read this file.");}
   }
   async function uploadHistoricalFile() {
-    if(!historyPreview.length||!supabase||!isAdmin)return;
+    if(!historyPreview.length||!supabase||!(isAdmin||canUpload))return;
     const dates=[...new Set(historyPreview.map(x=>x.business_date))].sort();
     const confirmText="Upload "+historyPreview.length.toLocaleString("en-IN")+" grade-wise records for "+reportDate(dates[0])+" to "+reportDate(dates[dates.length-1])+"?\n\nExisting rows for the same date, section and grade will be replaced. Other dates and source records will remain unchanged.";
     if(!window.confirm(confirmText))return;
@@ -768,7 +768,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
   }
 
   async function uploadHistoricalReasonFile() {
-    if(!historicalReasonPreview.length||!supabase||!reasonAdminAccess)return;
+    if(!historicalReasonPreview.length||!supabase||!(reasonAdminAccess||canUpload))return;
     const dates=[...new Set(historicalReasonPreview.map(x=>x.business_date))].sort();
     if(!window.confirm("Import "+historicalReasonPreview.length.toLocaleString("en-IN")+" historical reason rows for Packer 1, Packer 2 and Packer 3 from "+reportDate(dates[0])+" to "+reportDate(dates[dates.length-1])+"?\n\nExisting records with the same date, packer and reason will be skipped; existing data will not be overwritten."))return;
     setHistoricalReasonBusy(true);setHistoricalReasonMessage("");
@@ -861,7 +861,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
   }
 
   async function uploadCommonReasonAnnexure(){
-    if(!commonReasonPreview.length||!supabase||!reasonAdminAccess)return;
+    if(!commonReasonPreview.length||!supabase||!(reasonAdminAccess||canUpload))return;
     if(!window.confirm("Attach "+commonReasonPreview.length.toLocaleString("en-IN")+" common reason descriptions to existing Packer 1/2/3 stoppage-hour records? Existing descriptions and all stoppage hours will remain unchanged."))return;
     setCommonReasonBusy(true);setCommonReasonMessage("");
     try{
@@ -1646,13 +1646,13 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     </div>}
     {reportKey === "raw_material_receipts" && <div className="alert warning">Raw Material Receipts includes only External-type inward movements; Cement/CLN weighments and outgoing scrap are excluded.</div>}
     </>}
-{activeTab==="historical_grade_upload" && isAdmin && <div className="panel history-upload-panel">
+{activeTab==="historical_grade_upload" && (isAdmin||canUpload) && <div className="panel history-upload-panel">
       <div className="panel-title"><h3>Historical Grade-wise Production & Running Hours Upload</h3><span className="pill">Administrator upload</span></div>
       <p className="footnote">Upload historical actuals dated from 2023 onward through 03/12/2026. The sheet has two header rows: Date, then Packer 1, Packer 2, Packer 3, Bulk Loading and TOTAL; each block has OPC Qty, R/H, PPC Qty and R/H. Enter actual production and running hours only. Blank grade cells are treated as zero. For each section, the portal calculates daily stoppage as 24:00 minus combined OPC + PPC running hours. The TOTAL block is checked but not stored. New entries from 04/12/2026 use the separate TPH adjustment rules.</p>
       <div className="button-row"><button className="secondary" type="button" onClick={downloadHistoricalTemplate}>Download Excel Template</button><label>Select historical file<input type="file" accept=".xlsx,.xls,.csv" onChange={e=>void previewHistoricalFile(e.target.files?.[0]||null)}/></label></div>
       {historyMessage && <p className={historyPreview.length?"validation-ok":"footnote"}>{historyMessage}</p>}
       {historyPreview.length>0 && <><div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Section","Production (MT)","Running Hours","Calculated Stoppage"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{historyDailyPreview.slice(0,16).map((x,i)=><tr key={i}><td>{reportDate(x.business_date)}</td><td>{x.asset_name}</td><td>{reportNumber(x.production_mt)}</td><td>{hourClock(x.running_hours)}</td><td>{hourClock(x.stoppage_hours)}</td></tr>)}</tbody></table></div><p className="footnote">Showing first 16 date/section summaries. {historyPreview.length.toLocaleString("en-IN")} grade-wise records are ready. Matching saved date/section/grade entries will be replaced only after you confirm; all other dates remain unchanged.</p></>}
-      <div className="button-row upload-actions"><button className="primary" type="button" onClick={uploadHistoricalFile} disabled={historyBusy||historyPreview.length===0||!supabase||!isAdmin}>{historyBusy?"Saving…":historyPreview.length>0?"Confirm & Upload Historical Data":"Save / Upload (available after file validation)"}</button><span className="footnote">{historyPreview.length>0?"Ready to save the validated preview.":historyFile?"The selected file has not produced a valid preview. Read the validation message above and correct the workbook before saving.":"Select a workbook first; the save button will become active after successful validation."}</span></div>
+      <div className="button-row upload-actions"><button className="primary" type="button" onClick={uploadHistoricalFile} disabled={historyBusy||historyPreview.length===0||!supabase||!(isAdmin||canUpload)}>{historyBusy?"Saving…":historyPreview.length>0?"Confirm & Upload Historical Data":"Save / Upload (available after file validation)"}</button><span className="footnote">{historyPreview.length>0?"Ready to save the validated preview.":historyFile?"The selected file has not produced a valid preview. Read the validation message above and correct the workbook before saving.":"Select a workbook first; the save button will become active after successful validation."}</span></div>
     </div>}
 
     {activeTab==="daily_reason" && <>
@@ -1681,7 +1681,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       <div className="button-row"><label>Select historical stoppage workbook<input type="file" accept=".xlsx,.xls" onChange={e=>void previewHistoricalReasonFile(e.target.files?.[0]||null)} /></label></div>
       {historicalReasonMessage&&<p className={historicalReasonPreview.length||historicalReasonMessage.startsWith("Upload complete")?"validation-ok":"footnote"}>{historicalReasonMessage}</p>}
       {historicalReasonPreview.length>0&&<><div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Packer","Stoppage Reason","Hours","Source Sheet"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{historicalReasonPreview.slice(0,20).map((x,i)=><tr key={i}><td>{reportDate(x.business_date)}</td><td>{x.asset_name}</td><td>{x.stoppage_reason}</td><td>{reportNumber(x.stoppage_hours)}</td><td>{x.source_sheet}</td></tr>)}</tbody></table></div><p className="footnote">Showing first 20 reason rows. {historicalReasonPreview.length.toLocaleString("en-IN")} records are ready for import. Zero/blank reason cells are not stored.</p></>}
-      <div className="button-row upload-actions"><button className="primary" type="button" onClick={uploadHistoricalReasonFile} disabled={historicalReasonBusy||!historicalReasonPreview.length||!supabase||!reasonAdminAccess}>{historicalReasonBusy?"Uploading…":historicalReasonPreview.length?"Confirm & Upload Historical Reasons":"Confirm & Upload (available after validation)"}</button><span className="footnote">{reasonAdminAccess?"Only new date/packer/reason combinations will be inserted.":"Administrator access is required to upload historical stoppage reasons."}</span></div>
+      <div className="button-row upload-actions"><button className="primary" type="button" onClick={uploadHistoricalReasonFile} disabled={historicalReasonBusy||!historicalReasonPreview.length||!supabase||!(reasonAdminAccess||canUpload)}>{historicalReasonBusy?"Uploading…":historicalReasonPreview.length?"Confirm & Upload Historical Reasons":"Confirm & Upload (available after validation)"}</button><span className="footnote">{(reasonAdminAccess||canUpload)?"Only new date/packer/reason combinations will be inserted.":"Administrator or uploader access is required to upload historical stoppage reasons."}</span></div>
     </div>}
     {activeTab==="common_reason_upload" && <div className="panel history-upload-panel">
       <div className="panel-title"><h3>Common Stoppage Reasons – Annexure Upload</h3><span className="pill">Administrator upload</span></div>
@@ -1693,7 +1693,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       {commonReasonMessage&&<p className={commonReasonMessage.startsWith("Upload complete")||commonReasonPreview.length?"validation-ok":"footnote"}>{commonReasonMessage}</p>}
       {commonReasonPreview.length>0&&<><div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Category","Packer","Existing Hours","Common Description"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{commonReasonPreview.slice(0,25).map((x,i)=><tr key={x.id}><td>{reportDate(x.business_date)}</td><td>{displayStoppageCategory(x.stoppage_category)}</td><td>{x.asset_name}</td><td>{reportNumber(x.stoppage_hours)}</td><td>{x.reason_description}</td></tr>)}</tbody></table></div><p className="footnote">Showing first 25 of {commonReasonPreview.length.toLocaleString("en-IN")} matched packer records. {commonReasonUnmatched.length.toLocaleString("en-IN")} unmatched date/category descriptions and {commonReasonSkipped.length.toLocaleString("en-IN")} already-described records are excluded from update.</p></>}
       {commonReasonUnmatched.length>0&&<details><summary>View unmatched descriptions ({commonReasonUnmatched.length})</summary><div className="cr-scroll"><table className="cr-table cr-small"><thead><tr><th>Date</th><th>Category</th><th>Description</th></tr></thead><tbody>{commonReasonUnmatched.map((x,i)=><tr key={i}><td>{reportDate(x.business_date)}</td><td>{displayStoppageCategory(x.stoppage_category)}</td><td>{x.reason_description}</td></tr>)}</tbody></table></div></details>}
-      <div className="button-row upload-actions"><button className="primary" type="button" onClick={uploadCommonReasonAnnexure} disabled={commonReasonBusy||!commonReasonPreview.length||!supabase||!reasonAdminAccess}>{commonReasonBusy?"Uploading…":commonReasonPreview.length?"Confirm & Attach Reasons":"Confirm & Upload (available after validation)"}</button><span className="footnote">{reasonAdminAccess?"Only blank descriptions on existing Packer 1/2/3 category-hour records will be filled. Existing descriptions and all hours are protected.":"Administrator access is required to upload the common reason annexure."}</span></div>
+      <div className="button-row upload-actions"><button className="primary" type="button" onClick={uploadCommonReasonAnnexure} disabled={commonReasonBusy||!commonReasonPreview.length||!supabase||!(reasonAdminAccess||canUpload)}>{commonReasonBusy?"Uploading…":commonReasonPreview.length?"Confirm & Attach Reasons":"Confirm & Upload (available after validation)"}</button><span className="footnote">{(reasonAdminAccess||canUpload)?"Only blank descriptions on existing Packer 1/2/3 category-hour records will be filled. Existing descriptions and all hours are protected.":"Administrator or uploader access is required to upload the common reason annexure."}</span></div>
     </div>}
     {activeTab==="all_reasons" && <div className="panel history-upload-panel">
       <div className="panel-title"><h3>All Saved Stoppage Reasons</h3><span className="pill">{allReasons.length.toLocaleString("en-IN")} entries</span></div>
