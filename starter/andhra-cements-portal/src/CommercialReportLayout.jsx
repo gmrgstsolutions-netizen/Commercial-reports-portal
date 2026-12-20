@@ -11,6 +11,11 @@ const date = v => {
 const text = v => v===null||v===undefined||v==="" ? "—" : String(v);
 const pct = (v,t) => n(t) ? (n(v)*100/n(t)).toFixed(2)+"%" : "—";
 const monthLabel = v => { if(!v) return "—"; const d=new Date(String(v).slice(0,10)+"T00:00:00"); return Number.isNaN(d.getTime())?String(v):d.toLocaleDateString("en-IN",{month:"short",year:"numeric"}); };
+const timestampIST = v => {
+  if(!v) return "Not available";
+  const d=new Date(v);
+  return Number.isNaN(d.getTime())?"Not available":new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(d)+" IST";
+};
 const Panel = ({title,sub,children}) => <div className="panel cr-panel"><div className="panel-title"><h3>{title}</h3>{sub&&<span className="pill">{sub}</span>}</div>{children}</div>;
 function Table({headers,rows,totals,firstLeft=1,small=false,groups=null,numericColumns=null}) {
   return <div className="table-scroll cr-scroll"><table className={small?"cr-table cr-small":"cr-table"}><thead>{groups&&<tr className="cr-group-head">{groups.map((g,i)=><th key={i} colSpan={g.span}>{g.label}</th>)}</tr>}<tr>{headers.map((h,i)=><th key={i} className={(numericColumns?numericColumns.includes(i):i>=firstLeft)?"num":""}>{h}</th>)}</tr></thead><tbody>
@@ -31,7 +36,8 @@ function ProductWise({data}) {
   const headers=["Product","Product Name","On Date","MTD","YTD","Dispatch Share %","Under Loading","Loading Trucks"];
   const body=rows.map(r=>[text(r.product_code),text(r.product_name||r.product_code),fmt(r.on_date_qty),fmt(r.mtd_qty),fmt(r.ytd_qty),r.dispatch_share_pct==null?pct(r.ytd_qty,ytdTotal):n(r.dispatch_share_pct).toFixed(2)+"%",fmt(r.under_loading_qty),fmt(r.loading_truck_count)]);
   return <Panel title="PRODUCT-WISE DISPATCH" sub={date(data?.report_date)+" · Qty in MT"}>
-    <Title sub={"Report date: "+date(data?.report_date)}>DISPATCH REPORT</Title>
+    <Title sub={"Report date: "+date(data?.report_date)+" · Latest dispatch upload: "+timestampIST(data?.dispatch_uploaded_at)}>DISPATCH REPORT</Title>
+    {data?.under_loading_source_pending&&<p className="muted">Latest Under-Loading source is not yet available through the Production report API. Dispatch quantities are shown; Under-Loading columns will populate after the separately approved RPC rollout.</p>}
     <Table headers={headers} firstLeft={2} rows={body} totals={["","Grand Total",fmt(onTotal),fmt(mtdTotal),fmt(ytdTotal),"100.00%",fmt(underTotal),fmt(truckTotal)]}/>
     <div className="cr-section"><h4>CLINKER DISPATCH</h4><Table headers={["Product","Product Name","On Date","MTD","YTD"]} rows={[[ "CLINKER","Clinker",fmt(clinker.on_date_qty),fmt(clinker.mtd_qty),fmt(clinker.ytd_qty) ]]}/></div>
   </Panel>;
