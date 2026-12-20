@@ -299,3 +299,14 @@ A read-only Production comparison of legacy invoiced cement rows against current
 Although no mismatch was observed in this snapshot, the draft's legacy metadata enrichment joins are now explicitly constrained by dispatch date and cement product class, with normalized invoice comparison for the invoice fallback. This keeps the enrichment predicate aligned with the de-duplication/source-selection predicate and protects future imports from accidental cross-date or cross-class metadata association.
 
 The isolated fixture file now includes Test D, which verifies that same-date cement metadata matching rejects a same-key row from another date and rejects a clinker-class row. Fixture Tests A–D remain unexecuted because no local PostgreSQL runtime/parser is available in the current environment.
+
+
+### Trade Non-Dispatches legacy dimension normalization
+
+The latest draft review found that the legacy fallback path used `nullif(value,'')` before trimming state/district values, and did not uppercase/trim legacy sales channels. A whitespace-only state or district could therefore bypass the intended fallback, and padded/lowercase channel text could fail the DLR/DTR/GODOWN/INS/MSP bucket comparisons.
+
+The draft now normalizes each legacy state, district and channel value with `upper(btrim(...))` before empty-value fallback. Blank line keys and blank invoice references are explicitly prevented from joining current cement rows. This avoids accidental empty-key enrichment/fan-out if a future source contains blank identifiers.
+
+Read-only Production checks for the current cement table found 100 blank line keys and zero blank invoice numbers. The audited legacy cement rows had zero blank line keys, so the blank-key guard does not change the observed current-period match population. Current channel values were observed as INS, DLR, GODOWN, DTR, MSP and blank; the normalized fallback preserves the five supported buckets and labels missing channel metadata as UNMAPPED CHANNEL.
+
+An isolated fixture Test E now verifies whitespace-only state fallback and padded district/channel normalization. The fixture suite contains five DO blocks with matching dollar-quote delimiters and a final ROLLBACK. This is a static structure check only; none of the fixture tests have been executed in PostgreSQL.
