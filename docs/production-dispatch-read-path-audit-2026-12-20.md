@@ -225,7 +225,7 @@ Read-only follow-up at approximately 20-Dec-2026 17:58 IST:
 
 The editable Android source at `app/src/main/java/com/bhushan/salesdispatch/MainActivity.java` on branch `fix/production-dispatch-live-dates-apk` was inspected at the report renderers, not just the RPC call sites. The SQL draft's output keys align with the fields consumed by the Android parser:
 
-- Month-wise: `title`, `report_date`/FY context, `rows`, `totals`; each row uses the nine numeric product/total keys and `month_label`.
+- Month-wise: `title`, `fy_start`, `rows`, `totals`; each row uses `month_label` and the nine numeric product/total keys.
 - Trade Non-Dispatches: `regions[]` with `state_name`, `district_name`, five channel quantities and `grand_total`.
 - Transporter-wise: `cement_rows[]` / `clinker_rows[]`, their matching totals objects, and the respective `transporter` / `transporter_code` labels plus on-date/MTD/YTD values.
 - Transporter Day-wise: `products[]` with `product_code` and `product_name`; `rows[]` with `state`, `district`, `transporter`, `cement_quantities`, `cement_total`, and `clinker_qty`; `totals` with cement and clinker totals.
@@ -264,3 +264,15 @@ This confirms the source is still changing during normal Production imports. The
 - Staging remains paused; Production 30-minute imports remain undisturbed.
 
 The corrected SQL remains a draft pending isolated PostgreSQL execution, authenticated role tests, ACL review, and final pre-deployment source reconciliation.
+
+
+### Existing function EXECUTE ACLs
+
+A read-only `aclexplode` / `has_function_privilege` check was completed for the six public RPCs and private helper:
+
+- `get_month_wise_yearly_report`, `get_trade_non_dispatches`, and `get_under_loading_report`: explicit EXECUTE for `postgres`, `authenticated`, and `service_role`; no `anon` EXECUTE.
+- `get_transporter_day_wise_report` and `get_transporter_dispatch_report`: explicit EXECUTE for `postgres`, `anon`, `authenticated`, and `service_role`.
+- `get_clinker_customer_report`: explicit EXECUTE for `postgres`, `authenticated`, and `service_role`; no `anon` EXECUTE.
+- `private.clinker_customer_report_data(date)`: explicit EXECUTE for `postgres` only; `anon`, `authenticated`, and `service_role` do not have EXECUTE.
+
+The SQL draft contains no GRANT or REVOKE statements. `CREATE OR REPLACE FUNCTION` is intended to preserve existing ownership and ACLs; the exact ACLs above must be rechecked after any approved application. Do not add broad grants or revoke existing privileges as part of this correction. The two transporter public RPCs currently permit anon-level function EXECUTE, but their function bodies still contain profile/auth checks; this audit records the existing state and does not change it.
