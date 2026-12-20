@@ -74,3 +74,45 @@ The current snapshot is not the same as the latest legacy snapshot. The report s
 - The live Production ChatGPT Site is not established as being served by this replacement repository. This repository's README describes the replacement portal as independent from the active live site. Source changes here do not prove a live-site update.
 - RLS/security findings require a separate policy audit. Do not broadly enable RLS or change grants as part of this report-source correction without exact policies and regression tests.
 - No Production migration or APK release is authorized by this audit. Any SQL migration must be reviewed, tested against a non-Production copy or controlled test fixture, and separately approved before applying to Production.
+
+
+## Second-pass findings — RPC contracts and cancellation handling
+
+Read-only inspection of the live Production function bodies and Android 2.1.9 source added the following details.
+
+### Stable Android response contracts
+
+The Android client consumes these JSON keys directly. A backend correction should retain them unless both client versions are deliberately updated and released:
+
+| RPC | Required response shape consumed by Android |
+|---|---|
+| `get_month_wise_yearly_report` | `title`, `fy_start`, `rows[]` with `month_label`, `opc_bulk`, `opc_packed`, `opc_total`, `ppc_bulk`, `ppc_packed`, `ppc_laminate`, `ppc_total`, `total_cement`, `clinker`; `totals` with the same numeric fields |
+| `get_trade_non_dispatches` | `month`, `regions[]` with `state_name`, `district_name`, `dlr`, `dtr`, `godown`, `ins`, `msp`, `grand_total` |
+| `get_transporter_dispatch_report` | `report_date`, `fy_start`, `cement_rows[]`, `cement_totals`, `clinker_rows[]`, `clinker_totals`; cement row key `transporter`, clinker row key `transporter_code`, both with on-date/MTD/YTD quantities |
+| `get_transporter_day_wise_report` | `report_date`, `products[]`, `rows[]` with `state`, `district`, `transporter`, `cement_quantities`, `cement_total`, `clinker_qty`, and `totals` |
+| `get_under_loading_report` | `report_date`, `rows[]` with `state_name`, `district_name`, `order_no`, `customer_name`, `truck_no`, `clinker`, `opc53b`, `opc53h`, `ppcb`, `ppch`, `total` |
+| `get_clinker_customer_report` | `report_date`, `fy_start`, `uom`, `rows[]` with `customer_name`, on-date/MTD/YTD quantities, and `totals` |
+
+Android source inspected: `gmrgstsolutions-netizen/sales-dispatch-reports-android`, branch `fix/production-dispatch-live-dates-apk`, `MainActivity.java` blob `c098e13fa32a02798fb3dcf3fe288bc1af66c95f`. The relevant report loaders call the RPCs above and parse the listed keys; this is evidence of the client contract, not evidence that a particular APK is installed on a device.
+
+### Cancellation consistency defect
+
+The current Production function bodies do not apply cancellation handling consistently:
+
+- `get_month_wise_yearly_report` compares normalized uppercase/trimmed invoice values on both sides.
+- `get_clinker_customer_report` also uses normalized uppercase/trimmed comparison.
+- `get_trade_non_dispatches` compares `cancelled_dispatch_invoices.invoice_no` directly to an uppercased/trimmed source reference. Lowercase or padded values in the cancellation table can therefore evade the exclusion.
+- `get_transporter_dispatch_report` and `get_transporter_day_wise_report` currently have no cancelled-invoice exclusion in their source CTEs.
+
+This is a correctness issue independent of the stale-source issue. A replacement should use one shared normalized invoice identity rule and apply it consistently to both cement and clinker, while retaining the appropriate report-date semantics. First quantify affected rows; do not assume all cancellations are represented in the legacy source.
+
+### Source column inventory confirmed
+
+- `private.cement_dispatch_details`: `invoice_no`, `dispatch_date`, `product_code`, `qty`, `sales_channel`, `transporter_code`, `transporter_name`, `district_name`, `state_name`, `line_key`, `customer_name`, `vehicle_no`, and financial fields.
+- `private.clinker_dispatch_invoices`: `invoice_no`, `invoice_date`, `dispatch_date`, `product_code`, `qty`, `vehicle_no`, `source_key`, customer/order/transporter fields, location fields, and `source_file_name`.
+- `private.report_saved_lines`: `line_key`, `report_date`, `product_code`, `product_name`, `kind`, `qty`, `truck`, `source_ref`, `carrier_code`, location/order/customer fields.
+- `private.dispatch_under_loading_current`: `packslip_key`, `packslip_no`, `packslip_date`, `truck_no`, order/customer/location fields, `qty`, `item_code`, carrier fields, `packslip_status`, `source_key`, source row/payload, and upload timestamp.
+
+### Implementation decision
+
+Do not patch Android presentation code for these discrepancies. The Android report renderers already consume the server JSON contracts; the stale and inconsistent data selection is in the Production RPC definitions. The next engineering deliverable should be a reviewed SQL proposal plus reconciliation/regression queries, not an APK-only change. Keep all RPC permissions, viewer date checks, report keys, and response JSON keys unchanged unless separately proven necessary.
