@@ -306,7 +306,6 @@ select a.bag_type_id,a.usage_date,
  a.has_upload
 from adjusted a where a.usage_date between p_from and p_to;
 $function$;
-revoke all on function private.packing_bag_usage_daily(date,date) from public,anon,authenticated;
 
 
 -- END DRAFT. Required gates before any Production approval:
