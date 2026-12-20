@@ -175,7 +175,7 @@ A direct switch from legacy to current tables would drop legitimate rows. The im
 - Latest current upload timestamp observed in the follow-up check: 20-Dec-2026 11:47:50 UTC.
 - Latest snapshot: 48 rows, 48 unique packslip keys, four item codes (CLN, OPC53B, OPC53H, PPCH), 1,368.50 MT. No blank item codes were found; PPCB was absent in this file.
 - An earlier snapshot at 11:16:31 UTC contained 50 rows / 1,473.00 MT. The newer upload supersedes it; report logic must always select the latest upload timestamp.
-- The draft selects the latest current upload timestamp and pivots the current item codes into the existing response fields. A second successive upload still needs a fixture test to confirm replacement/latest-file behavior.
+- The draft selects the latest current upload timestamp and pivots the current item codes into the existing response fields. Fixture Test C uses two upload timestamps and confirms that only the newer snapshot is selected; it is a query-pattern fixture, not execution of the actual RPC.
 
 ### Source-controlled implementation files
 
@@ -215,3 +215,52 @@ The reconciliation key is now triangulated across all three sources for this obs
 - In the 8,614 date + quantity + normalized-truck matched clinker legacy rows, 1,675 rows have state/district values in legacy where the dedicated current row is blank. The day-wise RPC draft now falls back to those matched legacy state/district values. Legacy carrier code does not fill a blank current transporter code in the matched set (zero rows).
 - The monthly totals CTE was also aligned with the monthly report CTE: the cement invoice fallback match is constrained to the same dispatch date and cement product class. This avoids a match on an invoice key outside the same report date/source class.
 - These metadata checks do not change quantities; they improve the grouping dimensions while preserving the current-source quantity as authoritative.
+
+
+## Fifth-pass validation — Android parser, function attributes, and latest Production upload
+
+Read-only follow-up at approximately 20-Dec-2026 17:58 IST:
+
+### Android 2.1.9 response-contract check
+
+The editable Android source at `app/src/main/java/com/bhushan/salesdispatch/MainActivity.java` on branch `fix/production-dispatch-live-dates-apk` was inspected at the report renderers, not just the RPC call sites. The SQL draft's output keys align with the fields consumed by the Android parser:
+
+- Month-wise: `title`, `report_date`/FY context, `rows`, `totals`; each row uses the nine numeric product/total keys and `month_label`.
+- Trade Non-Dispatches: `regions[]` with `state_name`, `district_name`, five channel quantities and `grand_total`.
+- Transporter-wise: `cement_rows[]` / `clinker_rows[]`, their matching totals objects, and the respective `transporter` / `transporter_code` labels plus on-date/MTD/YTD values.
+- Transporter Day-wise: `products[]` with `product_code` and `product_name`; `rows[]` with `state`, `district`, `transporter`, `cement_quantities`, `cement_total`, and `clinker_qty`; `totals` with cement and clinker totals.
+- Under-Loading: `rows[]` with `state_name`, `district_name`, `order_no`, `customer_name`, `truck_no`, `clinker`, `opc53b`, `opc53h`, `ppcb`, `ppch`, and `total`.
+- Clinker Customer-wise: `rows[]` with `customer_name`, `on_date_qty`, `mtd_qty`, `ytd_qty`, plus the same three keys in `totals`.
+
+This is a source-level field-name comparison. It is not an Android build, runtime response test, or device-install verification.
+
+### Existing Production function attributes
+
+Read-only catalog inspection confirmed the existing identities and security attributes for all six public report functions and the private helper:
+
+- Public functions retain their existing signatures and return `jsonb`; owner is `postgres`, volatility is `STABLE`, `SECURITY DEFINER` is true, and search_path is `pg_catalog, public, private`.
+- `private.clinker_customer_report_data(date)` is owned by `postgres`, returns `jsonb`, is `STABLE`, remains `SECURITY INVOKER`, and has the same search_path.
+- The draft reproduces those attributes and signatures. Function grants/ACLs were not audited in this pass and remain a separate pre-deployment check.
+
+### Newer live Under-Loading snapshot
+
+The latest read-only Production query now returns a newer upload than the earlier 11:47:50 UTC snapshot recorded above:
+
+- Latest `uploaded_at`: `2026-12-20 12:19:02.015973+00` (17:49:02 IST).
+- 62 rows and 62 distinct `packslip_key` values.
+- All 62 rows have `packslip_status = Allocated`.
+- All 62 packslip dates are 20-Dec-2026.
+- Total quantity: 1,653.50 MT.
+- No other status rows were present in that latest upload.
+
+This confirms the source is still changing during normal Production imports. The SQL draft correctly uses `max(uploaded_at)` rather than hard-coding a row count or total. Re-run source reconciliation immediately before any future approval/deployment; the earlier 48-row/1,368.50 MT snapshot is historical, not the latest state.
+
+### Validation limitations and release gates
+
+- No local PostgreSQL server/client or PostgreSQL parser was available in the execution environment; the temporary-table fixture SQL was inspected but not executed.
+- No DDL was run against Production or staging.
+- No authenticated viewer/admin RPC runtime tests, grants/ACL comparison, or Android build/parser integration tests have been completed.
+- No Production portal, APK, helper schedule, database function, schema, data, RLS, or grant was changed.
+- Staging remains paused; Production 30-minute imports remain undisturbed.
+
+The corrected SQL remains a draft pending isolated PostgreSQL execution, authenticated role tests, ACL review, and final pre-deployment source reconciliation.
