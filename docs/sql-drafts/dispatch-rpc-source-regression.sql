@@ -151,10 +151,10 @@ legacy_rows AS (
 legacy_match AS (
   SELECT l.*,
     CASE WHEN EXISTS (SELECT 1 FROM current_rows c
-      WHERE nullif(l.line_key,'') IS NOT NULL AND c.line_key=l.line_key)
+      WHERE c.dispatch_date=l.report_date AND nullif(l.line_key,'') IS NOT NULL AND c.line_key=l.line_key)
       THEN 'line_key'
       WHEN EXISTS (SELECT 1 FROM current_rows c
-      WHERE l.invoice_key<>'' AND c.invoice_key=l.invoice_key)
+      WHERE c.dispatch_date=l.report_date AND l.invoice_key<>'' AND c.invoice_key=l.invoice_key)
       THEN 'invoice'
       ELSE 'unmatched' END AS match_type
   FROM legacy_rows l
