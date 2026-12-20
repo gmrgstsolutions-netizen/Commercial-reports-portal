@@ -286,3 +286,16 @@ The draft now constrains that enrichment join to the same composite dispatch ide
 
 
 The Production read-only quantification of the old invoice-only customer join found 2,575 legacy/current invoice-number join pairs for the audited period. Only 34 pairs also matched dispatch date + quantity + normalized vehicle; 2,541 pairs had a dispatch-date mismatch. Quantity and normalized vehicle matched for the reported invoice-join pairs, but date did not. This materially validates the composite-key safeguard: invoice number alone is not a safe customer-enrichment key for this source. The draft now uses the full composite identity. The result is an audit of potential cross-date metadata association, not proof that every affected legacy row displayed a wrong customer; actual output impact requires isolated execution/comparison.
+
+
+### Cement legacy metadata join hardening
+
+A read-only Production comparison of legacy invoiced cement rows against current cement source returned:
+
+- 30,053 line-key join pairs; zero dispatch-date mismatches and zero cement/clinker source-class mismatches.
+- 15,550 normalized-invoice join pairs; zero dispatch-date mismatches and zero source-class mismatches.
+- No duplicate nonblank current cement line keys and no duplicate normalized current cement invoice numbers in the audited current source.
+
+Although no mismatch was observed in this snapshot, the draft's legacy metadata enrichment joins are now explicitly constrained by dispatch date and cement product class, with normalized invoice comparison for the invoice fallback. This keeps the enrichment predicate aligned with the de-duplication/source-selection predicate and protects future imports from accidental cross-date or cross-class metadata association.
+
+The isolated fixture file now includes Test D, which verifies that same-date cement metadata matching rejects a same-key row from another date and rejects a clinker-class row. Fixture Tests A–D remain unexecuted because no local PostgreSQL runtime/parser is available in the current environment.
