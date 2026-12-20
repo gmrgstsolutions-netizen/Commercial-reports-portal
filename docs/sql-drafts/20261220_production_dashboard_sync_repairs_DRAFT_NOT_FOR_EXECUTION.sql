@@ -148,11 +148,18 @@ lines AS (
     AND s.report_date BETWEEN b.fy_start AND b.report_date
     AND (
       p_date<DATE '2026-04-01'
-      OR NOT EXISTS (
-        SELECT 1 FROM private.clinker_dispatch_invoices current_row
-        WHERE current_row.dispatch_date=s.report_date AND current_row.qty=s.qty
-          AND regexp_replace(upper(coalesce(current_row.vehicle_no,'')),'[^A-Z0-9]','','g')
-            =regexp_replace(upper(coalesce(s.truck,'')),'[^A-Z0-9]','','g')
+      OR (
+        NOT EXISTS (
+          SELECT 1 FROM private.clinker_dispatch_invoices invoice_match
+          WHERE upper(btrim(invoice_match.invoice_no))=
+            upper(btrim(coalesce(s.source_ref,'')))
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM private.clinker_dispatch_invoices current_row
+          WHERE current_row.dispatch_date=s.report_date AND current_row.qty=s.qty
+            AND regexp_replace(upper(coalesce(current_row.vehicle_no,'')),'[^A-Z0-9]','','g')
+              =regexp_replace(upper(coalesce(s.truck,'')),'[^A-Z0-9]','','g')
+        )
       )
     )
     AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices c
