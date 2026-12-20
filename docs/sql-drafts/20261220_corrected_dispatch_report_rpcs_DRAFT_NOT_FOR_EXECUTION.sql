@@ -288,8 +288,13 @@ BEGIN
       upper(btrim(coalesce(dl.sales_channel,di.sales_channel,'')))
     FROM private.report_saved_lines l
     LEFT JOIN private.cement_dispatch_details dl ON dl.line_key=l.line_key
+      AND dl.dispatch_date=l.report_date
+      AND upper(btrim(dl.product_code)) NOT IN ('CLN','CLINKER')
     LEFT JOIN private.cement_dispatch_details di
-      ON di.invoice_no=l.source_ref AND dl.invoice_no IS NULL
+      ON upper(btrim(di.invoice_no))=upper(btrim(l.source_ref))
+      AND di.dispatch_date=l.report_date
+      AND upper(btrim(di.product_code)) NOT IN ('CLN','CLINKER')
+      AND dl.invoice_no IS NULL
     WHERE l.kind='invoiced' AND l.report_date>=v_month AND l.report_date<v_end
       AND upper(btrim(l.product_code)) NOT IN ('CLN','CLINKER')
       AND (
@@ -378,12 +383,17 @@ BEGIN
       SELECT d.invoice_no,d.transporter_name
       FROM private.cement_dispatch_details d
       WHERE d.line_key=l.line_key AND d.line_key<>''
+        AND d.dispatch_date=l.report_date
+        AND upper(btrim(d.product_code)) NOT IN ('CLN','CLINKER')
       ORDER BY d.updated_at DESC NULLS LAST LIMIT 1
     ) dl ON true
     LEFT JOIN LATERAL (
       SELECT d.transporter_name
       FROM private.cement_dispatch_details d
-      WHERE dl.invoice_no IS NULL AND d.invoice_no=l.source_ref
+      WHERE dl.invoice_no IS NULL
+        AND upper(btrim(d.invoice_no))=upper(btrim(l.source_ref))
+        AND d.dispatch_date=l.report_date
+        AND upper(btrim(d.product_code)) NOT IN ('CLN','CLINKER')
       LIMIT 1
     ) di ON true
     WHERE l.kind='invoiced' AND l.report_date BETWEEN v_fy_start AND p_date
@@ -520,12 +530,17 @@ BEGIN
       SELECT d.invoice_no,d.transporter_name,d.state_name,d.district_name
       FROM private.cement_dispatch_details d
       WHERE d.line_key=l.line_key AND d.line_key<>''
+        AND d.dispatch_date=l.report_date
+        AND upper(btrim(d.product_code)) NOT IN ('CLN','CLINKER')
       ORDER BY d.updated_at DESC NULLS LAST LIMIT 1
     ) dl ON true
     LEFT JOIN LATERAL (
       SELECT d.transporter_name,d.state_name,d.district_name
       FROM private.cement_dispatch_details d
-      WHERE dl.invoice_no IS NULL AND d.invoice_no=l.source_ref
+      WHERE dl.invoice_no IS NULL
+        AND upper(btrim(d.invoice_no))=upper(btrim(l.source_ref))
+        AND d.dispatch_date=l.report_date
+        AND upper(btrim(d.product_code)) NOT IN ('CLN','CLINKER')
       LIMIT 1
     ) di ON true
     WHERE l.kind='invoiced' AND l.report_date=p_date
