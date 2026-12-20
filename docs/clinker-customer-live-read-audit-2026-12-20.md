@@ -24,7 +24,7 @@ For the same report date, the read-only source aggregation returned:
 | Dedicated current Clinker invoices, excluding cancelled invoice numbers | 2,034.88 | 32,183.62 | 313,920.62 | 8,665 |
 | Legacy rows unmatched by invoice identity or normalized vehicle/date/quantity, excluding cancelled source refs | 0 | 0 | 65,567.56 | 1,817 |
 
-The candidate hybrid output is therefore the dedicated current source plus unmatched legacy history. The split-load aggregate exclusion reduced the unmatched legacy component by 37.06 MT and one row compared with the earlier candidate draft. The live helper is still based on legacy quantities, which explains why its date and MTD figures differ from the current dedicated source.
+The candidate hybrid output is therefore the dedicated current source plus unmatched legacy history. The final read-only comparison after invoice-identity and split-load protections returned 2,034.88 MT on-date, 32,183.62 MT MTD and 379,451.12 MT FY YTD, with five customer rows. Source composition was 8,665 dedicated rows / 313,920.62 MT FY YTD plus 1,817 unmatched legacy rows / 65,530.50 MT FY YTD. The split-load aggregate exclusion reduced the unmatched legacy component by 37.06 MT and one row compared with the earlier candidate draft. The live helper is still based on legacy quantities, which explains why its date and MTD figures differ from the current dedicated source.
 
 ## Additional hardening
 
@@ -35,7 +35,7 @@ The candidate and draft SQL now suppress a legacy row if either:
 
 This avoids double counting where invoice identity is available but legacy vehicle/date/quantity details differ. The candidate SELECT passed PostgreSQL `EXPLAIN (COSTS OFF)` against the Production schema after this change. The read-only query planner used the dedicated invoice primary-key index for invoice matching.
 
-A separate heavier diagnostic attempting to classify every legacy row by match type hit the database statement timeout. It was not retried. No DML was executed.
+A separate heavier diagnostic attempting to classify every legacy row by match type hit the database statement timeout. It was not retried. No DML was executed. The candidate migration was further hardened in commits `daf2376676fd0e4248b9f2da6ccf734dda81caba` and `b7be938332f54ea659e6f5330609a36298eaa9aa` to exclude cancelled dedicated invoices from exact matching, split-load aggregation and customer enrichment.
 
 ## Access and contract observations
 
