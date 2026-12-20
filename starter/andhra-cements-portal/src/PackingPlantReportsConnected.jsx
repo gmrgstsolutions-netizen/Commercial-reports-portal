@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
+
+const HISTORICAL_START_DATE = "2023-04-01";
 import { RefreshCw } from "lucide-react";
 import * as XLSX from "xlsx";
 import ExcelJS from "exceljs";
@@ -1498,8 +1500,8 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     <div className="section-head">
       <div><span className="eyebrow">{activeTab==="reports"?"PACKING PLANT · REPORTS":activeTab==="daily_reason"?"PACKING PLANT · DATA ENTRY":["historical_upload","historical_grade_upload","common_reason_upload"].includes(activeTab)?"PACKING PLANT · UPLOADS":"PACKING PLANT · MASTER DATA"}</span><h1>{activeTab==="all_reasons"?"All Stoppage Reasons":activeTab==="daily_reason"?"Daily Stoppage Reason Entry":activeTab==="historical_upload"?"Historical Packer-wise Stoppage Reasons Upload":activeTab==="historical_grade_upload"?"Historical Grade-wise Production & Running Hours Upload":activeTab==="common_reason_upload"?"Common Stoppage Reasons – Annexure Upload":selected.label}</h1><p className="muted">{activeTab==="reports"?"Connected to Packing Plant, Dispatch and Weighbridge data. Source records are read-only.":activeTab==="daily_reason"?"Enter and maintain daily stoppage reasons for the selected business date.":activeTab==="all_reasons"?"Review, edit and remove the common stoppage-reason master list.":"Import historical Packing Plant data using the approved upload templates."}</p></div>
       {activeTab==="reports" && <div className="date-tools">
-        <label>From Date<input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)} /></label>
-        <label>To Date<input type="date" value={toDate} onChange={e => setToDate(e.target.value)} /></label>
+        <label>From Date<input type="date" min={HISTORICAL_START_DATE} value={fromDate} onChange={e => setFromDate(e.target.value)} /></label>
+        <label>To Date<input type="date" min={HISTORICAL_START_DATE} value={toDate} onChange={e => setToDate(e.target.value)} /></label>
         <button className="primary" onClick={() => loadReport()} disabled={busy}><RefreshCw size={16}/>{busy ? "Generating…" : "Generate Report"}</button>{!busy && (rows.length > 0 || (reportKey === "packer_stoppage" && stoppageGroups.length > 0)) && <button className="secondary" onClick={downloadExcel}>Download Excel</button>}
       </div>}
     </div>
@@ -1639,7 +1641,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       <p className="footnote">Daily stoppage hours are calculated as 24:00 less recorded running hours. For complete historical grade-wise uploads, OPC and PPC running hours are added for each section. After all saved reason-wise stoppage hours are deducted, any remaining balance is automatically shown in the Daily Stoppage Report as Planned – No trucks for loading. If no running-hour record exists, daily running/stoppage totals remain blank. Enter reason-wise durations below; enter Stop Time and Restart Time when known; duration is calculated automatically from the interval. Timed entries may replace the provisional Planned – No trucks for loading balance, but cannot overlap another actual daily or shift stoppage for the same packing section. If no interval is available, enter Stoppage Hours only; these duration-only entries reduce the remaining No trucks for loading balance and cannot exceed the available daily stoppage hours.</p>
       <form onSubmit={saveDailyStoppageReason}>
         <div className="mapping-grid">
-          <label>Business Date<input type="date" value={reasonDate} onChange={e=>setReasonDate(e.target.value)} required /></label>
+          <label>Business Date<input type="date" min={HISTORICAL_START_DATE} value={reasonDate} onChange={e=>setReasonDate(e.target.value)} required /></label>
           <label>Packing Section<select value={reasonAsset} onChange={e=>setReasonAsset(e.target.value)}><option>Packer 1</option><option>Packer 2</option><option>Packer 3</option><option>Bulk Loading</option></select></label>
           <label>Category<select value={reasonCategory} onChange={e=>{setReasonCategory(e.target.value);setReasonClassification(e.target.value==="Planned"?"Planned":"Unplanned");}}>{editingReasonSource==="historical"&&!["Mechanical","Electrical","Instrumentation","Process","Planned"].includes(reasonCategory)&&<option>{reasonCategory}</option>}<option>Mechanical</option><option>Electrical</option><option>Instrumentation</option><option>Process</option><option>Planned</option></select></label>
           <label>Planned / Unplanned<select value={reasonClassification} onChange={e=>setReasonClassification(e.target.value)}><option value="Planned">Planned</option><option value="Unplanned">Unplanned</option></select></label>
@@ -1677,14 +1679,14 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       <div className="panel-title"><h3>All Saved Stoppage Reasons</h3><span className="pill">{allReasons.length.toLocaleString("en-IN")} entries</span></div>
       <p className="footnote">This register lists saved stoppage reasons across packing sections for the selected period. Administrators can edit or permanently remove an entry. Shift Incharge and uploader accounts can view the register but cannot change or remove entries.</p>
       <div className="date-tools">
-        <label>From Date<input type="date" value={reasonListFromDate} onChange={e=>setReasonListFromDate(e.target.value)} /></label>
-        <label>To Date<input type="date" value={reasonListToDate} onChange={e=>setReasonListToDate(e.target.value)} /></label>
+        <label>From Date<input type="date" min={HISTORICAL_START_DATE} value={reasonListFromDate} onChange={e=>setReasonListFromDate(e.target.value)} /></label>
+        <label>To Date<input type="date" min={HISTORICAL_START_DATE} value={reasonListToDate} onChange={e=>setReasonListToDate(e.target.value)} /></label>
         <button type="button" className="secondary" onClick={()=>loadAllStoppageReasons(reasonListFromDate,reasonListToDate).catch(e=>setReasonMessage(e.message||"Unable to load stoppage reasons."))} disabled={reasonBusy}>Load Reasons</button>
       </div>
       {editingReasonId && <form onSubmit={saveDailyStoppageReason} className="cr-section">
         <h4>Edit Stoppage Reason</h4>
         <div className="mapping-grid">
-          <label>Business Date<input type="date" value={reasonDate} onChange={e=>setReasonDate(e.target.value)} required /></label>
+          <label>Business Date<input type="date" min={HISTORICAL_START_DATE} value={reasonDate} onChange={e=>setReasonDate(e.target.value)} required /></label>
           <label>Packing Section<select value={reasonAsset} onChange={e=>setReasonAsset(e.target.value)}><option>Packer 1</option><option>Packer 2</option><option>Packer 3</option><option>Bulk Loading</option></select></label>
           <label>Category<select value={reasonCategory} onChange={e=>{setReasonCategory(e.target.value);setReasonClassification(e.target.value==="Planned"?"Planned":"Unplanned");}}><option>Mechanical</option><option>Electrical</option><option>Instrumentation</option><option>Process</option><option>Planned</option></select></label>
           <label>Planned / Unplanned<select value={reasonClassification} onChange={e=>setReasonClassification(e.target.value)}><option value="Planned">Planned</option><option value="Unplanned">Unplanned</option></select></label>
