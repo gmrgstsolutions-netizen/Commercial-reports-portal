@@ -116,3 +116,22 @@ This is a correctness issue independent of the stale-source issue. A replacement
 ### Implementation decision
 
 Do not patch Android presentation code for these discrepancies. The Android report renderers already consume the server JSON contracts; the stale and inconsistent data selection is in the Production RPC definitions. The next engineering deliverable should be a reviewed SQL proposal plus reconciliation/regression queries, not an APK-only change. Keep all RPC permissions, viewer date checks, report keys, and response JSON keys unchanged unless separately proven necessary.
+
+
+## Third-pass reconciliation checks
+
+Additional read-only checks on Production, limited to 01-Apr-2026 through 20-Dec-2026:
+
+- Current cement source: 35,296 rows, no blank invoice numbers, and no duplicate excess by normalized invoice number.
+- Current clinker source: 8,643 rows, no blank invoice numbers, and no duplicate excess by normalized invoice number. All rows in this period are product code `CLN`.
+- The current cancellation table contains 929 rows; all 929 invoice values are already canonical uppercase/trimmed values.
+- Of the current cement source rows, 846 rows match a cancellation record, representing 19,732.90 MT. The current clinker source has no cancellation matches in this period.
+- This confirms that cancellation exclusion is material for cement. In particular, transporter-wise and transporter day-wise RPCs currently omit the cancellation exclusion, so their legacy-source output cannot be considered cancellation-safe.
+
+Under-Loading key check:
+
+- The current snapshot has 50 unique `packslip_key` values.
+- Of the 36 rows in the latest legacy allocated snapshot (20-Dec-2026), 29 rows can be matched to a current packslip key by the tested legacy `source_ref` / `order_no` comparison; 7 do not match under those tested keys.
+- The simple key check is not sufficient to decide which records should be included. A proper comparison still needs packslip number, truck, order, item/product mapping, quantity, and status, including duplicate/multi-item packslips.
+
+These checks strengthen the source-switch case but do not justify a live RPC replacement. The new source tables appear internally unique by invoice in the audited period; they still need invoice-level comparison to legacy history and business-rule validation before cutover.
