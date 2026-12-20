@@ -3,10 +3,17 @@
 -- of Production definitions on 2026-12-20.
 --
 -- Source boundary:
---   FYs/months/dates before 2026-04-01: retain legacy report_saved_lines.
---   FY 2026-27 onward: read current cement_dispatch_details and
---   clinker_dispatch_invoices. Current clinker table begins 2026-04-01.
---   Do not UNION current and legacy rows for the same current period.
+--   Cement: use current cement_dispatch_details from 2026-04-01; retain the
+--   legacy source for earlier periods. Preserve the existing historical
+--   line-key enrichment where legacy records are read.
+--   Clinker from 2026-04-01: combine current clinker_dispatch_invoices with
+--   legacy rows that do NOT match a current row by dispatch date, exact qty,
+--   and normalized vehicle number. The read-only comparison found 8,614
+--   matched rows, 1,822 legacy-only rows, and 29 current-only rows in the
+--   audited period; no duplicate composite keys were found in either source.
+--   This hybrid retains legacy-only dispatches while adding the 29 new rows.
+--   Clinker before 2026-04-01 remains legacy-only.
+--   The composite match must be revalidated on each upload before deployment.
 --
 -- All public RPC signatures, JSON keys, viewer checks, and permission keys
 -- are retained. The private clinker helper remains SECURITY INVOKER.
@@ -82,6 +89,25 @@ BEGIN
       AND NOT EXISTS (
         SELECT 1 FROM private.cancelled_dispatch_invoices c
         WHERE upper(btrim(c.invoice_no)) = upper(btrim(d.invoice_no))
+      )
+    UNION ALL
+    SELECT l.report_date, 'CLN'::text, l.qty
+    FROM private.report_saved_lines l
+    WHERE p_fy_start >= 2026
+      AND l.kind = 'invoiced'
+      AND l.report_date >= v_start AND l.report_date < v_end
+      AND upper(btrim(l.product_code)) IN ('CLN','CLINKER')
+      -- Current source rows replace their exact legacy counterpart. Preserve
+      -- unmatched legacy rows so partial current uploads cannot erase history.
+      AND NOT EXISTS (
+        SELECT 1 FROM private.clinker_dispatch_invoices d
+        WHERE d.dispatch_date=l.report_date AND d.qty=l.qty
+          AND regexp_replace(upper(coalesce(d.vehicle_no,'')),'[^A-Z0-9]','','g')
+            =regexp_replace(upper(coalesce(l.truck,'')),'[^A-Z0-9]','','g')
+      )
+      AND NOT EXISTS (
+        SELECT 1 FROM private.cancelled_dispatch_invoices c
+        WHERE upper(btrim(c.invoice_no)) = upper(btrim(coalesce(l.source_ref,'')))
       )
     UNION ALL
     SELECT l.report_date, 'CLN'::text, l.qty
@@ -363,9 +389,17 @@ BEGIN
     UNION ALL
     SELECT l.report_date,l.qty,coalesce(nullif(btrim(l.carrier_code),''),'Not Available')
     FROM private.report_saved_lines l
-    WHERE v_fy_start<DATE '2026-04-01'
-      AND l.kind='invoiced' AND l.report_date BETWEEN v_fy_start AND p_date
+    WHERE l.kind='invoiced' AND l.report_date BETWEEN v_fy_start AND p_date
       AND upper(btrim(l.product_code)) IN ('CLN','CLINKER')
+      AND (
+        v_fy_start<DATE '2026-04-01'
+        OR NOT EXISTS (
+          SELECT 1 FROM private.clinker_dispatch_invoices d
+          WHERE d.dispatch_date=l.report_date AND d.qty=l.qty
+            AND regexp_replace(upper(coalesce(d.vehicle_no,'')),'[^A-Z0-9]','','g')
+              =regexp_replace(upper(coalesce(l.truck,'')),'[^A-Z0-9]','','g')
+        )
+      )
       AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices c
         WHERE upper(btrim(c.invoice_no))=upper(btrim(coalesce(l.source_ref,''))))
   ),
@@ -465,8 +499,17 @@ BEGIN
       coalesce(nullif(btrim(l.carrier_code),''),'Not Available'),
       l.qty,'CLINKER'
     FROM private.report_saved_lines l
-    WHERE p_date<DATE '2026-04-01' AND l.kind='invoiced' AND l.report_date=p_date
+    WHERE l.kind='invoiced' AND l.report_date=p_date
       AND upper(btrim(l.product_code)) IN ('CLN','CLINKER')
+      AND (
+        p_date<DATE '2026-04-01'
+        OR NOT EXISTS (
+          SELECT 1 FROM private.clinker_dispatch_invoices d
+          WHERE d.dispatch_date=l.report_date AND d.qty=l.qty
+            AND regexp_replace(upper(coalesce(d.vehicle_no,'')),'[^A-Z0-9]','','g')
+              =regexp_replace(upper(coalesce(l.truck,'')),'[^A-Z0-9]','','g')
+        )
+      )
       AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices c
         WHERE upper(btrim(c.invoice_no))=upper(btrim(coalesce(l.source_ref,''))))
   ),
@@ -631,10 +674,18 @@ lines AS (
       HAVING abs(sum(x.qty)-s.qty)<0.01
     ) matched_customers
   ) split_match ON true
-  WHERE p_date<DATE '2026-04-01'
-    AND s.kind='invoiced'
+  WHERE s.kind='invoiced'
     AND upper(btrim(s.product_code)) IN ('CLN','CLINKER')
     AND s.report_date BETWEEN b.fy_start AND b.report_date
+    AND (
+      p_date<DATE '2026-04-01'
+      OR NOT EXISTS (
+        SELECT 1 FROM private.clinker_dispatch_invoices current_row
+        WHERE current_row.dispatch_date=s.report_date AND current_row.qty=s.qty
+          AND regexp_replace(upper(coalesce(current_row.vehicle_no,'')),'[^A-Z0-9]','','g')
+            =regexp_replace(upper(coalesce(s.truck,'')),'[^A-Z0-9]','','g')
+      )
+    )
     AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices c
       WHERE upper(btrim(c.invoice_no))=upper(btrim(coalesce(s.source_ref,''))))
 ),
