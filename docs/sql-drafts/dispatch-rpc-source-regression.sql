@@ -1,0 +1,131 @@
+-- READ-ONLY source regression checks for the corrected dispatch RPC proposal.
+-- Run only with SELECT privileges. No DDL, DML, RPC execution, or grants.
+-- Production project inspected: arimgpcocnbuumwfxkmp; audited through 2026-12-20.
+
+-- 1. Current cement source: normalized invoice uniqueness and cancellation exposure.
+SELECT count(*) AS rows,
+       count(DISTINCT upper(btrim(invoice_no))) AS distinct_invoice_keys,
+       count(*) FILTER (WHERE nullif(btrim(invoice_no),'') IS NULL) AS blank_invoice_rows,
+       count(*) FILTER (WHERE EXISTS (
+         SELECT 1 FROM private.cancelled_dispatch_invoices c
+         WHERE upper(btrim(c.invoice_no))=upper(btrim(d.invoice_no))
+       )) AS cancelled_rows,
+       coalesce(sum(qty) FILTER (WHERE EXISTS (
+         SELECT 1 FROM private.cancelled_dispatch_invoices c
+         WHERE upper(btrim(c.invoice_no))=upper(btrim(d.invoice_no))
+       )),0) AS cancelled_qty_mt
+FROM private.cement_dispatch_details d
+WHERE dispatch_date>=DATE '2026-04-01'
+  AND dispatch_date<DATE '2026-12-21';
+
+-- 2. Current clinker source: normalized invoice uniqueness and cancellation exposure.
+SELECT count(*) AS rows,
+       count(DISTINCT upper(btrim(invoice_no))) AS distinct_invoice_keys,
+       count(*) FILTER (WHERE nullif(btrim(invoice_no),'') IS NULL) AS blank_invoice_rows,
+       count(*) FILTER (WHERE EXISTS (
+         SELECT 1 FROM private.cancelled_dispatch_invoices c
+         WHERE upper(btrim(c.invoice_no))=upper(btrim(d.invoice_no))
+       )) AS cancelled_rows,
+       coalesce(sum(qty) FILTER (WHERE EXISTS (
+         SELECT 1 FROM private.cancelled_dispatch_invoices c
+         WHERE upper(btrim(c.invoice_no))=upper(btrim(d.invoice_no))
+       )),0) AS cancelled_qty_mt
+FROM private.clinker_dispatch_invoices d
+WHERE dispatch_date>=DATE '2026-04-01'
+  AND dispatch_date<DATE '2026-12-21';
+
+-- 3. Cement current versus legacy by month after applying the same cancellation rule.
+WITH current_source AS (
+  SELECT date_trunc('month',d.dispatch_date)::date AS month_start,
+         count(*) AS current_rows,sum(d.qty) AS current_qty
+  FROM private.cement_dispatch_details d
+  WHERE d.dispatch_date>=DATE '2026-04-01' AND d.dispatch_date<DATE '2026-12-21'
+    AND upper(btrim(d.product_code)) NOT IN ('CLN','CLINKER')
+    AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices c
+      WHERE upper(btrim(c.invoice_no))=upper(btrim(d.invoice_no)))
+  GROUP BY 1
+),
+legacy_source AS (
+  SELECT date_trunc('month',l.report_date)::date AS month_start,
+         count(*) AS legacy_rows,sum(l.qty) AS legacy_qty
+  FROM private.report_saved_lines l
+  WHERE l.kind='invoiced' AND l.report_date>=DATE '2026-04-01'
+    AND l.report_date<DATE '2026-12-21'
+    AND upper(btrim(l.product_code)) NOT IN ('CLN','CLINKER')
+    AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices c
+      WHERE upper(btrim(c.invoice_no))=upper(btrim(coalesce(l.source_ref,''))))
+  GROUP BY 1
+)
+SELECT coalesce(c.month_start,l.month_start) AS month_start,
+       coalesce(c.current_rows,0) AS current_rows,
+       coalesce(l.legacy_rows,0) AS legacy_rows,
+       coalesce(c.current_qty,0) AS current_qty_mt,
+       coalesce(l.legacy_qty,0) AS legacy_qty_mt,
+       coalesce(c.current_qty,0)-coalesce(l.legacy_qty,0) AS difference_mt
+FROM current_source c FULL JOIN legacy_source l USING(month_start)
+ORDER BY 1;
+
+-- 4. Clinker current versus legacy by month after applying the same cancellation rule.
+-- This is a reconciliation diagnostic, not an instruction to add the two sources.
+WITH current_source AS (
+  SELECT date_trunc('month',d.dispatch_date)::date AS month_start,
+         count(*) AS current_rows,sum(d.qty) AS current_qty
+  FROM private.clinker_dispatch_invoices d
+  WHERE d.dispatch_date>=DATE '2026-04-01' AND d.dispatch_date<DATE '2026-12-21'
+    AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices c
+      WHERE upper(btrim(c.invoice_no))=upper(btrim(d.invoice_no)))
+  GROUP BY 1
+),
+legacy_source AS (
+  SELECT date_trunc('month',l.report_date)::date AS month_start,
+         count(*) AS legacy_rows,sum(l.qty) AS legacy_qty,
+         count(*) FILTER (WHERE nullif(btrim(l.source_ref),'') IS NULL) AS blank_invoice_rows
+  FROM private.report_saved_lines l
+  WHERE l.kind='invoiced' AND l.report_date>=DATE '2026-04-01'
+    AND l.report_date<DATE '2026-12-21'
+    AND upper(btrim(l.product_code)) IN ('CLN','CLINKER')
+    AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices c
+      WHERE upper(btrim(c.invoice_no))=upper(btrim(coalesce(l.source_ref,''))))
+  GROUP BY 1
+)
+SELECT coalesce(c.month_start,l.month_start) AS month_start,
+       coalesce(c.current_rows,0) AS current_rows,
+       coalesce(l.legacy_rows,0) AS legacy_rows,
+       coalesce(l.blank_invoice_rows,0) AS legacy_blank_invoice_rows,
+       coalesce(c.current_qty,0) AS current_qty_mt,
+       coalesce(l.legacy_qty,0) AS legacy_qty_mt,
+       coalesce(c.current_qty,0)-coalesce(l.legacy_qty,0) AS difference_mt
+FROM current_source c FULL JOIN legacy_source l USING(month_start)
+ORDER BY 1;
+
+-- 5. Current Under-Loading snapshot identity and status distribution.
+WITH latest AS (
+  SELECT max(uploaded_at) AS uploaded_at
+  FROM private.dispatch_under_loading_current
+)
+SELECT d.uploaded_at,
+       count(*) AS rows,
+       count(DISTINCT d.packslip_key) AS packslip_keys,
+       count(*) FILTER (WHERE upper(btrim(d.packslip_status))='ALLOCATED') AS allocated_rows,
+       count(DISTINCT upper(btrim(d.item_code))) AS product_codes,
+       sum(d.qty) AS total_qty_mt
+FROM private.dispatch_under_loading_current d
+WHERE d.uploaded_at=(SELECT uploaded_at FROM latest)
+GROUP BY d.uploaded_at;
+
+-- 6. Source contract smoke checks: expected product/item codes are visible.
+SELECT 'cement' AS source, upper(btrim(product_code)) AS product_code,
+       count(*) AS rows, sum(qty) AS qty_mt
+FROM private.cement_dispatch_details
+WHERE dispatch_date>=DATE '2026-04-01' AND dispatch_date<DATE '2026-12-21'
+GROUP BY 1,2
+UNION ALL
+SELECT 'clinker',upper(btrim(product_code)),count(*),sum(qty)
+FROM private.clinker_dispatch_invoices
+WHERE dispatch_date>=DATE '2026-04-01' AND dispatch_date<DATE '2026-12-21'
+GROUP BY 1,2
+UNION ALL
+SELECT 'under_loading',upper(btrim(item_code)),count(*),sum(qty)
+FROM private.dispatch_under_loading_current
+GROUP BY 1,2
+ORDER BY 1,2;
