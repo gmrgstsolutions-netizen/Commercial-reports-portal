@@ -181,6 +181,7 @@ A direct switch from legacy to current tables would drop legitimate rows. The im
 
 - Proposed function replacements (five public RPCs plus the private Clinker Customer data helper): [20261220_corrected_dispatch_report_rpcs_DRAFT_NOT_FOR_EXECUTION.sql](sql-drafts/20261220_corrected_dispatch_report_rpcs_DRAFT_NOT_FOR_EXECUTION.sql)
 - Read-only source regression checks: [dispatch-rpc-source-regression.sql](sql-drafts/dispatch-rpc-source-regression.sql)
+- Isolated temporary-table fixture tests (not executed): [dispatch-rpc-fixture-tests.sql](sql-drafts/dispatch-rpc-fixture-tests.sql)
 
 The SQL proposal retains the current public function signatures, JSON response keys, viewer date checks, report permission keys, `SECURITY DEFINER` attributes and search paths. It preserves legacy cement enrichment for historical unmatched rows and the existing transporter alias normalization. The private Clinker Customer helper remains `SECURITY INVOKER`.
 
