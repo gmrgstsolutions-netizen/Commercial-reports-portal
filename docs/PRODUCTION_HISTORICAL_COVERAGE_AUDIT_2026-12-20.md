@@ -52,3 +52,14 @@ Scope: read-only inspection of Production Supabase project `arimgpcocnbuumwfxkmp
 3. Add paging or explicit row-limit messaging to invoice-level tables where applicable.
 4. Test Viewer custom date permissions and Admin all-date access in the APK and replacement portal.
 5. Do not merge, deploy, apply migrations, or publish APK without explicit approval.
+
+## Report RPC security review (read-only)
+
+The checked Production report RPCs are mostly `SECURITY DEFINER` functions. Authenticated execute permission and client-side date-picker restrictions are not sufficient substitutes for server-side role and date-range enforcement.
+
+- `get_invoice_wise_report_v2`, `get_scrap_invoice_wise_report_v2`, `get_weighbridge_transaction_report`, and `get_weighbridge_raw_material_report` contain authentication/profile/role checks, but the inspected definitions do not call `private.assert_viewer_date_access`. Their server-side date-range permission enforcement therefore remains unverified and must be reviewed before release.
+- `get_packing_plant_daily_stoppage_report`, `get_packing_plant_integrated_report`, `get_packing_plant_performance_report`, and `get_packing_plant_stoppage_report` are `SECURITY DEFINER` functions whose inspected definitions did not contain `auth.uid()`, profile, role, or the viewer-date guard. This is a release-blocking authorization concern until the exact grant/policy model and intended roles are verified.
+- `get_packing_plant_performance_report` currently has EXECUTE privilege for `anon` as well as `authenticated` in the inspected Production grants. Do not expose this function in a public/unauthenticated context. Do not change grants or function definitions without explicit Production approval.
+- Several other daily report functions do call the viewer-date guard. Each RPC still requires a per-function review; this audit is not a blanket security certification.
+
+No function definitions, grants, or RLS policies were changed. A reviewed, additive SQL migration and authenticated Admin/Uploader/Viewer tests are required before release.
