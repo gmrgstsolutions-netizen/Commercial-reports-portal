@@ -276,3 +276,10 @@ A read-only `aclexplode` / `has_function_privilege` check was completed for the 
 - `private.clinker_customer_report_data(date)`: explicit EXECUTE for `postgres` only; `anon`, `authenticated`, and `service_role` do not have EXECUTE.
 
 The SQL draft contains no GRANT or REVOKE statements. `CREATE OR REPLACE FUNCTION` is intended to preserve existing ownership and ACLs; the exact ACLs above must be rechecked after any approved application. Do not add broad grants or revoke existing privileges as part of this correction. The two transporter public RPCs currently permit anon-level function EXECUTE, but their function bodies still contain profile/auth checks; this audit records the existing state and does not change it.
+
+
+### Clinker customer enrichment identity tightened
+
+A final source review compared the draft's Clinker Customer helper with the live helper. The original helper enriched legacy rows by joining the current clinker table on invoice number alone. In the new hybrid query, legacy rows are retained only when they do not match a current row by dispatch date + quantity + normalized vehicle. Keeping an invoice-only enrichment join could therefore attach customer metadata from a different dispatch/date if invoice values were reused or inconsistent.
+
+The draft now constrains that enrichment join to the same composite dispatch identity (dispatch date, exact quantity, normalized vehicle) used by the hybrid de-duplication predicate. This prevents cross-dispatch customer attribution. It does not alter quantities or the JSON response contract. Because this is a source change after the initial review, it still requires isolated SQL execution and regression testing before approval.
