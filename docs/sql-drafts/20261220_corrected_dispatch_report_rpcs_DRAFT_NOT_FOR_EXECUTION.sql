@@ -223,7 +223,9 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices c
         WHERE upper(btrim(c.invoice_no))=upper(btrim(d.invoice_no)))
     UNION ALL
-    SELECT l.qty, upper(btrim(l.state_name)), upper(btrim(l.district_name)),
+    SELECT l.qty,
+      upper(btrim(coalesce(nullif(dl.state_name,''),nullif(di.state_name,''),nullif(l.state_name,''),'UNMAPPED STATE'))),
+      upper(btrim(coalesce(nullif(dl.district_name,''),nullif(di.district_name,''),nullif(l.district_name,''),'UNMAPPED DISTRICT'))),
       upper(btrim(coalesce(dl.sales_channel,di.sales_channel,'')))
     FROM private.report_saved_lines l
     LEFT JOIN private.cement_dispatch_details dl ON dl.line_key=l.line_key
@@ -300,8 +302,22 @@ BEGIN
       AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices c
         WHERE upper(btrim(c.invoice_no))=upper(btrim(d.invoice_no)))
     UNION ALL
-    SELECT l.report_date,l.qty,coalesce(nullif(btrim(l.carrier_code),''),'Not Available'),'CEMENT'
+    SELECT l.report_date,l.qty,
+      coalesce(nullif(btrim(dl.transporter_name),''),nullif(btrim(di.transporter_name),''),
+        nullif(btrim(l.carrier_code),''),'Not Available'),'CEMENT'
     FROM private.report_saved_lines l
+    LEFT JOIN LATERAL (
+      SELECT d.invoice_no,d.transporter_name
+      FROM private.cement_dispatch_details d
+      WHERE d.line_key=l.line_key AND d.line_key<>''
+      ORDER BY d.updated_at DESC NULLS LAST LIMIT 1
+    ) dl ON true
+    LEFT JOIN LATERAL (
+      SELECT d.transporter_name
+      FROM private.cement_dispatch_details d
+      WHERE dl.invoice_no IS NULL AND d.invoice_no=l.source_ref
+      LIMIT 1
+    ) di ON true
     WHERE v_fy_start<DATE '2026-04-01'
       AND l.kind='invoiced' AND l.report_date BETWEEN v_fy_start AND p_date
       AND upper(btrim(l.product_code)) NOT IN ('CLN','CLINKER')
@@ -410,11 +426,23 @@ BEGIN
         WHERE upper(btrim(c.invoice_no))=upper(btrim(d.invoice_no)))
     UNION ALL
     SELECT l.product_code,coalesce(nullif(btrim(l.product_name),''),nullif(btrim(l.product_code),''),'Unknown Product'),
-      coalesce(nullif(btrim(l.state_name),''),'Not Available'),
-      coalesce(nullif(btrim(l.district_name),''),'Not Available'),
-      coalesce(nullif(btrim(l.carrier_code),''),'Not Available'),
+      coalesce(nullif(btrim(dl.state_name),''),nullif(btrim(di.state_name),''),nullif(btrim(l.state_name),''),'Not Available'),
+      coalesce(nullif(btrim(dl.district_name),''),nullif(btrim(di.district_name),''),nullif(btrim(l.district_name),''),'Not Available'),
+      coalesce(nullif(btrim(dl.transporter_name),''),nullif(btrim(di.transporter_name),''),nullif(btrim(l.carrier_code),''),'Not Available'),
       l.qty,'CEMENT'
     FROM private.report_saved_lines l
+    LEFT JOIN LATERAL (
+      SELECT d.invoice_no,d.transporter_name,d.state_name,d.district_name
+      FROM private.cement_dispatch_details d
+      WHERE d.line_key=l.line_key AND d.line_key<>''
+      ORDER BY d.updated_at DESC NULLS LAST LIMIT 1
+    ) dl ON true
+    LEFT JOIN LATERAL (
+      SELECT d.transporter_name,d.state_name,d.district_name
+      FROM private.cement_dispatch_details d
+      WHERE dl.invoice_no IS NULL AND d.invoice_no=l.source_ref
+      LIMIT 1
+    ) di ON true
     WHERE p_date<DATE '2026-04-01' AND l.kind='invoiced' AND l.report_date=p_date
       AND upper(btrim(l.product_code)) NOT IN ('CLN','CLINKER')
       AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices c
