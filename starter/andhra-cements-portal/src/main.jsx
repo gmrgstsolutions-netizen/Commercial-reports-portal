@@ -575,9 +575,13 @@ function App() {
   const isAdmin = profile?.role === "admin";
   const canUpload = isAdmin || ["uploader"].includes(profile?.role);
   const canUploadDispatch = isAdmin || ["dispatch_uploader","uploader"].includes(profile?.role);
+  // Upload navigation follows the selected report workspace and the backend-approved role.
+  // Packing Plant uploaders can reach the Uploads workspace for Attendance Upload;
+  // the remaining Packing Plant imports stay Admin-only in both UI and database RPCs.
   const canAccessUploads = isAdmin ||
     (reportType === "Dispatch Reports" && ["dispatch_uploader","uploader"].includes(profile?.role)) ||
-    (reportType === "Weighbridge Reports" && ["weighbridge_uploader","uploader"].includes(profile?.role));
+    (reportType === "Weighbridge Reports" && ["weighbridge_uploader","uploader"].includes(profile?.role)) ||
+    (reportType === "Packing Plant Reports" && profile?.role === "uploader");
   const stockRows = stockStatement?.rows ?? [];
   const totals = stockStatement?.totals ?? {};
   const filteredBagLedgerRows = bagLedgerTypeId ? bagLedgerRows.filter(r => r.bag_type_id === bagLedgerTypeId) : bagLedgerRows;
