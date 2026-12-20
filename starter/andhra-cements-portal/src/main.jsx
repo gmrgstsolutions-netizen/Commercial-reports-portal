@@ -303,9 +303,52 @@ function App() {
         const d=new Date(reportDate+"T00:00:00");
         args={p_fy_start:d.getMonth()>=3?d.getFullYear():d.getFullYear()-1};
       }
-      const {data,error:rpcError} = await supabase.rpc(selected.rpc,args);
+      const {data:rpcData,error:rpcError} = await supabase.rpc(selected.rpc,args);
       if (rpcError) throw rpcError;
-      setDispatchData(data ?? null);
+      let reportData=rpcData ?? null;
+      if (dispatchReportKey==="product_wise" && reportData) {
+        const [underLoading,uploadStatus]=await Promise.all([
+          supabase.rpc("get_product_wise_under_loading_summary",{p_date:reportDate}),
+          supabase.rpc("get_latest_data_upload_details")
+        ]);
+        const snapshot=underLoading.error?{}:(underLoading.data||{});
+        if (snapshot.snapshot_date===reportDate) {
+          const byProduct=new Map((snapshot.products||[]).map(row=>[
+            String(row.product_code||"").trim().toUpperCase(),row
+          ]));
+          const products=(reportData.products||[]).map(row=>{
+            const code=String(row.product_code||"").trim().toUpperCase();
+            const current=byProduct.get(code);
+            if(current)byProduct.delete(code);
+            return {
+              ...row,
+              under_loading_qty:Number(current?.under_loading_qty||0),
+              loading_truck_count:Number(current?.loading_truck_count||0),
+              carrier_codes:current?.carrier_codes||""
+            };
+          });
+          for(const [product_code,row] of byProduct) {
+            products.push({
+              product_code,on_date_qty:0,mtd_qty:0,ytd_qty:0,
+              under_loading_qty:Number(row.under_loading_qty||0),
+              loading_truck_count:Number(row.loading_truck_count||0),
+              carrier_codes:row.carrier_codes||""
+            });
+          }
+          reportData={
+            ...reportData,products,
+            under_loading_snapshot_date:snapshot.snapshot_date,
+            under_loading_uploaded_at:snapshot.snapshot_uploaded_at
+          };
+        }
+        reportData={
+          ...reportData,
+          dispatch_uploaded_at:uploadStatus.error?null:(uploadStatus.data?.dispatch_uploaded_at||null),
+          under_loading_source_pending:Boolean(underLoading.error),
+          dispatch_upload_status_pending:Boolean(uploadStatus.error)
+        };
+      }
+      setDispatchData(reportData);
     } catch(e) {
       setDispatchData(null);
       setDispatchError(e.message || "Unable to load this Dispatch report.");
