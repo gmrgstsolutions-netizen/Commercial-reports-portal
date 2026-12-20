@@ -13,7 +13,7 @@ async function sha256(file) {
   const bytes = await globalThis.crypto.subtle.digest("SHA-256", await file.arrayBuffer());
   return [...new Uint8Array(bytes)].map(x => x.toString(16).padStart(2, "0")).join("");
 }
-export default function ScrapSalesUpload({ supabase, isAdmin, onUploaded }) {
+export default function ScrapSalesUpload({ supabase, canUpload = false, onUploaded }) {
   const [file, setFile] = useState(null);
   const [rows, setRows] = useState([]);
   const [error, setError] = useState("");
@@ -204,12 +204,12 @@ export default function ScrapSalesUpload({ supabase, isAdmin, onUploaded }) {
     XLSX.writeFile(wb, "Scrap_V1_Import_Preview.xlsx");
   }
 
-  if (!isAdmin) {
-    return <div className="panel"><div className="panel-title"><h3>Scrap Sales upload</h3><span className="pill">Administrator only</span></div><p className="muted">Scrap Sales imports are restricted to an active administrator.</p></div>;
+  if (!canUpload) {
+    return <div className="panel"><div className="panel-title"><h3>Scrap Sales upload</h3><span className="pill">Admin and uploader</span></div><p className="muted">Scrap Sales imports are available to active administrators and uploaders.</p></div>;
   }
 
   return <div className="panel">
-    <div className="panel-title"><h3>Scrap Sales invoice upload</h3><span className="pill">Administrator · Cloud save</span></div>
+    <div className="panel-title"><h3>Scrap Sales invoice upload</h3><span className="pill">Authorised uploader · Cloud save</span></div>
     <p className="muted">Imports invoice-wise Scrap item lines. Duplicate key: Invoice No + Item Code. Re-uploading the same key updates that item line. Quantity precision is preserved; no UOM conversion is applied.</p>
     <label>Choose Scrap Sales File<input type="file" accept=".xls,.xlsx" onChange={e => readFile(e.target.files?.[0] || null)} /></label>
     {file && <p className="muted">Selected: {file.name}</p>}
