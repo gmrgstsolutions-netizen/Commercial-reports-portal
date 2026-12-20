@@ -4,7 +4,8 @@
 --
 -- Included:
 -- 1) Upload banner: compare report_uploads with the actual current-source
---    timestamps (cement, clinker, under-loading) before returning dispatch time.
+--    timestamps (cement, clinker, under-loading) before returning dispatch time;
+--    also expose the latest Scrap Sales source timestamp for the APK ticker.
 -- 2) Clinker customer report helper: current dedicated clinker rows plus
 --    legacy-only unmatched rows; same JSON contract as Android 2.1.9.
 -- 3) Packing-bag daily usage: derive post-18-Nov dispatch consumption directly
@@ -32,6 +33,7 @@ DECLARE
   v_cement_source timestamptz;
   v_clinker_source timestamptz;
   v_under_loading_source timestamptz;
+  v_scrap_source timestamptz;
   v_dispatch timestamptz;
   v_weighbridge timestamptz;
   v_latest timestamptz;
@@ -52,6 +54,8 @@ BEGIN
   FROM private.clinker_dispatch_invoices;
   SELECT max(uploaded_at) INTO v_under_loading_source
   FROM private.dispatch_under_loading_current;
+  SELECT max(uploaded_at) INTO v_scrap_source
+  FROM private.scrap_sales;
   SELECT max(uploaded_at) INTO v_weighbridge
   FROM private.weighbridge_upload_log;
 
@@ -76,6 +80,7 @@ BEGIN
     'uploaded_at',v_latest,
     'report_type',v_report_type,
     'dispatch_uploaded_at',v_dispatch,
+    'scrap_uploaded_at',v_scrap_source,
     'weighbridge_uploaded_at',v_weighbridge
   );
 END
