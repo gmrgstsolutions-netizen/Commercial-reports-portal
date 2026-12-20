@@ -1,0 +1,56 @@
+# Clinker customer-wise read-path audit — 20 December 2026
+
+Branch: `work/production-dispatch-read-path-audit`
+
+## Read-only Production comparison
+
+Report date: 20-Dec-2026. No function was replaced and no data was changed.
+
+| Metric | Existing live helper | Candidate hybrid read |
+|---|---:|---:|
+| On-date MT | 1,253.60 | 2,034.88 |
+| MTD MT | 30,375.98 | 32,183.62 |
+| FY YTD MT | 377,680.54 | 379,488.18 |
+| Customer rows | 5 | 5 |
+
+The candidate result was evaluated as a read-only SELECT using the SQL body from the candidate migration. The existing helper was also read directly. This is a comparison against the current Production data, not a user-session test of the public wrapper.
+
+## Candidate source composition
+
+For the same report date, the read-only source aggregation returned:
+
+| Source | On-date MT | MTD MT | FY YTD MT | Rows |
+|---|---:|---:|---:|---:|
+| Dedicated current Clinker invoices, excluding cancelled invoice numbers | 2,034.88 | 32,183.62 | 313,920.62 | 8,665 |
+| Legacy rows unmatched by invoice identity or normalized vehicle/date/quantity, excluding cancelled source refs | 0 | 0 | 65,567.56 | 1,818 |
+
+The candidate hybrid output is therefore the dedicated current source plus unmatched legacy history. The live helper is still based on legacy quantities, which explains why its date and MTD figures differ from the current dedicated source.
+
+## Additional hardening
+
+The candidate and draft SQL now suppress a legacy row if either:
+1. its normalized `source_ref` matches a dedicated Clinker `invoice_no`; or
+2. dispatch date, quantity and normalized vehicle key match.
+
+This avoids double counting where invoice identity is available but legacy vehicle/date/quantity details differ. The candidate SELECT passed PostgreSQL `EXPLAIN (COSTS OFF)` against the Production schema after this change. The read-only query planner used the dedicated invoice primary-key index for invoice matching.
+
+A separate heavier diagnostic attempting to classify every legacy row by match type hit the database statement timeout. It was not retried. No DML was executed.
+
+## Access and contract observations
+
+- `public.get_clinker_customer_report(date)` checks date access and requires an active admin or a viewer with `clinker_customer` report permission, then calls the private helper.
+- The public wrapper's JSON return type is `jsonb`; its expected payload includes `report_date`, `fy_start`, `uom`, `rows`, and `totals`.
+- A direct unauthenticated call to `public.get_latest_data_upload_details()` was rejected by its existing `Active report access required` guard. The portal must call it through the authenticated client session. This was an expected access-control response, not an RPC defect.
+- Authenticated viewer/admin end-to-end checks have not been run. No test account credentials were accessed.
+
+## Remaining validation before Production approval
+
+1. Run isolated fixture tests for invoice-key matches, vehicle-key matches, cancelled invoices, split-load customer allocation, and unmatched legacy retention.
+2. Compare full row-level JSON and totals for several report dates, including FY start, month boundary, and a pre-FY date.
+3. Test public wrapper access with an authorized admin and authorized viewer, plus a viewer without report permission.
+4. Confirm expected business treatment of the 65,567.56 MT unmatched legacy FY history with Commercial before deployment.
+5. Build the portal and run the authenticated UI integration checks.
+
+## Safety
+
+This audit used SELECT and EXPLAIN only. No Production function, table, row, grant, RLS policy, portal deployment, APK, Import Helper configuration, or Windows scheduled task was changed. The 30-minute Production Import Helper remains undisturbed. Staging remains paused.
