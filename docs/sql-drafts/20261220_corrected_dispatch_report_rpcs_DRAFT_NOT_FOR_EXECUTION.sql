@@ -272,9 +272,9 @@ BEGIN
 
   WITH base AS (
     SELECT d.qty,
-      upper(btrim(d.state_name)) AS state_name,
-      upper(btrim(d.district_name)) AS district_name,
-      upper(btrim(d.sales_channel)) AS sales_channel
+      coalesce(nullif(upper(btrim(d.state_name)),''),'UNMAPPED STATE') AS state_name,
+      coalesce(nullif(upper(btrim(d.district_name)),''),'UNMAPPED DISTRICT') AS district_name,
+      coalesce(nullif(upper(btrim(d.sales_channel)),''),'UNMAPPED CHANNEL') AS sales_channel
     FROM private.cement_dispatch_details d
     WHERE v_month >= DATE '2026-04-01'
       AND d.dispatch_date>=v_month AND d.dispatch_date<v_end
@@ -545,11 +545,21 @@ BEGIN
     UNION ALL
     SELECT d.product_code,
       coalesce(nullif(btrim(d.product_code),''),'Unknown Product'),
-      coalesce(nullif(btrim(d.state_name),''),'Not Available'),
-      coalesce(nullif(btrim(d.district_name),''),'Not Available'),
+      coalesce(nullif(btrim(d.state_name),''),nullif(btrim(legacy_meta.state_name),''),'Not Available'),
+      coalesce(nullif(btrim(d.district_name),''),nullif(btrim(legacy_meta.district_name),''),'Not Available'),
       coalesce(nullif(btrim(d.transporter_code),''),'Not Available'),
       d.qty,'CLINKER'
     FROM private.clinker_dispatch_invoices d
+    LEFT JOIN LATERAL (
+      SELECT l.state_name,l.district_name
+      FROM private.report_saved_lines l
+      WHERE l.kind='invoiced'
+        AND upper(btrim(l.product_code)) IN ('CLN','CLINKER')
+        AND l.report_date=d.dispatch_date AND l.qty=d.qty
+        AND regexp_replace(upper(coalesce(l.truck,'')),'[^A-Z0-9]','','g')
+          =regexp_replace(upper(coalesce(d.vehicle_no,'')),'[^A-Z0-9]','','g')
+      LIMIT 1
+    ) legacy_meta ON true
     WHERE p_date>=DATE '2026-04-01' AND d.dispatch_date=p_date
       AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices c
         WHERE upper(btrim(c.invoice_no))=upper(btrim(d.invoice_no)))
