@@ -3,9 +3,12 @@
 -- of Production definitions on 2026-12-20.
 --
 -- Source boundary:
---   Cement: use current cement_dispatch_details from 2026-04-01; retain the
---   legacy source for earlier periods. Preserve the existing historical
---   line-key enrichment where legacy records are read.
+--   Cement from 2026-04-01: use current cement_dispatch_details plus legacy
+--   rows unmatched by either nonblank line_key or normalized invoice number.
+--   Read-only validation found 35,056 of 35,059 FY rows match the current
+--   source exactly (30,053 by line_key and 5,003 by invoice); 3 legacy rows
+--   remain unmatched. No matched row had date/product/qty differences.
+--   Earlier periods remain legacy-only. Preserve legacy line-key enrichment.
 --   Clinker from 2026-04-01: combine current clinker_dispatch_invoices with
 --   legacy rows that do NOT match a current row by dispatch date, exact qty,
 --   and normalized vehicle number. The read-only comparison found 8,614
@@ -72,10 +75,19 @@ BEGIN
     UNION ALL
     SELECT l.report_date, upper(btrim(l.product_code)), l.qty
     FROM private.report_saved_lines l
-    WHERE p_fy_start < 2026
-      AND l.kind = 'invoiced'
+    WHERE l.kind = 'invoiced'
       AND l.report_date >= v_start AND l.report_date < v_end
       AND upper(btrim(l.product_code)) NOT IN ('CLN','CLINKER')
+      AND (
+        p_fy_start < 2026
+        OR (
+          NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
+            WHERE nullif(l.line_key,'') IS NOT NULL AND d.line_key=l.line_key)
+          AND NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
+            WHERE nullif(l.source_ref,'') IS NOT NULL
+              AND upper(btrim(d.invoice_no))=upper(btrim(l.source_ref)))
+        )
+      )
       AND NOT EXISTS (
         SELECT 1 FROM private.cancelled_dispatch_invoices c
         WHERE upper(btrim(c.invoice_no)) = upper(btrim(coalesce(l.source_ref,'')))
@@ -185,9 +197,19 @@ BEGIN
       UNION ALL
       SELECT l.report_date, upper(btrim(l.product_code)), l.qty
       FROM private.report_saved_lines l
-      WHERE p_fy_start < 2026 AND l.kind='invoiced'
+      WHERE l.kind='invoiced'
         AND l.report_date>=v_start AND l.report_date<v_end
         AND upper(btrim(l.product_code)) NOT IN ('CLN','CLINKER')
+        AND (
+          p_fy_start<2026
+          OR (
+            NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
+              WHERE nullif(l.line_key,'') IS NOT NULL AND d.line_key=l.line_key)
+            AND NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
+              WHERE nullif(l.source_ref,'') IS NOT NULL
+                AND upper(btrim(d.invoice_no))=upper(btrim(l.source_ref)))
+          )
+        )
         AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices c
           WHERE upper(btrim(c.invoice_no))=upper(btrim(coalesce(l.source_ref,''))))
       UNION ALL
@@ -266,9 +288,18 @@ BEGIN
     LEFT JOIN private.cement_dispatch_details dl ON dl.line_key=l.line_key
     LEFT JOIN private.cement_dispatch_details di
       ON di.invoice_no=l.source_ref AND dl.invoice_no IS NULL
-    WHERE v_month < DATE '2026-04-01'
-      AND l.kind='invoiced' AND l.report_date>=v_month AND l.report_date<v_end
+    WHERE l.kind='invoiced' AND l.report_date>=v_month AND l.report_date<v_end
       AND upper(btrim(l.product_code)) NOT IN ('CLN','CLINKER')
+      AND (
+        v_month<DATE '2026-04-01'
+        OR (
+          NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
+            WHERE nullif(l.line_key,'') IS NOT NULL AND d.line_key=l.line_key)
+          AND NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
+            WHERE nullif(l.source_ref,'') IS NOT NULL
+              AND upper(btrim(d.invoice_no))=upper(btrim(l.source_ref)))
+        )
+      )
       AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices c
         WHERE upper(btrim(c.invoice_no))=upper(btrim(coalesce(l.source_ref,''))))
   ),
@@ -353,9 +384,18 @@ BEGIN
       WHERE dl.invoice_no IS NULL AND d.invoice_no=l.source_ref
       LIMIT 1
     ) di ON true
-    WHERE v_fy_start<DATE '2026-04-01'
-      AND l.kind='invoiced' AND l.report_date BETWEEN v_fy_start AND p_date
+    WHERE l.kind='invoiced' AND l.report_date BETWEEN v_fy_start AND p_date
       AND upper(btrim(l.product_code)) NOT IN ('CLN','CLINKER')
+      AND (
+        v_fy_start<DATE '2026-04-01'
+        OR (
+          NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
+            WHERE nullif(l.line_key,'') IS NOT NULL AND d.line_key=l.line_key)
+          AND NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
+            WHERE nullif(l.source_ref,'') IS NOT NULL
+              AND upper(btrim(d.invoice_no))=upper(btrim(l.source_ref)))
+        )
+      )
       AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices c
         WHERE upper(btrim(c.invoice_no))=upper(btrim(coalesce(l.source_ref,''))))
   ),
@@ -486,8 +526,18 @@ BEGIN
       WHERE dl.invoice_no IS NULL AND d.invoice_no=l.source_ref
       LIMIT 1
     ) di ON true
-    WHERE p_date<DATE '2026-04-01' AND l.kind='invoiced' AND l.report_date=p_date
+    WHERE l.kind='invoiced' AND l.report_date=p_date
       AND upper(btrim(l.product_code)) NOT IN ('CLN','CLINKER')
+      AND (
+        p_date<DATE '2026-04-01'
+        OR (
+          NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
+            WHERE nullif(l.line_key,'') IS NOT NULL AND d.line_key=l.line_key)
+          AND NOT EXISTS (SELECT 1 FROM private.cement_dispatch_details d
+            WHERE nullif(l.source_ref,'') IS NOT NULL
+              AND upper(btrim(d.invoice_no))=upper(btrim(l.source_ref)))
+        )
+      )
       AND NOT EXISTS (SELECT 1 FROM private.cancelled_dispatch_invoices c
         WHERE upper(btrim(c.invoice_no))=upper(btrim(coalesce(l.source_ref,''))))
     UNION ALL
