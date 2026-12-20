@@ -114,14 +114,13 @@ lines AS (
   -- Retain the existing historical customer resolution for dates before
   -- the dedicated current clinker source began.
   SELECT s.report_date,s.qty,
-    coalesce(nullif(btrim(s.customer_name),''),nullif(btrim(d.customer_name),''),
-      exact_match.customer_name,split_match.customer_name,'Customer unspecified')
+    coalesce(nullif(btrim(s.customer_name),''),exact_match.customer_name,
+      split_match.customer_name,'Customer unspecified')
   FROM private.report_saved_lines s
   CROSS JOIN bounds b
-  LEFT JOIN private.clinker_dispatch_invoices d
-    ON d.dispatch_date=s.report_date AND d.qty=s.qty
-   AND regexp_replace(upper(coalesce(d.vehicle_no,'')),'[^A-Z0-9]','','g')
-     =regexp_replace(upper(coalesce(s.truck,'')),'[^A-Z0-9]','','g')
+  -- Resolve against the dedicated source with scalar lateral aggregates.
+  -- A direct row join here can multiply a legacy row when several current
+  -- invoices share the same vehicle/date/quantity key.
   LEFT JOIN LATERAL (
     SELECT CASE WHEN count(DISTINCT upper(btrim(x.customer_name)))=1
       THEN min(btrim(x.customer_name)) ELSE NULL END AS customer_name
