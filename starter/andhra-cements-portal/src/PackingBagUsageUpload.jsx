@@ -32,7 +32,7 @@ const bagAliases={
   OPC_GREY:["opcgrey","opcgray","opcgreybags","opcgraybags"],
   PPC_GREY:["ppcgrey","ppcgray","ppcgreybags","ppcgraybags"]
 };
-export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploaded}) {
+export default function PackingBagUsageUpload({supabase,bagTypes,canUpload=false,onUploaded}) {
   const [file,setFile]=useState(null),[workbook,setWorkbook]=useState(null),[sheet,setSheet]=useState("");
   const [rows,setRows]=useState([]),[headers,setHeaders]=useState([]);
   const [map,setMap]=useState({date:"",bag:"",consumption:"",damages:"",remarks:""});
@@ -103,7 +103,7 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
   const invalid=mapped.filter(r=>r.errors.length).length+duplicateCount;
   const errorSummary=useMemo(()=>{const counts={};for(const r of mapped)for(const e of r.errors)counts[e]=(counts[e]||0)+1;return counts;},[mapped]);
   async function submit() {
-    if(!isAdmin){setError("Only an administrator can upload consumption and damages.");return;}
+    if(!canUpload){setError("An active administrator or uploader account is required.");return;}
     if(!mapped.length||invalid){setError("Correct all validation errors and duplicate bag-type/date rows before upload.");return;}
     setBusy(true);setError("");setMessage("");
     try {
@@ -115,7 +115,7 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
     } catch(e){setError(e.message||"Upload failed.");}
     finally{setBusy(false);}
   }
-  if(!isAdmin) return <section><div className="panel"><h3>Administrator access required</h3><p className="muted">Consumption and damages uploads are restricted to the administrator.</p></div></section>;
+  if(!canUpload) return <section><div className="panel"><h3>Upload access required</h3><p className="muted">An active administrator or uploader account is required to upload consumption and damages.</p></div></section>;
   return <section>
     <div className="section-head"><div><span className="eyebrow">PACKING BAGS · FY 2026–27</span><h1>Upload Consumption &amp; Damages</h1><p className="muted">Upload date-wise quantities for all bag types from 01-Apr-2026 onwards.</p></div></div>
     <div className="panel">
