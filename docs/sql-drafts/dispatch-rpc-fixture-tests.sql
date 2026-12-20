@@ -121,7 +121,7 @@ END $$;
 
 -- Test D: Legacy cement metadata enrichment must not cross dispatch dates or
 -- source classes. Only the exact same-date cement row may be used.
-DO $
+DO $fixture$
 DECLARE line_matches integer; invoice_matches integer;
 BEGIN
   WITH legacy AS (
@@ -162,6 +162,21 @@ BEGIN
     RAISE EXCEPTION 'Cement metadata date/class test failed: line %, invoice %',
       line_matches,invoice_matches;
   END IF;
-END $;
+END $fixture$;
+
+-- Test E: Trade legacy metadata trims and normalizes dimensions. Whitespace-only
+-- state becomes UNMAPPED STATE, while padded district/channel values normalize.
+DO $fixture$
+DECLARE resolved_state text; resolved_district text; resolved_channel text;
+BEGIN
+  SELECT coalesce(nullif(upper(btrim(state_name)),''),'UNMAPPED STATE'),
+         coalesce(nullif(upper(btrim(district_name)),''),'UNMAPPED DISTRICT'),
+         coalesce(nullif(upper(btrim(sales_channel)),''),'UNMAPPED CHANNEL')
+  INTO resolved_state,resolved_district,resolved_channel
+  FROM (VALUES ('   '::text,' west '::text,' dlr '::text)) v(state_name,district_name,sales_channel);
+  IF resolved_state<>'UNMAPPED STATE' OR resolved_district<>'WEST' OR resolved_channel<>'DLR' THEN
+    RAISE EXCEPTION 'Trade dimension normalization test failed: %, %, %', resolved_state,resolved_district,resolved_channel;
+  END IF;
+END $fixture$;
 
 ROLLBACK;
