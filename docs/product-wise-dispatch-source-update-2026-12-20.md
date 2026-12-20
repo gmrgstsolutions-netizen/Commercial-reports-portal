@@ -20,6 +20,7 @@ Branch: `work/production-dispatch-read-path-audit`
 - `aa83bfc9ca179254f51e97a39ddaef7daf97a183` primary portal `loadDispatch()` integration (the earlier loader integration was not on the main report-rendering path).
 - `0f05a21b660a3172dd2b8c8b6320039d06e1d714` explicit upload-status fallback warning.
 - `8d1b171e8fd0a041481a74025b5103e4461bd549` removed a potentially multiplying direct join from the Clinker hybrid SQL draft.
+- `b065906b0e570426b2c45809e824ae249d67f73f` updated this audit record.
 
 ## Production deployment dependencies
 The UI calls `public.get_product_wise_under_loading_summary(date)`, whose SQL definition is in `docs/sql-drafts/20261220_product_wise_underloading_current_snapshot_DRAFT_NOT_FOR_EXECUTION.sql`. This RPC is not applied to Production. Until separately approved and applied, the report will show dispatch quantities and current timestamp, but Under-Loading columns remain unavailable through this new path.
@@ -36,7 +37,7 @@ No Clinker helper SQL was applied. The live helper remains legacy-quantity-based
 - authenticated admin/viewer permission behaviour and unchanged JSON response shape.
 
 ## Validation status
-Source changes were reviewed against the exact Under-Loading draft JSON contract (`snapshot_date`, `snapshot_uploaded_at`, `products[]`) and the existing ProductWise renderer contract (`under_loading_qty`, `loading_truck_count`). The main report-rendering path was checked and corrected to use the merge; the earlier integration was in a separate loader and did not cover the primary App `loadDispatch()` path. The portal package exposes `vite build` only. A local build could not be run because this environment has no GitHub network access; the existing GitHub build workflows are not configured to trigger on this working branch, and no workflow run was available for the latest commit. Build status therefore remains unverified.
+Source changes were reviewed against the exact Under-Loading draft JSON contract (`snapshot_date`, `snapshot_uploaded_at`, `products[]`) and the existing ProductWise renderer contract (`under_loading_qty`, `loading_truck_count`). The main report-rendering path was checked and corrected to use the merge; the earlier integration was in a separate loader and did not cover the primary App `loadDispatch()` path. The portal package exposes `vite build` only. A local build could not be run because this environment has no GitHub network access; the existing GitHub build workflows are not configured to trigger on this working branch, and no workflow run was available for the latest commit. Build status therefore remains unverified. The Clinker hybrid SELECT body was separately submitted to Production as `EXPLAIN (COSTS OFF)` only; PostgreSQL parsed and planned it successfully, with no data execution or database mutation. This validates SQL syntax/planning against the live schema, not correctness of returned report totals. No fixture DML, function replacement, grant, or deployment was run.
 
 ## Safety
 No Production function, table, data, grant, RLS policy, portal deployment, APK, Import Helper configuration, or Windows scheduled task was changed. The 30-minute Production Import Helper remains undisturbed. Staging remains paused.
