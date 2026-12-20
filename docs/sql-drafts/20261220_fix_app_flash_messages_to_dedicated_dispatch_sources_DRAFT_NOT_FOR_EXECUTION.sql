@@ -1,3 +1,8 @@
+-- STATUS UPDATE: This draft has now been applied to Production with explicit user approval.
+-- Applied migration: 20261220162224_update_app_flash_messages_to_live_dispatch_sources
+-- Versioned applied source: supabase/migrations/20261220162224_update_app_flash_messages_to_live_dispatch_sources.sql
+-- Production change record: docs/production-changes/2026-12-20-app-flash-dispatch-source-rpc.md
+-- Do not execute this draft again; use the applied migration as the canonical record.
 -- DRAFT ONLY — DO NOT EXECUTE ON PRODUCTION WITHOUT EXPLICIT APPROVAL.
 -- Corrects automatic Android flash banners to use dedicated live dispatch source tables.
 -- Preserves the existing function signature, auth check, targets, priorities, styles,
