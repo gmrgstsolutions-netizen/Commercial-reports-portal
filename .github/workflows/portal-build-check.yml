@@ -9,7 +9,7 @@ on:
       - ".github/workflows/portal-build-check.yml"
   pull_request:
     branches:
-      - main
+      - work/production-dispatch-read-path-audit
     paths:
       - "starter/andhra-cements-portal/**"
       - ".github/workflows/portal-build-check.yml"
