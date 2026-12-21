@@ -91,8 +91,10 @@ export async function downloadRenderedReportExcel({
   ws.getCell(2, 1).alignment = { horizontal: "center", vertical: "middle" };
   ws.getRow(2).height = 23;
 
+  const visibleMeta = clean(root.querySelector(".cr-report-title")?.innerText || root.querySelector(".panel-title .pill")?.innerText || "");
+  const reportMeta = [subtitle, visibleMeta].filter(Boolean).join(" · ");
   ws.mergeCells(3, 1, 3, maxColumns);
-  ws.getCell(3, 1).value = subtitle;
+  ws.getCell(3, 1).value = reportMeta;
   ws.getCell(3, 1).font = { name: "Aptos", size: 9, color: { argb: "FF475569" } };
   ws.getCell(3, 1).alignment = { horizontal: "center", vertical: "middle" };
   ws.getRow(3).height = 18;
