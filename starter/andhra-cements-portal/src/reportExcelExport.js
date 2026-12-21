@@ -6,11 +6,12 @@ const clean = value => String(value ?? "").replace(/\u00a0/g, " ").replace(/\s+/
 function readCell(cell) {
   const text = clean(cell?.innerText ?? cell?.textContent ?? "");
   if (!text || text === "—" || text === "-") return text === "—" ? "" : text;
+  // Only cells explicitly marked numeric by the report layout become numbers.
+  // Invoice numbers, Pass Nos., vehicle identifiers and other digit-only keys
+  // must remain text so leading zeroes and exact identifiers are preserved.
+  if (!cell?.classList?.contains("num")) return text;
   const numeric = text.replace(/,/g, "").replace(/%$/, "");
-  if (/^-?\d+(\.\d+)?$/.test(numeric)) {
-    const value = Number(numeric);
-    return text.endsWith("%") ? text : value;
-  }
+  if (/^-?\d+(\.\d+)?$/.test(numeric) && !text.endsWith("%")) return Number(numeric);
   return text;
 }
 
