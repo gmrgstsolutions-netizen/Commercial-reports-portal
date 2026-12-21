@@ -54,7 +54,7 @@ export default function AdminUploadCentre({ supabase, profile, session, bagTypes
     <div className="section-head">
       <div>
         <span className="eyebrow">ADMIN UPLOAD CENTRE</span>
-        <h1>Dispatch & Weighbridge Uploads</h1>
+        <h1>Commercial Reports Upload Centre</h1>
         <p className="muted">All supported report upload workflows are available here. Existing workbook validation, access controls and complete-snapshot safeguards remain in force.</p>
       </div>
     </div>
