@@ -34,7 +34,8 @@ function addDomRow(ws, cells, rowIndex, maxColumns, style) {
     if (style.fill) target.fill = { type: "pattern", pattern: "solid", fgColor: { argb: style.fill } };
     if (style.font) target.font = style.font;
     target.border = style.border;
-    target.alignment = { vertical: "middle", horizontal: typeof target.value === "number" ? "right" : "left", wrapText: true };
+    // Preserve the source cell's alignment, including right-aligned percentage
+    // and other numeric display strings that intentionally remain text.
     if (typeof target.value === "number") target.numFmt = "#,##0.00;[Red](#,##0.00);-";
   }
 }
@@ -149,7 +150,10 @@ export async function downloadRenderedReportExcel({
       ws.getRow(rowIndex).height = 20;
       rowIndex++;
     }
-    if (headRows.length) {
+    // Excel supports one worksheet-level AutoFilter. Apply it only when the
+    // export contains a single table; combining several differently-shaped
+    // report sections into one filter range produces misleading filters.
+    if (tables.length === 1 && headRows.length) {
       ws.autoFilter = { from: { row: lastHeaderRow, column: 1 }, to: { row: Math.max(lastHeaderRow, rowIndex - 1), column: maxColumns } };
     }
     rowIndex += 1;
