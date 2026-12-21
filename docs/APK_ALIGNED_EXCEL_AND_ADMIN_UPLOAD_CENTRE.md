@@ -41,6 +41,7 @@ Completed Weighbridge imports remain read-only in the current portal. The existi
 The workbook includes:
 - Andhra Cements Limited · Dachepalli heading and report title/date metadata.
 - The visible report table headings and column order.
+- Numeric formatting is applied only to cells marked numeric by the report layout; digit-only invoice numbers, Pass Nos. and vehicle identifiers remain text, preserving leading zeroes.
 - Section/group headings, merged cells and visible total rows.
 - Dark-blue column headers, alternating body rows, highlighted totals, borders and numeric formatting.
 - Landscape print setup, fit-to-width, and frozen heading rows.
