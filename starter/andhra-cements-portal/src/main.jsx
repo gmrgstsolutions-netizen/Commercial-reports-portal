@@ -706,7 +706,7 @@ function App() {
     {previewReadOnly && <div className="alert warning" role="status">PREVIEW MODE · READ ONLY — Report viewing and workbook validation are available. All database writes and uploads are blocked in this environment.</div>}
     <aside className="sidebar"><div className="side-brand"><img className="side-logo" src={`data:image/png;base64,${logoBase64.trim()}`} alt="Andhra Cements logo"/><div><b>ANDHRA CEMENTS</b><small>COMMERCIAL OPERATIONS</small></div></div>
       <div className="nav-label">WORKSPACE</div>
-      {canAccessUploads && <button className={mainSection==="Uploads"?"nav active":"nav"} onClick={()=>{setMainSection("Uploads");setUploadTab("Primary Upload");}}><UploadCloud size={17}/>Uploads</button>}
+      {canAccessUploads && <button className={mainSection==="Uploads"?"nav active":"nav"} onClick={()=>{setMainSection("Uploads");setUploadTab("Primary Upload");if(isAdmin)loadData();}}><UploadCloud size={17}/>Uploads</button>}
       <button className={mainSection==="Reports"?"nav active":"nav"} onClick={()=>{setMainSection("Reports");setTab("Integrated Reports");}}><LayoutDashboard size={17}/>Reports</button>
       {isAdmin && <button className={mainSection==="All Reports"?"nav active":"nav"} onClick={()=>setMainSection("All Reports")}><LayoutDashboard size={17}/>All Reports</button>}
       {isAdmin && <button className={mainSection==="Master Data"?"nav active":"nav"} onClick={()=>{setMainSection("Master Data");setMasterTab("Employee Master");}}><ShieldCheck size={17}/>Master Data</button>}
