@@ -14,7 +14,7 @@ const categories = [
   { value: "packing", label: "Packing Plant & Other Uploads" }
 ];
 
-export default function AdminUploadCentre({ supabase, profile, session, bagTypes, onUploaded }) {
+export default function AdminUploadCentre({ supabase, profile, session, bagTypes, onUploaded, readOnly = false }) {
   const [category, setCategory] = useState("dispatch");
   const [upload, setUpload] = useState("combined");
 
@@ -74,7 +74,7 @@ export default function AdminUploadCentre({ supabase, profile, session, bagTypes
     </div>
 
     {category === "dispatch" && upload === "combined" &&
-      <CombinedDispatchUpload supabase={supabase} onUploaded={refresh} />}
+      <CombinedDispatchUpload supabase={supabase} onUploaded={refresh} readOnly={readOnly} />}
     {category === "dispatch" && upload === "cancelled" &&
       <CancelledInvoicesUpload supabase={supabase} isAdmin={true} onUploaded={refresh} />}
 
