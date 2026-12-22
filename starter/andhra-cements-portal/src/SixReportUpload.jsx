@@ -46,24 +46,29 @@ async function parseCancelled(file){
 }
 async function parseScrap(file){
  const mod=await import("xlsx"),X=mod.default??mod,wb=X.read(await file.arrayBuffer(),{type:"array",cellDates:true});
+ const headerKey=v=>norm(clean(v).replace(/^\\s*(?:utility|utitlity)\\s*:?\\s*/i,""));
  let matrix=null,headerIndex=-1,sheet="";
- for(const name of wb.SheetNames){const candidate=X.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true});const idx=candidate.findIndex(row=>{const h=row.map(norm),has=(...names)=>names.some(n=>h.includes(norm(n)));return has("InvNo","InvoiceNo","InvoiceNumber","Invoice")&&has("InvoiceDate","BillDate","Date")&&has("ItemCode","Item","MaterialCode")&&has("Quantity","Qty");});if(idx>=0){matrix=candidate;headerIndex=idx;sheet=name;break;}}
+ const aliases={invoice:["InvNo","InvoiceNo","Invoice Number","Inv Number"],date:["InvoiceDate","Invoice Date","InvDate","Inv Date","Dispatchdate","Dispatch Date"],item:["ItemCode","Item Code","ProductCode"],quantity:["Quantity","Qty"]};
+ for(const name of wb.SheetNames){
+  const candidate=X.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true});
+  const idx=candidate.findIndex(row=>{const h=row.map(headerKey);return Object.values(aliases).every(list=>list.some(alias=>h.includes(headerKey(alias))));});
+  if(idx>=0){matrix=candidate;headerIndex=idx;sheet=name;break;}
+ }
  if(!matrix)throw new Error("Scrap Sales: required Invoice No, Invoice Date, Item Code and Quantity headings were not found.");
- const rawHeaders=matrix[headerIndex].map(clean),headers=rawHeaders.map(norm);
- const dupHeaders=rawHeaders.filter((h,i)=>h&&headers.indexOf(norm(h))!==i);if(dupHeaders.length)throw new Error("Scrap Sales: duplicate source headings "+[...new Set(dupHeaders)].join(", "));
- const ix=(...names)=>{for(const name of names){const j=headers.indexOf(norm(name));if(j>=0)return j;}return -1;};
- const columns={invoice:ix("InvNo","InvoiceNo","InvoiceNumber","Invoice"),date:ix("InvoiceDate","BillDate","Date"),item:ix("ItemCode","Item","MaterialCode"),customerCode:ix("CustomerCode","PartyCode"),customerName:ix("CustomerName","PartyName","Customer"),vehicle:ix("VehicleNo","VehicleNumber","TruckNo","TruckNumber"),destination:ix("DestinationName","Destination","City"),mandal:ix("MandalName","Mandal"),district:ix("DistrictName","District"),state:ix("StateName","State"),channel:ix("SalesChannel","Channel"),warehouse:ix("Warehouse","Warehosue","Godown"),quantity:ix("Quantity","Qty"),basic:ix("BasicValue","BasicAmount","TaxableValue"),cgst:ix("CGST","CGSTAmount"),sgst:ix("SGST","SGSTAmount"),igst:ix("IGST","IGSTAmount"),tax:ix("Tax","TotalTax","GST"),total:ix("Totalvalue","TotalValue","InvoiceValue","TotalAmount")};
- const get=(row,key)=>columns[key]<0?"":row[columns[key]]??"",seen=new Set(),rows=[];
+ const headers=matrix[headerIndex].map(clean),h=headers.map(headerKey),ix=(...names)=>{for(const name of names){const j=h.indexOf(headerKey(name));if(j>=0)return j;}return -1;};
+ const col={invoice:ix(...aliases.invoice),date:ix(...aliases.date),item:ix(...aliases.item),customerCode:ix("CustomerCode","Customer Code","PartyCode"),customerName:ix("CustomerName","Customer Name","PartyName","Customer"),vehicle:ix("VehicleNo","Vehicle No","VehicleNumber","TruckNo","Truck No","TruckNumber"),destination:ix("Destinationname","Destination Name","Destination","City"),mandal:ix("Mandalname","Mandal Name","Mandal"),district:ix("Districtname","District Name","District"),state:ix("StateName","State Name","State"),channel:ix("Saleschannel","Sales Channel","Channel"),warehouse:ix("Warehouse","Warehosue","Godown"),quantity:ix(...aliases.quantity),basic:ix("BasicValue","Basic Value","BasicAmount","TaxableValue","Taxable Value"),cgst:ix("CGST","CGSTAmount"),sgst:ix("SGST","SGSTAmount"),igst:ix("IGST","IGSTAmount"),tax:ix("Tax","TotalTax","Total Tax","GST"),total:ix("TotalValue","Total Value","InvoiceAmount","Invoice Amount","InvoiceValue","TotalAmount"),lineKey:ix("LineKey","Line Key")};
+ const get=(row,key)=>col[key]<0?"":row[col[key]]??"",seen=new Set(),rows=[];
  for(let i=headerIndex+1;i<matrix.length;i++){
   const source=matrix[i];if(!source.some(v=>clean(v)))continue;
   const invoice=clean(get(source,"invoice")).toUpperCase(),invoiceDate=toISODate(get(source,"date")),itemCode=clean(get(source,"item")).toUpperCase(),quantity=num(get(source,"quantity"));
   if(!invoice&&!invoiceDate&&!itemCode)continue;
-  const issues=[];if(!invoice)issues.push("Invoice number missing");if(!invoiceDate)issues.push("Invalid invoice date");if(!itemCode)issues.push("Item code missing");if(quantity===null||quantity<0)issues.push("Invalid quantity");
-  for(const field of ["basic","cgst","sgst","igst","tax","total"]){const raw=get(source,field);if(clean(raw)&&num(raw)===null)issues.push("Invalid "+field+" value");}
-  const key=invoice&&itemCode?invoice+"|"+itemCode:"",duplicate=Boolean(key&&seen.has(key));if(key)seen.add(key);
-  rows.push({line_key:"scrap:"+key,invoice_no:invoice,invoice_date:invoiceDate,item_code:itemCode,customer_code:clean(get(source,"customerCode")),customer_name:clean(get(source,"customerName")),vehicle_no:clean(get(source,"vehicle")),destination_name:clean(get(source,"destination")),mandal_name:clean(get(source,"mandal")),district_name:clean(get(source,"district")),state_name:clean(get(source,"state")),sales_channel:clean(get(source,"channel")),warehouse:clean(get(source,"warehouse")),quantity,basic_value:num(get(source,"basic"))??0,cgst:num(get(source,"cgst"))??0,sgst:num(get(source,"sgst"))??0,igst:num(get(source,"igst"))??0,tax:num(get(source,"tax"))??0,total_value:num(get(source,"total"))??0,_row:i+1,_source:Object.fromEntries(rawHeaders.map((header,index)=>[header,source[index]??""])),_issues:issues,_duplicate:duplicate});
+  const issues=[];if(!invoice)issues.push("Invoice number missing");if(!invoiceDate)issues.push("Invalid invoice date");if(!itemCode)issues.push("Item code missing");if(quantity===null)issues.push("Invalid quantity");
+  const optional=(key,name)=>{const raw=get(source,key);if(!clean(raw))return 0;const value=num(raw);if(value===null)issues.push("Invalid "+name+" value");return value??0;};
+  const key=invoice+"|"+itemCode,duplicate=Boolean(invoice&&itemCode&&seen.has(key));if(invoice&&itemCode)seen.add(key);
+  const sourcePayload=Object.fromEntries(headers.map((header,index)=>[header,source[index]??""]).filter(([header])=>header));
+  rows.push({line_key:clean(get(source,"lineKey"))||"scrap:"+key,invoice_no:invoice,invoice_date:invoiceDate,item_code:itemCode,customer_code:clean(get(source,"customerCode")),customer_name:clean(get(source,"customerName")),vehicle_no:clean(get(source,"vehicle")),destination_name:clean(get(source,"destination")),mandal_name:clean(get(source,"mandal")),district_name:clean(get(source,"district")),state_name:clean(get(source,"state")),sales_channel:clean(get(source,"channel")),warehouse:clean(get(source,"warehouse")),quantity,basic_value:optional("basic","basic"),cgst:optional("cgst","CGST"),sgst:optional("sgst","SGST"),igst:optional("igst","IGST"),tax:optional("tax","tax"),total_value:optional("total","total value"),_row:i+1,_source:sourcePayload,_issues:issues,_duplicate:duplicate});
  }
- return {file,kind:"scrap",sheet,headers:rawHeaders,rows};
+ return {file,kind:"scrap",sheet,headers,rows};
 }
 const dispatchKinds=[["cement","Cement Dispatch"],["clinker","Clinker Dispatch"],["under_loading","Under Loading / Packslip Details"],["trade_non_trade","Trade / Non-Trade details"]];
 const allKinds=[...dispatchKinds,["cancelled","Cancelled Invoices"],["scrap","Scrap Sales"]];
