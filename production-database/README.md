@@ -14,7 +14,7 @@
 | `20261222044532` | `packing_bag_usage_indexed_cancellation_and_white_to_grey_allocation_20261222` | Final function source snapshot below |
 | `20261222045034` | `packing_bag_usage_indexed_source_joins_20261222` | Final function source snapshot below |
 
-Final Packing Bag function definitions are preserved in [the canonical SQL snapshot](snapshots/20261222_packing_bag_final_functions.sql). It contains the current definitions of `private.packing_bag_usage_daily`, `public.get_packing_bag_ledger`, and `public.get_packing_bag_stock_statement`.
+Final Packing Bag function definitions are preserved in [the canonical SQL snapshot](snapshots/20261222_packing_bag_final_functions.sql). It contains the current definitions of `private.packing_bag_usage_daily`, `public.get_packing_bag_ledger`, and `public.get_packing_bag_stock_statement`. Final private permission/cancellation helpers are preserved in [the helper snapshot](snapshots/20261222_private_report_helpers_final.sql).
 
 ## Implemented behavior
 
