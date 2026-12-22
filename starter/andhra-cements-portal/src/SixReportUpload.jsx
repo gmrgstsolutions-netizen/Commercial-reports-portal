@@ -68,7 +68,7 @@ async function parseScrap(file){
   const title=candidate.slice(0,50).some(row=>row.map(clean).join(" ").replace(/^\s*(?:utility|utitlity)\s*:?\s*/i,"").toLowerCase().includes("reporttype")&&row.map(clean).join(" ").toLowerCase().includes("scrap")&&row.map(clean).join(" ").toLowerCase().includes("invoice wise gst"));
   const idx=candidate.findIndex(row=>{
    const h=row.map(headerKey);
-   return Object.entries(aliases).every(([key,names])=>has(h,names));
+   return ["invoice","date","item","quantity","customerCode","vehicle","warehouse","basic","gst","total"].every(key=>has(h,aliases[key]));
   });
   if(idx>=0&&title){matrix=candidate;headerIndex=idx;sheet=name;reportTitleFound=true;break;}
  }
