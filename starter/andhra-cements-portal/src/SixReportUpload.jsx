@@ -1,4 +1,4 @@
-import React,{useMemo,useState} from "react";
+import React,{useState} from "react";
 import {readDispatchWorkbook} from "./CombinedDispatchUpload.jsx";
 import {toISODate} from "./dispatch/isoDate.js";
 
@@ -16,15 +16,6 @@ function parseERPDate(v){
  if(valid(a,b))return year+"-"+pad(a)+"-"+pad(b);
  return "";
 }
-function cancellationDate(v){
- if(v instanceof Date&&!Number.isNaN(v.getTime()))return [v.getFullYear(),pad(v.getMonth()+1),pad(v.getDate())].join("-");
- if(typeof v==="number"&&v>0){const d=new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000);return d.toISOString().slice(0,10);}
- const s=clean(v);let m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
- if(!m)m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
- if(!m)return "";
- const y=Number(m[1].length===4?m[1]:m[3]),mo=Number(m[1].length===4?m[2]:m[2]),d=Number(m[1].length===4?m[3]:m[1]);
- const date=new Date(Date.UTC(y,mo-1,d));return date.getUTCFullYear()===y&&date.getUTCMonth()+1===mo&&date.getUTCDate()===d?y+"-"+pad(mo)+"-"+pad(d):"";
-}
 async function sha256(file){
  if(!globalThis.crypto?.subtle)throw new Error("Secure SHA-256 is unavailable in this browser.");
  const bytes=await globalThis.crypto.subtle.digest("SHA-256",await file.arrayBuffer());
@@ -40,7 +31,8 @@ async function parseCancelled(file){
   if(idx>=0){matrix=candidate;headerIndex=idx;sheet=name;break;}
  }
  if(!matrix)throw new Error("Cancelled Invoices: expected cancellation-specific InvoiceType, invoice number and invoice date headings were not found. An ordinary Dispatch workbook (InvNo / Dispatchdate) is not a cancellation list and is rejected.");
- const headers=matrix[headerIndex].map(clean),h=headers.map(headerKey),ix=(...names)=>{for(const name of names){const j=h.indexOf(headerKey(name));if(j>=0)return j;}return -1;};
+ const headers=matrix[headerIndex].map(clean),h=headers.map(headerKey),duplicates=headers.filter((value,index)=>value&&h.indexOf(headerKey(value))!==index);if(duplicates.length)throw new Error("Cancelled Invoices: duplicate column headings "+[...new Set(duplicates)].join(", "));
+ const ix=(...names)=>{for(const name of names){const j=h.indexOf(headerKey(name));if(j>=0)return j;}return -1;};
  const noIndex=ix("Invoiceno","Invoice No","Invoice Number","InvNo","Inv Number"),dateIndex=ix("Invoicedate","Invoice Date","InvDate","Document Date","Voucher Date","Bill Date"),typeIndex=ix("InvoiceType","Invoice Type");
  const rows=[],seen=new Set();
  for(let i=headerIndex+1;i<matrix.length;i++){
@@ -64,7 +56,8 @@ async function parseScrap(file){
   if(idx>=0){matrix=candidate;headerIndex=idx;sheet=name;break;}
  }
  if(!matrix)throw new Error("Scrap Sales: required Invoice No, Invoice Date, Item Code and Quantity headings were not found.");
- const headers=matrix[headerIndex].map(clean),h=headers.map(headerKey),ix=(...names)=>{for(const name of names){const j=h.indexOf(headerKey(name));if(j>=0)return j;}return -1;};
+ const headers=matrix[headerIndex].map(clean),h=headers.map(headerKey),duplicates=headers.filter((value,index)=>value&&h.indexOf(headerKey(value))!==index);if(duplicates.length)throw new Error("Scrap Sales: duplicate column headings "+[...new Set(duplicates)].join(", "));
+ const ix=(...names)=>{for(const name of names){const j=h.indexOf(headerKey(name));if(j>=0)return j;}return -1;};
  const col={invoice:ix(...aliases.invoice),date:ix(...aliases.date),item:ix(...aliases.item),customerCode:ix("CustomerCode","Customer Code","PartyCode"),customerName:ix("CustomerName","Customer Name","PartyName","Customer"),vehicle:ix("VehicleNo","Vehicle No","VehicleNumber","TruckNo","Truck No","TruckNumber"),destination:ix("Destinationname","Destination Name","Destination","City"),mandal:ix("Mandalname","Mandal Name","Mandal"),district:ix("Districtname","District Name","District"),state:ix("StateName","State Name","State"),channel:ix("Saleschannel","Sales Channel","Channel"),warehouse:ix("Warehouse","Warehosue","Godown"),quantity:ix(...aliases.quantity),basic:ix("BasicValue","Basic Value","BasicAmount","TaxableValue","Taxable Value"),cgst:ix("CGST","CGSTAmount"),sgst:ix("SGST","SGSTAmount"),igst:ix("IGST","IGSTAmount"),tax:ix("Tax","TotalTax","Total Tax","GST"),total:ix("TotalValue","Total Value","InvoiceAmount","Invoice Amount","InvoiceValue","TotalAmount"),lineKey:ix("LineKey","Line Key")};
  const get=(row,key)=>col[key]<0?"":row[col[key]]??"",seen=new Set(),rows=[];
  for(let i=headerIndex+1;i<matrix.length;i++){
