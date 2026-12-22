@@ -105,3 +105,11 @@ These migrations are a completed first Production database correction set, not a
 - Its `loadUploads()` method is upload-history display, not a client-side ERP upload path. The README's old workbook-upload wording does not match the inspected current MainActivity behavior.
 - Gradle source settings are versionCode 61 / versionName 2.0.4 and the Production Supabase project URL; this does not establish which APK is currently installed or live. No APK was built or replaced.
 - See [Android repository source-scope audit](audits/20261222_android_repository_source_scope_audit.md). The exact v4.14 ERP Import Helper source is still required to verify its upload sequence.
+
+
+### Recovered v4.14 ERP Import Helper source audit (22-Dec-2026)
+
+- Recovered the prior Library source files `erp_import_helper.py` and `direct_cloud_upload.py` (Production-configured v4.14 snapshot; hashes and provenance documented). The source confirms the six-workbook preflight and the exact Cement/Trade one-to-one guard. A mismatch stops before Production sign-in and before any RPC write.
+- When invoice sets match, Trade/Non-Trade enriches only blank Cement operational fields. The helper calls `save_cement_dispatch_details`, `save_clinker_dispatch_details`, `save_under_loading_packslip_import`, `save_cancelled_dispatch_invoices`, and `save_scrap_sales`; it does **not** call `stage_report_lines` or `commit_report_lines`. Therefore this recovered helper writes Cement operational details without populating the separate saved-report-line tables used by Weighbridge transaction candidate selection.
+- This source audit also documents the sequential, non-transactional RPC failure behavior and safe next steps. Static inspection only; no helper patch, Production RPC, data repair, portal/APK deployment, scheduler change, or staging access.
+- See [recovered v4.14 Import Helper source audit](audits/20261222_recovered_v414_import_helper_source_audit.md).
