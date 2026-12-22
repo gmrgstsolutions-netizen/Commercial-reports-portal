@@ -44,3 +44,8 @@ The same committed two-stage harness was re-run for 20–22-Dec by changing only
 The two-stage pattern avoids the regression caused by inserting new candidates into the original ranking pool. It is a promising implementation design, not authorization to modify Production. Before any application, test the exact second-stage patch against additional date cohorts, include explicit tests for cancellation normalization and source overlap, confirm all direct invoice product mappings, and review the three residual unmatched passes.
 
 **Approval boundary:** No Production RPC, schema, grants, RLS, business data, portal, APK, scheduler, or traffic routing was changed. A separate explicit approval is required before any Production RPC modification/application.
+
+
+## Direct-candidate source quality cross-check
+
+A separate read-only cohort check for 18–24-Dec found 168 Cement invoices absent from invoiced `report_saved_lines` by normalized invoice number. All 168 had nonblank invoice numbers, vehicles, product codes, and positive quantities. Product-code counts were OPC53B 60, OPC53H 47, PPCB 6, PPCH 53, and PPCSUPERL 2. No exact or normalized cancellation-table match was found among these 168 rows. This supports the tested product-group mapping for this cohort; it does not establish historical mapping semantics for all periods.
