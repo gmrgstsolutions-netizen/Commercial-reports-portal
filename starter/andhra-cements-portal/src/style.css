@@ -971,3 +971,21 @@ footer{margin-top:28px;color:#8796a4}
 /* APK-aligned transporter/day report totals. */
 .cr-table tr.state-total td{background:#fff4c9;color:#9b342d;font-weight:800;border:1px solid #d2be80;}
 .cr-table tr.grand-total td{background:#cfe8ff;color:#17365d;font-weight:800;border:1px solid #8bbde0;}
+
+
+/* Exact Android Product-wise Dispatch / WhatsApp image format */
+.cr-export,.cr-export *{font-family:"Times New Roman",Times,serif!important;box-sizing:border-box}
+.cr-export{background:#fff;color:#000;padding:8px;max-width:100%;border:1px solid #222}
+.cr-export .cr-apk-report{width:100%;background:#fff;color:#000}
+.cr-export .cr-apk-heading{font-size:24px;font-weight:700;color:#f00;text-align:center;padding:5px 4px;border:1px solid #222}
+.cr-export .cr-apk-date{font-size:16px;font-weight:700;color:#162033;text-align:center;padding:5px 4px;border:1px solid #222;border-top:0}
+.cr-export .cr-apk-report .cr-table{width:100%;border-collapse:collapse;white-space:normal;font-size:14px}
+.cr-export .cr-apk-report .cr-table th{background:#162033!important;color:#fff!important;text-align:center!important;font-size:13px!important;font-weight:700;padding:7px 5px!important;border:1px solid #222;letter-spacing:0;text-transform:none}
+.cr-export .cr-apk-report .cr-table td{background:#fff;color:#000;text-align:center!important;font-size:14px!important;padding:6px 5px!important;border:1px solid #222;line-height:1.2}
+.cr-export .cr-apk-report .cr-table td:first-child{text-align:left!important}
+.cr-export .cr-apk-report .cr-table tr.cr-subtotal td{font-weight:700;background:#e8f1f8;color:#162033}
+.cr-export .cr-apk-report .cr-table tr.cr-red-total td{font-weight:700!important;color:#f00!important;background:#fff!important}
+.cr-export .cr-apk-report .cr-table tr.cr-dark-total td{font-weight:700!important;color:#000!important;background:#fff!important}
+.cr-export .cr-apk-under{margin-top:8px}
+.cr-export .cr-apk-under-heading{font-size:20px;font-weight:700;text-align:center;background:#cfcfcf;color:#162033;border:1px solid #222;padding:5px}
+.cr-export .cr-apk-shift{font-size:15px;font-weight:700;text-align:center;color:#162033;background:#ffeb3b;border:1px solid #222;padding:6px;margin-top:5px}
