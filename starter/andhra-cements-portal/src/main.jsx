@@ -16,6 +16,7 @@ import SixReportUpload from "./SixReportUpload.jsx";
 import PackingBagUsageUpload from "./PackingBagUsageUpload.jsx";
 import CommercialReportLayout from "./CommercialReportLayout.jsx";
 import { downloadRenderedReportExcel } from "./reportExcelExport.js";
+import { toBlob } from "html-to-image";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const anon = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -68,6 +69,8 @@ function App() {
   const [dispatchData, setDispatchData] = useState(null);
   const [dispatchBusy, setDispatchBusy] = useState(false);
   const [dispatchError, setDispatchError] = useState("");
+  const [copyImageBusy, setCopyImageBusy] = useState(false);
+  const [copyImageNotice, setCopyImageNotice] = useState("");
   const [dispatchFromDate, setDispatchFromDate] = useState(new Date(new Date().getFullYear(),new Date().getMonth(),1).toLocaleDateString("en-CA"));
   const [dispatchToDate, setDispatchToDate] = useState(new Date().toLocaleDateString("en-CA"));
   const [invoiceFilters, setInvoiceFilters] = useState({p_invno:"",p_dispatchdate:"",p_customer:"",p_warehouse:"",p_itemcode:"",p_saleschannel:"",p_oano:"",p_packslipno:"",p_vehicleno:"",p_shippingstate:"",p_district:"",p_transporter:""});
@@ -148,6 +151,24 @@ function App() {
   useEffect(() => {
     if (session?.user && reportType==="Scrap Reports") loadScrap();
   }, [session, reportDate, reportType, scrapReportKey, scrapFromDate, scrapToDate]);
+
+  async function copyDispatchPreviewAsImage() {
+    const root = document.getElementById("commercial-report-export");
+    if (!root) { setCopyImageNotice("Report preview is not available to copy."); return; }
+    if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") {
+      setCopyImageNotice("Image clipboard is not supported in this browser. Use the latest Chrome browser over HTTPS.");
+      return;
+    }
+    setCopyImageBusy(true); setCopyImageNotice("");
+    try {
+      const blob = await toBlob(root, {pixelRatio: 2, backgroundColor: "#ffffff", cacheBust: true});
+      if (!blob) throw new Error("Could not render the report image.");
+      await navigator.clipboard.write([new ClipboardItem({"image/png": blob})]);
+      setCopyImageNotice("Report image copied. Open WhatsApp and paste it into the chat.");
+    } catch (e) {
+      setCopyImageNotice(e?.message || "Unable to copy report image. Check clipboard permission and try again.");
+    } finally { setCopyImageBusy(false); }
+  }
 
   async function loadPackingBagLedger() {
     if (!supabase || !session?.user) return;
@@ -590,7 +611,7 @@ function App() {
         {dispatchReportKey==="invoice_wise" && <div className="panel"><div className="panel-title"><h3>Invoice-wise filters</h3><span className="pill">Optional</span></div><div className="mapping-grid">{[["p_invno","Invoice number"],["p_dispatchdate","Dispatch date"],["p_customer","Customer"],["p_warehouse","Warehouse"],["p_itemcode","Product code"],["p_saleschannel","Sales channel"],["p_oano","OA number"],["p_packslipno","Packslip number"],["p_vehicleno","Vehicle number"],["p_shippingstate","Shipping state"],["p_district","District"],["p_transporter","Transporter"]].map(([key,label])=><label key={key}>{label}<input value={invoiceFilters[key]} onChange={e=>setInvoiceFilters(v=>({...v,[key]:e.target.value}))} placeholder={"Search "+label.toLowerCase()}/></label>)}</div><div className="date-tools"><button className="secondary" onClick={loadDispatch}>Search invoices</button><button className="text-btn" onClick={()=>{const cleared={p_invno:"",p_dispatchdate:"",p_customer:"",p_warehouse:"",p_itemcode:"",p_saleschannel:"",p_oano:"",p_packslipno:"",p_vehicleno:"",p_shippingstate:"",p_district:"",p_transporter:""};setInvoiceFilters(cleared);loadDispatch(cleared);}}>Clear filters</button></div></div>}
         {dispatchError && <div className="alert error">{dispatchError}</div>}
         {dispatchBusy && <div className="panel"><p>Loading report from Supabase…</p></div>}
-        {!dispatchBusy && dispatchData && <><div id="commercial-report-export"><CommercialReportLayout type="dispatch" reportKey={dispatchReportKey} data={dispatchData}/>{dispatchData.shift_incharge_name&&<p className="cr-shift">DISPATCH SHIFT INCHARGE: {String(dispatchData.shift_incharge_name).toUpperCase()}</p>}</div><div className="date-tools"><button className="secondary" onClick={downloadDispatchExcel}><Download size={16}/>Download Excel</button></div></> }
+        {!dispatchBusy && dispatchData && <><div id="commercial-report-export"><CommercialReportLayout type="dispatch" reportKey={dispatchReportKey} data={dispatchData}/>{dispatchData.shift_incharge_name&&<p className="cr-shift">DISPATCH SHIFT INCHARGE: {String(dispatchData.shift_incharge_name).toUpperCase()}</p>}</div><div className="date-tools"><button className="secondary" onClick={downloadDispatchExcel}><Download size={16}/>Download Excel</button><button className="secondary" onClick={copyDispatchPreviewAsImage} disabled={copyImageBusy}><Share2 size={16}/>{copyImageBusy?"Preparing image…":"Copy report image"}</button></div>{copyImageNotice&&<p className="muted" role="status">{copyImageNotice}</p>}</> }
         {!dispatchBusy && !dispatchError && dispatchData===null && <div className="panel"><p className="muted">Select Refresh to load the report.</p></div>}
         <div className="alert warning">These connected reports are read-only and use the report-specific layouts from the Android viewer. Invoice-wise results are limited to 1,000 rows; use the date range and filters to narrow the result. Trade / Non-Trade is month-scoped. Financial-year summary requires All dates permission.</div>
       </section>) : reportType === "Weighbridge Reports" ? (mainSection === "Reports" ? <section>
