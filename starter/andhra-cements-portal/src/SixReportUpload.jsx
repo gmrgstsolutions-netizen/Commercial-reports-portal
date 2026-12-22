@@ -21,7 +21,8 @@ async function sha256(file){
  const bytes=await globalThis.crypto.subtle.digest("SHA-256",await file.arrayBuffer());
  return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
-// Deliberately require cancellation-specific InvoiceType + invoice/date headings. ERP has previously labelled an ordinary Dispatch layout as ReversedInvoice; never infer cancellations from that export.\nasync function parseCancelled(file){
+// Deliberately require cancellation-specific InvoiceType + invoice/date headings. ERP has previously labelled an ordinary Dispatch layout as ReversedInvoice; never infer cancellations from that export.
+async function parseCancelled(file){
  const mod=await import("xlsx"),X=mod.default??mod,wb=X.read(await file.arrayBuffer(),{type:"array",cellDates:true});
  const headerKey=v=>norm(clean(v).replace(/^\s*(?:utility|utitlity)\s*:?\s*/i,""));
  let matrix=null,headerIndex=-1,sheet="";
@@ -45,7 +46,8 @@ async function sha256(file){
  }
  return {file,kind:"cancelled",sheet,headers,rows};
 }
-// Deliberately require the verified Scrap Invoice Wise GST signature, not generic invoice/Qty columns. ERP has previously labelled an ordinary Dispatch layout as SCRAP; never route those rows into Scrap Sales.\nasync function parseScrap(file){
+// Deliberately require the verified Scrap Invoice Wise GST signature, not generic invoice/Qty columns. ERP has previously labelled an ordinary Dispatch layout as SCRAP; never route those rows into Scrap Sales.
+async function parseScrap(file){
  const mod=await import("xlsx"),X=mod.default??mod,wb=X.read(await file.arrayBuffer(),{type:"array",cellDates:true});
  const headerKey=v=>norm(clean(v).replace(/^\s*(?:utility|utitlity)\s*:?\s*/i,""));
  let matrix=null,headerIndex=-1,sheet="",reportTitleFound=false;
