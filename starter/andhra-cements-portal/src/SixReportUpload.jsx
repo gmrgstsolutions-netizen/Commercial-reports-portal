@@ -98,7 +98,9 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false}){
  const tradeMismatch=Boolean(parsed.cement&&parsed.trade_non_trade&&(parsed.cement.rows.length!==parsed.trade_non_trade.rows.length||parsed.cement.rows.some(r=>!parsed.trade_non_trade.rows.some(t=>invoiceKey(t.key)===invoiceKey(r.key)))));
  const tradeReady=Boolean(parsed.cement&&parsed.trade_non_trade&&!tradeMismatch);
  const allParsed=allKinds.every(([k])=>files[k]&&parsed[k]);
- const rowLimit=kind=>kind==="cancelled"?1000:kind==="scrap"?500:10000;\n const overLimit=allKinds.filter(([k])=>parsed[k]&&parsed[k].rows.length>rowLimit(k));\n const ready=allParsed&&!busy&&!saving&&invalidCount===0&&tradeReady&&overLimit.length===0&&Boolean(supabase?.rpc)&&!readOnly;
+ const rowLimit=kind=>kind==="cancelled"?1000:kind==="scrap"?500:10000;
+ const overLimit=allKinds.filter(([k])=>parsed[k]&&parsed[k].rows.length>rowLimit(k));
+ const ready=allParsed&&!busy&&!saving&&invalidCount===0&&tradeReady&&overLimit.length===0&&Boolean(supabase?.rpc)&&!readOnly;
  const counts=allKinds.map(([k,label])=>({label,count:parsed[k]?.rows.length??null,invalid:parsed[k]?.rows.filter(r=>(r.issues||r._issues||[]).length).length??0,duplicates:parsed[k]?.rows.filter(r=>r._duplicate).length??0}));
  async function save(){
   if(!ready)return;
