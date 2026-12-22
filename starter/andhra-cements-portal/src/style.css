@@ -1038,3 +1038,23 @@ footer{margin-top:28px;color:#8796a4}
 .cr-export .cr-weighbridge-table .cr-wb-grand td{background:#eeff28!important;color:#000!important;font-weight:700}
 .cr-export .cr-weighbridge-table .cr-wb-left{text-align:left!important}
 .cr-export .cr-wb-shift{margin-top:7px;padding:8px;text-align:center;background:#ffeb3b;border:1px solid #333;color:#c00000;font-weight:700}
+
+/* APK-format Daily Stoppage and Attendance Register previews */
+.stoppage-report{gap:8px;font-family:"Times New Roman",Times,serif}
+.stoppage-report-heading{font-family:"Times New Roman",Times,serif;gap:2px;padding:0;border:0;color:#000}
+.stoppage-report-heading>div{display:flex;flex-direction:column;gap:2px;padding:5px;background:#d2dceb;border:1px solid #697f90}
+.stoppage-report-heading strong,.stoppage-report-heading span,.stoppage-report-heading b,.stoppage-report-heading small{font-family:"Times New Roman",Times,serif;color:#000;font-size:12px;font-weight:700;letter-spacing:0}
+.stoppage-report-heading b{color:#c00000}
+.stoppage-unallocated-note{padding:5px;text-align:center;background:#d2dceb;border:1px solid #697f90;color:#000;font:700 12px "Times New Roman",serif}
+.stoppage-master-table{font-family:"Times New Roman",Times,serif;table-layout:fixed;width:100%;white-space:normal;border-collapse:collapse}
+.stoppage-master-table th{background:#183a53!important;color:#fff!important;font:700 12px "Times New Roman",serif!important;border:1px solid #697f90!important;padding:6px 4px!important}
+.stoppage-master-table td{background:#fff;color:#1e2a37;font:12px "Times New Roman",serif!important;border:1px solid #697f90!important;padding:5px 4px!important}
+.stoppage-master-table .stoppage-asset-title td{background:#dce6f2!important;color:#182b40!important;font-weight:700!important;text-align:left!important}
+.stoppage-master-table .stoppage-grand-total td{background:#eeff28!important;color:#000!important;font-weight:700!important}
+.attendance-apk-heading{display:flex;flex-direction:column;gap:2px;text-align:center;padding:6px;background:#d2dceb;border:1px solid #697f90;color:#000;font-family:"Times New Roman",Times,serif;margin-bottom:8px}
+.attendance-apk-heading b,.attendance-apk-heading span,.attendance-apk-heading strong,.attendance-apk-heading small{font-family:"Times New Roman",Times,serif;color:#000;font-size:12px;font-weight:700}
+.attendance-apk-heading strong{font-size:14px;color:#c00000}
+.attendance-register-table{width:max-content;min-width:100%;border-collapse:collapse;white-space:nowrap;font-family:"Times New Roman",Times,serif;font-size:12px}
+.attendance-register-table th{background:#183a53!important;color:#fff!important;border:1px solid #697f90!important;padding:7px 6px!important;text-align:center!important;font:700 12px "Times New Roman",serif!important;text-transform:none!important}
+.attendance-register-table td{background:#fff;color:#1e2a37;border:1px solid #697f90!important;padding:6px 6px!important;text-align:center!important;font:12px "Times New Roman",serif!important}
+.attendance-register-table tr.total-row td{background:#eeff28!important;color:#000!important;font-weight:700!important}
