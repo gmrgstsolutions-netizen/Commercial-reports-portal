@@ -51,6 +51,9 @@ export default function AdminUploadCentre({ supabase, profile, session, bagTypes
   const refresh = async () => {
     if (onUploaded) await onUploaded(category);
   };
+  const refreshDispatchAndScrap = async () => {
+    if (onUploaded) { await onUploaded("dispatch"); await onUploaded("scrap"); }
+  };
 
   return <section>
     <div className="section-head">
@@ -75,7 +78,9 @@ export default function AdminUploadCentre({ supabase, profile, session, bagTypes
       </div>
     </div>
 
-    {category === "dispatch" && upload === "six_file" &&\n      <SixReportUpload supabase={supabase} onUploaded={refreshDispatchAndScrap} readOnly={readOnly} />}\n    {category === "dispatch" && upload === "combined" &&
+    {category === "dispatch" && upload === "six_file" &&
+      <SixReportUpload supabase={supabase} onUploaded={refreshDispatchAndScrap} readOnly={readOnly} />}
+    {category === "dispatch" && upload === "combined" &&
       <CombinedDispatchUpload supabase={supabase} onUploaded={refresh} readOnly={readOnly} />}
     {category === "dispatch" && upload === "cancelled" &&
       <CancelledInvoicesUpload supabase={supabase} isAdmin={true} onUploaded={refresh} />}
