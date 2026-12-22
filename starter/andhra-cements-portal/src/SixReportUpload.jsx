@@ -77,7 +77,7 @@ async function parseScrap(file){
 const dispatchKinds=[["cement","Cement Dispatch"],["clinker","Clinker Dispatch"],["under_loading","Under Loading / Packslip Details"],["trade_non_trade","Trade / Non-Trade details"]];
 const allKinds=[...dispatchKinds,["cancelled","Cancelled Invoices"],["scrap","Scrap Sales"]];
 export default function SixReportUpload({supabase,onUploaded,readOnly=false}){
- const [files,setFiles]=useState({}),[parsed,setParsed]=useState({}),[busy,setBusy]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[progress,setProgress]=useState([]);
+ const [files,setFiles]=useState({}),[parsed,setParsed]=useState({}),[busy,setBusy]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[progress,setProgress]=useState([]),[clearVersion,setClearVersion]=useState(0);
  async function choose(kind,file){
   setFiles(v=>({...v,[kind]:file||null}));setParsed(v=>({...v,[kind]:null}));setError("");setNotice("");setProgress([]);
   if(!file)return;setBusy(true);
@@ -166,7 +166,7 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false}){
   <div className="mapping-grid">
    {allKinds.map(([kind,label])=><label key={kind}>{label}<input key={clearVersion+"-"+kind} type="file" accept=".xls,.xlsx" onChange={e=>choose(kind,e.target.files?.[0]||null)}/>{files[kind]&&<span className="muted">{files[kind].name}{parsed[kind]?" · "+parsed[kind].rows.length+" rows":" · validating…"}</span>}</label>)}
   </div>
-  {selected.length>0&&<div className="table-scroll"><table><thead><tr><th>Workbook</th><th>Rows</th><th>Invalid</th><th>Duplicates skipped</th><th>Status</th></tr></thead><tbody>{counts.filter(x=>x.count!==null).map(x=><tr key={x.label}><td>{x.label}</td><td>{x.count}</td><td>{x.invalid}</td><td>{x.duplicates}</td><td>{!parsed[allKinds.find(([k,l])=>l===x.label)?.[0]]?"Reading…":x.invalid?"Correction required":"Validated"}</td></tr>)}</tbody></table></div>}
+  {selected.length>0&&<div className="table-scroll"><table><thead><tr><th>Workbook</th><th>Rows</th><th>Invalid</th><th>Duplicate rows</th><th>Status</th></tr></thead><tbody>{counts.filter(x=>x.count!==null).map(x=><tr key={x.label}><td>{x.label}</td><td>{x.count}</td><td>{x.invalid}</td><td>{x.duplicates}</td><td>{!parsed[allKinds.find(([k,l])=>l===x.label)?.[0]]?"Reading…":x.invalid?"Correction required":"Validated"}</td></tr>)}</tbody></table></div>}
   {missing.length>0&&<div className="alert warning">Select all six workbooks to enable the combined upload. Missing: {missing.join(", ")}.</div>}
   {tradeMismatch&&<div className="alert error">Cement and Trade/Non-Trade invoice sets do not match one-to-one. No Production writes will begin.</div>}
   {invalidCount>0&&<div className="alert error">{invalidCount} invalid source rows were found. Correct the source workbook(s) before uploading.</div>}
