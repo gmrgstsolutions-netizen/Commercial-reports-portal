@@ -112,7 +112,7 @@ function UnderLoading({data}) {
       for(const r of dr){out.push([text(r.state_name),text(r.district_name),text(r.order_no),text(r.customer_name),text(r.truck_no),...values(r).map(fmt)]);classes.push("");}
       const dt=sum(dr);out.push([<b>{district} Total</b>,"","","","",...dt.map(fmt)]);classes.push("cr-district-total");grand=grand.map((v,i)=>v+dt[i]);
     }
-    const st=sum(sr);out.push([<b>{state} Total</b>,"","","","",...st.map(fmt)]);classes.push("cr-state-highlight");
+    const st=sum(sr);out.push([<b>{state} Total</b>,"","","","",...st.map(fmt)]);classes.push("cr-under-state-total");
   }
   return <Panel title="UNDER LOADING TRUCKS DETAILS" sub={date(data?.report_date)}>
     <Title sub={date(data?.report_date)}>UNDER LOADING TRUCKS DETAILS</Title>
