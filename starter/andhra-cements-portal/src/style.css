@@ -989,3 +989,36 @@ footer{margin-top:28px;color:#8796a4}
 .cr-export .cr-apk-under{margin-top:8px}
 .cr-export .cr-apk-under-heading{font-size:20px;font-weight:700;text-align:center;background:#cfcfcf;color:#162033;border:1px solid #222;padding:5px}
 .cr-export .cr-apk-shift{font-size:15px;font-weight:700;text-align:center;color:#162033;background:#ffeb3b;border:1px solid #222;padding:6px;margin-top:5px}
+
+
+/* Shared Android APK report-preview skin for Dispatch, Weighbridge and Scrap reports */
+.cr-export{font-family:"Times New Roman",Times,serif!important;color:#26323f;background:#fff;max-width:100%;padding:8px;border:1px solid #697f90}
+.cr-export *{font-family:"Times New Roman",Times,serif!important;box-sizing:border-box}
+.cr-export .panel,.cr-export .cr-panel{background:#fff;border:0;border-radius:0;box-shadow:none;padding:0;margin:0}
+.cr-export .panel-title{display:none}
+.cr-export .cr-report-title{display:block;text-align:center;background:#fff;border:1px solid #697f90;color:#182b40;padding:7px 5px;font-size:18px;font-weight:700}
+.cr-export .cr-report-title b{font-size:inherit;font-weight:700}
+.cr-export .cr-report-title small{display:block;font-size:12px;font-weight:700;margin-top:3px}
+.cr-export .cr-section{margin-top:8px}
+.cr-export .cr-section h4,.cr-export .cr-section h5{margin:0;padding:6px 7px;background:#e8f0f7;border:1px solid #697f90;color:#182b40;font-size:14px;font-weight:700;text-align:center}
+.cr-export .table-scroll,.cr-export .cr-scroll{overflow:visible!important;max-width:none}
+.cr-export table,.cr-export .cr-table{width:max-content;min-width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px;background:#fff}
+.cr-export table th,.cr-export .cr-table th{background:#183a53!important;color:#fff!important;border:1px solid #697f90!important;text-align:center!important;text-transform:none!important;letter-spacing:0!important;font-size:12px!important;font-weight:700!important;padding:8px 9px!important;line-height:1.15}
+.cr-export table td,.cr-export .cr-table td{background:#fff;color:#26323f;border:1px solid #697f90!important;text-align:center!important;font-size:12px!important;padding:6px 8px!important;line-height:1.2;vertical-align:middle}
+.cr-export table td:first-child,.cr-export .cr-table td:first-child{text-align:left!important}
+.cr-export table tr:nth-child(even) td,.cr-export .cr-table tr:nth-child(even) td{background:#f3f7fa}
+.cr-export table tr.total td,.cr-export table tr.grand-total td,.cr-export table tr.cr-red-total td{background:#fff4ad!important;color:#aa1923!important;font-weight:700!important}
+.cr-export table tr.state-total td,.cr-export table tr.cr-subtotal td{background:#e8f0f7!important;color:#182b40!important;font-weight:700!important}
+.cr-export .cr-shift{margin:6px 0 0;padding:8px;border:1px solid #b71c1c;background:#ffeb3b;color:#d00000;text-align:center;font:700 16px "Times New Roman",serif}
+.cr-export .cr-apk-heading{font-size:24px;font-weight:700;color:#f00;text-align:center;padding:5px 4px;border:1px solid #222}
+.cr-export .cr-apk-date{font-size:16px;font-weight:700;color:#162033;text-align:center;padding:5px 4px;border:1px solid #222;border-top:0}
+.cr-export .cr-apk-report .cr-table{width:100%;border-collapse:collapse;white-space:normal;font-size:14px}
+.cr-export .cr-apk-report .cr-table th{background:#162033!important;color:#fff!important;text-align:center!important;font-size:13px!important;font-weight:700!important;padding:7px 5px!important;border:1px solid #222;letter-spacing:0;text-transform:none}
+.cr-export .cr-apk-report .cr-table td{background:#fff;color:#000;text-align:center!important;font-size:14px!important;padding:6px 5px!important;border:1px solid #222;line-height:1.2}
+.cr-export .cr-apk-report .cr-table td:first-child{text-align:left!important}
+.cr-export .cr-apk-report .cr-table tr.cr-subtotal td{font-weight:700;background:#e8f1f8;color:#162033}
+.cr-export .cr-apk-report .cr-table tr.cr-red-total td{font-weight:700!important;color:#f00!important;background:#fff!important}
+.cr-export .cr-apk-report .cr-table tr.cr-dark-total td{font-weight:700!important;color:#000!important;background:#fff!important}
+.cr-export .cr-apk-under{margin-top:8px}
+.cr-export .cr-apk-under-heading{font-size:20px;font-weight:700;text-align:center;background:#cfcfcf;color:#162033;border:1px solid #222;padding:5px}
+.cr-export .cr-apk-shift{font-size:15px;font-weight:700;text-align:center;color:#162033;background:#ffeb3b;border:1px solid #222;padding:6px;margin-top:5px}
