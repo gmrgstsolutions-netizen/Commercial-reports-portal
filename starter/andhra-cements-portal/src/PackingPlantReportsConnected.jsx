@@ -1561,38 +1561,38 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
             </tbody>
           </table>
         </div>
-      </div>: reportKey === "daily_stoppage" ? <div className="stoppage-report">
+      </div>: reportKey === "daily_stoppage" ? <div className="stoppage-report portal-stoppage-report">
         <div className="stoppage-report-heading">
           <img alt="Andhra Cements" src={"data:image/png;base64," + logoBase64.trim()} />
           <div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI</span><b>STOPPAGE ANALYSIS REPORT</b><small>{fromDate === toDate ? "Date: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") : "Period: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") + " to " + new Date(toDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</small></div>
         </div>
         {Number(data?.unallocated_dispatch_mt)>0&&<div className="stoppage-unallocated-note">DISPATCH AVAILABLE BUT NOT ALLOCATED TO PACKERS — NO SHIFT / RUN RECORD: {reportNumber(data.unallocated_dispatch_mt)} MT</div>}
         <div className="table-scroll">
-          <table className="stoppage-master-table">
-            <colgroup>{["5.6%","8.5%","8.2%","8.2%","8.2%","18%","14%","9%","9%","12.3%"].map((width,i)=><col key={i} style={{width}} />)}</colgroup>
-            <thead><tr>{["Stop No.","Date","Stop Time","Restart Time","Duration (Hours)","Reason for Stoppage","Stoppage Category (Planned/Unplanned)","Day Stoppage Hours","Day Running Hours","Day Production (MT)"].map(h=><th key={h}>{h}</th>)}</tr></thead>
+          <table className="stoppage-master-table portal-stoppage-table">
+            <colgroup>{["7%","9%","8%","7%","7%","8%","22%","13%","7%","7%","5%"].map((width,i)=><col key={i} style={{width}} />)}</colgroup>
+            <thead><tr>{["Stops Counter","Date","STOPs in a Day","Stop","Start","Duration","Reason for Stoppage","Stoppage Category","Day Stoppage Hrs","Day Run.Hrs","Day Prod.(MT)"].map(h=><th key={h}>{h}</th>)}</tr></thead>
             <tbody>
               {stoppageGroups.map((group,gi)=>{
                 const details=group.rows.filter(x=>x.stop_number!==null&&x.stop_number!==undefined).sort((a,b)=>Number(a.stop_number)-Number(b.stop_number));
-                const summary=group.rows.find(x=>Number(x.day_stoppage_hours)||Number(x.day_running_hours)||Number(x.day_production_mt))||group.rows[0]||{};
                 const items=details.length?details:[null];
                 const assetName=String(group.asset || "Unassigned");
                 const assetLabel=assetName==="Bulk Loading"?"Bulk":assetName==="Packer 3"?"PACKER -3":assetName.toUpperCase().replace("PACKER ","PACKER-");
                 return <React.Fragment key={gi}>
-                  <tr className="stoppage-asset-title"><td colSpan={10}>{assetLabel}</td></tr>
+                  <tr className="stoppage-asset-title"><td colSpan={11}>{assetLabel}</td></tr>
                   {items.map((item,i)=><tr key={i}>
-                    <td>{item?.stop_number??"—"}</td>
-                    <td>{new Date(group.date+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</td>
+                    <td>{item?.stop_number??(item?i+1:"—")}</td>
+                    <td>{new Date(group.date+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/ ",".") .replaceAll("/",".")}</td>
+                    <td>{details.length||0}</td>
                     <td>{item?.stop_time ? roundClockToFive(item.stop_time) : "—"}</td>
                     <td>{item?.start_time ? roundClockToFive(item.start_time) : "—"}</td>
-                    <td>{item?.duration_hours==null||Number(item.duration_hours)===0?"—":Number(item.duration_hours).toFixed(2)}</td>
+                    <td>{item?.duration_hours==null||Number(item.duration_hours)===0?"—":hourClock(item.duration_hours)}</td>
                     <td>{item?.reason??"—"}</td>
                     <td>{item?displayStoppageCategory(item.category??item.stoppage_classification??""):"—"}</td>
-                    {i===0&&<><td rowSpan={items.length}>{group.dayStoppageHours==null||Number(group.dayStoppageHours)===0?"—":Number(group.dayStoppageHours).toFixed(2)}</td><td rowSpan={items.length}>{group.dayRunningHours==null||Number(group.dayRunningHours)===0?"—":Number(group.dayRunningHours).toFixed(2)}</td><td rowSpan={items.length}>{group.dayProductionMt==null?"—":Number(group.dayProductionMt).toFixed(2)}</td></>}
+                    {i===0&&<><td rowSpan={items.length}>{group.dayStoppageHours==null||Number(group.dayStoppageHours)===0?"—":hourClock(group.dayStoppageHours)}</td><td rowSpan={items.length}>{group.dayRunningHours==null||Number(group.dayRunningHours)===0?"—":hourClock(group.dayRunningHours)}</td><td rowSpan={items.length}>{group.dayProductionMt==null?"—":reportNumber(group.dayProductionMt)}</td></>}
                   </tr>)}
                 </React.Fragment>;
               })}
-              <tr className="stoppage-grand-total"><td colSpan={7}></td><td colSpan={2}>TOTAL PRODUCTION (MT)</td><td>{stoppageGroups.reduce((total,group)=>total+(group.dayProductionMt==null?0:Number(group.dayProductionMt)||0),0).toFixed(2)}</td></tr>
+              <tr className="stoppage-grand-total"><td colSpan={8}></td><td colSpan={2}>TOTAL PRODUCTION (MT)</td><td>{reportNumber(stoppageGroups.reduce((total,group)=>total+(group.dayProductionMt==null?0:Number(group.dayProductionMt)||0),0))}</td></tr>
             </tbody>
           </table>
         </div>
