@@ -6,18 +6,21 @@ const num=v=>{if(v===null||v===undefined||clean(v)==="")return null;const n=Numb
 const pad=v=>String(v).padStart(2,"0");
 function iso(v){
  let y,m,d;
+ const valid=(yy,mm,dd)=>{const x=new Date(Date.UTC(yy,mm-1,dd));return x.getUTCFullYear()===yy&&x.getUTCMonth()+1===mm&&x.getUTCDate()===dd;};
  if(v instanceof Date&&!Number.isNaN(v.getTime())){y=v.getFullYear();m=v.getMonth()+1;d=v.getDate();}
  else if(typeof v==="number"&&v>0){const x=new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000);y=x.getUTCFullYear();m=x.getUTCMonth()+1;d=x.getUTCDate();}
  else {
   const s=clean(v);let x=s.match(/^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})$/);
   if(x){y=+x[1];m=+x[2];d=+x[3];}
   else {
-   x=s.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);
-   if(x){d=+x[1];m=+x[2];y=+x[3];}
-   else {x=s.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);if(!x)return "";m=+x[1];d=+x[2];y=+x[3];}
+   x=s.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);if(!x)return "";
+   const a=+x[1],b=+x[2],year=+x[3];
+   if(valid(year,b,a)){y=year;m=b;d=a;}
+   else if(valid(year,a,b)){y=year;m=a;d=b;}
+   else return "";
   }
  }
- const check=new Date(Date.UTC(y,m-1,d));return check.getUTCFullYear()===y&&check.getUTCMonth()+1===m&&check.getUTCDate()===d?y+"-"+pad(m)+"-"+pad(d):"";
+ return valid(y,m,d)?y+"-"+pad(m)+"-"+pad(d):"";
 }
 async function digest(file){if(!globalThis.crypto?.subtle)throw Error("Secure SHA-256 is unavailable in this browser.");const b=await globalThis.crypto.subtle.digest("SHA-256",await file.arrayBuffer());return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 async function readWorkbook(file,kind){
