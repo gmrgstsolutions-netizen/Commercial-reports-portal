@@ -22,27 +22,35 @@ function Title({children,sub}) { return <div className="cr-report-title"><b>{chi
 
 function ProductWise({data}) {
   const source=data?.products||[],grouped={opc:[],ppc:[],other:[]};
-  for(const row of source){const code=String(row.product_code||"").trim().toUpperCase();if(code.startsWith("OPC"))grouped.opc.push(row);else if(code.startsWith("PPC"))grouped.ppc.push(row);else grouped.other.push(row);}
+  const isClinker=r=>{const code=String(r.product_code||"").trim().toUpperCase(),name=String(r.product_name||r.name||"").trim().toUpperCase();return code==="CLN"||code.startsWith("CLINKER")||name.includes("CLINKER");};
+  for(const row of source){if(isClinker(row))continue;const code=String(row.product_code||"").trim().toUpperCase();if(code.startsWith("OPC"))grouped.opc.push(row);else if(code.startsWith("PPC"))grouped.ppc.push(row);else grouped.other.push(row);}
   const sum=rs=>rs.reduce((t,r)=>({d:t.d+n(r.on_date_qty),m:t.m+n(r.mtd_qty),y:t.y+n(r.ytd_qty)}),{d:0,m:0,y:0});
-  const opc=sum(grouped.opc),ppc=sum(grouped.ppc),other=sum(grouped.other),cement={d:opc.d+ppc.d+other.d,m:opc.m+ppc.m+other.m,y:opc.y+ppc.y+other.y},clinker=data?.clinker||{},rows=[],classes=[];
-  const addGroup=(label,rs,total)=>{for(const r of rs){rows.push([text(r.product_code),fmt(r.on_date_qty),fmt(r.mtd_qty),fmt(r.ytd_qty)]);classes.push("");}if(total&&rs.length){rows.push([<b>Sub-Total - {label}</b>,fmt(total.d),fmt(total.m),fmt(total.y)]);classes.push("state-total");}};
-  addGroup("OPC",grouped.opc,opc);addGroup("PPC",grouped.ppc,ppc);addGroup("Other",grouped.other,null);
+  const opc=sum(grouped.opc),ppc=sum(grouped.ppc),other=sum(grouped.other),cement={d:opc.d+ppc.d+other.d,m:opc.m+ppc.m+other.m,y:opc.y+ppc.y+other.y},clinker=data?.clinker||{};
+  const rows=[],classes=[];
+  const addGroup=(rs,total)=>{for(const r of rs){rows.push([text(r.product_code),fmt(r.on_date_qty),fmt(r.mtd_qty),fmt(r.ytd_qty)]);classes.push("");}if(total&&rs.length){rows.push([<b>Sub-Total</b>,fmt(total.d),fmt(total.m),fmt(total.y)]);classes.push("cr-subtotal");}};
+  addGroup(grouped.opc,opc);addGroup(grouped.ppc,ppc);
+  for(const r of grouped.other){rows.push([text(r.product_code),fmt(r.on_date_qty),fmt(r.mtd_qty),fmt(r.ytd_qty)]);classes.push("");}
   const snapshot=data?.under_loading_snapshot,under=snapshot?.products||[],underGroups={opc:[],ppc:[],other:[],clinker:[]};
-  for(const r of under){const code=String(r.product_code||"").trim().toUpperCase();if(code.startsWith("OPC"))underGroups.opc.push(r);else if(code.startsWith("PPC"))underGroups.ppc.push(r);else if(code.startsWith("CLN"))underGroups.clinker.push(r);else underGroups.other.push(r);}
-  const underSum=rs=>rs.reduce((t,r)=>({qty:t.qty+n(r.under_loading_qty),trucks:t.trucks+n(r.loading_truck_count)}),{qty:0,trucks:0}),underRows=[],underClasses=[];let cementLoading={qty:0,trucks:0};
-  const addUnder=(label,rs)=>{for(const r of rs){underRows.push([text(r.product_code),fmt(r.under_loading_qty),fmt(r.loading_truck_count),text(r.carrier_codes)]);underClasses.push("");}if(rs.length){const t=underSum(rs);underRows.push([<b>Sub-Total - {label}</b>,fmt(t.qty),fmt(t.trucks),"—"]);underClasses.push("state-total");cementLoading={qty:cementLoading.qty+t.qty,trucks:cementLoading.trucks+t.trucks};}};
-  addUnder("OPC",underGroups.opc);addUnder("PPC",underGroups.ppc);
-  if(underGroups.other.length){for(const r of underGroups.other){underRows.push([text(r.product_code),fmt(r.under_loading_qty),fmt(r.loading_truck_count),text(r.carrier_codes)]);underClasses.push("");}const t=underSum(underGroups.other);cementLoading={qty:cementLoading.qty+t.qty,trucks:cementLoading.trucks+t.trucks};}
-  const clinkerLoading=underSum(underGroups.clinker);
-  return <Panel title="DISPATCH REPORT" sub={date(data?.report_date)+" · Qty in MT"}>
-    <Title sub={"Date: "+date(data?.report_date)+(snapshot?.snapshot_uploaded_at?" "+new Date(snapshot.snapshot_uploaded_at).toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false}):"")}>DISPATCH REPORT</Title>
-    <Table headers={["Product","On Date (MT)","MTD (MT)","YTD (MT)"]} firstLeft={1} rows={rows} rowClassNames={classes} totals={["Grand Total",fmt(cement.d),fmt(cement.m),fmt(cement.y)]}/>
-    <div className="cr-section"><Table headers={["Product","On Date (MT)","MTD (MT)","YTD (MT)"]} rows={[]} totals={["Clinker",fmt(clinker.on_date_qty),fmt(clinker.mtd_qty),fmt(clinker.ytd_qty)]}/></div>
-    {snapshot&&<div className="cr-section"><h4>UNDER LOADING</h4><p className="muted">Snapshot date: {date(snapshot.snapshot_date)} · {snapshot.snapshot_uploaded_at?new Date(snapshot.snapshot_uploaded_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):"Upload time unavailable"}</p>
-      <Table headers={["Product","Qty (MT)","No. of Trucks","Carrier Code"]} firstLeft={1} rows={underRows} rowClassNames={underClasses} totals={["Cement Total",fmt(cementLoading.qty),fmt(cementLoading.trucks),"—"]}/>
-      <div className="cr-section"><Table headers={["Product","Qty (MT)","No. of Trucks","Carrier Code"]} rows={[]} totals={["CLN",fmt(clinkerLoading.qty),fmt(clinkerLoading.trucks),"—"]}/></div>
+  for(const r of under){const code=String(r.product_code||"").trim().toUpperCase();if(code==="CLN"||code.startsWith("CLINKER"))underGroups.clinker.push(r);else if(code.startsWith("OPC"))underGroups.opc.push(r);else if(code.startsWith("PPC"))underGroups.ppc.push(r);else underGroups.other.push(r);}
+  const underSum=rs=>rs.reduce((t,r)=>({qty:t.qty+n(r.under_loading_qty),trucks:t.trucks+n(r.loading_truck_count)}),{qty:0,trucks:0});
+  const underRows=[],underClasses=[];let cementLoading={qty:0,trucks:0};
+  const addUnder=rs=>{for(const r of rs){underRows.push([text(r.product_code),fmt(r.under_loading_qty),fmt(r.loading_truck_count),text(r.carrier_codes)]);underClasses.push("");}if(rs.length){const t=underSum(rs);underRows.push([<b>Sub-Total</b>,fmt(t.qty),fmt(t.trucks),"-"]);underClasses.push("cr-subtotal");cementLoading={qty:cementLoading.qty+t.qty,trucks:cementLoading.trucks+t.trucks};}};
+  addUnder(underGroups.opc);addUnder(underGroups.ppc);
+  for(const r of underGroups.other){underRows.push([text(r.product_code),fmt(r.under_loading_qty),fmt(r.loading_truck_count),text(r.carrier_codes)]);underClasses.push("");}
+  const otherLoading=underSum(underGroups.other);cementLoading={qty:cementLoading.qty+otherLoading.qty,trucks:cementLoading.trucks+otherLoading.trucks};
+  const clinkerLoading=underSum(underGroups.clinker),dateLabel=date(data?.report_date);
+  return <div className="cr-apk-report">
+    <div className="cr-apk-heading">DISPATCH REPORT</div>
+    <div className="cr-apk-date">Date: {dateLabel}{snapshot?.snapshot_uploaded_at?"  "+new Date(snapshot.snapshot_uploaded_at).toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false}):""}</div>
+    <Table headers={["Product","On Date","MTD","YTD"]} rows={rows} rowClassNames={classes} totals={["Grand Total",fmt(cement.d),fmt(cement.m),fmt(cement.y)]} totalClassName="cr-red-total"/>
+    <Table headers={["Product","On Date","MTD","YTD"]} rows={[]} totals={["Clinker",fmt(clinker.on_date_qty),fmt(clinker.mtd_qty),fmt(clinker.ytd_qty)]} totalClassName="cr-red-total"/>
+    {snapshot&&<div className="cr-apk-under">
+      <div className="cr-apk-under-heading">UNDER LOADING</div>
+      <Table headers={["Product","Qty","No. of Trucks","Carrier Code"]} rows={underRows} rowClassNames={underClasses} totals={["Cement Total",fmt(cementLoading.qty),fmt(cementLoading.trucks),"-"]} totalClassName="cr-red-total"/>
+      <Table headers={["Product","Qty","No. of Trucks","Carrier Code"]} rows={[]} totals={["CLN",fmt(clinkerLoading.qty),fmt(clinkerLoading.trucks),"-"]} totalClassName="cr-dark-total"/>
     </div>}
-  </Panel>;
+    {data?.shift_incharge_name&&<div className="cr-apk-shift">SHIFT INCHARGE: {String(data.shift_incharge_name).trim().toUpperCase()}</div>}
+  </div>;
 }
 function StateDistrict({data}) {
   const regions=data?.regions||[];
