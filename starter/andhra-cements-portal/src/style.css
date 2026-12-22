@@ -966,3 +966,8 @@ footer{margin-top:28px;color:#8796a4}
 .report-category-select select{min-width:min(100%,360px)}
 .report-category-select .workspace-caption{margin-left:auto}
 @media(max-width:650px){.report-category-select{align-items:stretch;flex-direction:column;gap:8px}.report-category-select label,.report-category-select select{min-width:0;width:100%}.report-category-select .workspace-caption{margin-left:0}}
+
+
+/* APK-aligned transporter/day report totals. */
+.cr-table tr.state-total td{background:#fff4c9;color:#9b342d;font-weight:800;border:1px solid #d2be80;}
+.cr-table tr.grand-total td{background:#cfe8ff;color:#17365d;font-weight:800;border:1px solid #8bbde0;}
