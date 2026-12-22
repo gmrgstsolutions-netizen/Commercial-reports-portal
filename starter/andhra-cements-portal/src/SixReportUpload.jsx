@@ -112,13 +112,13 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false}){
    setError((completed.length?"PARTIAL COMPLETION — "+completed.join(" · ")+". These earlier steps remain committed. ":"")+ (e?.message||"Six-file upload failed.")+" Do not assume all six datasets were saved; inspect the dataset status before retrying.");
   }finally{setSaving(false);}
  }
- function clear(){setFiles({});setParsed({});setError("");setNotice("");setProgress([]);}
+ function clear(){setFiles({});setParsed({});setError("");setNotice("");setProgress([]);setClearVersion(v=>v+1);}
  return <div className="panel">
   <div className="panel-title"><h3>Upload All Six ERP Reports</h3><span className="pill">One selection · one submit</span></div>
   <p className="muted">Choose all six ERP workbooks below. Every file is parsed and validated before any Production write begins. Cement and Trade/Non-Trade must have the same unique invoice set.</p>
   <div className="alert info">The four dispatch workbooks are saved together in one database transaction. Cancelled Invoices and Scrap Sales use their existing separate Production save operations after the dispatch transaction succeeds. If a later operation fails, earlier successful operations remain committed and are shown below.</div>
   <div className="mapping-grid">
-   {allKinds.map(([kind,label])=><label key={kind}>{label}<input type="file" accept=".xls,.xlsx" onChange={e=>choose(kind,e.target.files?.[0]||null)}/>{files[kind]&&<span className="muted">{files[kind].name}{parsed[kind]?" · "+parsed[kind].rows.length+" rows":" · validating…"}</span>}</label>)}
+   {allKinds.map(([kind,label])=><label key={kind}>{label}<input key={clearVersion+"-"+kind} type="file" accept=".xls,.xlsx" onChange={e=>choose(kind,e.target.files?.[0]||null)}/>{files[kind]&&<span className="muted">{files[kind].name}{parsed[kind]?" · "+parsed[kind].rows.length+" rows":" · validating…"}</span>}</label>)}
   </div>
   {selected.length>0&&<div className="table-scroll"><table><thead><tr><th>Workbook</th><th>Rows</th><th>Invalid</th><th>Duplicates skipped</th><th>Status</th></tr></thead><tbody>{counts.filter(x=>x.count!==null).map(x=><tr key={x.label}><td>{x.label}</td><td>{x.count}</td><td>{x.invalid}</td><td>{x.duplicates}</td><td>{!parsed[allKinds.find(([k,l])=>l===x.label)?.[0]]?"Reading…":x.invalid?"Correction required":"Validated"}</td></tr>)}</tbody></table></div>}
   {missing.length>0&&<div className="alert warning">Select all six workbooks to enable the combined upload. Missing: {missing.join(", ")}.</div>}
