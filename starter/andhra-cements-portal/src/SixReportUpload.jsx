@@ -173,7 +173,10 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false}){
   }catch(e){
    const committed=Object.entries(saved).filter(([,count])=>count>0).map(([name,count])=>name+": "+count+" saved");
    setProgress([...completed,...committed.filter(line=>!completed.some(x=>x.toLowerCase().startsWith(line.split(":")[0].toLowerCase()+":")))]);
-   setError((committed.length?"PARTIAL COMPLETION — earlier Production RPC batches may already be committed ("+committed.join("; ")+"). Inspect these datasets before retrying. ":"No completed save was confirmed before the error. ")+(e?.message||"Six-file Production upload failed."));
+   const confirmed=committed.length
+    ?"Earlier confirmed saves: "+committed.join("; ")+"."
+    :"No successful save response was confirmed.";
+   setError("SAVE OUTCOME REQUIRES RECONCILIATION — "+confirmed+" The request that returned this error may itself have committed in Production if its response was lost or timed out. Inspect the affected dataset(s), including the currently running dataset, before retrying. Do not blindly submit the six files again. "+(e?.message||"Six-file Production upload failed."));
   }finally{setSaving(false);}
  }
  function clear(){setFiles({});setParsed({});setError("");setNotice("");setProgress([]);setClearVersion(v=>v+1);}
