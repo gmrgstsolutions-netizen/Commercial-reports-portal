@@ -98,7 +98,7 @@ function TransporterDay({data}) {
     body.push([<b>{state} TOTAL</b>,"","",...st.map(fmt),fmt(sc),fmt(sk)]);rowClassNames.push("state-total");
     products.forEach((p,i)=>sums[i]+=st[i]);grandC+=sc;grandK+=sk;
   }
-  return <Panel title="TRANSPORTER - DAY WISE" sub={date(data?.report_date)+" · Qty in MT"}><Table headers={["State","District","Transporter",...products.map(p=>p.product_name||p.product_code),"Total","Clinker"]} firstLeft={3} rows={body} rowClassNames={rowClassNames} totalClassName="grand-total" totals={["Grand Total","","",...sums.map(fmt),fmt(grandC),fmt(grandK)]}/></Panel>;
+  return <Panel title="TRANSPORTER - DAY WISE" sub={date(data?.report_date)+" · Qty in MT"}><Title>TRANSPORTER - DAY WISE</Title><div className="cr-apk-date">Date: {date(data?.report_date)} · Qty in MT</div><Table headers={["State","District","Transporter",...products.map(p=>p.product_name||p.product_code),"Total","Clinker"]} firstLeft={3} rows={body} rowClassNames={rowClassNames} totalClassName="grand-total" totals={["Grand Total","","",...sums.map(fmt),fmt(grandC),fmt(grandK)]}/></Panel>;
 }
 function UnderLoading({data}) {
   const rows=data?.rows||[],out=[],classes=[];let grand=[0,0,0,0,0,0];
@@ -152,12 +152,12 @@ function MonthlyYearly({data}) {
   <Table headers={headers} firstLeft={1} groups={[{label:"Month",span:1},{label:"OPC",span:2},{label:"OPC TOTAL",span:1},{label:"PPC",span:3},{label:"PPC TOTAL",span:1},{label:"TOTAL CEMENT",span:1},{label:"CLINKER",span:1}]} rows={rows.map(r=>[text(r.month_label),...keys.map(k=>fmt(r[k]))])} totals={["Total",...keys.map(k=>fmt(totals[k]))]}/>
  </Panel>;
 }
-function ScrapSummary({data}) {const rows=data?.rows||[];const t=rows.reduce((a,r)=>({d:a.d+n(r.on_date_qty),m:a.m+n(r.mtd_qty),y:a.y+n(r.ytd_qty)}),{d:0,m:0,y:0});return <Panel title="SCRAP SALES REPORT" sub={date(data?.report_date)}><Table headers={["Item","On Date","MTD","YTD"]} rows={rows.map(r=>[text(r.item_code),fmt(r.on_date_qty),fmt(r.mtd_qty),fmt(r.ytd_qty)])} totals={["Grand Total",fmt(t.d),fmt(t.m),fmt(t.y)]}/></Panel>}
+function ScrapSummary({data}) {const rows=data?.rows||[];const t=rows.reduce((a,r)=>({d:a.d+n(r.on_date_qty),m:a.m+n(r.mtd_qty),y:a.y+n(r.ytd_qty)}),{d:0,m:0,y:0});return <Panel title="SCRAP SALES REPORT" sub={date(data?.report_date)}><Title>SCRAP SALES REPORT</Title><div className="cr-apk-date">{date(data?.report_date)}</div><Table headers={["Item","On Date","MTD","YTD"]} rows={rows.map(r=>[text(r.item_code),fmt(r.on_date_qty),fmt(r.mtd_qty),fmt(r.ytd_qty)])} totals={["Grand Total",fmt(t.d),fmt(t.m),fmt(t.y)]} totalClassName="cr-red-total"/></Panel>}
 function ScrapInvoice({data}) {
  const rows=data?.rows||[],t=data?.totals||{};
  const keys=["invoice_no","invoice_date","item_code","customer_code","customer_name","vehicle_no","destination_name","state_name","quantity","basic_value","cgst","sgst","igst","total_tax","total_value"];
  const headers=["Inv No","Invoice Date","Item Code","Customer Code","Customer Name","Vehicle No","Destination Name","State Name","Quantity","Basic Value","CGST","SGST","IGST","Total Tax","Total Value"];
- return <Panel title="SCRAP SALES - INVOICE WISE" sub={data?.period_label||"Selected period"}><Table headers={headers} firstLeft={8} rows={rows.map(r=>keys.map((k,i)=>i<8?(k==="invoice_date"?date(r[k]):text(r[k])):fmt(r[k])))} totals={["Grand Total","","","","","","","",fmt(t.quantity),fmt(t.basic_value),fmt(t.cgst),fmt(t.sgst),fmt(t.igst),fmt(t.tax),fmt(t.total_value)]} small/></Panel>;
+ return <Panel title="SCRAP SALES - INVOICE WISE" sub={data?.period_label||"Selected period"}><Title>SCRAP SALES - INVOICE WISE</Title><div className="cr-apk-date">{data?.period_label||"Selected period"}</div><Table headers={headers} firstLeft={8} rows={rows.map(r=>keys.map((k,i)=>i<8?(k==="invoice_date"?date(r[k]):text(r[k])):fmt(r[k])))} totals={["Grand Total","","","","","","","",fmt(t.quantity),fmt(t.basic_value),fmt(t.cgst),fmt(t.sgst),fmt(t.igst),fmt(t.tax),fmt(t.total_value)]} totalClassName="cr-red-total" small/></Panel>;
 }
 function wbCategory(r) {
  const raw=String(r.category||r.weigh_type||r.material_type||r.report_type||"").toLowerCase();
@@ -223,7 +223,7 @@ function WeighbridgeProduct({data}) {
 function RawMaterials({data}) {
  const keys=["pass_no","rf_code","vehicle_no","dc_no","dc_date","dc_qty","material","supplier","from_place","to_place","transporter","shift","first_weight","first_date","first_time","second_weight","second_date","second_time","net_weight","time_diff"];
  const headers=["Pass No","RF Code","Vehicle No","DC No","DC Date","DC Qty","Material","Supplier","From","To","Transporter","Shift","1st Weight","1st Date","1st Time","2nd Weight","2nd Date","2nd Time","Net Weight","Time Diff"];
- return <Panel title="WEIGHBRIDGE REPORT - RAW MATERIALS" sub={(data?.rows||[]).length+" records"}><Table headers={headers} firstLeft={6} rows={(data?.rows||[]).map(r=>keys.map(k=>["dc_qty","first_weight","second_weight","net_weight"].includes(k)?fmt(r[k]):["dc_date","first_date","second_date"].includes(k)?date(r[k]):text(r[k])))} numericColumns={[5,12,15,18]} small/></Panel>;
+ return <Panel title="WEIGHBRIDGE REPORT - RAW MATERIALS" sub={(data?.rows||[]).length+" records"}><Title>WEIGHBRIDGE REPORT - RAW MATERIALS</Title><Table headers={headers} firstLeft={6} rows={(data?.rows||[]).map(r=>keys.map(k=>["dc_qty","first_weight","second_weight","net_weight"].includes(k)?fmt(r[k]):["dc_date","first_date","second_date"].includes(k)?date(r[k]):text(r[k])))} numericColumns={[5,12,15,18]} small/></Panel>;
 }
 function Transaction({data}) {
  const rows=data?.rows||[];
@@ -231,7 +231,7 @@ function Transaction({data}) {
  const headers=["Month","Pass No","RF Code","Vehicle No","DC No","DC Date","DC Qty","Material","To Place","Transporter","Weigh Type","Shift","First Weight","First Date","First Time","Second Weight","Second Date","Second Time","Net Weight","Time Difference","Date"];
  for(let i=0;i<5;i++){keys.push("__inv"+i,"__qty"+i);headers.push("Invoice No-"+(i+1),"Qty"+(i||""));}
  keys.push("total_invoice_qty","difference_qty","tolerance_percent","remarks","item_code");headers.push("Total Inv Qty","Difference Qty","Tolerance %","Remarks","Item Code");
- return <Panel title="WEIGHBRIDGE-TRANSACTION WISE" sub={(rows.length)+" transactions"}><Table headers={headers} firstLeft={6} numericColumns={[6,12,15,18,22,24,26,28,30,31,32,33]} rows={rows.map(r=>{const inv=r.invoices||[];return keys.map(k=>{if(k.startsWith("__inv"))return text(inv[Number(k.slice(5))]?.invoice_no);if(k.startsWith("__qty"))return fmt(inv[Number(k.slice(5))]?.quantity);if(k==="tolerance_percent")return r[k]==null?"—":n(r[k]).toFixed(2)+"%";if(["dc_date","first_date","second_date","invoice_date"].includes(k))return date(r[k]);if(["dc_qty","first_weight","second_weight","net_weight","total_invoice_qty","difference_qty"].includes(k))return fmt(r[k]);return text(r[k]);});})} small/></Panel>;
+ return <Panel title="WEIGHBRIDGE-TRANSACTION WISE" sub={(rows.length)+" transactions"}><Title>WEIGHBRIDGE-TRANSACTION WISE</Title><Table headers={headers} firstLeft={6} numericColumns={[6,12,15,18,22,24,26,28,30,31,32,33]} rows={rows.map(r=>{const inv=r.invoices||[];return keys.map(k=>{if(k.startsWith("__inv"))return text(inv[Number(k.slice(5))]?.invoice_no);if(k.startsWith("__qty"))return fmt(inv[Number(k.slice(5))]?.quantity);if(k==="tolerance_percent")return r[k]==null?"—":n(r[k]).toFixed(2)+"%";if(["dc_date","first_date","second_date","invoice_date"].includes(k))return date(r[k]);if(["dc_qty","first_weight","second_weight","net_weight","total_invoice_qty","difference_qty"].includes(k))return fmt(r[k]);return text(r[k]);});})} small/></Panel>;
 }
 
 export default function CommercialReportLayout({type,reportKey,data}) {
