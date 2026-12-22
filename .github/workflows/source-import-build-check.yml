@@ -10,6 +10,12 @@ on:
     paths:
       - "starter/andhra-cements-portal/**"
       - ".github/workflows/source-import-build-check.yml"
+  pull_request:
+    branches:
+      - source-import/starter-portal-2026-11-21
+    paths:
+      - "starter/andhra-cements-portal/**"
+      - ".github/workflows/source-import-build-check.yml"
 
 permissions:
   contents: read
