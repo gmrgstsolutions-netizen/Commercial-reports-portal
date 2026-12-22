@@ -68,3 +68,10 @@ Important parity boundary:
 - Attendance Register now uses the APK's employee/date matrix with Present Days and Total Duties summary columns; portal-only overtime metrics remain available elsewhere in the workspace, not in this APK-style report table.
 - Copy report image remains enabled for Dispatch, Weighbridge, Scrap and Packing Bags Stock Statement report-only surfaces. Packing Plant stoppage/attendance preview copy controls are intentionally not advertised until their capture target can be isolated from the surrounding interactive workspace.
 - Excel exports remain separate export implementations; this parity pass is specifically for on-screen preview and report-image presentation, not a claim that every workbook has been fully reworked to APK CSV/image layout.
+
+
+## Compact APK-style report presentation
+- Follow-up visual-density pass: report previews and image-capture areas now fit the available container width instead of expanding to intrinsic max-content table widths.
+- Table headings and cells use tighter padding and slightly smaller readable type, with wrapping for long labels; all original columns, values, report order, totals and highlight colours are retained.
+- Packing stock and attendance tables are constrained to the report width. Stoppage and attendance tables also use tighter row spacing.
+- Wide tables remain horizontally scrollable within the report container if their content genuinely needs more room; the full data is not hidden or removed.
