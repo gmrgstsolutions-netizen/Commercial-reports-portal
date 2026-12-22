@@ -47,3 +47,14 @@ The administrator's six-report upload panel now permits one or more selected dat
 Trade/Non-Trade is an enrichment-only workbook and has no independent save RPC. Selecting it without Cement is blocked with an explanation; it can accompany Cement and other selected datasets. Under Loading remains a current-snapshot replacement when selected. Existing row validation, duplicate checks, row limits, role restrictions, and per-RPC partial-commit/reconciliation warnings remain in force. The UI reports only the selected datasets as submitted.
 
 This is a source/UI workflow change using the existing Production RPCs; it does not add or change database functions, permissions, or schema. The change is not considered Production-published until the PR is approved, merged, and the GitHub Pages deployment is verified.
+
+
+## One Excel workbook with six report worksheets — 22-Dec-2026
+
+The upload centre now also provides a single .xlsx/.xls selector for the six-report ERP workbook. The selected file is parsed worksheet-by-worksheet; the parser identifies each dispatch worksheet by both its required headings and its ERP title signature (CEM, CLN, Packslip Details, or Itemwise Trade/Non-Trade). Scrap and Cancelled retain their own report-specific heading/title checks. All six worksheets must parse successfully before the combined-workbook Save button is enabled. The existing individual-report selectors remain available.
+
+The combined-workbook selector maps the six worksheets to the existing six report parsers and the same existing five Production save RPC paths; Trade/Non-Trade remains enrichment-only for Cement. It does not introduce a new database transaction or atomicity claim: the existing RPC/batch commit and partial-failure reconciliation behavior remains unchanged. Selecting an individual file after combined mode clears the combined selection first.
+
+The attached workbook All Six upload files-different sheets.xlsx was inspected directly. Worksheet names: Cement, clinker, Scrap, Cancelled, Under Loading, Trade  Non-Trade. Observed data-row counts: Cement 3,325; Clinker 953; Scrap 2; Cancelled 6; Under Loading 24; Trade/Non-Trade 3,325. Cement and Trade/Non-Trade each contain 3,325 unique invoice numbers and their invoice sets match exactly. The workbook remains a validation fixture only; no rows were uploaded to Production.
+
+This is a source/UI-only change. It does not change Production database objects, permissions, APK, Import Helper, scheduler, or Production portal deployment state.
