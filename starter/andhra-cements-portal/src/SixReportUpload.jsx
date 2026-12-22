@@ -1,0 +1,203 @@
+import React,{useState} from "react";
+import {readDispatchWorkbook} from "./CombinedDispatchUpload.jsx";
+import {toISODate} from "./dispatch/isoDate.js";
+
+const clean=v=>String(v??"").replace(/\u00a0/g," ").trim();
+const norm=v=>clean(v).toLowerCase().replace(/[^a-z0-9]/g,"");
+const invoiceKey=v=>clean(v).toUpperCase();
+const num=v=>{if(v===null||v===undefined||clean(v)==="")return null;const n=Number(String(v).replace(/,/g,"").replace(/[₹$]/g,""));return Number.isFinite(n)?n:null;};
+const pad=v=>String(v).padStart(2,"0");
+function parseERPDate(v){
+ const direct=toISODate(v);if(direct)return direct;
+ const source=clean(v),match=source.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);if(!match)return "";
+ const a=Number(match[1]),b=Number(match[2]),year=Number(match[3]);
+ const valid=(m,d)=>{const x=new Date(Date.UTC(year,m-1,d));return x.getUTCFullYear()===year&&x.getUTCMonth()+1===m&&x.getUTCDate()===d;};
+ if(valid(b,a))return year+"-"+pad(b)+"-"+pad(a);
+ if(valid(a,b))return year+"-"+pad(a)+"-"+pad(b);
+ return "";
+}
+async function sha256(file){
+ if(!globalThis.crypto?.subtle)throw new Error("Secure SHA-256 is unavailable in this browser.");
+ const bytes=await globalThis.crypto.subtle.digest("SHA-256",await file.arrayBuffer());
+ return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+async function parseCancelled(file){
+ const mod=await import("xlsx"),X=mod.default??mod,wb=X.read(await file.arrayBuffer(),{type:"array",cellDates:true});
+ const headerKey=v=>norm(clean(v).replace(/^\s*(?:utility|utitlity)\s*:?\s*/i,""));
+ let matrix=null,headerIndex=-1,sheet="";
+ for(const name of wb.SheetNames){
+  const candidate=X.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true});
+  const idx=candidate.findIndex(row=>{const h=row.map(headerKey);return h.includes("invoicetype")&&h.some(x=>["invoiceno","invoicenumber","invno","invnumber"].includes(x))&&h.some(x=>["invoicedate","invdate","dispatchdate","documentdate","voucherdate","billdate","date"].includes(x));});
+  if(idx>=0){matrix=candidate;headerIndex=idx;sheet=name;break;}
+ }
+ if(!matrix)throw new Error("Cancelled Invoices: expected cancellation-specific InvoiceType, invoice number and invoice date headings were not found. An ordinary Dispatch workbook (InvNo / Dispatchdate) is not a cancellation list and is rejected.");
+ const headers=matrix[headerIndex].map(clean),h=headers.map(headerKey),duplicates=headers.filter((value,index)=>value&&h.indexOf(headerKey(value))!==index);if(duplicates.length)throw new Error("Cancelled Invoices: duplicate column headings "+[...new Set(duplicates)].join(", "));
+ const ix=(...names)=>{for(const name of names){const j=h.indexOf(headerKey(name));if(j>=0)return j;}return -1;};
+ const noIndex=ix("Invoiceno","Invoice No","Invoice Number","InvNo","Inv No","Inv Number","Document No","Document Number","Voucher No","Bill No"),dateIndex=ix("Invoicedate","Invoice Date","InvDate","Inv Date","Document Date","Voucher Date","Bill Date","Dispatchdate","Dispatch Date","Date"),typeIndex=ix("InvoiceType","Invoice Type");
+ const rows=[],seen=new Set();
+ for(let i=headerIndex+1;i<matrix.length;i++){
+  const row=matrix[i];if(!row.some(v=>clean(v)))continue;
+  const invoice=clean(row[noIndex]).toUpperCase(),key=invoiceKey(invoice),invoiceDate=parseERPDate(row[dateIndex]),invoiceType=clean(row[typeIndex]);
+  if(!invoice&&!invoiceDate&&!invoiceType)continue;
+  const issues=[];if(!invoice)issues.push("Invoice number missing");if(!invoiceDate)issues.push("Invalid invoice date");if(!invoiceType)issues.push("Invoice type missing");
+  const duplicate=Boolean(key&&seen.has(key));if(key)seen.add(key);
+  rows.push({invoice_no:invoice,invoice_date:invoiceDate,invoice_type:invoiceType,_row:i+1,_issues:issues,_duplicate:duplicate});
+ }
+ return {file,kind:"cancelled",sheet,headers,rows};
+}
+async function parseScrap(file){
+ const mod=await import("xlsx"),X=mod.default??mod,wb=X.read(await file.arrayBuffer(),{type:"array",cellDates:true});
+ const headerKey=v=>norm(clean(v).replace(/^\s*(?:utility|utitlity)\s*:?\s*/i,""));
+ let matrix=null,headerIndex=-1,sheet="",reportTitleFound=false;
+ const aliases={
+  invoice:["InvNo","InvoiceNo","Invoice Number","Inv Number"],
+  date:["InvoiceDate","Invoice Date","InvDate","Inv Date","Dispatchdate","Dispatch Date"],
+  item:["ItemCode","Item Code","ProductCode"],
+  quantity:["Quantity","Qty"],
+  customerCode:["CustomerCode","Customer Code"],
+  customerName:["CustomerName","Customer Name","Customer"],
+  vehicle:["VehicleNo","Vehicle No","TruckNo","Truck No"],
+  warehouse:["Warehosue","Warehouse"],
+  basic:["BasicValue","Basic Value"],
+  gst:["GST"],
+  total:["Totalvalue","Total Value"]
+ };
+ const has=(keys,list)=>list.some(name=>keys.includes(headerKey(name)));
+ for(const name of wb.SheetNames){
+  const candidate=X.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true});
+  const title=candidate.slice(0,50).some(row=>row.map(clean).join(" ").replace(/^\s*(?:utility|utitlity)\s*:?\s*/i,"").toLowerCase().includes("reporttype")&&row.map(clean).join(" ").toLowerCase().includes("scrap")&&row.map(clean).join(" ").toLowerCase().includes("invoice wise gst"));
+  const idx=candidate.findIndex(row=>{
+   const h=row.map(headerKey);
+   return ["invoice","date","item","quantity","customerCode","vehicle","warehouse","basic","gst","total"].every(key=>has(h,aliases[key]));
+  });
+  if(idx>=0&&title){matrix=candidate;headerIndex=idx;sheet=name;reportTitleFound=true;break;}
+ }
+ if(!matrix||!reportTitleFound)throw new Error("Scrap Sales: not a verified SCRAP Invoice Wise GST workbook. It must identify ReportType: SCRAP / Invoice Wise GST and contain the complete invoice-wise GST headings, including CustomerCode, VehicleNo, Warehosue, BasicValue, GST and Totalvalue. Ordinary Dispatch exports are rejected.");
+ const headers=matrix[headerIndex].map(clean),h=headers.map(headerKey),duplicates=headers.filter((value,index)=>value&&h.indexOf(headerKey(value))!==index);if(duplicates.length)throw new Error("Scrap Sales: duplicate column headings "+[...new Set(duplicates)].join(", "));
+ const ix=(...names)=>{for(const name of names){const j=h.indexOf(headerKey(name));if(j>=0)return j;}return -1;};
+ const col={invoice:ix(...aliases.invoice),date:ix(...aliases.date),item:ix(...aliases.item),customerCode:ix(...aliases.customerCode),customerName:ix(...aliases.customerName),vehicle:ix(...aliases.vehicle),destination:ix("Destinationname","Destination Name","Destination"),mandal:ix("Mandalname","Mandal Name"),district:ix("Districtname","District Name"),state:ix("StateName","State Name","State"),channel:ix("Saleschannel","Sales Channel","Channel"),warehouse:ix(...aliases.warehouse),quantity:ix(...aliases.quantity),basic:ix(...aliases.basic),cgst:ix("CGST"),sgst:ix("SGST"),igst:ix("IGST"),tax:ix(...aliases.gst),total:ix(...aliases.total),lineKey:ix("LineKey","Line Key")};
+ const get=(row,key)=>col[key]<0?"":row[col[key]]??"",seen=new Set(),seenLineKeys=new Set(),rows=[];
+ for(let i=headerIndex+1;i<matrix.length;i++){
+  let source=[...matrix[i]];if(!source.some(v=>clean(v)))continue;
+  if(headers.length&&!clean(headers[0])&&clean(source[0])){const first=clean(source[0]).toUpperCase(),invoiceIndex=col.invoice,looksInvoice=first.split("").every(ch=>/[A-Z0-9-]/.test(ch)||ch==="/")&&/\d/.test(first);if(invoiceIndex>0&&looksInvoice)source=["",...source];}
+  if(source.length<headers.length)source.push(...Array(headers.length-source.length).fill(""));
+  const invoice=clean(get(source,"invoice")).toUpperCase(),invoiceDate=parseERPDate(get(source,"date")),itemCode=clean(get(source,"item")).toUpperCase(),quantity=num(get(source,"quantity"));
+  if(!invoice&&!invoiceDate&&!itemCode)continue;
+  const issues=[];if(!invoice)issues.push("Invoice number missing");if(!invoiceDate)issues.push("Invalid invoice date");if(!itemCode)issues.push("Item code missing");if(quantity===null||quantity<0)issues.push("Quantity must be non-negative");
+  const optional=(key,name)=>{const raw=get(source,key);if(!clean(raw))return null;const value=num(raw);if(value===null)issues.push("Invalid "+name+" value");return value;};
+  const key=invoice+"|"+itemCode,duplicate=Boolean(invoice&&itemCode&&seen.has(key));if(invoice&&itemCode)seen.add(key);
+  const lineKey=clean(get(source,"lineKey"))||"scrap:"+key,lineKeyDuplicate=Boolean(lineKey&&seenLineKeys.has(lineKey));if(lineKey)seenLineKeys.add(lineKey);
+  const sourcePayload=Object.fromEntries(headers.map((header,index)=>[header,source[index]??""]).filter(([header])=>header));
+  rows.push({source_row_number:i+1,source_payload:sourcePayload,line_key:lineKey,invoice_no:invoice,invoice_date:invoiceDate,item_code:itemCode,customer_code:clean(get(source,"customerCode")),customer_name:clean(get(source,"customerName")),vehicle_no:clean(get(source,"vehicle")),destination_name:clean(get(source,"destination")),mandal_name:clean(get(source,"mandal")),district_name:clean(get(source,"district")),state_name:clean(get(source,"state")),sales_channel:clean(get(source,"channel")),warehouse:clean(get(source,"warehouse")),quantity,basic_value:optional("basic","basic"),cgst:optional("cgst","CGST"),sgst:optional("sgst","SGST"),igst:optional("igst","IGST"),tax:optional("tax","GST"),total_value:optional("total","total value"),_row:i+1,_source:sourcePayload,_issues:issues,_duplicate:duplicate||lineKeyDuplicate});
+ }
+ return {file,kind:"scrap",sheet,headers,rows};
+}
+const dispatchKinds=[["cement","Cement Dispatch"],["clinker","Clinker Dispatch"],["under_loading","Under Loading / Packslip Details"],["trade_non_trade","Trade / Non-Trade details"]];
+const allKinds=[...dispatchKinds,["cancelled","Cancelled Invoices"],["scrap","Scrap Sales"]];
+export default function SixReportUpload({supabase,onUploaded,readOnly=false}){
+ const [files,setFiles]=useState({}),[parsed,setParsed]=useState({}),[busy,setBusy]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[progress,setProgress]=useState([]),[clearVersion,setClearVersion]=useState(0);
+ async function choose(kind,file){
+  setFiles(v=>({...v,[kind]:file||null}));setParsed(v=>({...v,[kind]:null}));setError("");setNotice("");setProgress([]);
+  if(!file)return;setBusy(true);
+  try{const p=kind==="cancelled"?await parseCancelled(file):kind==="scrap"?await parseScrap(file):await readDispatchWorkbook(file,kind);setParsed(v=>({...v,[kind]:p}));}
+  catch(e){setError((file.name||kind)+": "+(e?.message||"Unable to read workbook."));}
+  finally{setBusy(false);}
+ }
+ const selected=allKinds.filter(([k])=>files[k]);
+ const missing=allKinds.filter(([k])=>!files[k]).map(([,label])=>label);
+ const rowCount=selected.reduce((n,[k])=>n+(parsed[k]?.rows.length||0),0);
+ const invalidCount=selected.reduce((n,[k])=>n+(parsed[k]?.rows.filter(r=>(r.issues||r._issues||[]).length||r._duplicate).length||0),0);
+ const duplicateCount=(parsed.cancelled?.rows.filter(r=>r._duplicate).length||0)+(parsed.scrap?.rows.filter(r=>r._duplicate).length||0);
+ const tradeMismatch=Boolean(parsed.cement&&parsed.trade_non_trade&&(()=>{const tradeKeys=new Set(parsed.trade_non_trade.rows.map(r=>invoiceKey(r.key)));return parsed.cement.rows.length!==parsed.trade_non_trade.rows.length||tradeKeys.size!==parsed.trade_non_trade.rows.length||parsed.cement.rows.some(r=>!tradeKeys.has(invoiceKey(r.key)));})());
+ const tradeReady=Boolean(parsed.cement&&parsed.trade_non_trade&&!tradeMismatch);
+ const allParsed=allKinds.every(([k])=>files[k]&&parsed[k]);
+ const rowLimit=kind=>kind==="cancelled"?1000:kind==="scrap"?500:10000;
+ const overLimit=allKinds.filter(([k])=>parsed[k]&&parsed[k].rows.length>rowLimit(k));
+ const ready=allParsed&&!busy&&!saving&&invalidCount===0&&tradeReady&&overLimit.length===0&&Boolean(supabase?.rpc)&&!readOnly;
+ const counts=allKinds.map(([k,label])=>({label,count:parsed[k]?.rows.length??null,invalid:parsed[k]?.rows.filter(r=>(r.issues||r._issues||[]).length||r._duplicate).length??0,duplicates:parsed[k]?.rows.filter(r=>r._duplicate).length??0}));
+ async function save(){
+  if(!ready)return;
+  setSaving(true);setError("");setNotice("");setProgress([]);
+  const saved={cement:0,clinker:0,under_loading:0,cancelled:0,scrap:0},completed=[];
+  const enrichFields=["customer_name","warehouse","sales_channel","oa_no","packslip_no","vehicle_no","state_name","district_name","transporter_code","transporter_name"];
+  try{
+   const tradeById=new Map(parsed.trade_non_trade.rows.map(row=>[invoiceKey(row.key),row.payload]));
+   const cementRows=parsed.cement.rows.map(row=>({...row.payload}));
+   for(const row of cementRows){const trade=tradeById.get(invoiceKey(row.invoice_no));if(!trade)continue;for(const field of enrichFields){if(!row[field]&&trade[field])row[field]=trade[field];}}
+   setProgress(["All six workbooks passed client-side validation. Saving Cement Dispatch…"]);
+   for(let offset=0;offset<cementRows.length;offset+=500){
+    const result=await supabase.rpc("save_cement_dispatch_details",{p_rows:cementRows.slice(offset,offset+500)});
+    if(result.error)throw result.error;saved.cement+=Number(result.data??0);
+    setProgress([...completed,"Cement Dispatch: "+saved.cement+" saved"]);
+   }
+   completed.push("Cement Dispatch: "+saved.cement+" saved");
+   const clinkerRows=parsed.clinker.rows.map(row=>row.payload);
+   setProgress([...completed,"Saving Clinker Dispatch…"]);
+   for(let offset=0;offset<clinkerRows.length;offset+=500){
+    const result=await supabase.rpc("save_clinker_dispatch_details",{p_rows:clinkerRows.slice(offset,offset+500)});
+    if(result.error)throw result.error;saved.clinker+=Number(result.data??0);
+    setProgress([...completed,"Clinker Dispatch: "+saved.clinker+" saved"]);
+   }
+   completed.push("Clinker Dispatch: "+saved.clinker+" saved");
+   const under=parsed.under_loading;
+   const underRows=under.rows.map(row=>{const p=row.payload;return {source_row_number:p.source_row_number,source_payload:p.source_payload,packslip_no:p.packslip_no,packslip_date:p.packslip_date,qty:p.qty,truck_no:p.truck_no,item_code:p.item_code,packslip_status:p.packslip_status,order_no:p.order_no,order_date:p.order_date,customer_code:p.customer_code,customer_name:p.customer_name,city:p.city,state_name:p.state_name,district_name:p.district_name,carrier_code:p.carrier_code,carrier_name:p.carrier_name};});
+   setProgress([...completed,"Saving Under Loading snapshot…"]);
+   const underResult=await supabase.rpc("save_under_loading_packslip_import",{p_file:{file_name:under.file.name,sha256:await sha256(under.file),sheet_name:under.sheet,headers:under.headers,row_count:under.rows.length},p_rows:underRows});
+   if(underResult.error)throw underResult.error;
+   if(!underResult.data?.success)throw new Error("Under Loading save did not confirm success: "+JSON.stringify(underResult.data));
+   saved.under_loading=Number(underResult.data.saved_rows??0);
+   completed.push("Under Loading: "+saved.under_loading+" saved"+(underResult.data.snapshot_replaced?"; current snapshot replaced":""));
+   const cancelled=parsed.cancelled.rows.filter(row=>!row._issues.length&&!row._duplicate).map(({invoice_no,invoice_date,invoice_type})=>({invoice_no,invoice_date,invoice_type}));
+   if(cancelled.length){
+    setProgress([...completed,"Saving Cancelled Invoices…"]);
+    for(let offset=0;offset<cancelled.length;offset+=1000){
+     const result=await supabase.rpc("save_cancelled_dispatch_invoices",{p_rows:cancelled.slice(offset,offset+1000)});
+     if(result.error)throw result.error;saved.cancelled+=Number(result.data?.saved??0);
+     setProgress([...completed,"Cancelled Invoices: "+saved.cancelled+" saved"]);
+    }
+    completed.push("Cancelled Invoices: "+saved.cancelled+" saved");
+   }else completed.push("Cancelled Invoices: 0 rows; no save required");
+   const scrap=parsed.scrap.rows.filter(row=>!row._issues.length&&!row._duplicate).map(({_row,_source,_issues,_duplicate,...row})=>row);
+   if(scrap.length){
+    setProgress([...completed,"Saving Scrap Sales…"]);
+    for(let offset=0;offset<scrap.length;offset+=500){
+     const result=await supabase.rpc("save_scrap_sales",{p_rows:scrap.slice(offset,offset+500)});
+     if(result.error)throw result.error;saved.scrap+=Number(result.data?.saved??0);
+     setProgress([...completed,"Scrap Sales: "+saved.scrap+" saved"]);
+    }
+    completed.push("Scrap Sales: "+saved.scrap+" saved");
+   }else completed.push("Scrap Sales: 0 rows; no save required");
+   setProgress(completed);
+   setNotice("All six workbooks processed successfully. "+completed.join(" · ")+" Trade/Non-Trade matched "+parsed.trade_non_trade.rows.length+" Cement invoices and filled blank operational fields only.");
+   if(onUploaded){try{await onUploaded();}catch{setError("All six upload operations completed, but the portal reports did not refresh automatically. Refresh Dispatch and Scrap reports.");}}
+  }catch(e){
+   const committed=Object.entries(saved).filter(([,count])=>count>0).map(([name,count])=>name+": "+count+" saved");
+   setProgress([...completed,...committed.filter(line=>!completed.some(x=>x.toLowerCase().startsWith(line.split(":")[0].toLowerCase()+":")))]);
+   const confirmed=committed.length
+    ?"Earlier confirmed saves: "+committed.join("; ")+"."
+    :"No successful save response was confirmed.";
+   setError("SAVE OUTCOME REQUIRES RECONCILIATION — "+confirmed+" The request that returned this error may itself have committed in Production if its response was lost or timed out. Inspect the affected dataset(s), including the currently running dataset, before retrying. Do not blindly submit the six files again. "+(e?.message||"Six-file Production upload failed."));
+  }finally{setSaving(false);}
+ }
+ function clear(){setFiles({});setParsed({});setError("");setNotice("");setProgress([]);setClearVersion(v=>v+1);}
+ return <div className="panel">
+  <div className="panel-title"><h3>Upload All Six ERP Reports</h3><span className="pill">One selection · one submit</span></div>
+  <p className="muted">Choose all six ERP workbooks below. Every file is parsed and validated before any Production write begins. Cement and Trade/Non-Trade must have the same unique invoice set.</p>
+  <div className="alert info">All six files are validated before the first Production write. The portal then calls the existing Production save RPCs in sequence (Cement, Clinker, Under Loading, Cancelled Invoices and Scrap Sales); Trade/Non-Trade enriches blank Cement fields only. Each RPC/batch commits independently, so if a later operation fails, earlier successful operations remain committed and are shown below.</div>
+  <div className="mapping-grid">
+   {allKinds.map(([kind,label])=><label key={kind}>{label}<input key={clearVersion+"-"+kind} type="file" accept=".xls,.xlsx" onChange={e=>choose(kind,e.target.files?.[0]||null)}/>{files[kind]&&<span className="muted">{files[kind].name}{parsed[kind]?" · "+parsed[kind].rows.length+" rows":" · validating…"}</span>}</label>)}
+  </div>
+  {selected.length>0&&<div className="table-scroll"><table><thead><tr><th>Workbook</th><th>Rows</th><th>Invalid</th><th>Duplicate rows</th><th>Status</th></tr></thead><tbody>{counts.filter(x=>x.count!==null).map(x=><tr key={x.label}><td>{x.label}</td><td>{x.count}</td><td>{x.invalid}</td><td>{x.duplicates}</td><td>{!parsed[allKinds.find(([k,l])=>l===x.label)?.[0]]?"Reading…":x.invalid?"Correction required":"Validated"}</td></tr>)}</tbody></table></div>}
+  {missing.length>0&&<div className="alert warning">Select all six workbooks to enable the combined upload. Missing: {missing.join(", ")}.</div>}
+  {tradeMismatch&&<div className="alert error">Cement and Trade/Non-Trade invoice sets do not match one-to-one. No Production writes will begin.</div>}
+  {invalidCount>0&&<div className="alert error">{invalidCount} invalid source rows were found. Correct the source workbook(s) before uploading.</div>}
+  {duplicateCount>0&&<div className="alert warning">{duplicateCount} duplicate Cancelled Invoice / Scrap invoice-item rows were found. Remove duplicates from the source workbook; the six-file upload is blocked until they are corrected.</div>}
+  {progress.length>0&&<div className="alert info"><strong>Upload status</strong><ul>{progress.map((x,i)=><li key={i}>{x}</li>)}</ul></div>}
+  {error&&<div className="alert error">{error}</div>}{notice&&<div className="alert success">{notice}</div>}
+  <div className="button-row"><button className="primary" disabled={!ready} onClick={save}>{saving?"Uploading six workbooks…":"Upload All Six to Production"}</button><button className="secondary" disabled={saving||selected.length===0} onClick={clear}>Clear all files</button></div>
+  {readOnly&&<div className="alert warning">This portal session is read-only. Upload is disabled.</div>}
+  {!supabase?.rpc&&<div className="alert warning">Cloud database connection is unavailable.</div>}
+  {selected.length===6&&!allParsed&&<div className="alert warning">Wait until all six workbooks finish parsing before uploading.</div>}
+  {overLimit.length>0&&<div className="alert error">Workbook row limits exceeded: {overLimit.map(([k,label])=>label+" ("+parsed[k].rows.length+" / "+rowLimit(k)+")").join(", ")}.</div>}
+ </div>;
+}
