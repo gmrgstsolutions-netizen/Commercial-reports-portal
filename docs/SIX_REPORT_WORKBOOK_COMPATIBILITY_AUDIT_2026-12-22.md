@@ -1,0 +1,43 @@
+# Six-report workbook compatibility audit — 22-Dec-2026
+
+**Branch:** `feature/six-report-upload-on-source-import-2026-12-22`  
+**Base:** `source-import/starter-portal-2026-11-21`  
+**Scope:** Read-only comparison of the portal parser with the supplied v4.14 helper material and the 21-Dec-2026 ERP download diagnostics. No Production writes.
+
+## Confirmed ERP export evidence
+
+The 21-Dec diagnostic run successfully downloaded the first four workbooks for 20–21 Dec:
+- Cement Dispatch: 261 rows
+- Clinker Dispatch: 74 rows
+- Under Loading: 13 rows
+- Trade / Non-Trade: 261 rows
+
+The same run did not validate the last two:
+- **Cancelled Invoices:** although the ERP ReportType control displayed `ReversedInvoice`, the workbook headings were the ordinary dispatch set: `OANo, Dispatchdate, Invno, Itemcode, Qty, Invoiceamount, saleschannel, Packslipno, Transporter, TransporterName, warehouse, DistrictName, StateName`. There was no cancellation-specific `InvoiceType` column. The helper diagnostic rejected the workbook, correctly preventing ordinary dispatch invoices from being recorded as cancellations.
+- **Scrap Sales:** although the report title identified `ReportType: SCRAP / Invoice Wise GST`, the workbook body again contained ordinary dispatch headings and rows. The expected invoice-wise GST fields `CustomerCode`, `VehicleNo`, `Warehosue`, `BasicValue`, `GST`, and `Totalvalue` were absent. The diagnostic parser rejected the workbook.
+
+## Portal safeguards
+
+The portal parser intentionally retains the strict safeguards:
+- Cancelled Invoices requires cancellation-specific `InvoiceType`, invoice number and invoice date columns. It does not infer cancellations from ordinary `InvNo / Dispatchdate` rows.
+- Scrap Sales requires both the Scrap Invoice Wise GST report identity and its invoice-wise GST field signature. A generic Dispatch export is not treated as Scrap Sales merely because the ERP report selector says `SCRAP`.
+- All six workbooks must parse and pass validation before the first Production RPC begins. Therefore these two malformed/misidentified exports block the complete six-file action before any write.
+- The user-facing upload fields now explain the required Cancelled and Scrap workbook signatures.
+
+## Source-parity finding
+
+The retrieved v4.14 `direct_cloud_upload.py` base parser's Scrap branch checks only the generic invoice/date/item/quantity fields and treats GST/financial columns as optional. Its Cancelled branch accepts broad invoice/date aliases and reads `InvoiceType` as optional. That base parser is more permissive than the later v4.14.6 diagnostic validation observed in the 21-Dec logs.
+
+The portal deliberately follows the safer, later validation behavior for these two high-risk datasets rather than reproducing the permissive base-parser behavior. This avoids misclassifying ordinary Dispatch data as cancelled invoices or scrap sales. This is a deliberate safety deviation, not an accidental parser mismatch.
+
+## Required next ERP-side evidence
+
+Before a Production six-file upload can be approved, obtain corrected exports where:
+1. Cancelled Invoices contains actual cancellation-specific invoice type, invoice number and invoice date headings/rows.
+2. Scrap Sales contains the actual invoice-wise GST columns, including customer, vehicle, warehouse, basic value, GST and total value.
+
+Do not weaken these checks or upload the current generic Dispatch-layout files into the Cancelled or Scrap RPCs. No sample data was fabricated and no Production data was written.
+
+## Validation boundary
+
+The feature branch build check validates compilation only. This audit validates the observed parser contract against the available diagnostic evidence; it is not a live ERP export test or a Production upload test.
