@@ -96,7 +96,8 @@ async function parseScrap(file){
 }
 const dispatchKinds=[["cement","Cement Dispatch"],["clinker","Clinker Dispatch"],["under_loading","Under Loading / Packslip Details"],["trade_non_trade","Trade / Non-Trade details"]];
 const allKinds=[...dispatchKinds,["cancelled","Cancelled Invoices"],["scrap","Scrap Sales"]];
-export default function SixReportUpload({supabase,onUploaded,readOnly=false}){
+export default function SixReportUpload({supabase,onUploaded,readOnly=false,allowedKinds=null,selectedKind=null,showCombined=true}){
+  const visibleKinds=allowedKinds?allKinds.filter(([kind])=>allowedKinds.includes(kind)):allKinds;
  const [files,setFiles]=useState({}),[parsed,setParsed]=useState({}),[combinedFile,setCombinedFile]=useState(null),[combinedPickerVersion,setCombinedPickerVersion]=useState(0),[busy,setBusy]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[progress,setProgress]=useState([]),[clearVersion,setClearVersion]=useState(0);
  async function parseKind(file,kind,strictIdentity=false){
   return kind==="cancelled"?parseCancelled(file):kind==="scrap"?parseScrap(file):readDispatchWorkbook(file,kind,{requireReportIdentity:strictIdentity});
@@ -112,7 +113,7 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false}){
   finally{setBusy(false);}
  }
  async function chooseAllSix(file){
-  setCombinedFile(file||null);setCombinedPickerVersion(v=>v+1);setFiles(file?Object.fromEntries(allKinds.map(([kind])=>[kind,file])):{});setParsed({});setError("");setNotice("");setProgress([]);
+  setCombinedFile(file||null);setCombinedPickerVersion(v=>v+1);setFiles(file?Object.fromEntries(visibleKinds.map(([kind])=>[kind,file])):{});setParsed({});setError("");setNotice("");setProgress([]);
   if(!file)return;setBusy(true);
   try{
    const entries=await Promise.all(allKinds.map(async([kind,label])=>{try{return [kind,await parseKind(file,kind,true)];}catch(e){throw new Error(label+": "+(e?.message||"Worksheet validation failed."));}}));
@@ -120,8 +121,8 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false}){
   }catch(e){setError((file.name||"Combined workbook")+": "+(e?.message||"One or more required report worksheets could not be read."));}
   finally{setBusy(false);}
  }
- const selected=allKinds.filter(([k])=>files[k]);
- const missing=allKinds.filter(([k])=>!files[k]).map(([,label])=>label);
+ const selected=visibleKinds.filter(([k])=>files[k]);
+ const missing=visibleKinds.filter(([k])=>!files[k]).map(([,label])=>label);
  const selectedParsed=selected.every(([k])=>Boolean(parsed[k]));
  const rowCount=selected.reduce((n,[k])=>n+(parsed[k]?.rows.length||0),0);
  const invalidCount=selected.reduce((n,[k])=>n+(parsed[k]?.rows.filter(r=>(r.issues||r._issues||[]).length||r._duplicate).length||0),0);
@@ -133,7 +134,7 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false}){
  const overLimit=selected.filter(([k])=>parsed[k]&&parsed[k].rows.length>rowLimit(k));
  const hasSavableReport=selected.some(([k])=>k!=="trade_non_trade");
  const ready=selected.length>0&&selectedParsed&&!busy&&!saving&&invalidCount===0&&tradeReady&&!tradeWithoutCement&&overLimit.length===0&&hasSavableReport&&Boolean(supabase?.rpc)&&!readOnly;
- const counts=allKinds.map(([k,label])=>({label,count:parsed[k]?.rows.length??null,invalid:parsed[k]?.rows.filter(r=>(r.issues||r._issues||[]).length||r._duplicate).length??0,duplicates:parsed[k]?.rows.filter(r=>r._duplicate).length??0}));
+ const counts=visibleKinds.map(([k,label])=>({label,count:parsed[k]?.rows.length??null,invalid:parsed[k]?.rows.filter(r=>(r.issues||r._issues||[]).length||r._duplicate).length??0,duplicates:parsed[k]?.rows.filter(r=>r._duplicate).length??0}));
  async function save(){
   if(!ready)return;
   setSaving(true);setError("");setNotice("");setProgress([]);
@@ -215,8 +216,8 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false}){
   <div className="mapping-grid">
    {allKinds.map(([kind,label])=><label key={kind}>{label}{kind==="cancelled"&&<span className="muted">Requires cancellation-specific InvoiceType, invoice number and invoice date columns. Ordinary Dispatch exports are rejected.</span>}{kind==="scrap"&&<span className="muted">Requires the verified Scrap Invoice Wise GST export with customer, vehicle, warehouse and GST/financial columns. Ordinary Dispatch exports are rejected.</span>}<input key={clearVersion+"-"+kind} type="file" accept=".xls,.xlsx" onChange={e=>choose(kind,e.target.files?.[0]||null)}/>{files[kind]&&<span className="muted">{files[kind].name}{parsed[kind]?" · "+parsed[kind].rows.length+" rows":" · validating…"}</span>}</label>)}
   </div>
-  {selected.length>0&&<div className="table-scroll"><table><thead><tr><th>Workbook</th><th>Rows</th><th>Invalid</th><th>Duplicate rows</th><th>Status</th></tr></thead><tbody>{counts.filter(x=>x.count!==null).map(x=><tr key={x.label}><td>{x.label}</td><td>{x.count}</td><td>{x.invalid}</td><td>{x.duplicates}</td><td>{!parsed[allKinds.find(([k,l])=>l===x.label)?.[0]]?"Reading…":x.invalid?"Correction required":"Validated"}</td></tr>)}</tbody></table></div>}
-  {selected.length===0&&<div className="alert warning">Select a combined six-worksheet workbook above or choose at least one individual report below.</div>}
+  {selected.length>0&&<div className="table-scroll"><table><thead><tr><th>Workbook</th><th>Rows</th><th>Invalid</th><th>Duplicate rows</th><th>Status</th></tr></thead><tbody>{counts.filter(x=>x.count!==null).map(x=><tr key={x.label}><td>{x.label}</td><td>{x.count}</td><td>{x.invalid}</td><td>{x.duplicates}</td><td>{!parsed[visibleKinds.find(([k,l])=>l===x.label)?.[0]]?"Reading…":x.invalid?"Correction required":"Validated"}</td></tr>)}</tbody></table></div>}
+  {selected.length===0&&<div className="alert warning">{showCombined?"Select a combined six-worksheet workbook above or choose at least one individual report below.":"Select the "+(visibleKinds.find(([kind])=>kind===selectedKind)?.[1]||"selected report")+" workbook to continue."}</div>}
   {tradeMismatch&&<div className="alert error">Cement and Trade/Non-Trade invoice sets do not match one-to-one. No selected Production writes will begin.</div>}{tradeWithoutCement&&<div className="alert warning">Trade/Non-Trade is an enrichment workbook, not a separately saved dataset. Select its matching Cement Dispatch workbook too, or remove the Trade/Non-Trade file.</div>}{parsed.cement&&!parsed.trade_non_trade&&<div className="alert info">Cement Dispatch can be uploaded by itself. Without Trade/Non-Trade, blank Cement operational fields will not be enriched.</div>}
   {invalidCount>0&&<div className="alert error">{invalidCount} invalid source rows were found. Correct the source workbook(s) before uploading.</div>}
   {duplicateCount>0&&<div className="alert warning">{duplicateCount} duplicate Cancelled Invoice / Scrap invoice-item rows were found. Remove duplicates from the source workbook; the selected upload is blocked until they are corrected.</div>}
