@@ -40,14 +40,12 @@ Final Packing Bag function definitions are preserved in [the canonical SQL snaps
 - The Packing Plant dispatch-match RPC executed for 22-Dec and returned 36 non-cancelled dispatch rows. Weighbridge report, pending, product-summary, raw-material, and transaction RPCs executed for 22-Dec; the transaction report returned 54 rows and the pending report returned 16.
 - Future Cement import function definition and existing grants were checked after correction.
 
-
 ### Additional Production ACL audit (22-Dec-2026)
 
 - Enumerated public SECURITY DEFINER functions with effective anon EXECUTE grants. The inspected functions were delete_packing_bag_receipt, get_packing_plant_historical_stoppage_report, get_packing_plant_performance_report, get_transporter_day_wise_report, get_transporter_dispatch_report, and replace_pp_attendance_range (six functions).
 - Inspected each definition. The two transporter reports require an active profile and their matching report permission (admin bypass as coded); the historical stoppage and performance reports require an active portal user; receipt deletion requires private.can_manage_packing_bags(); attendance replacement requires an authenticated active admin.
 - No anonymous data access or mutation path was identified in these function bodies. This was a definition/ACL inspection, not a simulated anonymous JWT runtime test.
 - No grants were changed. Revoking legacy anon EXECUTE grants requires a separate, explicitly approved permissions change and caller-compatibility check.
-
 
 ### Weighbridge transaction matching investigation (20–22-Dec-2026)
 
@@ -57,6 +55,14 @@ Final Packing Bag function definitions are preserved in [the canonical SQL snaps
 - Investigation of the 21 unmatched 22-Dec passes found 17 passes with non-cancelled Cement Dispatch detail records for the same normalized vehicle within the date window (26 distinct invoice records in total). However, none of those 17 passes had a corresponding invoiced `report_saved_lines` record either by `line_key` or by `source_ref` invoice number. The other 4 passes had no nearby same-vehicle Cement detail in this cross-check.
 - The current transaction RPC builds its candidates from `report_saved_lines` and only LEFT JOINs `cement_dispatch_details` by `line_key` to enrich invoice numbers. It therefore cannot see the 26 direct Cement Dispatch invoice records that are absent from `report_saved_lines`; the linked `cement_dispatch_details.vehicle_no` is not the issue by itself. This is a likely candidate-source coverage gap, not yet proof that all 17 passes should be matched. Candidate inclusion must preserve cancellation exclusion, product-group matching, quantity tolerance, and one-invoice-one-pass allocation.
 - Current live function definition is preserved in [the transaction report SQL snapshot](snapshots/20261222_get_weighbridge_transaction_report_current.sql). No Production function change has been applied for this newly identified candidate-source gap. Expanding candidates to include eligible direct Cement Dispatch rows needs explicit approval and regression testing before application.
+
+### Additional Weighbridge source audit (22-Dec-2026)
+
+- Read-only schema inspection confirmed `private.cement_dispatch_details` has a primary key on `invoice_no`; `line_key` is indexed but not unique. The full table has 123,372 rows, 123,273 distinct line keys (99 duplicate-key excess rows), and 123,372 distinct invoice numbers. Use invoice number—not line_key—as the direct candidate's allocation identity.
+- For 19–23-Dec, 53 Cement invoice rows were absent from invoiced `report_saved_lines` by normalized invoice reference. All 53 had nonblank vehicles, valid positive quantities and dates, and none was in the cancellation table.
+- These 53 rows produced 62 same-normalized-vehicle / same-product-group / ±1-day candidate-pass pairs across the inspected Weighbridge cohort: 40 distinct passes and 50 distinct invoices. Eighteen candidate pairs were within the existing 1% single-invoice quantity tolerance.
+- For 22-Dec specifically, nine direct Cement invoice/pass pairs were within 1% in a focused read-only pair check. They are candidate pairs only, not confirmed report matches: full canonical-pass ordering, competing saved-line candidates, and one-invoice-one-pass allocation have not been simulated.
+- The candidate-source design and regression requirements are recorded in [the audit plan](audits/20261222_weighbridge_transaction_candidate_coverage_plan.md). No Production RPC modification has been made for this issue.
 
 ## Data and deployment safeguards
 
