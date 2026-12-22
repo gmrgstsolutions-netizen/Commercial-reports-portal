@@ -53,14 +53,27 @@ function ProductWise({data}) {
   </div>;
 }
 function StateDistrict({data}) {
-  const regions=data?.regions||[];
-  const preferred=["ANDHRA PRADESH","TELANGANA","TAMILNADU","TAMIL NADU","KARNATAKA","CHHATTISGARH"];
-  const states=[...new Set(regions.map(r=>r.state_name||"UNMAPPED STATE"))].sort((a,b)=>{const x=preferred.indexOf(a),y=preferred.indexOf(b);return x>=0&&y>=0?x-y:x>=0?-1:y>=0?1:a.localeCompare(b);});
-  const totals=rows=>rows.reduce((t,r)=>({d:t.d+n(r.on_date_qty),m:t.m+n(r.mtd_qty),y:t.y+n(r.ytd_qty)}),{d:0,m:0,y:0});
-  const grand=totals(regions);
-  const rows=[];
-  for(const state of states){const list=regions.filter(r=>(r.state_name||"UNMAPPED STATE")===state).sort((a,b)=>String(a.district_name).localeCompare(String(b.district_name)));const st=totals(list);rows.push([<b>{state}</b>,fmt(st.d),fmt(st.m),fmt(st.y),pct(st.y,grand.y)]);for(const r of list)rows.push([text(r.district_name),fmt(r.on_date_qty),fmt(r.mtd_qty),fmt(r.ytd_qty),pct(r.ytd_qty,grand.y)]);}
-  return <Panel title="CEMENT & CLINKER DISPATCH DETAILS" sub={date(data?.report_date)}><Title sub={date(data?.report_date)}>CEMENT &amp; CLINKER DISPATCH DETAILS</Title><Table headers={["DISTRICT","ON DATE (MT)","MTD (MT)","YTD (MT)","Dispatch Share %"]} rows={rows} totals={["Grand Total",fmt(grand.d),fmt(grand.m),fmt(grand.y),"100.00%"]}/><div className="cr-section"><h4>PRODUCT-WISE DISPATCH</h4><Table headers={["Product","On Date (MT)","MTD (MT)","YTD (MT)","Dispatch Share %"]} rows={(data?.products||[]).map(r=>[text(r.product_code),fmt(r.on_date_qty),fmt(r.mtd_qty),fmt(r.ytd_qty),pct(r.ytd_qty,totals(data?.products||[]).y)])} totals={["Grand Total",fmt(totals(data?.products||[]).d),fmt(totals(data?.products||[]).m),fmt(totals(data?.products||[]).y),"100.00%"]}/><Table headers={["Product","On Date (MT)","MTD (MT)","YTD (MT)"]} rows={[]} totals={["CLINKER",fmt(data?.clinker?.on_date_qty),fmt(data?.clinker?.mtd_qty),fmt(data?.clinker?.ytd_qty)]}/></div></Panel>;
+  const regions=data?.regions||[],products=data?.products||[],clinker=data?.clinker||{};
+  const preferred=["ANDHRA PRADESH","TELANGANA","TAMILNADU","TAMIL NADU","KARNATAKA","CHATTISGARH"];
+  const states=[...new Set(regions.map(r=>String(r.state_name||"").trim()))].sort((a,b)=>{const x=preferred.indexOf(a.toUpperCase()),y=preferred.indexOf(b.toUpperCase());return x>=0&&y>=0?x-y:x>=0?-1:y>=0?1:a.localeCompare(b);});
+  const sum=rs=>rs.reduce((t,r)=>({d:t.d+n(r.on_date_qty),m:t.m+n(r.mtd_qty),y:t.y+n(r.ytd_qty)}),{d:0,m:0,y:0});
+  const grand=sum(regions),rows=[],classes=[];
+  for(const state of states){
+    const group=regions.filter(r=>String(r.state_name||"").trim()===state).sort((a,b)=>String(a.district_name||"").localeCompare(String(b.district_name||"")));
+    const subtotal=sum(group);
+    rows.push([<b>{state}</b>,fmt(subtotal.d),fmt(subtotal.m),fmt(subtotal.y),pct(subtotal.y,grand.y)]);classes.push("cr-state-highlight");
+    for(const r of group){rows.push([text(r.district_name),fmt(r.on_date_qty),fmt(r.mtd_qty),fmt(r.ytd_qty),pct(r.ytd_qty,grand.y)]);classes.push("");}
+  }
+  rows.push([<b>Grand Total</b>,fmt(grand.d),fmt(grand.m),fmt(grand.y),"100.00%"]);classes.push("cr-red-total");
+  const productGrand=sum(products);
+  for(const r of products){rows.push([text(r.product_code),fmt(r.on_date_qty),fmt(r.mtd_qty),fmt(r.ytd_qty),pct(r.ytd_qty,productGrand.y)]);classes.push("");}
+  rows.push([<b>Grand Total</b>,fmt(productGrand.d),fmt(productGrand.m),fmt(productGrand.y),"100.00%"]);classes.push("cr-red-total");
+  const clinkerValues={d:n(clinker.on_date_qty),m:n(clinker.mtd_qty),y:n(clinker.ytd_qty)};
+  rows.push([<b>CLINKER</b>,fmt(clinkerValues.d),fmt(clinkerValues.m),fmt(clinkerValues.y),pct(clinkerValues.y,clinkerValues.y)]);classes.push("cr-state-highlight");
+  return <Panel title="CEMENT & CLINKER DISPATCH DETAILS" sub={date(data?.report_date)}>
+    <Title sub={date(data?.report_date)}>CEMENT &amp; CLINKER DISPATCH DETAILS</Title>
+    <Table headers={["DISTRICT","ON DATE","MTD","YTD","Dispatch Share %"]} rows={rows} rowClassNames={classes}/>
+  </Panel>;
 }
 function Transporter({data}) {
   const part=(title,rows,total,key)=> <div className="cr-section"><h4>{title}</h4><Table headers={[key,"On Date (MT)","MTD (MT)","YTD (MT)"]} rows={(rows||[]).map(r=>[text(r[key==="Transporter"?"transporter":"transporter_code"]),fmt(r.on_date_qty),fmt(r.mtd_qty),fmt(r.ytd_qty)])} totals={total?["Grand Total",fmt(total.on_date_qty),fmt(total.mtd_qty),fmt(total.ytd_qty)]:null}/></div>;
