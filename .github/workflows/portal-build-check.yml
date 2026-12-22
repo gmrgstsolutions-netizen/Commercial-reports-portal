@@ -11,6 +11,7 @@ on:
   pull_request:
     branches:
       - work/production-dispatch-read-path-audit
+      - feature/apk-aligned-excel-and-upload-centre
     paths:
       - "starter/andhra-cements-portal/**"
       - ".github/workflows/portal-build-check.yml"
