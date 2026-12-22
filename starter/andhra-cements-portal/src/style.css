@@ -1078,3 +1078,8 @@ footer{margin-top:28px;color:#8796a4}
 .cr-export .packing-bag-statement .bag-stock-table th{background:#183a53!important;color:#fff!important;border:1px solid #697f90!important;font:700 12px "Times New Roman",serif!important;padding:7px 5px!important;text-align:center!important;white-space:normal!important}
 .cr-export .packing-bag-statement .bag-stock-table td{background:#fff;color:#1e2a37;border:1px solid #697f90!important;font:12px "Times New Roman",serif!important;padding:6px 5px!important}
 .cr-export .packing-bag-statement .bag-stock-table .bag-stock-grand-total td{background:#fff4ad!important;color:#aa1923!important;font-weight:700!important}
+
+.cr-export table tr.cr-under-state-total td{background:#bce1ef!important;color:#182b40!important;font-weight:700!important}
+.cr-export table tr.cr-transporter-state-total td{background:#ffff00!important;color:#005a78!important;font-weight:700!important}
+.cr-export table tr.cr-transporter-grand-total td{background:#87ceeb!important;color:#000!important;font-weight:700!important}
+.cr-export table tr.cr-trade-subtotal td,.cr-export table tr.cr-trade-total td{background:#ffffd2!important;color:#000!important;font-weight:700!important}
