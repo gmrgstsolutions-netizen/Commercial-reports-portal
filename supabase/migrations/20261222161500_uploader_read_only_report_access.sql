@@ -15,7 +15,7 @@ BEGIN
     JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE p.prokind = 'f'
       AND n.nspname IN ('public', 'private')
-      AND p.proname NOT LIKE 'admin\\_%' ESCAPE '\\\\'
+      AND left(p.proname, 6) <> 'admin_'
       AND (
         pg_get_functiondef(p.oid) ~* 'role[[:space:]]+in[[:space:]]*\([[:space:]]*''viewer''[[:space:]]*,[[:space:]]*''admin'''
         OR pg_get_functiondef(p.oid) ~* 'role[[:space:]]+in[[:space:]]*\([[:space:]]*''admin''[[:space:]]*,[[:space:]]*''viewer'''
