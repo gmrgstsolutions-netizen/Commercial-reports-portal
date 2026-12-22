@@ -36,6 +36,8 @@ Final Packing Bag function definitions are preserved in [the canonical SQL snaps
 - OPC White was exhausted on 12-Dec; OPC Grey consumption began on 13-Dec. 63,601 NOS consumption and 25 NOS damages were transferred to Grey; combined White+Grey consumption/damages remained conserved.
 - PPC Yellow had one historical stock-shortfall day totaling 3,827 NOS. Its closing balance is zero for that day and the shortage is explicitly reported, not hidden as a negative balance.
 - The stock statement RPC was invoked under an admin JWT context inside a rolled-back transaction and returned the expected eight bag rows and totals.
+- December Invoice-wise v1 and v2 each returned 3,342 invoices, matching the direct Production count of 3,342 non-cancelled invoices (3,347 total less 5 cancelled).
+- The Packing Plant dispatch-match RPC executed for 22-Dec and returned 36 non-cancelled dispatch rows. Weighbridge report, pending, product-summary, raw-material, and transaction RPCs executed for 22-Dec; the transaction report returned 54 rows and the pending report returned 16.
 - Future Cement import function definition and existing grants were checked after correction.
 
 ## Data and deployment safeguards
@@ -44,7 +46,7 @@ Final Packing Bag function definitions are preserved in [the canonical SQL snaps
 - Historical Cement invoice amounts are not repaired because the original ERP invoice amount values are not present in a reliable source snapshot. The correction applies to future uploads.
 - The Production Packing Bag usage-upload table currently contains 1,160 rows across 232 dates and 5 bag types, from 01-Apr through 18-Nov-2026 only. There are no actual uploads from 19-Nov through 03-Dec. The existing 18-Nov actual-history cutoff is intentionally retained; extending it to 03-Dec requires the missing actual usage records.
 - The source branch is `fix/production-source-audit-2026-12-22`. Its PR remains draft and unmerged. The repository's starter portal has not been verified as the source of the live Production portal.
-- The Vercel staging project has a branch-specific ignored-build-step guard for this branch. A deployment record created by the Git integration ended in `CANCELED`, not `READY`; no staging preview was opened or used.
+- The Vercel staging project has this branch-specific ignored-build-step command: `if [ "$VERCEL_GIT_COMMIT_REF" = "fix/production-source-audit-2026-12-22" ]; then echo "Skipping staging preview for the protected Production-improvement branch"; exit 0; else exit 1; fi`. Git integration deployment records for this branch ended in `CANCELED`, not `READY`; no staging preview was opened or used.
 - No Production portal deployment, APK replacement, scheduler edit, or traffic switch was performed.
 
 ## Remaining work
