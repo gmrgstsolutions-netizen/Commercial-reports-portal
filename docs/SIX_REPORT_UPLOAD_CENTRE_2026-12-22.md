@@ -23,9 +23,9 @@ All six workbooks must be selected and fully parsed before the **Upload All Six 
 - Cement and Trade/Non-Trade must have the same unique invoice set. This is checked before the first RPC call.
 - Trade/Non-Trade only fills blank Cement operational fields: customer, warehouse, sales channel, OA, packslip, vehicle, state, district, transporter code and transporter name. It is not independently uploaded.
 - Cancelled Invoices requires cancellation-specific `InvoiceType`, invoice-number and invoice-date headings. An ordinary Dispatch export with `InvNo` / `Dispatchdate` is rejected instead of being treated as a cancellation list.
-- Duplicate cancellation invoice rows and duplicate Scrap invoice/item rows are skipped using the existing portal behavior.
+- Duplicate cancellation invoice rows and duplicate Scrap invoice/item rows block the six-file upload and must be corrected in the source workbooks. Scrap parsing preserves the ERP blank-leading-column layout and source-row provenance.
 - Row limits match the recovered helper: 10,000 for Cement, Clinker and Under Loading; 1,000 for Cancelled Invoices; 500 for Scrap Sales.
-- Workbook heading normalization handles ERP `Utility:` / `Utitlity:` prefixes. Date parsing accepts the same DMY-first then MDY fallback used by the helper.
+- Workbook heading normalization handles ERP `Utility:` / `Utitlity:` prefixes. Date parsing accepts the same DMY-first then MDY fallback used by the helper. Scrap optional financial values remain null when blank (the existing RPC applies its established defaults), and its source row number/payload are retained.
 
 ## Production RPC sequence
 
