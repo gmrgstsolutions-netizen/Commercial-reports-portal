@@ -1029,3 +1029,12 @@ footer{margin-top:28px;color:#8796a4}
 /* Preserve the packing-bag statement's own APK title strip inside its image-capture boundary */
 .cr-export .packing-bag-statement{margin-top:8px;padding:10px;background:#fff;border:1px solid #a6a6a6}
 .cr-export .packing-bag-statement .bag-statement-title{display:flex;align-items:center;justify-content:flex-start;gap:16px;min-height:76px;margin:0 0 8px;padding:8px 14px;background:#d2dceb;border:1px solid #a6a6a6}
+
+.cr-export .cr-wb-title{font-size:20px;font-weight:700;color:#c00000;text-align:center;background:#eee;border:1px solid #333;padding:7px}
+.cr-export .cr-wb-meta{font-size:14px;font-weight:700;text-align:center;background:#eee;border:1px solid #333;border-top:0;padding:5px}
+.cr-export .cr-wb-source{font-size:11px;text-align:center;background:#f5f5f5;border:1px solid #333;border-top:0;padding:5px}
+.cr-export .cr-weighbridge-table .cr-wb-stage td{background:#dce6f2!important;color:#182b40!important;font-weight:700;text-align:center!important}
+.cr-export .cr-weighbridge-table .cr-wb-section-total td{background:#e8f0f7!important;color:#aa1923!important;font-weight:700}
+.cr-export .cr-weighbridge-table .cr-wb-grand td{background:#eeff28!important;color:#000!important;font-weight:700}
+.cr-export .cr-weighbridge-table .cr-wb-left{text-align:left!important}
+.cr-export .cr-wb-shift{margin-top:7px;padding:8px;text-align:center;background:#ffeb3b;border:1px solid #333;color:#c00000;font-weight:700}
