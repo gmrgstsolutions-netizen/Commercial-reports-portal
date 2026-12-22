@@ -1,0 +1,52 @@
+# Andhra Cements Production database corrections
+
+**Production Supabase project:** `arimgpcocnbuumwfxkmp`  
+**Applied:** 22-Dec-2026  
+**Scope:** Function definitions and private helper functions only. No business rows, uploads, schema tables, APK, scheduler, portal deployment, or traffic routing were changed.
+
+## Applied migrations
+
+| Production migration version | Name | Source |
+|---|---|---|
+| `20261222043806` | `production_report_permissions_cancellation_and_weighbridge_20261222` | [SQL migration](migrations/20261222043806_production_report_permissions_cancellation_and_weighbridge.sql) |
+| `20261222044001` | `cement_invoice_amount_precedence_20261222` | [SQL migration](migrations/20261222044001_cement_invoice_amount_precedence_20261222.sql) |
+| `20261222044253` | `packing_bag_stock_no_negative_and_opc_grey_fallback_20261222` | Final function source snapshot below |
+| `20261222044532` | `packing_bag_usage_indexed_cancellation_and_white_to_grey_allocation_20261222` | Final function source snapshot below |
+| `20261222045034` | `packing_bag_usage_indexed_source_joins_20261222` | Final function source snapshot below |
+
+Final Packing Bag function definitions are preserved in [the canonical SQL snapshot](snapshots/20261222_packing_bag_final_functions.sql). It contains the current definitions of `private.packing_bag_usage_daily`, `public.get_packing_bag_ledger`, and `public.get_packing_bag_stock_statement`.
+
+## Implemented behavior
+
+- Added a private viewer report-permission guard and indexed cancellation lookup helpers. Helper execution is revoked from `PUBLIC`, `anon`, and `authenticated`; public RPC ACLs were preserved.
+- Enforced viewer permission keys for Invoice, State, Monthly/Yearly, Scrap, Scrap Invoice, Trade/Non-Trade, Under Loading, and the applicable Weighbridge report paths. Existing admin/uploader role gates and date guards remain in place.
+- Excluded cancelled invoices from Invoice-wise, Monthly/Yearly, Trade/Non-Trade, transporter, and Packing Plant dispatch-match calculations. Trade/Non-Trade and saved-line summaries also check the Cement invoice linked by `line_key`.
+- Excluded packslips already present in Cement Dispatch from the latest Under Loading allocation snapshot.
+- Aligned pending Weighbridge Stone Chips and Chrome Sludge labels with completed-record normalization.
+- Corrected future Cement imports to prefer the ERP `invoice_amount` field when populated; `total_value` remains mapped independently.
+- Reallocated OPC White consumption beyond available White stock to OPC Grey, preserving total consumption and damages. The daily ledger now clamps closing stock at zero and records any remaining shortage in `consumption_source` / stock-shortfall totals rather than showing negative balances.
+
+## Production verification performed
+
+- Viewer permission helper: a viewer without Invoice permission was denied; a viewer with Invoice permission passed.
+- Cancellation helper: a known cancelled invoice returned true; a known active invoice returned false.
+- Under Loading latest snapshot: 17 allocation rows, 7 already invoiced packslips excluded, 10 pending rows totaling 333 MT.
+- Packing Bag FY opening balances on 01-Apr reconcile to 33,029 NOS.
+- Packing Bag ledger from 01-Apr through 22-Dec: all 8 active bag types had zero negative closing-balance days.
+- OPC White was exhausted on 12-Dec; OPC Grey consumption began on 13-Dec. 63,601 NOS consumption and 25 NOS damages were transferred to Grey; combined White+Grey consumption/damages remained conserved.
+- PPC Yellow had one historical stock-shortfall day totaling 3,827 NOS. Its closing balance is zero for that day and the shortage is explicitly reported, not hidden as a negative balance.
+- The stock statement RPC was invoked under an admin JWT context inside a rolled-back transaction and returned the expected eight bag rows and totals.
+- Future Cement import function definition and existing grants were checked after correction.
+
+## Data and deployment safeguards
+
+- No Production business rows were updated, deleted, or backfilled.
+- Historical Cement invoice amounts are not repaired because the original ERP invoice amount values are not present in a reliable source snapshot. The correction applies to future uploads.
+- The Production Packing Bag usage-upload table currently contains 1,160 rows across 232 dates and 5 bag types, from 01-Apr through 18-Nov-2026 only. There are no actual uploads from 19-Nov through 03-Dec. The existing 18-Nov actual-history cutoff is intentionally retained; extending it to 03-Dec requires the missing actual usage records.
+- The source branch is `fix/production-source-audit-2026-12-22`. Its PR remains draft and unmerged. The repository's starter portal has not been verified as the source of the live Production portal.
+- The Vercel staging project has a branch-specific ignored-build-step guard for this branch. A deployment record created by the Git integration ended in `CANCELED`, not `READY`; no staging preview was opened or used.
+- No Production portal deployment, APK replacement, scheduler edit, or traffic switch was performed.
+
+## Remaining work
+
+These migrations are a completed first Production database correction set, not a sign-off of the entire Commercial Reports system. Remaining audit/implementation work includes the full Weighbridge report and matching regression matrix, historical bag usage reconciliation once the missing source records are supplied, any supported historical invoice-amount backfill, full portal source identification and UI changes, APK parity, and import-helper/scheduler verification. The existing 30-minute Production upload task remains untouched.
