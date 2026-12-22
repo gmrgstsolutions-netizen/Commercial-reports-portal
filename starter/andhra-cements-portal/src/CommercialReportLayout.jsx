@@ -162,7 +162,7 @@ function Weighbridge({data}) {
     for(const r of source||[]){
       const material=String(r.material||r.particulars||r.product_name||"").trim();
       if(!material)continue;
-      const category=wbCategory(r)==="other"?"raw":wbCategory(r);
+      const category=wbCategory(r);if(!["raw","cement","clinker"].includes(category))continue;
       const normalized=material.replace(/[^A-Za-z0-9]/g,"").toUpperCase();
       const key=category+"|"+normalized;
       if(!materialMap.has(key))materialMap.set(key,{category,material,uom:r.uom||"MT",v:[0,0,0,0,0]});
@@ -174,7 +174,7 @@ function Weighbridge({data}) {
   };
   collect(data?.rows,0);collect(data?.pending_rows,1);collect(data?.outside_rows,2);
   const categories=[{key:"raw",stage:"UN-LOADING COMPLETED",letter:"A",total:"Raw Material Total"},{key:"cement",stage:"LOADING COMPLETED",letter:"B",total:"Cement Total"},{key:"clinker",stage:"LOADING COMPLETED",letter:"C",total:"Clinker"}];
-  const qtyDash=v=>Math.abs(n(v))<0.000001?"-":fmt(v);
+  const qtyDash=v=>Math.abs(n(v))<0.000001?"-":fmt(v),truckDash=v=>Math.abs(n(v))<0.000001?"-":String(Math.round(n(v)));
   const body=[];const grand=[0,0,0,0,0];
   for(const group of categories){
     const items=[...materialMap.values()].filter(x=>x.category===group.key);
@@ -183,7 +183,7 @@ function Weighbridge({data}) {
     const total=[0,0,0,0,0];
     items.forEach((item,i)=>{
       item.v.forEach((v,k)=>{total[k]+=v;grand[k]+=v;});
-      if(item.v.some(v=>Math.abs(v)>0.000001))body.push(<tr><td>{i+1}</td><td className="cr-wb-left">{item.material}</td><td>{item.uom}</td><td>{qtyDash(item.v[0])}</td><td>{qtyDash(item.v[1])}</td><td>{qtyDash(item.v[2])}</td><td>{qtyDash(item.v[3])}</td><td>{qtyDash(item.v[4])}</td></tr>);
+      if(item.v.some(v=>Math.abs(v)>0.000001))body.push(<tr><td>{i+1}</td><td className="cr-wb-left">{item.material}</td><td>{item.uom}</td><td>{qtyDash(item.v[0])}</td><td>{truckDash(item.v[1])}</td><td>{qtyDash(item.v[2])}</td><td>{truckDash(item.v[3])}</td><td>{truckDash(item.v[4])}</td></tr>);
     });
     body.push(<tr className="cr-wb-section-total"><td>{group.letter}</td><td className="cr-wb-left">{group.total}</td><td>MT</td>{total.map(v=><td>{qtyDash(v)}</td>)}</tr>);
   }
@@ -195,7 +195,7 @@ function Weighbridge({data}) {
     <div className="cr-wb-source">{sourceNote}</div>
     <div className="cr-scroll"><table className="cr-table cr-weighbridge-table">
       <thead><tr><th>SL NO.</th><th>PARTICULARS</th><th>UOM</th><th>QTY</th><th>NO. OF TRUCKS</th><th>QTY</th><th>NO. OF TRUCKS</th><th>NO. OF TRUCKS</th></tr></thead>
-      <tbody>{body}<tr className="cr-wb-grand"><td></td><td className="cr-wb-left">Grand Total (A+B+C)</td><td>MT</td>{grand.map(v=><td>{qtyDash(v)}</td>)}</tr></tbody>
+      <tbody>{body}<tr className="cr-wb-grand"><td></td><td className="cr-wb-left">Grand Total (A+B+C)</td><td>MT</td>{grand.map((v,i)=><td>{i===1||i===3||i===4?truckDash(v):qtyDash(v)}</td>)}</tr></tbody>
     </table></div>
     {data?.shift_incharge_name&&<div className="cr-wb-shift">WEIGH BRIDGE SHIFT INCHARGE: {String(data.shift_incharge_name).trim().toUpperCase()}</div>}
   </Panel>;
