@@ -14,3 +14,11 @@ After a successful Dispatch upload, automatically open the Dispatch Reports view
 - Source change committed to `source-import/starter-portal-2026-11-21`.
 - GitHub Actions build/deployment must complete successfully before the change is considered live.
 - Signed-in post-upload browser verification remains pending.
+
+## WhatsApp image-copy action — 2026-12-22
+
+- Added a **Copy report image** action beside Download Excel on the Dispatch Reports preview.
+- The action captures the complete rendered report preview as a high-resolution PNG and writes it to the system clipboard; the user can paste it into a WhatsApp chat as an image.
+- Copy is user-initiated and does not send messages or contact recipients automatically.
+- Uses the browser Clipboard API and requires a supported browser, clipboard permission, and the secure HTTPS portal.
+- No WhatsApp API integration, recipient list, Supabase schema/RPC, report data, or upload validation changed.
