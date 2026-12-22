@@ -157,27 +157,48 @@ function wbCategory(r) {
  return "other";
 }
 function Weighbridge({data}) {
- const completed=data?.rows||[];
- const groups=[["raw","RAW MATERIAL & OTHERS","A","RAW MATERIAL & OTHERS TOTAL"],["cement","CEMENT - LOADING COMPLETED","B","CEMENT TOTAL"],["clinker","CLINKER - LOADING COMPLETED","C","CLINKER TOTAL"],["other","OTHER WEIGHMENTS","D","OTHER TOTAL"]];
- const total={on:0,onTrucks:0,mtd:0,mtdTrucks:0,ytd:0,ytdTrucks:0};
- const fields=["on_date_qty","on_date_trucks","mtd_qty","mtd_trucks","ytd_qty","ytd_trucks"];
- return <Panel title="WEIGHBRIDGE REPORT" sub={date(data?.report_date)+" · Qty in MT"}>
-  <Title sub={"Report date: "+date(data?.report_date)}>WEIGHBRIDGE REPORT</Title>
-  {groups.map(([category,title,letter,totalLabel])=>{
-    const rows=completed.filter(r=>wbCategory(r)===category);
-    if(!rows.length)return null;
-    const sums=fields.map(k=>rows.reduce((a,r)=>a+n(r[k]),0));
-    sums.forEach((v,i)=>{if(i===0)total.on+=v;else if(i===1)total.onTrucks+=v;else if(i===2)total.mtd+=v;else if(i===3)total.mtdTrucks+=v;else if(i===4)total.ytd+=v;else total.ytdTrucks+=v;});
-    return <div className="cr-section" key={category}><h4>{title}</h4>
-      <Table headers={["SL NO","PARTICULARS","UOM","ON DATE QTY","ON DATE TRUCKS","MTD QTY","MTD TRUCKS","YTD QTY","YTD TRUCKS"]} firstLeft={3}
-        rows={rows.map((r,i)=>[i+1,text(r.material||r.particulars||r.product_name),text(r.uom||"MT"),fmt(r.on_date_qty??r.on_date),fmt(r.on_date_trucks??r.trucks),fmt(r.mtd_qty),fmt(r.mtd_trucks),fmt(r.ytd_qty),fmt(r.ytd_trucks)])}
-        totals={[letter,totalLabel,"MT",...sums.map(fmt)]}/>
-    </div>;
-  })}
-  <div className="cr-section"><Table headers={["SL NO","PARTICULARS","UOM","ON DATE QTY","ON DATE TRUCKS","MTD QTY","MTD TRUCKS","YTD QTY","YTD TRUCKS"]} rows={[]} totals={["","GRAND TOTAL","MT",fmt(total.on),fmt(total.onTrucks),fmt(total.mtd),fmt(total.mtdTrucks),fmt(total.ytd),fmt(total.ytdTrucks)]}/></div>
-  {Array.isArray(data?.pending_rows)&&<div className="cr-section"><h4>UNDER UNLOADING & LOADING TRUCKS</h4><StatusRows rows={data.pending_rows}/></div>}
-  {Array.isArray(data?.outside_rows)&&<div className="cr-section"><h4>TRUCKS TO BE REPORTED</h4><StatusRows rows={data.outside_rows}/></div>}
- </Panel>;
+  const materialMap=new Map();
+  const collect=(source,stage)=>{
+    for(const r of source||[]){
+      const material=String(r.material||r.particulars||r.product_name||"").trim();
+      if(!material)continue;
+      const category=wbCategory(r)==="other"?"raw":wbCategory(r);
+      const normalized=material.replace(/[^A-Za-z0-9]/g,"").toUpperCase();
+      const key=category+"|"+normalized;
+      if(!materialMap.has(key))materialMap.set(key,{category,material,uom:r.uom||"MT",v:[0,0,0,0,0]});
+      const item=materialMap.get(key);
+      if(stage===0){item.v[0]+=n(r.on_date_qty??r.on_date);item.v[1]+=n(r.on_date_trucks??r.trucks);}
+      else if(stage===1){item.v[2]+=n(r.qty??r.dc_qty??r.document_qty);item.v[3]+=n(r.trucks??r.truck_count);}
+      else item.v[4]+=n(r.trucks??r.truck_count);
+    }
+  };
+  collect(data?.rows,0);collect(data?.pending_rows,1);collect(data?.outside_rows,2);
+  const categories=[{key:"raw",stage:"UN-LOADING COMPLETED",letter:"A",total:"Raw Material Total"},{key:"cement",stage:"LOADING COMPLETED",letter:"B",total:"Cement Total"},{key:"clinker",stage:"LOADING COMPLETED",letter:"C",total:"Clinker"}];
+  const qtyDash=v=>Math.abs(n(v))<0.000001?"-":fmt(v);
+  const body=[];const grand=[0,0,0,0,0];
+  for(const group of categories){
+    const items=[...materialMap.values()].filter(x=>x.category===group.key);
+    if(!items.length)continue;
+    body.push(<tr className="cr-wb-stage"><td colSpan={5}>{group.stage}</td><td colSpan={2}>UNDER {group.key==="raw"?"UN-LOADING":"LOADING"}</td><td>OUTSIDE</td></tr>);
+    const total=[0,0,0,0,0];
+    items.forEach((item,i)=>{
+      item.v.forEach((v,k)=>{total[k]+=v;grand[k]+=v;});
+      if(item.v.some(v=>Math.abs(v)>0.000001))body.push(<tr><td>{i+1}</td><td className="cr-wb-left">{item.material}</td><td>{item.uom}</td><td>{qtyDash(item.v[0])}</td><td>{qtyDash(item.v[1])}</td><td>{qtyDash(item.v[2])}</td><td>{qtyDash(item.v[3])}</td><td>{qtyDash(item.v[4])}</td></tr>);
+    });
+    body.push(<tr className="cr-wb-section-total"><td>{group.letter}</td><td className="cr-wb-left">{group.total}</td><td>MT</td>{total.map(v=><td>{qtyDash(v)}</td>)}</tr>);
+  }
+  const reportDate=data?.report_date||"";
+  const sourceNote="Completed: "+date(data?.completed_source_date||reportDate)+"  |  Under Loading: "+date(data?.pending_source_date||reportDate)+"  |  Outside: "+date(data?.outside_source_date||reportDate);
+  return <Panel title="WEIGHBRIDGE REPORT" sub={date(reportDate)}>
+    <div className="cr-wb-title">WEIGHBRIDGE REPORT</div>
+    <div className="cr-wb-meta">Date: {date(reportDate)}</div>
+    <div className="cr-wb-source">{sourceNote}</div>
+    <div className="cr-scroll"><table className="cr-table cr-weighbridge-table">
+      <thead><tr><th>SL NO.</th><th>PARTICULARS</th><th>UOM</th><th>QTY</th><th>NO. OF TRUCKS</th><th>QTY</th><th>NO. OF TRUCKS</th><th>NO. OF TRUCKS</th></tr></thead>
+      <tbody>{body}<tr className="cr-wb-grand"><td></td><td className="cr-wb-left">Grand Total (A+B+C)</td><td>MT</td>{grand.map(v=><td>{qtyDash(v)}</td>)}</tr></tbody>
+    </table></div>
+    {data?.shift_incharge_name&&<div className="cr-wb-shift">WEIGH BRIDGE SHIFT INCHARGE: {String(data.shift_incharge_name).trim().toUpperCase()}</div>}
+  </Panel>;
 }
 function StatusRows({rows}) {
  const groups=[["raw","UN-LOADING"],["cement","CEMENT"],["clinker","CLINKER"],["other","OTHER"]];
