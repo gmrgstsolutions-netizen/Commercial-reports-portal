@@ -1,4 +1,5 @@
 name: Source-import portal build check
+# Build-only validation: intentionally contains no deployment step.
 
 on:
   push:
