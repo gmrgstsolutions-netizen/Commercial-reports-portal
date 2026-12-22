@@ -1,7 +1,7 @@
 import React,{useMemo,useState} from "react";
 
 const clean=v=>String(v??"").replace(/\u00a0/g," ").trim();
-const norm=v=>clean(v).toLowerCase().replace(/[^a-z0-9]/g,"");
+const norm=v=>clean(v).replace(/^\\s*(?:utility|utitlity)\\s*:?\\s*/i,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const num=v=>{if(v===null||v===undefined||clean(v)==="")return null;const n=Number(String(v).replace(/,/g,""));return Number.isFinite(n)?n:null;};
 const pad=v=>String(v).padStart(2,"0");
 function iso(v){
