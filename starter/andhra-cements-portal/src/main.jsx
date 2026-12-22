@@ -256,8 +256,10 @@ function App() {
         const d=new Date(reportDate+"T00:00:00");
         args={p_fy_start:d.getMonth()>=3?d.getFullYear():d.getFullYear()-1};
       }
+      const isCurrentProductSnapshot = dispatchReportKey==="product_wise" && reportDate===new Date().toLocaleDateString("en-CA");
+      const reportRpc = isCurrentProductSnapshot ? "get_product_wise_under_loading_summary" : selected.rpc;
       const [reportResponse,signoffResponse] = await Promise.all([
-        supabase.rpc(selected.rpc,args),
+        supabase.rpc(reportRpc,args),
         supabase.rpc("get_shift_incharge",{p_report_type:"dispatch",p_report_date:reportDate})
       ]);
       if (reportResponse.error) throw reportResponse.error;
@@ -664,6 +666,20 @@ function App() {
 }
 
 function ProductWiseDispatchView({data}) {
+  const isCurrentSnapshot = Boolean(data?.snapshot_date);
+  if (isCurrentSnapshot) {
+    const rows=(data?.products||[]).map(row=>({product_code:String(row.product_code||"").trim().toUpperCase(),qty:Number(row.under_loading_qty||0),trucks:Number(row.loading_truck_count||0),carriers:row.carrier_codes||""})).sort((a,b)=>a.product_code.localeCompare(b.product_code));
+    const totalQty=rows.reduce((sum,row)=>sum+row.qty,0);
+    const totalTrucks=rows.reduce((sum,row)=>sum+row.trucks,0);
+    return <div className="panel"><div className="panel-title"><h3>Product-wise Dispatch Summary</h3><span className="pill">{data.snapshot_date} · MT</span></div>
+      <p className="muted">Latest uploaded Under-Loading snapshot · {data.snapshot_uploaded_at?new Date(data.snapshot_uploaded_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):"Upload time unavailable"}</p>
+      <div className="table-scroll"><table><thead><tr><th>Sl. No.</th><th>Product</th><th className="num">Under Loading (MT)</th><th className="num">Trucks</th><th>Carrier Codes</th></tr></thead><tbody>
+        {rows.map((row,i)=><tr key={row.product_code}><td>{i+1}</td><td><b>{row.product_code}</b></td><td className="num">{fmt(row.qty)}</td><td className="num">{row.trucks}</td><td>{row.carriers||"—"}</td></tr>)}
+        <tr className="total"><td colSpan="2">Grand Total</td><td className="num">{fmt(totalQty)}</td><td className="num">{totalTrucks}</td><td>—</td></tr>
+      </tbody></table></div>
+      {!rows.length&&<p className="muted">No current Under-Loading snapshot is available for this report date.</p>}
+    </div>;
+  }
   const grouped = new Map();
   const add = (label,row) => {
     const current=grouped.get(label)||{product:label,on_date_qty:0,mtd_qty:0,ytd_qty:0};
@@ -695,7 +711,6 @@ function ProductWiseDispatchView({data}) {
     <p className="footnote">Cement Grand Total includes OPC and PPC dispatch products only. Clinker is shown separately and is not added to the cement total. Product mapping: OPC53B = OPC53 Bulk, OPC-related = OPC53 Bag, PPCB = PPC Bulk, PPCL = PPC Laminated, and other PPC-related codes = PPC Bag.</p>
   </div>;
 }
-
 function ReportDataView({data}) {
   const arrays = [];
   const summaries = [];
