@@ -62,7 +62,7 @@ async function parseScrap(file){
  const get=(row,key)=>col[key]<0?"":row[col[key]]??"",seen=new Set(),rows=[];
  for(let i=headerIndex+1;i<matrix.length;i++){
   let source=[...matrix[i]];if(!source.some(v=>clean(v)))continue;
-  if(headers.length&&!clean(headers[0])&&clean(source[0])){const first=clean(source[0]).toUpperCase(),invoiceIndex=col.invoice;if(invoiceIndex>0&&/^[A-Z0-9][A-Z0-9\\/-]*\d[A-Z0-9\\/-]*$/.test(first))source=["",...source];}
+  if(headers.length&&!clean(headers[0])&&clean(source[0])){const first=clean(source[0]).toUpperCase(),invoiceIndex=col.invoice,looksInvoice=first.split("").every(ch=>/[A-Z0-9-]/.test(ch)||ch==="/")&&/\d/.test(first);if(invoiceIndex>0&&looksInvoice)source=["",...source];}
   if(source.length<headers.length)source.push(...Array(headers.length-source.length).fill(""));
   const invoice=clean(get(source,"invoice")).toUpperCase(),invoiceDate=parseERPDate(get(source,"date")),itemCode=clean(get(source,"item")).toUpperCase(),quantity=num(get(source,"quantity"));
   if(!invoice&&!invoiceDate&&!itemCode)continue;
