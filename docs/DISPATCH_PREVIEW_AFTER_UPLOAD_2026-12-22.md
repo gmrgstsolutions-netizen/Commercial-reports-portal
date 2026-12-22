@@ -55,3 +55,16 @@ Important parity boundary:
 - Weighbridge Consolidated, transaction pagination, the APK's full daily stoppage table and the employee-by-date Attendance Register matrix still require direct side-by-side validation against the APK renderer and representative report data.
 - Packing Plant workspaces include additional web-only reports; their image-copy actions capture the currently selected workspace view. They are not asserted to be byte-for-byte identical to the APK report bitmap yet.
 - No production data, Supabase schema/RPC/permissions, APK package, or 30-minute Import Helper configuration was changed.
+
+## Additional APK parity pass — 2026-12-22
+
+- Clinker Customer and Transporter Dispatch previews now include the APK title, report date and financial-year bands; Clinker Customer also shows the shift-incharge sign-off when supplied.
+- Scrap Summary and Scrap Invoice previews now show their APK title and period/date bands.
+- Transporter Day-wise includes its APK title/date bands and uses the APK yellow state subtotal and sky-blue grand total.
+- Trade / Non-Trade uses the APK pale-yellow state and period/grand total highlights.
+- Weighbridge Raw Materials and Transaction-wise previews now show their APK report title rows.
+- Packing Bags Stock Statement now uses the APK's single 15-column header (Sl. No., Item Code, Description, UOM, Opening, Receipts OD/MTD/YTD, Consumption OD/MTD/YTD, Damages OD/MTD/YTD, Closing); the explanatory portal note is outside the copied report image.
+- Daily Stoppage Report now uses the APK's 10-column order, asset section rows, day-level row spans, and unallocated-dispatch note.
+- Attendance Register now uses the APK's employee/date matrix with Present Days and Total Duties summary columns; portal-only overtime metrics remain available elsewhere in the workspace, not in this APK-style report table.
+- Copy report image remains enabled for Dispatch, Weighbridge, Scrap and Packing Bags Stock Statement report-only surfaces. Packing Plant stoppage/attendance preview copy controls are intentionally not advertised until their capture target can be isolated from the surrounding interactive workspace.
+- Excel exports remain separate export implementations; this parity pass is specifically for on-screen preview and report-image presentation, not a claim that every workbook has been fully reworked to APK CSV/image layout.
