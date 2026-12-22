@@ -97,3 +97,11 @@ These migrations are a completed first Production database correction set, not a
 - Fresh read-only 19–23-Dec check: 57 positive-quantity, nonblank-vehicle Cement invoice rows were absent from invoiced `report_saved_lines` by normalized invoice number; none matched a saved line by `line_key`; none were in the current staging table (zero staged rows at check time); none had blank line keys or duplicate line keys within this missing cohort.
 - For 18–24-Dec, Cement detail rows contained no CLN/CLINKER products, no normalized invoice-number overlap with `clinker_dispatch_invoices`, and no active Clinker source-file period. This removes a cross-source overlap in that cohort only.
 - This proves the Production database has separate write paths, but does not prove which RPC sequence the local v4.14 helper invoked. Its authoritative source is not present in the accessible GitHub repo. See [Cement upload-path audit](audits/20261222_cement_invoice_saved_line_upload_path_audit.md). Do not change helper or DB based on inference; inspect exact v4.14 source first.
+
+
+### Android repository source-scope audit (22-Dec-2026)
+
+- Inspected `gmrgstsolutions-netizen/sales-dispatch-reports-android` default branch. The current `MainActivity.java` authenticates, reads `report_uploads` / `report_summaries`, and calls report RPCs. It contains no calls to `save_cement_dispatch_details`, `stage_report_lines`, `commit_report_lines`, or `save_clinker_dispatch_details` and no `report_saved_lines` / `report_import_lines` references.
+- Its `loadUploads()` method is upload-history display, not a client-side ERP upload path. The README's old workbook-upload wording does not match the inspected current MainActivity behavior.
+- Gradle source settings are versionCode 61 / versionName 2.0.4 and the Production Supabase project URL; this does not establish which APK is currently installed or live. No APK was built or replaced.
+- See [Android repository source-scope audit](audits/20261222_android_repository_source_scope_audit.md). The exact v4.14 ERP Import Helper source is still required to verify its upload sequence.
