@@ -129,7 +129,7 @@ export default function PackingPlantConnected({supabase,session,profile,shiftInc
     </div>)}
     <div className="panel"><h3>Daily Operating Staff</h3><div className="mapping-grid"><label>Packing PLC Operator<input value={staff.packing_plc_operator} disabled={!canEdit} onChange={e=>setStaff(s=>({...s,packing_plc_operator:e.target.value}))}/></label><label>Truck Loading Operator<input value={staff.truck_loading_operator} disabled={!canEdit} onChange={e=>setStaff(s=>({...s,truck_loading_operator:e.target.value}))}/></label><label>Daily Incharge<input value={staff.shift_incharge} disabled={!canEdit} onChange={e=>setStaff(s=>({...s,shift_incharge:e.target.value}))}/></label></div>
       <div className="date-tools"><button className="secondary" onClick={load} disabled={loading||saving}>Reload day</button><button className="primary" onClick={save} disabled={!canEdit||loading||saving}>{saving?"Saving…":"Save daily records"}</button></div>
-      {loading&&<p className="muted">Loading saved daily records…</p>}{message&&<div className={message.startsWith("Saved")?"alert":"alert warning"}>{message}</div>}
+      {loading&&<p className="muted">Loading saved daily records…</p>}{message&&<div className={message.startsWith("Daily running hours saved")?"alert":"alert warning"}>{message}</div>}
     </div>
   </section>;
 }
