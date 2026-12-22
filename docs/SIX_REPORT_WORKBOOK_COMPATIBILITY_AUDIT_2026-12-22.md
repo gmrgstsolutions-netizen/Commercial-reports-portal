@@ -38,6 +38,14 @@ Before a Production six-file upload can be approved, obtain corrected exports wh
 
 Do not weaken these checks or upload the current generic Dispatch-layout files into the Cancelled or Scrap RPCs. No sample data was fabricated and no Production data was written.
 
+## Follow-up: ERP aggregate GST heading alias — 22-Dec-2026
+
+The user supplied a Scrap Invoice Wise GST sample whose title identifies `SCRAP / Invoice Wise GST Details` and whose headings include `InvNo`, `InvoiceDate`, `ItemCode`, `CustomerCode`, `CustomerName`, `VehicleNo`, `Warehosue`, `Quantity`, `BasicValue`, `CGST`, `SGST`, `IGST`, `Tax`, and `Totalvalue`. The data sample therefore satisfies the required business signature, but the portal previously required an aggregate column literally named `GST`. This was an alias mismatch: the sample uses `Tax` for the aggregate tax amount while separately supplying the component tax columns.
+
+The parser now accepts either `GST` or `Tax` as the aggregate GST/tax heading and maps that column to the existing `tax` field. All other required headings and the SCRAP Invoice Wise GST title check remain mandatory. The strict rejection of ordinary Dispatch layouts is unchanged. No Production database, RPC, permission, or live upload behavior was changed by this source-only correction.
+
+**Validation boundary:** The supplied excerpt demonstrates the expected heading names and two sample rows, but it is not the original workbook binary. The full Excel sheet layout, title-cell placement, row offsets, and data typing still require validation against the actual workbook. Build validation is also required before merge/deployment.
+
 ## Validation boundary
 
 The feature branch build check validates compilation only. This audit validates the observed parser contract against the available diagnostic evidence; it is not a live ERP export test or a Production upload test.
