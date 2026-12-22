@@ -62,7 +62,7 @@ async function parseScrap(file){
  const get=(row,key)=>col[key]<0?"":row[col[key]]??"",seen=new Set(),rows=[];
  for(let i=headerIndex+1;i<matrix.length;i++){
   let source=[...matrix[i]];if(!source.some(v=>clean(v)))continue;
-  if(headers.length&& !clean(headers[0]) && clean(source[0])){const first=clean(source[0]).toUpperCase(),invoiceIndex=col.invoice;if(invoiceIndex>0&&/^[A-Z0-9][A-Z0-9/\\-]*\\d[A-Z0-9/\\-]*$/.test(first))source=["",...source];}
+  if(headers.length&&!clean(headers[0])&&clean(source[0])){const first=clean(source[0]).toUpperCase(),invoiceIndex=col.invoice;if(invoiceIndex>0&&/^[A-Z0-9][A-Z0-9\\/-]*\d[A-Z0-9\\/-]*$/.test(first))source=["",...source];}
   if(source.length<headers.length)source.push(...Array(headers.length-source.length).fill(""));
   const invoice=clean(get(source,"invoice")).toUpperCase(),invoiceDate=parseERPDate(get(source,"date")),itemCode=clean(get(source,"item")).toUpperCase(),quantity=num(get(source,"quantity"));
   if(!invoice&&!invoiceDate&&!itemCode)continue;
@@ -96,7 +96,7 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false}){
  const rowLimit=kind=>kind==="cancelled"?1000:kind==="scrap"?500:10000;
  const overLimit=allKinds.filter(([k])=>parsed[k]&&parsed[k].rows.length>rowLimit(k));
  const ready=allParsed&&!busy&&!saving&&invalidCount===0&&tradeReady&&overLimit.length===0&&Boolean(supabase?.rpc)&&!readOnly;
- const counts=allKinds.map(([k,label])=>({label,count:parsed[k]?.rows.length??null,invalid:parsed[k]?.rows.filter(r=>(r.issues||r._issues||[]).length).length??0,duplicates:parsed[k]?.rows.filter(r=>r._duplicate).length??0}));
+ const counts=allKinds.map(([k,label])=>({label,count:parsed[k]?.rows.length??null,invalid:parsed[k]?.rows.filter(r=>(r.issues||r._issues||[]).length||r._duplicate).length??0,duplicates:parsed[k]?.rows.filter(r=>r._duplicate).length??0}));
  async function save(){
   if(!ready)return;
   setSaving(true);setError("");setNotice("");setProgress([]);
