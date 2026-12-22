@@ -21,7 +21,7 @@ async function sha256(file){
  const bytes=await globalThis.crypto.subtle.digest("SHA-256",await file.arrayBuffer());
  return [...new Uint8Array(bytes)].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
-async function parseCancelled(file){
+// Deliberately require cancellation-specific InvoiceType + invoice/date headings. ERP has previously labelled an ordinary Dispatch layout as ReversedInvoice; never infer cancellations from that export.\nasync function parseCancelled(file){
  const mod=await import("xlsx"),X=mod.default??mod,wb=X.read(await file.arrayBuffer(),{type:"array",cellDates:true});
  const headerKey=v=>norm(clean(v).replace(/^\s*(?:utility|utitlity)\s*:?\s*/i,""));
  let matrix=null,headerIndex=-1,sheet="";
@@ -45,7 +45,7 @@ async function parseCancelled(file){
  }
  return {file,kind:"cancelled",sheet,headers,rows};
 }
-async function parseScrap(file){
+// Deliberately require the verified Scrap Invoice Wise GST signature, not generic invoice/Qty columns. ERP has previously labelled an ordinary Dispatch layout as SCRAP; never route those rows into Scrap Sales.\nasync function parseScrap(file){
  const mod=await import("xlsx"),X=mod.default??mod,wb=X.read(await file.arrayBuffer(),{type:"array",cellDates:true});
  const headerKey=v=>norm(clean(v).replace(/^\s*(?:utility|utitlity)\s*:?\s*/i,""));
  let matrix=null,headerIndex=-1,sheet="",reportTitleFound=false;
@@ -185,7 +185,7 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false}){
   <p className="muted">Choose all six ERP workbooks below. Every file is parsed and validated before any Production write begins. Cement and Trade/Non-Trade must have the same unique invoice set.</p>
   <div className="alert info">All six files are validated before the first Production write. The portal then calls the existing Production save RPCs in sequence (Cement, Clinker, Under Loading, Cancelled Invoices and Scrap Sales); Trade/Non-Trade enriches blank Cement fields only. Each RPC/batch commits independently, so if a later operation fails, earlier successful operations remain committed and are shown below.</div>
   <div className="mapping-grid">
-   {allKinds.map(([kind,label])=><label key={kind}>{label}<input key={clearVersion+"-"+kind} type="file" accept=".xls,.xlsx" onChange={e=>choose(kind,e.target.files?.[0]||null)}/>{files[kind]&&<span className="muted">{files[kind].name}{parsed[kind]?" · "+parsed[kind].rows.length+" rows":" · validating…"}</span>}</label>)}
+   {allKinds.map(([kind,label])=><label key={kind}>{label}{kind==="cancelled"&&<span className="muted">Requires cancellation-specific InvoiceType, invoice number and invoice date columns. Ordinary Dispatch exports are rejected.</span>}{kind==="scrap"&&<span className="muted">Requires the verified Scrap Invoice Wise GST export with customer, vehicle, warehouse and GST/financial columns. Ordinary Dispatch exports are rejected.</span>}<input key={clearVersion+"-"+kind} type="file" accept=".xls,.xlsx" onChange={e=>choose(kind,e.target.files?.[0]||null)}/>{files[kind]&&<span className="muted">{files[kind].name}{parsed[kind]?" · "+parsed[kind].rows.length+" rows":" · validating…"}</span>}</label>)}
   </div>
   {selected.length>0&&<div className="table-scroll"><table><thead><tr><th>Workbook</th><th>Rows</th><th>Invalid</th><th>Duplicate rows</th><th>Status</th></tr></thead><tbody>{counts.filter(x=>x.count!==null).map(x=><tr key={x.label}><td>{x.label}</td><td>{x.count}</td><td>{x.invalid}</td><td>{x.duplicates}</td><td>{!parsed[allKinds.find(([k,l])=>l===x.label)?.[0]]?"Reading…":x.invalid?"Correction required":"Validated"}</td></tr>)}</tbody></table></div>}
   {missing.length>0&&<div className="alert warning">Select all six workbooks to enable the combined upload. Missing: {missing.join(", ")}.</div>}
