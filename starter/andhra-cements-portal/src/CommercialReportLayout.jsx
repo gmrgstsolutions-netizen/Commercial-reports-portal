@@ -95,10 +95,10 @@ function TransporterDay({data}) {
     const st=products.map(p=>sr.reduce((a,r)=>a+n(r.cement_quantities?.[p.product_code]),0));
     const sc=sr.reduce((a,r)=>a+n(r.cement_total),0),sk=sr.reduce((a,r)=>a+n(r.clinker_qty),0);
     for(const r of sr){body.push([state,text(r.district),text(r.transporter),...products.map(p=>n(r.cement_quantities?.[p.product_code])?fmt(r.cement_quantities[p.product_code]):"—"),fmt(r.cement_total),n(r.clinker_qty)?fmt(r.clinker_qty):"—"]);rowClassNames.push("");}
-    body.push([<b>{state} TOTAL</b>,"","",...st.map(fmt),fmt(sc),fmt(sk)]);rowClassNames.push("state-total");
+    body.push([<b>{state} TOTAL</b>,"","",...st.map(fmt),fmt(sc),fmt(sk)]);rowClassNames.push("cr-transporter-state-total");
     products.forEach((p,i)=>sums[i]+=st[i]);grandC+=sc;grandK+=sk;
   }
-  return <Panel title="TRANSPORTER - DAY WISE" sub={date(data?.report_date)+" · Qty in MT"}><Title>TRANSPORTER - DAY WISE</Title><div className="cr-apk-date">Date: {date(data?.report_date)} · Qty in MT</div><Table headers={["State","District","Transporter",...products.map(p=>p.product_name||p.product_code),"Total","Clinker"]} firstLeft={3} rows={body} rowClassNames={rowClassNames} totalClassName="grand-total" totals={["Grand Total","","",...sums.map(fmt),fmt(grandC),fmt(grandK)]}/></Panel>;
+  return <Panel title="TRANSPORTER - DAY WISE" sub={date(data?.report_date)+" · Qty in MT"}><Title>TRANSPORTER - DAY WISE</Title><div className="cr-apk-date">Date: {date(data?.report_date)} · Qty in MT</div><Table headers={["State","District","Transporter",...products.map(p=>p.product_name||p.product_code),"Total","Clinker"]} firstLeft={3} rows={body} rowClassNames={rowClassNames} totalClassName="cr-transporter-grand-total" totals={["Grand Total","","",...sums.map(fmt),fmt(grandC),fmt(grandK)]}/></Panel>;
 }
 function UnderLoading({data}) {
   const rows=data?.rows||[],out=[],classes=[];let grand=[0,0,0,0,0,0];
@@ -140,9 +140,9 @@ function Trade({data}) {
  const states=[...new Set(regions.map(r=>r.state_name||""))],label=monthLabel(data?.month);
  for(const state of states){const group=regions.filter(r=>(r.state_name||"")===state).sort((a,b)=>String(a.district_name||"").localeCompare(String(b.district_name||""))),subtotal=keys.map(k=>group.reduce((a,r)=>a+n(r[k]),0));
    group.forEach((r,i)=>{rows.push([i===0?label:"",i===0?text(state):"",text(r.district_name),...keys.map(k=>fmt(r[k])),pct(r.grand_total,grand[5])]);classes.push("");});
-   rows.push(["",<b>{state} Total</b>,"",...subtotal.map(fmt),pct(subtotal[5],grand[5])]);classes.push("state-total");
+   rows.push(["",<b>{state} Total</b>,"",...subtotal.map(fmt),pct(subtotal[5],grand[5])]);classes.push("cr-trade-subtotal");
  }
- rows.push([label+" Total","","",...grand.map(fmt),"100.00%"]);classes.push("grand-total");rows.push(["Grand Total","","",...grand.map(fmt),"100.00%"]);classes.push("grand-total");
+ rows.push([label+" Total","","",...grand.map(fmt),"100.00%"]);classes.push("cr-trade-total");rows.push(["Grand Total","","",...grand.map(fmt),"100.00%"]);classes.push("grand-total");
  return <Panel title="TRADE / NON-TRADE DISPATCHES" sub={label}><Title sub={"Month: "+label}>TRADE / NON-TRADE DISPATCHES</Title><Table headers={["Month","Shipping State","District","DLR","DTR","GODOWN","INS","MSP","Grand Total","Dispatch Share %"]} firstLeft={3} rows={rows} rowClassNames={classes}/></Panel>;
 }
 function MonthlyYearly({data}) {
