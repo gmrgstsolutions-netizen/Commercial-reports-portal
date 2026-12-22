@@ -22,8 +22,8 @@ All six workbooks must be selected and fully parsed before the **Upload All Six 
 
 - Cement and Trade/Non-Trade must have the same unique invoice set. This is checked before the first RPC call.
 - Trade/Non-Trade only fills blank Cement operational fields: customer, warehouse, sales channel, OA, packslip, vehicle, state, district, transporter code and transporter name. It is not independently uploaded.
-- Cancelled Invoices requires cancellation-specific `InvoiceType`, invoice-number and invoice-date headings. An ordinary Dispatch export with `InvNo` / `Dispatchdate` is rejected instead of being treated as a cancellation list.
-- Duplicate cancellation invoice rows and duplicate Scrap invoice/item rows block the six-file upload and must be corrected in the source workbooks. Scrap parsing preserves the ERP blank-leading-column layout and source-row provenance.
+- Cancelled Invoices requires cancellation-specific `InvoiceType`, invoice-number and invoice-date headings and nonblank invoice types on each row. An ordinary Dispatch export with `InvNo` / `Dispatchdate` is rejected instead of being treated as a cancellation list.
+- Duplicate cancellation invoice rows, duplicate Scrap invoice/item rows and duplicate Scrap line keys block the six-file upload and must be corrected in the source workbooks. Scrap parsing requires the `ReportType: SCRAP / Invoice Wise GST` title and complete GST headings (including CustomerCode, VehicleNo, Warehosue, BasicValue, GST and Totalvalue); an ordinary Dispatch-shaped workbook is rejected. Scrap parsing preserves the ERP blank-leading-column layout and source-row provenance.
 - Row limits match the recovered helper: 10,000 for Cement, Clinker and Under Loading; 1,000 for Cancelled Invoices; 500 for Scrap Sales.
 - Workbook heading normalization handles ERP `Utility:` / `Utitlity:` prefixes. Date parsing accepts the same DMY-first then MDY fallback used by the helper. Scrap optional financial values remain null when blank (the existing RPC applies its established defaults), and its source row number/payload are retained.
 
@@ -50,4 +50,4 @@ The sequence mirrors the helper. It is **one UI selection and one submit action*
 - Static source review confirms the new component references only the five existing Production RPC names listed above.
 - The branch has not been deployed. The currently live Production portal source branch was not established by this change; this work is a reviewable source branch based on the existing APK-aligned portal feature branch.
 - No Production RPC, schema, grant, RLS policy, data row, APK, scheduler or traffic was changed. No staging database or application was accessed.
-- Build execution is still pending; the repository build workflow was not observed to start for the GitHub API-created commits. Do not call this build-verified or Production-ready until the branch build succeeds and the live portal source/deployment path is confirmed.
+- GitHub Actions build checks passed for source revision `5d8a0967dd8aab5ac29158af97a470a69281e08d`. Subsequent validation corrections (including strict v4.14 Scrap workbook signature checks and the Clear All state fix) are committed after that build and require a fresh successful build before this branch is considered build-verified. The live portal source/deployment path also remains unconfirmed.
