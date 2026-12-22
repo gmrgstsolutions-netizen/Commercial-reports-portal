@@ -1585,16 +1585,10 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
                     <td>{new Date(group.date+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</td>
                     <td>{item?.stop_time ? roundClockToFive(item.stop_time) : "—"}</td>
                     <td>{item?.start_time ? roundClockToFive(item.start_time) : "—"}</td>
-                    <td>{item?.duration_hours==null?"—":hourClock((() => {
-                      const start = clockMinutes(roundClockToFive(item.stop_time));
-                      let end = clockMinutes(roundClockToFive(item.start_time));
-                      if (start == null || end == null) return reportDurationHours(item);
-                      if (end < start) end += 1440;
-                      return Math.max(0,end-start)/60;
-                    })())}</td>
+                    <td>{item?.duration_hours==null||Number(item.duration_hours)===0?"—":Number(item.duration_hours).toFixed(2)}</td>
                     <td>{item?.reason??"—"}</td>
                     <td>{item?displayStoppageCategory(item.category??item.stoppage_classification??""):"—"}</td>
-                    {i===0&&<><td rowSpan={items.length}>{group.dayStoppageHours==null?"—":hourClock(group.dayStoppageHours)}</td><td rowSpan={items.length}>{group.dayRunningHours==null?"—":hourClock(group.dayRunningHours)}</td><td rowSpan={items.length}>{group.dayProductionMt==null?"—":Number(group.dayProductionMt).toFixed(2)}</td></>}
+                    {i===0&&<><td rowSpan={items.length}>{group.dayStoppageHours==null||Number(group.dayStoppageHours)===0?"—":Number(group.dayStoppageHours).toFixed(2)}</td><td rowSpan={items.length}>{group.dayRunningHours==null||Number(group.dayRunningHours)===0?"—":Number(group.dayRunningHours).toFixed(2)}</td><td rowSpan={items.length}>{group.dayProductionMt==null?"—":Number(group.dayProductionMt).toFixed(2)}</td></>}
                   </tr>)}
                 </React.Fragment>;
               })}
