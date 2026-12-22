@@ -1070,3 +1070,11 @@ footer{margin-top:28px;color:#8796a4}
 .stoppage-master-table th:nth-child(8){width:9%}
 .stoppage-master-table th:nth-child(9){width:9%}
 .stoppage-master-table th:nth-child(10){width:12.3%}
+
+.cr-export .packing-bag-statement .bag-statement-title{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:0;margin:0 0 7px;padding:6px;background:#d2dceb;border:1px solid #697f90;text-align:center}
+.cr-export .packing-bag-statement .bag-statement-title strong{font:700 12px "Times New Roman",serif;color:#000}
+.cr-export .packing-bag-statement .bag-statement-title small{font:700 12px "Times New Roman",serif;color:#000}
+.cr-export .packing-bag-statement .bag-stock-table{min-width:1569px;width:max-content;table-layout:fixed;font-family:"Times New Roman",Times,serif}
+.cr-export .packing-bag-statement .bag-stock-table th{background:#183a53!important;color:#fff!important;border:1px solid #697f90!important;font:700 12px "Times New Roman",serif!important;padding:7px 5px!important;text-align:center!important;white-space:normal!important}
+.cr-export .packing-bag-statement .bag-stock-table td{background:#fff;color:#1e2a37;border:1px solid #697f90!important;font:12px "Times New Roman",serif!important;padding:6px 5px!important}
+.cr-export .packing-bag-statement .bag-stock-table .bag-stock-grand-total td{background:#fff4ad!important;color:#aa1923!important;font-weight:700!important}
