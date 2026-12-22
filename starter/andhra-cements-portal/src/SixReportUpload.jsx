@@ -7,6 +7,15 @@ const norm=v=>clean(v).toLowerCase().replace(/[^a-z0-9]/g,"");
 const invoiceKey=v=>clean(v).toUpperCase();
 const num=v=>{if(v===null||v===undefined||clean(v)==="")return null;const n=Number(String(v).replace(/,/g,"").replace(/[₹$]/g,""));return Number.isFinite(n)?n:null;};
 const pad=v=>String(v).padStart(2,"0");
+function parseERPDate(v){
+ const direct=toISODate(v);if(direct)return direct;
+ const source=clean(v),match=source.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);if(!match)return "";
+ const a=Number(match[1]),b=Number(match[2]),year=Number(match[3]);
+ const valid=(m,d)=>{const x=new Date(Date.UTC(year,m-1,d));return x.getUTCFullYear()===year&&x.getUTCMonth()+1===m&&x.getUTCDate()===d;};
+ if(valid(b,a))return year+"-"+pad(b)+"-"+pad(a);
+ if(valid(a,b))return year+"-"+pad(a)+"-"+pad(b);
+ return "";
+}
 function cancellationDate(v){
  if(v instanceof Date&&!Number.isNaN(v.getTime()))return [v.getFullYear(),pad(v.getMonth()+1),pad(v.getDate())].join("-");
  if(typeof v==="number"&&v>0){const d=new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000);return d.toISOString().slice(0,10);}
@@ -36,7 +45,7 @@ async function parseCancelled(file){
  const rows=[],seen=new Set();
  for(let i=headerIndex+1;i<matrix.length;i++){
   const row=matrix[i];if(!row.some(v=>clean(v)))continue;
-  const invoice=clean(row[noIndex]).toUpperCase(),key=invoiceKey(invoice),invoiceDate=cancellationDate(row[dateIndex]),invoiceType=clean(row[typeIndex]);
+  const invoice=clean(row[noIndex]).toUpperCase(),key=invoiceKey(invoice),invoiceDate=parseERPDate(row[dateIndex]),invoiceType=clean(row[typeIndex]);
   if(!invoice&&!invoiceDate&&!invoiceType)continue;
   const issues=[];if(!invoice)issues.push("Invoice number missing");if(!invoiceDate)issues.push("Invalid invoice date");if(!invoiceType)issues.push("Invoice type missing");
   const duplicate=Boolean(key&&seen.has(key));if(key)seen.add(key);
@@ -60,7 +69,7 @@ async function parseScrap(file){
  const get=(row,key)=>col[key]<0?"":row[col[key]]??"",seen=new Set(),rows=[];
  for(let i=headerIndex+1;i<matrix.length;i++){
   const source=matrix[i];if(!source.some(v=>clean(v)))continue;
-  const invoice=clean(get(source,"invoice")).toUpperCase(),invoiceDate=toISODate(get(source,"date")),itemCode=clean(get(source,"item")).toUpperCase(),quantity=num(get(source,"quantity"));
+  const invoice=clean(get(source,"invoice")).toUpperCase(),invoiceDate=parseERPDate(get(source,"date")),itemCode=clean(get(source,"item")).toUpperCase(),quantity=num(get(source,"quantity"));
   if(!invoice&&!invoiceDate&&!itemCode)continue;
   const issues=[];if(!invoice)issues.push("Invoice number missing");if(!invoiceDate)issues.push("Invalid invoice date");if(!itemCode)issues.push("Item code missing");if(quantity===null)issues.push("Invalid quantity");
   const optional=(key,name)=>{const raw=get(source,key);if(!clean(raw))return 0;const value=num(raw);if(value===null)issues.push("Invalid "+name+" value");return value??0;};
@@ -89,7 +98,7 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false}){
  const tradeMismatch=Boolean(parsed.cement&&parsed.trade_non_trade&&(parsed.cement.rows.length!==parsed.trade_non_trade.rows.length||parsed.cement.rows.some(r=>!parsed.trade_non_trade.rows.some(t=>invoiceKey(t.key)===invoiceKey(r.key)))));
  const tradeReady=Boolean(parsed.cement&&parsed.trade_non_trade&&!tradeMismatch);
  const allParsed=allKinds.every(([k])=>files[k]&&parsed[k]);
- const ready=allParsed&&!busy&&!saving&&invalidCount===0&&tradeReady&&allKinds.every(([k])=>parsed[k].rows.length<=10000)&&Boolean(supabase?.rpc)&&!readOnly;
+ const rowLimit=kind=>kind==="cancelled"?1000:kind==="scrap"?500:10000;\n const overLimit=allKinds.filter(([k])=>parsed[k]&&parsed[k].rows.length>rowLimit(k));\n const ready=allParsed&&!busy&&!saving&&invalidCount===0&&tradeReady&&overLimit.length===0&&Boolean(supabase?.rpc)&&!readOnly;
  const counts=allKinds.map(([k,label])=>({label,count:parsed[k]?.rows.length??null,invalid:parsed[k]?.rows.filter(r=>(r.issues||r._issues||[]).length).length??0,duplicates:parsed[k]?.rows.filter(r=>r._duplicate).length??0}));
  async function save(){
   if(!ready)return;
@@ -171,6 +180,6 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false}){
   {readOnly&&<div className="alert warning">This portal session is read-only. Upload is disabled.</div>}
   {!supabase?.rpc&&<div className="alert warning">Cloud database connection is unavailable.</div>}
   {selected.length===6&&!allParsed&&<div className="alert warning">Wait until all six workbooks finish parsing before uploading.</div>}
-  {allParsed&&allKinds.some(([k])=>parsed[k].rows.length>10000)&&<div className="alert error">A workbook exceeds the 10,000-row validation limit.</div>}
+  {overLimit.length>0&&<div className="alert error">Workbook row limits exceeded: {overLimit.map(([k,label])=>label+" ("+parsed[k].rows.length+" / "+rowLimit(k)+")").join(", ")}.</div>}
  </div>;
 }
