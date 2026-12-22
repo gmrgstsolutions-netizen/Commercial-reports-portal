@@ -257,15 +257,16 @@ function App() {
         args={p_fy_start:d.getMonth()>=3?d.getFullYear():d.getFullYear()-1};
       }
       const isCurrentProductSnapshot = dispatchReportKey==="product_wise" && reportDate===new Date().toLocaleDateString("en-CA");
-      const reportRpc = isCurrentProductSnapshot ? "get_product_wise_under_loading_summary" : selected.rpc;
-      const [reportResponse,signoffResponse] = await Promise.all([
-        supabase.rpc(reportRpc,args),
-        supabase.rpc("get_shift_incharge",{p_report_type:"dispatch",p_report_date:reportDate})
+      const [reportResponse,signoffResponse,snapshotResponse] = await Promise.all([
+        supabase.rpc(selected.rpc,args),
+        supabase.rpc("get_shift_incharge",{p_report_type:"dispatch",p_report_date:reportDate}),
+        isCurrentProductSnapshot ? supabase.rpc("get_product_wise_under_loading_summary",{p_date:reportDate}) : Promise.resolve({data:null,error:null})
       ]);
       if (reportResponse.error) throw reportResponse.error;
+      if (snapshotResponse.error) throw snapshotResponse.error;
       const payload=reportResponse.data;
       const shiftIncharge=signoffResponse.error?"":signoffResponse.data||"";
-      setDispatchData(payload && typeof payload==="object" && !Array.isArray(payload) ? {...payload,shift_incharge_name:shiftIncharge} : payload);
+      setDispatchData(payload && typeof payload==="object" && !Array.isArray(payload) ? {...payload,shift_incharge_name:shiftIncharge,under_loading_snapshot:snapshotResponse.data} : payload);
     } catch(e) {
       setDispatchData(null);
       setDispatchError(e.message || "Unable to load this Dispatch report.");
