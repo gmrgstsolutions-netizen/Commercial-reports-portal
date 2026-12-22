@@ -15,10 +15,15 @@ import ClinkerDispatchUpload from "./ClinkerDispatchUpload.jsx";
 import SixReportUpload from "./SixReportUpload.jsx";
 import PackingBagUsageUpload from "./PackingBagUsageUpload.jsx";
 import CommercialReportLayout from "./CommercialReportLayout.jsx";
+import { downloadRenderedReportExcel } from "./reportExcelExport.js";
 
 const url = import.meta.env.VITE_SUPABASE_URL;
 const anon = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const supabase = url && anon ? createClient(url, anon) : null;
+
+async function downloadPortalReport(rootId, filename, title, subtitle = "") {
+  return downloadRenderedReportExcel({root:document.getElementById(rootId),filename,title,subtitle,logoBase64});
+}
 
 function App() {
   const [session, setSession] = useState(null);
@@ -260,6 +265,11 @@ function App() {
     } finally { setDispatchBusy(false); }
   }
 
+  async function downloadDispatchExcel() {
+    const period=dispatchReportKey==="invoice_wise"?dispatchFromDate+"_to_"+dispatchToDate:reportDate;
+    return downloadPortalReport("commercial-report-export","Dispatch_"+dispatchReportKey+"_"+period+".xlsx",dispatchReports.find(x=>x.key===dispatchReportKey)?.label||"Dispatch Report",period);
+  }
+
   async function loadWeighbridge(rawFilterOverride = null) {
     if (!supabase || !session?.user) return;
     const selected = weighReports.find(x => x.key === weighReportKey);
@@ -301,6 +311,11 @@ function App() {
     finally { setWeighBusy(false); }
   }
 
+  async function downloadWeighbridgeExcel() {
+    const period=weighReportKey==="transaction_wise"?weighFromDate+"_to_"+weighToDate:weighReportKey==="raw_materials"?rawFromDate+"_to_"+rawToDate:reportDate;
+    return downloadPortalReport("commercial-report-export","Weighbridge_"+weighReportKey+"_"+period+".xlsx",weighReports.find(x=>x.key===weighReportKey)?.label||"Weighbridge Report",period);
+  }
+
   async function loadScrap(filterOverride = null) {
     if (!supabase || !session?.user) return;
     setScrapBusy(true); setScrapError("");
@@ -313,6 +328,11 @@ function App() {
       setScrapData(data??null);
     } catch(e) { setScrapData(null); setScrapError(e.message||"Unable to load this Scrap report."); }
     finally { setScrapBusy(false); }
+  }
+
+  async function downloadScrapExcel() {
+    const period=scrapReportKey==="invoice_wise"?scrapFromDate+"_to_"+scrapToDate:reportDate;
+    return downloadPortalReport("commercial-report-export","Scrap_"+scrapReportKey+"_"+period+".xlsx",scrapReports.find(x=>x.key===scrapReportKey)?.label||"Scrap Sales Report",period);
   }
 
   async function signIn(e) {
@@ -562,7 +582,7 @@ function App() {
         {dispatchReportKey==="invoice_wise" && <div className="panel"><div className="panel-title"><h3>Invoice-wise filters</h3><span className="pill">Optional</span></div><div className="mapping-grid">{[["p_invno","Invoice number"],["p_dispatchdate","Dispatch date"],["p_customer","Customer"],["p_warehouse","Warehouse"],["p_itemcode","Product code"],["p_saleschannel","Sales channel"],["p_oano","OA number"],["p_packslipno","Packslip number"],["p_vehicleno","Vehicle number"],["p_shippingstate","Shipping state"],["p_district","District"],["p_transporter","Transporter"]].map(([key,label])=><label key={key}>{label}<input value={invoiceFilters[key]} onChange={e=>setInvoiceFilters(v=>({...v,[key]:e.target.value}))} placeholder={"Search "+label.toLowerCase()}/></label>)}</div><div className="date-tools"><button className="secondary" onClick={loadDispatch}>Search invoices</button><button className="text-btn" onClick={()=>{const cleared={p_invno:"",p_dispatchdate:"",p_customer:"",p_warehouse:"",p_itemcode:"",p_saleschannel:"",p_oano:"",p_packslipno:"",p_vehicleno:"",p_shippingstate:"",p_district:"",p_transporter:""};setInvoiceFilters(cleared);loadDispatch(cleared);}}>Clear filters</button></div></div>}
         {dispatchError && <div className="alert error">{dispatchError}</div>}
         {dispatchBusy && <div className="panel"><p>Loading report from Supabase…</p></div>}
-        {!dispatchBusy && dispatchData && <CommercialReportLayout type="dispatch" reportKey={dispatchReportKey} data={dispatchData}/> }
+        {!dispatchBusy && dispatchData && <div id="commercial-report-export"><CommercialReportLayout type="dispatch" reportKey={dispatchReportKey} data={dispatchData}/></div><div className="date-tools"><button className="secondary" onClick={downloadDispatchExcel}><Download size={16}/>Download Excel</button></div> }
         {!dispatchBusy && !dispatchError && dispatchData===null && <div className="panel"><p className="muted">Select Refresh to load the report.</p></div>}
         <div className="alert warning">These connected reports are read-only and use the report-specific layouts from the Android viewer. Invoice-wise results are limited to 1,000 rows; use the date range and filters to narrow the result. Trade / Non-Trade is month-scoped. Financial-year summary requires All dates permission.</div>
       </section>) : reportType === "Weighbridge Reports" ? (mainSection === "Reports" ? <section>
@@ -571,7 +591,7 @@ function App() {
         <div className="panel"><div className="panel-title"><h3>Select report</h3><span className="pill">{weighReportKey==="raw_materials" ? rawFromDate+" to "+rawToDate : weighReportKey==="transaction_wise" ? weighFromDate+" to "+weighToDate : reportDate}</span></div><div className="mapping-grid"><label>Report<select value={weighReportKey} onChange={e=>setWeighReportKey(e.target.value)}>{weighReports.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label></div></div>
         {weighError && <div className="alert error">{weighError}</div>}
         {weighBusy && <div className="panel"><p>Loading report from Supabase…</p></div>}
-        {!weighBusy && weighData && <CommercialReportLayout type="weighbridge" reportKey={weighReportKey} data={weighData}/>}
+        {!weighBusy && weighData && <div id="commercial-report-export"><CommercialReportLayout type="weighbridge" reportKey={weighReportKey} data={weighData}/></div><div className="date-tools"><button className="secondary" onClick={downloadWeighbridgeExcel}><Download size={16}/>Download Excel</button></div>}
         {!weighBusy && !weighError && weighData===null && <div className="panel"><p className="muted">Select Refresh to load the report.</p></div>}
         {weighReportKey==="transaction_wise" && <div className="alert warning">Transaction-wise report supports a maximum 93-day date range. Use the date range to narrow large results.</div>}
       {weighReportKey==="raw_materials" && <div className="panel"><div className="panel-title"><h3>Raw material search filters</h3><span className="pill">Optional</span></div><div className="mapping-grid">{[["p_pass_no","Pass No"],["p_rf_code","RF Code"],["p_vehicle_no","Vehicle No"],["p_dc_no","DC No"],["p_material","Material"],["p_supplier","Supplier"],["p_transporter","Transporter"],["p_shift","Shift"]].map(([key,label])=><label key={key}>{label}<input value={rawFilters[key]} onChange={e=>setRawFilters(v=>({...v,[key]:e.target.value}))} placeholder={"Search "+label}/></label>)}</div><div className="date-tools"><button className="secondary" onClick={loadWeighbridge}>Search transactions</button><button className="text-btn" onClick={()=>{const cleared={p_pass_no:"",p_rf_code:"",p_vehicle_no:"",p_dc_no:"",p_material:"",p_supplier:"",p_transporter:"",p_shift:""};setRawFilters(cleared);loadWeighbridge(cleared);}}>Clear filters</button></div></div>}
@@ -581,15 +601,15 @@ function App() {
         <div className="panel"><div className="panel-title"><h3>Select report</h3><span className="pill">{scrapReportKey==="invoice_wise"?scrapFromDate+" to "+scrapToDate:reportDate}</span></div><div className="mapping-grid"><label>Report<select value={scrapReportKey} onChange={e=>setScrapReportKey(e.target.value)}>{scrapReports.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label></div></div>
         {scrapReportKey==="invoice_wise" && <div className="panel"><div className="panel-title"><h3>Scrap invoice filters</h3><span className="pill">Optional</span></div><div className="mapping-grid">{[["p_invno","Invoice number"],["p_invoicedate","Invoice date"],["p_itemcode","Item code"],["p_customercode","Customer code"],["p_customer","Customer name"],["p_vehicleno","Vehicle number"],["p_destination","Destination"],["p_state","State"]].map(([key,label])=><label key={key}>{label}<input value={scrapFilters[key]} onChange={e=>setScrapFilters(v=>({...v,[key]:e.target.value}))} placeholder={"Search "+label.toLowerCase()}/></label>)}</div><div className="date-tools"><button className="secondary" onClick={()=>loadScrap()}>Search invoices</button><button className="text-btn" onClick={()=>{const cleared={p_invno:"",p_invoicedate:"",p_itemcode:"",p_customercode:"",p_customer:"",p_vehicleno:"",p_destination:"",p_state:""};setScrapFilters(cleared);loadScrap(cleared);}}>Clear filters</button></div></div>}
         {scrapError && <div className="alert error">{scrapError}</div>}{scrapBusy && <div className="panel"><p>Loading report from Supabase…</p></div>}
-        {!scrapBusy && scrapData && <CommercialReportLayout type="scrap" reportKey={scrapReportKey} data={scrapData}/>}
+        {!scrapBusy && scrapData && <div id="commercial-report-export"><CommercialReportLayout type="scrap" reportKey={scrapReportKey} data={scrapData}/></div><div className="date-tools"><button className="secondary" onClick={downloadScrapExcel}><Download size={16}/>Download Excel</button></div>}
         {!scrapBusy && !scrapError && scrapData===null && <div className="panel"><p className="muted">Select Refresh to load the report.</p></div>}
       </section> : mainSection==="Uploads" ? <section><div className="section-head"><div><span className="eyebrow">SCRAP UPLOADS</span><h1>Uploads</h1><p className="muted">A separate Scrap upload screen is not currently connected to this portal workspace.</p></div></div></section> : mainSection==="Data Entry" ? <section><div className="section-head"><div><span className="eyebrow">SCRAP DATA ENTRY</span><h1>Data Entry</h1><p className="muted">Scrap sales data is currently available through the connected reporting source; no separate manual entry screen is connected here.</p></div></div></section> : <section><div className="section-head"><div><span className="eyebrow">SCRAP MASTER DATA</span><h1>Master Data</h1><p className="muted">Scrap master-data maintenance is not currently connected to this portal workspace.</p></div></div></section>) :
       <>
         {error && <div className="alert error">{error}</div>}
         {mainSection==="Reports" && <>
           <div className="workspace-subselect report-category-select"><label>Select report category<select value={tab} onChange={e=>{setTab(e.target.value);if(e.target.value==="Daily Stock Ledger")loadPackingBagLedger();}}><option value="Integrated Reports">Performance &amp; Stoppage Reports</option><option value="Stock Statement">Packing Bags Stock Statement</option><option value="Daily Stock Ledger">Daily Stock Ledger</option><option value="Plant Registers Reports">Packer &amp; Attendance Reports</option></select></label><span className="workspace-caption">Choose a report group to display its available reports.</span></div>
-          {tab==="Integrated Reports" && <PackingPlantReportsConnected supabase={supabase} isAdmin={isAdmin} workspaceMode="reports" initialTab="reports"/>}
-          {tab==="Plant Registers Reports" && <PackingPlantRegistersConnected supabase={supabase} session={session} profile={profile} initialSection="Packer Reports" mode="reports"/>}
+          {tab==="Integrated Reports" && <><div className="date-tools"><button className="secondary" onClick={()=>downloadPortalReport("packing-plant-report-export","Packing_Plant_Reports_"+reportDate+".xlsx","Packing Plant Performance & Stoppage Reports",reportDate)}><Download size={16}/>Download Excel</button></div><div id="packing-plant-report-export"><PackingPlantReportsConnected supabase={supabase} isAdmin={isAdmin} workspaceMode="reports" initialTab="reports"/></div></>}
+          {tab==="Plant Registers Reports" && <><div className="date-tools"><button className="secondary" onClick={()=>downloadPortalReport("plant-register-report-export","Packer_Attendance_Reports_"+reportDate+".xlsx","Packer & Attendance Reports",reportDate)}><Download size={16}/>Download Excel</button></div><div id="plant-register-report-export"><PackingPlantRegistersConnected supabase={supabase} session={session} profile={profile} initialSection="Packer Reports" mode="reports"/></div></>}
         </>}
         {mainSection==="Uploads" && <section><div className="section-head"><div><span className="eyebrow">UPLOAD CENTRE</span><h1>Uploads</h1><p className="muted">All file imports are collected here. Choose one upload type from the dropdown.</p></div></div><label className="workspace-subselect">Select upload<select value={uploadTab} onChange={e=>setUploadTab(e.target.value)}><option value="Primary Upload">Choose upload type</option>{isAdmin&&<option value="Packing Bags Usage">Packing Bags Usage</option>}{isAdmin&&<option value="Bag Counting Upload">Bag Counting Data</option>}{isAdmin&&<option value="Packslip Timestamp Upload">Packslip Timestamps</option>}{isAdmin&&<option value="Attendance Upload">Attendance Excel</option>}{isAdmin&&<option value="Historical Grade Upload">Historical Grade-wise Production &amp; Running Hours</option>}{isAdmin&&<option value="Historical Reason Upload">Historical Packer-wise Stoppage Reasons</option>}{isAdmin&&<option value="Common Reason Annexure Upload">Common Stoppage Reasons Annexure</option>}</select></label>{uploadTab==="Packing Bags Usage"&&isAdmin&&<PackingBagUsageUpload supabase={supabase} bagTypes={bagTypes} isAdmin={isAdmin} onUploaded={loadData}/ >}{["Bag Counting Upload","Packslip Timestamp Upload","Attendance Upload"].includes(uploadTab)&&isAdmin&&<PackingPlantRegistersConnected supabase={supabase} session={session} profile={profile} initialSection={uploadTab} mode="uploads"/>}{uploadTab==="Historical Grade Upload"&&isAdmin&&<PackingPlantReportsConnected supabase={supabase} isAdmin={isAdmin} workspaceMode="uploads" initialTab="historical_grade_upload"/>}{uploadTab==="Historical Reason Upload"&&isAdmin&&<PackingPlantReportsConnected supabase={supabase} isAdmin={isAdmin} workspaceMode="uploads" initialTab="historical_upload"/>}{uploadTab==="Common Reason Annexure Upload"&&isAdmin&&<PackingPlantReportsConnected supabase={supabase} isAdmin={isAdmin} workspaceMode="uploads" initialTab="common_reason_upload"/>}</section>}
         {mainSection==="Master Data" && <section><div className="section-head"><div><span className="eyebrow">MASTER DATA</span><h1>Master Data</h1><p className="muted">Maintain employee, holiday and stoppage-reason master records.</p></div></div><label className="workspace-subselect">Select master data<select value={masterTab} onChange={e=>setMasterTab(e.target.value)}><option>Employee Master</option><option>Holiday Master</option><option>Stoppage Reason Master</option><option>All Stoppage Reasons</option></select></label>{masterTab==="All Stoppage Reasons" ? <PackingPlantReportsConnected supabase={supabase} isAdmin={isAdmin} workspaceMode="master" initialTab="all_reasons"/> : <PackingPlantRegistersConnected supabase={supabase} session={session} profile={profile} initialSection={masterTab} mode="master_single"/>}</section>}
