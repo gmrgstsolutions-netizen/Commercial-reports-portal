@@ -76,3 +76,14 @@ Final Packing Bag function definitions are preserved in [the canonical SQL snaps
 ## Remaining work
 
 These migrations are a completed first Production database correction set, not a sign-off of the entire Commercial Reports system. Remaining audit/implementation work includes the full Weighbridge report and matching regression matrix, historical bag usage reconciliation once the missing source records are supplied, any supported historical invoice-amount backfill, full portal source identification and UI changes, APK parity, and import-helper/scheduler verification. The existing 30-minute Production upload task remains untouched.
+
+
+### Full Weighbridge direct-Cement allocation regression (22-Dec-2026)
+
+- Ran a rollback-only test copy of the exact current Production transaction-report function. The baseline four-phase allocation ran unchanged first. Eligible direct Cement invoices were appended only afterwards; the same four phases were replayed only for rows still marked `NO MATCH`, while retaining the original invoice-use set.
+- For 19–23-Dec, baseline returned 377 rows and 356 quantity matches, with 18 `NO MATCH`. The two-stage test returned the same 377 rows and 371 quantity matches: 15 of the 18 baseline unmatched passes resolved, and 3 remained unmatched.
+- Full JSON payload comparison found zero changes to any previously matched or `TRUCK ONLY - REVIEW` row. Duplicate invoice allocations: 0. Cancelled invoice allocations: 0. The existing five-invoice combination cap, 1% tolerance, phase order and phase-4 review-only semantics were retained.
+- The three remaining unmatched passes are 602145, 602146, and 602148 on 22-Dec. They have no same-truck dispatch candidate within ±1 day and remain unmatched; no cross-truck or product-forced match was introduced.
+- A naïve experiment that appended direct Cement invoices before the original allocation was rejected: it changed 44 assignments, including previously matched rows. The accepted test design is two-stage, preserving the complete baseline output before trying direct candidates.
+- Reproducible, executable rollback-only SQL harness: [full allocation regression](audits/20261222_weighbridge_direct_cement_full_allocation_regression.sql). Results and constraints: [regression report](audits/20261222_weighbridge_direct_cement_full_allocation_regression.md).
+- This is not Production implementation approval. No live RPC change has been made; a separate explicit approval is required before applying any RPC patch. Additional date cohorts and product/source mapping regressions remain required.
