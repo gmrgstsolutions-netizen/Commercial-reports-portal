@@ -77,7 +77,14 @@ function StateDistrict({data}) {
 }
 function Transporter({data}) {
   const part=(title,rows,total,key)=> <div className="cr-section"><h4>{title}</h4><Table headers={[key,"On Date (MT)","MTD (MT)","YTD (MT)"]} rows={(rows||[]).map(r=>[text(r[key==="Transporter"?"transporter":"transporter_code"]),fmt(r.on_date_qty),fmt(r.mtd_qty),fmt(r.ytd_qty)])} totals={total?["Grand Total",fmt(total.on_date_qty),fmt(total.mtd_qty),fmt(total.ytd_qty)]:null}/></div>;
-  return <Panel title="DISPATCHES - TRANSPORTER WISE" sub={date(data?.report_date)+" · Qty in MT"}><Title sub={"FY: "+String(data?.fy_start||"").slice(0,4)}>DISPATCHES - TRANSPORTER WISE</Title>{part("CEMENT - TRANSPORTER WISE",data?.cement_rows,data?.cement_totals,"Transporter")}{part("CLINKER - TRANSPORTER WISE",data?.clinker_rows,data?.clinker_totals,"Transporter Code")}</Panel>;
+  const fy=Number(String(data?.fy_start||"").slice(0,4));
+  return <Panel title="DISPATCHES - TRANSPORTER WISE" sub={date(data?.report_date)+" · Qty in MT"}>
+    <Title>DISPATCHES - TRANSPORTER WISE</Title>
+    <div className="cr-apk-date">Date: {date(data?.report_date)} · Qty in MT</div>
+    {fy>0&&<div className="cr-apk-meta">FY: {fy}-{String((fy+1)%100).padStart(2,"0")}</div>}
+    {part("CEMENT - TRANSPORTER WISE",data?.cement_rows,data?.cement_totals,"Transporter")}
+    {part("CLINKER - TRANSPORTER WISE",data?.clinker_rows,data?.clinker_totals,"Transporter Code")}
+  </Panel>;
 }
 function TransporterDay({data}) {
   const products=data?.products||[], rows=data?.rows||[];
@@ -113,10 +120,13 @@ function UnderLoading({data}) {
   </Panel>;
 }
 function ClinkerCustomer({data}) {
- const rows=data?.rows||[],t=data?.totals||{};
+ const rows=data?.rows||[],t=data?.totals||{},fy=Number(String(data?.fy_start||"").slice(0,4));
  return <Panel title="CLINKER SALES - CUSTOMER WISE" sub={date(data?.report_date)+" · Qty in MT"}>
-  <Title sub={"Date: "+date(data?.report_date)+" · FY: "+String(data?.fy_start||"").slice(0,4)}>CLINKER SALES - CUSTOMER WISE</Title>
-  <Table headers={["Customer","On Date (MT)","MTD (MT)","YTD (MT)"]} rows={rows.map(r=>[text(r.customer_name),fmt(r.on_date_qty),fmt(r.mtd_qty),fmt(r.ytd_qty)])} totals={["Grand Total",fmt(t.on_date_qty),fmt(t.mtd_qty),fmt(t.ytd_qty)]}/>
+  <Title>CLINKER SALES - CUSTOMER WISE</Title>
+  <div className="cr-apk-date">Date: {date(data?.report_date)} · Qty in MT</div>
+  {fy>0&&<div className="cr-apk-meta">FY: {fy}-{String((fy+1)%100).padStart(2,"0")}</div>}
+  <Table headers={["Customer","On Date","MTD","YTD"]} rows={rows.map(r=>[text(r.customer_name),fmt(r.on_date_qty),fmt(r.mtd_qty),fmt(r.ytd_qty)])} totals={["Grand Total",fmt(t.on_date_qty),fmt(t.mtd_qty),fmt(t.ytd_qty)]}/>
+  {data?.shift_incharge_name&&<div className="cr-apk-shift">SHIFT INCHARGE: {String(data.shift_incharge_name).trim().toUpperCase()}</div>}
  </Panel>;
 }
 function Invoice({data}) {
