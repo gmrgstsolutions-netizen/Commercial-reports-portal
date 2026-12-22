@@ -142,7 +142,7 @@ function Trade({data}) {
    group.forEach((r,i)=>{rows.push([i===0?label:"",i===0?text(state):"",text(r.district_name),...keys.map(k=>fmt(r[k])),pct(r.grand_total,grand[5])]);classes.push("");});
    rows.push(["",<b>{state} Total</b>,"",...subtotal.map(fmt),pct(subtotal[5],grand[5])]);classes.push("cr-trade-subtotal");
  }
- rows.push([label+" Total","","",...grand.map(fmt),"100.00%"]);classes.push("cr-trade-total");rows.push(["Grand Total","","",...grand.map(fmt),"100.00%"]);classes.push("grand-total");
+ rows.push([label+" Total","","",...grand.map(fmt),"100.00%"]);classes.push("cr-trade-total");rows.push(["Grand Total","","",...grand.map(fmt),"100.00%"]);classes.push("cr-trade-total");
  return <Panel title="TRADE / NON-TRADE DISPATCHES" sub={label}><Title sub={"Month: "+label}>TRADE / NON-TRADE DISPATCHES</Title><Table headers={["Month","Shipping State","District","DLR","DTR","GODOWN","INS","MSP","Grand Total","Dispatch Share %"]} firstLeft={3} rows={rows} rowClassNames={classes}/></Panel>;
 }
 function MonthlyYearly({data}) {
