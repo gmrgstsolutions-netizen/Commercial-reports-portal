@@ -39,3 +39,11 @@ The component retains the previously reviewed preflight rules, including exact C
 ## Validation boundary
 
 A successful GitHub Actions build will prove compilation only. It will not prove browser runtime behavior, actual ERP workbook compatibility, end-to-end Production uploads, or Production deployment readiness. Actual six-workbook ERP exports still need a controlled review before publication.
+
+## Individual and selected-report upload support — 22-Dec-2026
+
+The administrator's six-report upload panel now permits one or more selected datasets to be submitted; it no longer requires all six workbooks. Only selected workbooks are parsed, preflight-validated, and sent to their existing save RPCs. Supported independently savable datasets are Cement Dispatch, Clinker Dispatch, Under Loading, Cancelled Invoices, and Scrap Sales. Cement can be saved without Trade/Non-Trade; in that case, no Trade/Non-Trade enrichment is applied. If both Cement and Trade/Non-Trade are selected, their unique invoice sets must still match exactly before any selected Production write begins.
+
+Trade/Non-Trade is an enrichment-only workbook and has no independent save RPC. Selecting it without Cement is blocked with an explanation; it can accompany Cement and other selected datasets. Under Loading remains a current-snapshot replacement when selected. Existing row validation, duplicate checks, row limits, role restrictions, and per-RPC partial-commit/reconciliation warnings remain in force. The UI reports only the selected datasets as submitted.
+
+This is a source/UI workflow change using the existing Production RPCs; it does not add or change database functions, permissions, or schema. The change is not considered Production-published until the PR is approved, merged, and the GitHub Pages deployment is verified.
