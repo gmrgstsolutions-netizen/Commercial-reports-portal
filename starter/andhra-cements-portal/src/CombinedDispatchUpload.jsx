@@ -8,7 +8,15 @@ function iso(v){
  let y,m,d;
  if(v instanceof Date&&!Number.isNaN(v.getTime())){y=v.getFullYear();m=v.getMonth()+1;d=v.getDate();}
  else if(typeof v==="number"&&v>0){const x=new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000);y=x.getUTCFullYear();m=x.getUTCMonth()+1;d=x.getUTCDate();}
- else {const s=clean(v);let x=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);if(x){y=+x[1];m=+x[2];d=+x[3];}else{x=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);if(!x)return "";d=+x[1];m=+x[2];y=+x[3];}}
+ else {
+  const s=clean(v);let x=s.match(/^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})$/);
+  if(x){y=+x[1];m=+x[2];d=+x[3];}
+  else {
+   x=s.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);
+   if(x){d=+x[1];m=+x[2];y=+x[3];}
+   else {x=s.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);if(!x)return "";m=+x[1];d=+x[2];y=+x[3];}
+  }
+ }
  const check=new Date(Date.UTC(y,m-1,d));return check.getUTCFullYear()===y&&check.getUTCMonth()+1===m&&check.getUTCDate()===d?y+"-"+pad(m)+"-"+pad(d):"";
 }
 async function digest(file){if(!globalThis.crypto?.subtle)throw Error("Secure SHA-256 is unavailable in this browser.");const b=await globalThis.crypto.subtle.digest("SHA-256",await file.arrayBuffer());return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
@@ -34,7 +42,7 @@ async function readWorkbook(file,kind){
   const issues=[],excelRow=i+1;
   if(kind==="cement"||kind==="trade_non_trade"){
    const original=clean(get(r,"InvNo","Invno")),date=iso(get(r,"Dispatchdate")),product=clean(get(r,"ItemCode","Itemcode")),qty=num(get(r,"Qty")),key=original.toUpperCase();
-   if(!key)issues.push("Invoice number missing");if(!date)issues.push("Invalid dispatch date");if(!product)issues.push("Item code missing");if(qty===null||qty<=0)issues.push("Qty must be positive");
+   if(!key)issues.push("Invoice number missing");if(!date)issues.push("Invalid dispatch date");if(!product)issues.push("Item code missing");if(qty===null||qty<=0)issues.push("Qty must be positive");\n   if(kind==="cement"){for(const [field,aliases] of [["invoice amount",["Invoiceamount","Invoice Amount","Totalvalue","Total Value"]],["taxable value",["Taxablevalue","Taxable Value"]],["IGST",["IGST"]],["CGST",["CGST"]],["SGST",["SGST"]],["total tax",["Totaltax","Total Tax"]],["total value",["Totalvalue","Total Value","Invoiceamount","Invoice Amount"]]]){const raw=get(r,...aliases);if(clean(raw)&&num(raw)===null)issues.push("Invalid "+field+" value");}}
    if(key&&seen.has(key))issues.push("Duplicate invoice; first row "+seen.get(key));else if(key)seen.set(key,excelRow);
    if(kind==="cement")rows.push({excelRow,key,source,issues,payload:{invoice_no:original,dispatch_date:date,product_code:product,qty,source_row_number:excelRow,source_payload:source,
     customer_name:clean(get(r,"Customername","Customer Name","Customer")),warehouse:clean(get(r,"Warehouse","Warehouse Name")),
