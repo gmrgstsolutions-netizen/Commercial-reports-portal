@@ -6,7 +6,7 @@ After a successful Dispatch upload, automatically open the Dispatch Reports view
 ## Implementation
 - Admin upload success refreshes Dispatch and Scrap reports, then navigates to Dispatch Reports.
 - Uploader upload success refreshes Dispatch, then navigates to Dispatch Reports.
-- The preview is rendered by the existing `CommercialReportLayout` Product-wise Dispatch layout. It includes product rows, OPC/PPC subtotals, cement Grand Total, Clinker, Under Loading snapshot (when available for the current report date), carrier codes, truck counts, and Shift Incharge.
+- The preview is rendered by the existing `CommercialReportLayout` Product-wise Dispatch layout, with the Under Loading snapshot upload time shown beside the report date when available. It includes product rows, OPC/PPC subtotals, cement Grand Total, Clinker, Under Loading snapshot (when available for the current report date), carrier codes, truck counts, and Shift Incharge.
 - No database schema, RPC, upload parser, validation, duplicate detection, permissions, or Production data behavior changed.
 - Upload workflow and existing report calculations remain unchanged.
 
