@@ -73,6 +73,8 @@ async function readWorkbook(file,kind){
  return {file,kind,sheet,headers,rows};
 }
 
+export async function readDispatchWorkbook(file,kind){return readWorkbook(file,kind);}
+
 const kinds=[["cement","Cement dispatch"],["clinker","Clinker dispatch"],["under_loading","Under Loading · Packslip Details"],["trade_non_trade","Trade / Non-Trade"]];
 export default function CombinedDispatchUpload({supabase,onUploaded,readOnly=false}){
  const [files,setFiles]=useState({}),[parsed,setParsed]=useState({}),[busy,setBusy]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[clearVersion,setClearVersion]=useState(0);
