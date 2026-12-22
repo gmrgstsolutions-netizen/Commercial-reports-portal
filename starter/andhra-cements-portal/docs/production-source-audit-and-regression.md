@@ -18,6 +18,7 @@
 - Subtract retained manual stoppage intervals from unassigned running-hour gaps; only the remaining portions are classified as Planned – No trucks for loading.
 - Submit the complete intended manual + generated stoppage list through the existing `replace_packing_plant_shift_stoppages(p_shift_id, p_stoppages)` RPC. This uses the existing atomic replacement contract and allows its existing auto-cleaning synchronization to run.
 - Reject overlapping manual stoppages and running intervals before save.
+- Existing legacy no-trucks rows without an `auto_generated` marker are preserved rather than guessed to be disposable. Review these rows separately before changing historical intervals.
 
 ## Regression checks
 
