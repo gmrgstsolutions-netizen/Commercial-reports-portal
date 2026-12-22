@@ -185,7 +185,7 @@ function Weighbridge({data}) {
       item.v.forEach((v,k)=>{total[k]+=v;grand[k]+=v;});
       if(item.v.some(v=>Math.abs(v)>0.000001))body.push(<tr><td>{i+1}</td><td className="cr-wb-left">{item.material}</td><td>{item.uom}</td><td>{qtyDash(item.v[0])}</td><td>{truckDash(item.v[1])}</td><td>{qtyDash(item.v[2])}</td><td>{truckDash(item.v[3])}</td><td>{truckDash(item.v[4])}</td></tr>);
     });
-    body.push(<tr className="cr-wb-section-total"><td>{group.letter}</td><td className="cr-wb-left">{group.total}</td><td>MT</td>{total.map(v=><td>{qtyDash(v)}</td>)}</tr>);
+    body.push(<tr className="cr-wb-section-total"><td>{group.letter}</td><td className="cr-wb-left">{group.total}</td><td>MT</td>{total.map((v,i)=><td>{i===1||i===3||i===4?truckDash(v):qtyDash(v)}</td>)}</tr>);
   }
   const reportDate=data?.report_date||"";
   const sourceNote="Completed: "+date(data?.completed_source_date||reportDate)+"  |  Under Loading: "+date(data?.pending_source_date||reportDate)+"  |  Outside: "+date(data?.outside_source_date||reportDate);
