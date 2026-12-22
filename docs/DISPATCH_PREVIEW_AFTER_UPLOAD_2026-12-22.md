@@ -80,3 +80,12 @@ Important parity boundary:
 ## Daily Stoppage Report restored to portal format
 - Reverted the APK-specific Daily Stoppage preview layout only; it now uses the portal's 11-column structure: Stops Counter, Date, STOPs in a Day, Stop, Start, Duration, Reason, Category, Day Stoppage Hrs, Day Run.Hrs and Day Prod.(MT).
 - Restored portal-style HH:MM duration presentation, report heading and corporate table styling. Other APK-style Dispatch, Scrap, Weighbridge and Packing Plant reports remain unchanged.
+
+
+## Compact on-screen report previews — follow-up correction
+- Applied compact sizing directly to the authenticated report panels, not only the image/export capture wrapper.
+- Report tables now use the available panel width with fixed table layout and wrapping for long headings and text values, preventing intrinsic no-wrap content from widening the page.
+- Tightened table cell padding and font sizes; all report columns, source values, totals, and highlight rows are retained.
+- Packing Bags and Attendance Register tables are also constrained to the available width. Daily Stoppage keeps its portal-specific 11-column layout and styling.
+- Wide content can still be inspected within its own report scroll area; it no longer expands the full page.
+- This is a presentation-only change. No Production data, database schema/RPC/permissions, upload rules, APK package, or scheduled Import Helper settings were changed.
