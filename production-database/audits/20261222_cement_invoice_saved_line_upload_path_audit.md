@@ -40,3 +40,8 @@ Do not patch the helper or Production functions based on inference. If the helpe
 ## Approval and safety boundary
 
 No Production business data was modified, no function/schema/grant/RLS change was applied, and no portal/APK/scheduler/traffic change was made. The local v4.14 helper was not available in this repository, and no older helper version was substituted.
+
+
+## Clinker cross-source check
+
+For the same 18–24-Dec dispatch cohort, `cement_dispatch_details` contained no CLN/CLINKER product rows, no normalized invoice-number overlap with `clinker_dispatch_invoices`, and no active Clinker source-file period. The inspected Cement product codes were OPC53B, OPC53H, PPCB, PPCH, PPCL, and PPCSUPERL. This reduces cross-source collision risk for this specific test cohort only.
