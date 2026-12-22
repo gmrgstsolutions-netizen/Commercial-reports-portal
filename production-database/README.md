@@ -40,6 +40,14 @@ Final Packing Bag function definitions are preserved in [the canonical SQL snaps
 - The Packing Plant dispatch-match RPC executed for 22-Dec and returned 36 non-cancelled dispatch rows. Weighbridge report, pending, product-summary, raw-material, and transaction RPCs executed for 22-Dec; the transaction report returned 54 rows and the pending report returned 16.
 - Future Cement import function definition and existing grants were checked after correction.
 
+
+### Additional Production ACL audit (22-Dec-2026)
+
+- Enumerated public SECURITY DEFINER functions with effective anon EXECUTE grants. The inspected functions were delete_packing_bag_receipt, get_packing_plant_historical_stoppage_report, get_packing_plant_performance_report, get_transporter_day_wise_report, get_transporter_dispatch_report, and replace_pp_attendance_range (six functions).
+- Inspected each definition. The two transporter reports require an active profile and their matching report permission (admin bypass as coded); the historical stoppage and performance reports require an active portal user; receipt deletion requires private.can_manage_packing_bags(); attendance replacement requires an authenticated active admin.
+- No anonymous data access or mutation path was identified in these function bodies. This was a definition/ACL inspection, not a simulated anonymous JWT runtime test.
+- No grants were changed. Revoking legacy anon EXECUTE grants requires a separate, explicitly approved permissions change and caller-compatibility check.
+
 ## Data and deployment safeguards
 
 - No Production business rows were updated, deleted, or backfilled.
