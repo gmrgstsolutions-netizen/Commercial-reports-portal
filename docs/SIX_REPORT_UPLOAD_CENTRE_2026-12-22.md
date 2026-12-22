@@ -39,11 +39,22 @@ The new portal action uses the existing Production RPCs already used by the reco
 
 The sequence mirrors the helper. It is **one UI selection and one submit action**, not one six-dataset PostgreSQL transaction. The five existing RPC groups commit independently. If a later call fails, earlier successful writes remain committed; the UI reports saved counts and warns against blindly retrying. A user must inspect each dataset before retrying.
 
+## Authorization boundary (Production RPC definitions audited read-only)
+
+The six-file control remains restricted to the Admin Upload Centre because the existing Production RPCs enforce different role scopes:
+
+- Cement Dispatch, Clinker Dispatch and Under Loading accept active `admin`, `dispatch_uploader` or `uploader` profiles (with the existing date guards retained).
+- Cancelled Invoices and Scrap Sales explicitly require `private.is_admin()`.
+- Trade / Non-Trade is enrichment only and does not call a separate RPC.
+
+The portal must not expose an enabled six-file submit action to a dispatch uploader who lacks the existing administrator permission for Cancelled Invoices and Scrap Sales. No Production grants, role checks or RPC permissions were changed. A non-admin Dispatch Upload screen therefore cannot safely submit all six datasets as one action without a separately approved authorization change.
+
 ## Known source behavior not changed here
 
 - The Cement detail RPC writes operational Cement details. As established in the recovered v4.14 source audit, this flow does not call `stage_report_lines` or `commit_report_lines`; therefore this UI addition does not by itself populate `report_saved_lines` or resolve the separately documented Weighbridge candidate-source gap.
 - The feature branch's `save_combined_dispatch_import` migration is explicitly marked staging-first and is not used by this new option.
 - The workflow is restricted to the Admin Upload Centre. Existing standalone four-file, cancellation, Scrap and other upload options remain available.
+- If an RPC response is lost or times out, the current RPC may have committed even though the browser did not receive confirmation. The UI now instructs the operator to reconcile the affected Production dataset(s), including the currently running dataset, before retrying. This prevents an unsafe blind re-submit; it does not make the five RPC groups transactional.
 
 ## Verification and change boundary
 
