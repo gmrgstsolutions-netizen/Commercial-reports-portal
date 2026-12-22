@@ -1025,3 +1025,7 @@ footer{margin-top:28px;color:#8796a4}
 
 .cr-export table tr.cr-state-highlight td{background:#ffff00!important;color:#182b40!important;font-weight:700!important}
 .cr-export table tr.cr-district-total td{background:#fae1d2!important;color:#182b40!important;font-weight:700!important}
+
+/* Preserve the packing-bag statement's own APK title strip inside its image-capture boundary */
+.cr-export .packing-bag-statement{margin-top:8px;padding:10px;background:#fff;border:1px solid #a6a6a6}
+.cr-export .packing-bag-statement .bag-statement-title{display:flex;align-items:center;justify-content:flex-start;gap:16px;min-height:76px;margin:0 0 8px;padding:8px 14px;background:#d2dceb;border:1px solid #a6a6a6}
