@@ -48,6 +48,16 @@ Final Packing Bag function definitions are preserved in [the canonical SQL snaps
 - No anonymous data access or mutation path was identified in these function bodies. This was a definition/ACL inspection, not a simulated anonymous JWT runtime test.
 - No grants were changed. Revoking legacy anon EXECUTE grants requires a separate, explicitly approved permissions change and caller-compatibility check.
 
+
+### Weighbridge transaction matching investigation (20–22-Dec-2026)
+
+- Re-ran the Weighbridge completed, pending, product-summary, outside-gate, raw-material, and transaction report functions for 20, 21, and 22-Dec under an active Production admin JWT context in rolled-back transactions.
+- Completed report returned 30 rows on each date. Pending returned 15, 15, and 16 rows. Product summary returned 172 completed product entries each day; outside-gate arrays were 0, 0, and 3 rows; trucks-under-loading arrays were 0, 0, and 6. Raw-material report returned 54, 43, and 13 rows.
+- Transaction report returned 124 rows / 124 quantity matches on 20-Dec; 155 rows / 147 quantity matches on 21-Dec (6 NO MATCH and 2 TRUCK ONLY - REVIEW); and 54 rows / 33 quantity matches on 22-Dec (21 NO MATCH). No duplicate rows were excluded on these three dates.
+- Investigation of the 21 unmatched 22-Dec passes found 17 passes with non-cancelled Cement Dispatch detail records for the same normalized vehicle and within the date window. For all 17, the linked `report_saved_lines.truck` value was blank while `cement_dispatch_details.vehicle_no` was populated.
+- The current transaction RPC builds candidate vehicle keys from `report_saved_lines.truck` only, even though it already joins Cement Dispatch detail by `line_key`. It does not fall back to the linked `cement_dispatch_details.vehicle_no`. This is a likely cause of those 17 false unmatched results; the remaining 4 passes had no nearby same-vehicle Cement detail in this cross-check.
+- Current live function definition is preserved in [the transaction report SQL snapshot](snapshots/20261222_get_weighbridge_transaction_report_current.sql). No Production function change has been applied for this newly identified candidate-vehicle fallback. A change to use the linked Cement Dispatch vehicle number needs explicit approval and regression testing before application.
+
 ## Data and deployment safeguards
 
 - No Production business rows were updated, deleted, or backfilled.
