@@ -75,3 +75,8 @@ Important parity boundary:
 - Table headings and cells use tighter padding and slightly smaller readable type, with wrapping for long labels; all original columns, values, report order, totals and highlight colours are retained.
 - Packing stock and attendance tables are constrained to the report width. Stoppage and attendance tables also use tighter row spacing.
 - Wide tables remain horizontally scrollable within the report container if their content genuinely needs more room; the full data is not hidden or removed.
+
+
+## Daily Stoppage Report restored to portal format
+- Reverted the APK-specific Daily Stoppage preview layout only; it now uses the portal's 11-column structure: Stops Counter, Date, STOPs in a Day, Stop, Start, Duration, Reason, Category, Day Stoppage Hrs, Day Run.Hrs and Day Prod.(MT).
+- Restored portal-style HH:MM duration presentation, report heading and corporate table styling. Other APK-style Dispatch, Scrap, Weighbridge and Packing Plant reports remain unchanged.
