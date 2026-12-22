@@ -478,7 +478,8 @@ begin
   select count(*) into v_bad
   from (
     select o.payload old_payload,n.payload new_payload
-    from wb_original_result,jsonb_array_elements(j->'rows') o(payload)
+    from wb_original_result original
+    cross join lateral jsonb_array_elements(original.j->'rows') o(payload)
     join wb_proposed_result p on true
     cross join lateral jsonb_array_elements(p.j->'rows') n(payload)
     where o.payload->>'pass_no'=n.payload->>'pass_no'
