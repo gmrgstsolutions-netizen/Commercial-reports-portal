@@ -23,19 +23,26 @@ async function sha256(file){
 }
 async function parseCancelled(file){
  const mod=await import("xlsx"),X=mod.default??mod,wb=X.read(await file.arrayBuffer(),{type:"array",cellDates:true});
+ const headerKey=v=>norm(clean(v).replace(/^\\s*(?:utility|utitlity)\\s*:?\\s*/i,""));
  let matrix=null,headerIndex=-1,sheet="";
- for(const name of wb.SheetNames){const candidate=X.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true});const idx=candidate.findIndex(row=>{const h=row.map(norm);return h.includes("invoicetype")&&h.includes("invoicedate")&&h.includes("invoiceno");});if(idx>=0){matrix=candidate;headerIndex=idx;sheet=name;break;}}
- if(!matrix)throw new Error("Cancelled Invoices: expected ReversedInvoice headers InvoiceType, Invoicedate and Invoiceno were not found.");
- const h=matrix[headerIndex].map(norm),ix=name=>h.indexOf(norm(name)),seen=new Set(),rows=[];
+ for(const name of wb.SheetNames){
+  const candidate=X.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true});
+  const idx=candidate.findIndex(row=>{const h=row.map(headerKey);return h.includes("invoicetype")&&h.some(x=>["invoiceno","invoicenumber","invno","invnumber"].includes(x))&&h.some(x=>["invoicedate","invdate","documentdate","voucherdate","billdate"].includes(x));});
+  if(idx>=0){matrix=candidate;headerIndex=idx;sheet=name;break;}
+ }
+ if(!matrix)throw new Error("Cancelled Invoices: expected cancellation-specific InvoiceType, invoice number and invoice date headings were not found. An ordinary Dispatch workbook (InvNo / Dispatchdate) is not a cancellation list and is rejected.");
+ const headers=matrix[headerIndex].map(clean),h=headers.map(headerKey),ix=(...names)=>{for(const name of names){const j=h.indexOf(headerKey(name));if(j>=0)return j;}return -1;};
+ const noIndex=ix("Invoiceno","Invoice No","Invoice Number","InvNo","Inv Number"),dateIndex=ix("Invoicedate","Invoice Date","InvDate","Document Date","Voucher Date","Bill Date"),typeIndex=ix("InvoiceType","Invoice Type");
+ const rows=[],seen=new Set();
  for(let i=headerIndex+1;i<matrix.length;i++){
   const row=matrix[i];if(!row.some(v=>clean(v)))continue;
-  const invoice=clean(row[ix("Invoiceno")]).toUpperCase(),key=invoiceKey(invoice),invoiceDate=cancellationDate(row[ix("Invoicedate")]),invoiceType=clean(row[ix("InvoiceType")]);
+  const invoice=clean(row[noIndex]).toUpperCase(),key=invoiceKey(invoice),invoiceDate=cancellationDate(row[dateIndex]),invoiceType=clean(row[typeIndex]);
   if(!invoice&&!invoiceDate&&!invoiceType)continue;
   const issues=[];if(!invoice)issues.push("Invoice number missing");if(!invoiceDate)issues.push("Invalid invoice date");if(!invoiceType)issues.push("Invoice type missing");
   const duplicate=Boolean(key&&seen.has(key));if(key)seen.add(key);
   rows.push({invoice_no:invoice,invoice_date:invoiceDate,invoice_type:invoiceType,_row:i+1,_issues:issues,_duplicate:duplicate});
  }
- return {file,kind:"cancelled",sheet,headers:matrix[headerIndex].map(clean),rows};
+ return {file,kind:"cancelled",sheet,headers,rows};
 }
 async function parseScrap(file){
  const mod=await import("xlsx"),X=mod.default??mod,wb=X.read(await file.arrayBuffer(),{type:"array",cellDates:true});
