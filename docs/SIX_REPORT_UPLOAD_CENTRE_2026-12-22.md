@@ -53,7 +53,7 @@ The portal must not expose an enabled six-file submit action to a dispatch uploa
 
 - The Cement detail RPC writes operational Cement details. As established in the recovered v4.14 source audit, this flow does not call `stage_report_lines` or `commit_report_lines`; therefore this UI addition does not by itself populate `report_saved_lines` or resolve the separately documented Weighbridge candidate-source gap.
 - The feature branch's `save_combined_dispatch_import` migration is explicitly marked staging-first and is not used by this new option.
-- The workflow is restricted to the Admin Upload Centre. Existing standalone four-file, cancellation, Scrap and other upload options remain available.
+- The workflow is restricted to the Admin Upload Centre. Existing standalone four-file, cancellation, Scrap and other upload options remain available. The non-admin Dispatch Upload Centre now displays an explicit explanation that Cancelled Invoices and Scrap Sales require administrator access and directs the operator to sign in with an active administrator account for the six-workbook action.
 - If an RPC response is lost or times out, the current RPC may have committed even though the browser did not receive confirmation. The UI now instructs the operator to reconcile the affected Production dataset(s), including the currently running dataset, before retrying. This prevents an unsafe blind re-submit; it does not make the five RPC groups transactional.
 
 ## Verification and change boundary
