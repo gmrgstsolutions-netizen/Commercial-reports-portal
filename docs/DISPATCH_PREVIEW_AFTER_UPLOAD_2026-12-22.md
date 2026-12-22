@@ -32,3 +32,26 @@ After a successful Dispatch upload, automatically open the Dispatch Reports view
 - The report image wrapper contains only the report itself; the portal toolbar and helper text are excluded.
 - Production data, report RPCs, upload rules, access permissions, APK package, and scheduled Import Helper were not changed.
 - Build/deployment verification is tracked in GitHub Actions; the correction is not considered live until the latest deployment succeeds.
+
+## APK report-preview rollout — all report families — 2026-12-22
+
+The Android source-of-truth report selector contains these 17 report keys:
+- Dispatch: product, clinker_customer, transporter_dispatch, transporter_day_wise, under_loading, monthly_yearly, state, trade, invoice.
+- Scrap: scrap, scrap_invoice.
+- Weighbridge: weighbridge, weighbridge_transaction, weighbridge_raw_material.
+- Packing Plant: packing_bags, daily_stoppage, attendance_register.
+
+Portal rollout work in this batch:
+- Shared APK-inspired serif typography, bordered cells, dark navy headers, highlighted subtotal/state rows and yellow/red grand-total treatment is applied to the commercial report capture surface.
+- The same Copy report image action is now available on Dispatch, Weighbridge and Scrap report previews.
+- Image capture now measures the report's scroll dimensions so wide and long report tables are not intentionally reduced to the visible viewport.
+- Packing Bags Stock Statement has its own report-only image capture target and Copy report image action.
+- Packing Plant Performance/Stoppage and Packer/Attendance report workspaces expose image-copy actions without forcing the generic commercial-report skin onto their interactive components.
+- State/District Dispatch now follows the APK sequence: state subtotal, district details, grand total, product details, product grand total and clinker summary.
+- Under Loading now highlights district subtotals, state subtotals and grand total separately, matching the APK's grouped report treatment.
+
+Important parity boundary:
+- The 17 APK report keys are the complete target inventory, not a claim that every web report has already passed visual parity testing.
+- Weighbridge Consolidated, transaction pagination, the APK's full daily stoppage table and the employee-by-date Attendance Register matrix still require direct side-by-side validation against the APK renderer and representative report data.
+- Packing Plant workspaces include additional web-only reports; their image-copy actions capture the currently selected workspace view. They are not asserted to be byte-for-byte identical to the APK report bitmap yet.
+- No production data, Supabase schema/RPC/permissions, APK package, or 30-minute Import Helper configuration was changed.
