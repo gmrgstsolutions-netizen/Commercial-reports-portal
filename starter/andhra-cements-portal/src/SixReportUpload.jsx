@@ -61,7 +61,7 @@ async function parseScrap(file){
   vehicle:["VehicleNo","Vehicle No","TruckNo","Truck No"],
   warehouse:["Warehosue","Warehouse"],
   basic:["BasicValue","Basic Value"],
-  gst:["GST"],
+  gst:["GST","Tax"],
   total:["Totalvalue","Total Value"]
  };
  const has=(keys,list)=>list.some(name=>keys.includes(headerKey(name)));
