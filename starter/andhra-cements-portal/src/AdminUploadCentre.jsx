@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import CombinedDispatchUpload from "./CombinedDispatchUpload.jsx";
+import SixReportUpload from "./SixReportUpload.jsx";
 import CancelledInvoicesUpload from "./CancelledInvoicesUpload.jsx";
 import WeighbridgeUpload from "./WeighbridgeUpload.jsx";
 import ScrapSalesUpload from "./ScrapSalesUpload.jsx";
@@ -16,10 +17,11 @@ const categories = [
 
 export default function AdminUploadCentre({ supabase, profile, session, bagTypes, onUploaded, readOnly = false }) {
   const [category, setCategory] = useState("dispatch");
-  const [upload, setUpload] = useState("combined");
+  const [upload, setUpload] = useState("six_file");
 
   const dispatchOptions = [
-    { value: "combined", label: "Cement, Clinker, Under Loading & Trade / Non-Trade" },
+    { value: "six_file", label: "All Six ERP Reports — one upload action" },
+    { value: "combined", label: "Cement, Clinker, Under Loading & Trade / Non-Trade (four-file upload)" },
     { value: "cancelled", label: "Cancelled Invoices" }
   ];
   const weighbridgeOptions = [
@@ -43,11 +45,14 @@ export default function AdminUploadCentre({ supabase, profile, session, bagTypes
 
   function changeCategory(value) {
     setCategory(value);
-    setUpload(value === "dispatch" ? "combined" : value === "weighbridge" ? "weighbridge" : value === "scrap" ? "scrap" : "bag_usage");
+    setUpload(value === "dispatch" ? "six_file" : value === "weighbridge" ? "weighbridge" : value === "scrap" ? "scrap" : "bag_usage");
   }
 
   const refresh = async () => {
     if (onUploaded) await onUploaded(category);
+  };
+  const refreshDispatchAndScrap = async () => {
+    if (onUploaded) { await onUploaded("dispatch"); await onUploaded("scrap"); }
   };
 
   return <section>
@@ -73,6 +78,8 @@ export default function AdminUploadCentre({ supabase, profile, session, bagTypes
       </div>
     </div>
 
+    {category === "dispatch" && upload === "six_file" &&
+      <SixReportUpload supabase={supabase} onUploaded={refreshDispatchAndScrap} readOnly={readOnly} />}
     {category === "dispatch" && upload === "combined" &&
       <CombinedDispatchUpload supabase={supabase} onUploaded={refresh} readOnly={readOnly} />}
     {category === "dispatch" && upload === "cancelled" &&

@@ -1,15 +1,26 @@
 import React,{useMemo,useState} from "react";
 
 const clean=v=>String(v??"").replace(/\u00a0/g," ").trim();
-const norm=v=>clean(v).toLowerCase().replace(/[^a-z0-9]/g,"");
+const norm=v=>clean(v).replace(/^\s*(?:utility|utitlity)\s*:?\s*/i,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const num=v=>{if(v===null||v===undefined||clean(v)==="")return null;const n=Number(String(v).replace(/,/g,""));return Number.isFinite(n)?n:null;};
 const pad=v=>String(v).padStart(2,"0");
 function iso(v){
  let y,m,d;
+ const valid=(yy,mm,dd)=>{const x=new Date(Date.UTC(yy,mm-1,dd));return x.getUTCFullYear()===yy&&x.getUTCMonth()+1===mm&&x.getUTCDate()===dd;};
  if(v instanceof Date&&!Number.isNaN(v.getTime())){y=v.getFullYear();m=v.getMonth()+1;d=v.getDate();}
  else if(typeof v==="number"&&v>0){const x=new Date(Date.UTC(1899,11,30)+Math.floor(v)*86400000);y=x.getUTCFullYear();m=x.getUTCMonth()+1;d=x.getUTCDate();}
- else {const s=clean(v);let x=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);if(x){y=+x[1];m=+x[2];d=+x[3];}else{x=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);if(!x)return "";d=+x[1];m=+x[2];y=+x[3];}}
- const check=new Date(Date.UTC(y,m-1,d));return check.getUTCFullYear()===y&&check.getUTCMonth()+1===m&&check.getUTCDate()===d?y+"-"+pad(m)+"-"+pad(d):"";
+ else {
+  const s=clean(v);let x=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+  if(x){y=+x[1];m=+x[2];d=+x[3];}
+  else {
+   x=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);if(!x)return "";
+   const a=+x[1],b=+x[2],year=+x[3];
+   if(valid(year,b,a)){y=year;m=b;d=a;}
+   else if(valid(year,a,b)){y=year;m=a;d=b;}
+   else return "";
+  }
+ }
+ return valid(y,m,d)?y+"-"+pad(m)+"-"+pad(d):"";
 }
 async function digest(file){if(!globalThis.crypto?.subtle)throw Error("Secure SHA-256 is unavailable in this browser.");const b=await globalThis.crypto.subtle.digest("SHA-256",await file.arrayBuffer());return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
 async function readWorkbook(file,kind){
@@ -35,6 +46,7 @@ async function readWorkbook(file,kind){
   if(kind==="cement"||kind==="trade_non_trade"){
    const original=clean(get(r,"InvNo","Invno")),date=iso(get(r,"Dispatchdate")),product=clean(get(r,"ItemCode","Itemcode")),qty=num(get(r,"Qty")),key=original.toUpperCase();
    if(!key)issues.push("Invoice number missing");if(!date)issues.push("Invalid dispatch date");if(!product)issues.push("Item code missing");if(qty===null||qty<=0)issues.push("Qty must be positive");
+   if(kind==="cement"){for(const [field,aliases] of [["invoice amount",["Invoiceamount","Invoice Amount","Totalvalue","Total Value"]],["taxable value",["Taxablevalue","Taxable Value"]],["IGST",["IGST"]],["CGST",["CGST"]],["SGST",["SGST"]],["total tax",["Totaltax","Total Tax"]],["total value",["Totalvalue","Total Value","Invoiceamount","Invoice Amount"]]]){const raw=get(r,...aliases);if(clean(raw)&&num(raw)===null)issues.push("Invalid "+field+" value");}}
    if(key&&seen.has(key))issues.push("Duplicate invoice; first row "+seen.get(key));else if(key)seen.set(key,excelRow);
    if(kind==="cement")rows.push({excelRow,key,source,issues,payload:{invoice_no:original,dispatch_date:date,product_code:product,qty,source_row_number:excelRow,source_payload:source,
     customer_name:clean(get(r,"Customername","Customer Name","Customer")),warehouse:clean(get(r,"Warehouse","Warehouse Name")),
@@ -72,6 +84,8 @@ async function readWorkbook(file,kind){
  if(!rows.length)throw Error("No data rows found below the header.");
  return {file,kind,sheet,headers,rows};
 }
+
+export async function readDispatchWorkbook(file,kind){return readWorkbook(file,kind);}
 
 const kinds=[["cement","Cement dispatch"],["clinker","Clinker dispatch"],["under_loading","Under Loading · Packslip Details"],["trade_non_trade","Trade / Non-Trade"]];
 export default function CombinedDispatchUpload({supabase,onUploaded,readOnly=false}){

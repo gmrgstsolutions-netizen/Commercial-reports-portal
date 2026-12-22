@@ -4,12 +4,14 @@ on:
   push:
     branches:
       - feature/apk-aligned-excel-and-upload-centre
+      - feature/six-report-upload-centre-2026-12-22
     paths:
       - "starter/andhra-cements-portal/**"
       - ".github/workflows/portal-build-check.yml"
   pull_request:
     branches:
       - work/production-dispatch-read-path-audit
+      - feature/apk-aligned-excel-and-upload-centre
     paths:
       - "starter/andhra-cements-portal/**"
       - ".github/workflows/portal-build-check.yml"
