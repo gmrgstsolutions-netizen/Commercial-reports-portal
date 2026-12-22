@@ -47,7 +47,7 @@ async function parseCancelled(file){
 }
 async function parseScrap(file){
  const mod=await import("xlsx"),X=mod.default??mod,wb=X.read(await file.arrayBuffer(),{type:"array",cellDates:true});
- const headerKey=v=>norm(clean(v).replace(/^\\s*(?:utility|utitlity)\\s*:?\\s*/i,""));
+ const headerKey=v=>norm(clean(v).replace(/^\s*(?:utility|utitlity)\s*:?\s*/i,""));
  let matrix=null,headerIndex=-1,sheet="",reportTitleFound=false;
  const aliases={
   invoice:["InvNo","InvoiceNo","Invoice Number","Inv Number"],
@@ -65,7 +65,7 @@ async function parseScrap(file){
  const has=(keys,list)=>list.some(name=>keys.includes(headerKey(name)));
  for(const name of wb.SheetNames){
   const candidate=X.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true});
-  const title=candidate.slice(0,50).some(row=>row.map(clean).join(" ").replace(/^\\s*(?:utility|utitlity)\\s*:?\\s*/i,"").toLowerCase().includes("reporttype")&&row.map(clean).join(" ").toLowerCase().includes("scrap")&&row.map(clean).join(" ").toLowerCase().includes("invoice wise gst"));
+  const title=candidate.slice(0,50).some(row=>row.map(clean).join(" ").replace(/^\s*(?:utility|utitlity)\s*:?\s*/i,"").toLowerCase().includes("reporttype")&&row.map(clean).join(" ").toLowerCase().includes("scrap")&&row.map(clean).join(" ").toLowerCase().includes("invoice wise gst"));
   const idx=candidate.findIndex(row=>{
    const h=row.map(headerKey);
    return Object.entries(aliases).every(([key,names])=>has(h,names));
@@ -79,7 +79,7 @@ async function parseScrap(file){
  const get=(row,key)=>col[key]<0?"":row[col[key]]??"",seen=new Set(),seenLineKeys=new Set(),rows=[];
  for(let i=headerIndex+1;i<matrix.length;i++){
   let source=[...matrix[i]];if(!source.some(v=>clean(v)))continue;
-  if(headers.length&&!clean(headers[0])&&clean(source[0])){const first=clean(source[0]).toUpperCase(),invoiceIndex=col.invoice,looksInvoice=first.split("").every(ch=>/[A-Z0-9-]/.test(ch)||ch==="/")&&/\\d/.test(first);if(invoiceIndex>0&&looksInvoice)source=["",...source];}
+  if(headers.length&&!clean(headers[0])&&clean(source[0])){const first=clean(source[0]).toUpperCase(),invoiceIndex=col.invoice,looksInvoice=first.split("").every(ch=>/[A-Z0-9-]/.test(ch)||ch==="/")&&/\d/.test(first);if(invoiceIndex>0&&looksInvoice)source=["",...source];}
   if(source.length<headers.length)source.push(...Array(headers.length-source.length).fill(""));
   const invoice=clean(get(source,"invoice")).toUpperCase(),invoiceDate=parseERPDate(get(source,"date")),itemCode=clean(get(source,"item")).toUpperCase(),quantity=num(get(source,"quantity"));
   if(!invoice&&!invoiceDate&&!itemCode)continue;
