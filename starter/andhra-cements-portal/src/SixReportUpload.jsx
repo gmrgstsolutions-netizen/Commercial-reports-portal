@@ -33,7 +33,7 @@ async function parseCancelled(file){
  if(!matrix)throw new Error("Cancelled Invoices: expected cancellation-specific InvoiceType, invoice number and invoice date headings were not found. An ordinary Dispatch workbook (InvNo / Dispatchdate) is not a cancellation list and is rejected.");
  const headers=matrix[headerIndex].map(clean),h=headers.map(headerKey),duplicates=headers.filter((value,index)=>value&&h.indexOf(headerKey(value))!==index);if(duplicates.length)throw new Error("Cancelled Invoices: duplicate column headings "+[...new Set(duplicates)].join(", "));
  const ix=(...names)=>{for(const name of names){const j=h.indexOf(headerKey(name));if(j>=0)return j;}return -1;};
- const noIndex=ix("Invoiceno","Invoice No","Invoice Number","InvNo","Inv Number"),dateIndex=ix("Invoicedate","Invoice Date","InvDate","Document Date","Voucher Date","Bill Date"),typeIndex=ix("InvoiceType","Invoice Type");
+ const noIndex=ix("Invoiceno","Invoice No","Invoice Number","InvNo","Inv No","Inv Number","Document No","Document Number","Voucher No","Bill No"),dateIndex=ix("Invoicedate","Invoice Date","InvDate","Inv Date","Document Date","Voucher Date","Bill Date","Dispatchdate","Dispatch Date","Date"),typeIndex=ix("InvoiceType","Invoice Type");
  const rows=[],seen=new Set();
  for(let i=headerIndex+1;i<matrix.length;i++){
   const row=matrix[i];if(!row.some(v=>clean(v)))continue;
@@ -58,17 +58,19 @@ async function parseScrap(file){
  if(!matrix)throw new Error("Scrap Sales: required Invoice No, Invoice Date, Item Code and Quantity headings were not found.");
  const headers=matrix[headerIndex].map(clean),h=headers.map(headerKey),duplicates=headers.filter((value,index)=>value&&h.indexOf(headerKey(value))!==index);if(duplicates.length)throw new Error("Scrap Sales: duplicate column headings "+[...new Set(duplicates)].join(", "));
  const ix=(...names)=>{for(const name of names){const j=h.indexOf(headerKey(name));if(j>=0)return j;}return -1;};
- const col={invoice:ix(...aliases.invoice),date:ix(...aliases.date),item:ix(...aliases.item),customerCode:ix("CustomerCode","Customer Code","PartyCode"),customerName:ix("CustomerName","Customer Name","PartyName","Customer"),vehicle:ix("VehicleNo","Vehicle No","VehicleNumber","TruckNo","Truck No","TruckNumber"),destination:ix("Destinationname","Destination Name","Destination","City"),mandal:ix("Mandalname","Mandal Name","Mandal"),district:ix("Districtname","District Name","District"),state:ix("StateName","State Name","State"),channel:ix("Saleschannel","Sales Channel","Channel"),warehouse:ix("Warehouse","Warehosue","Godown"),quantity:ix(...aliases.quantity),basic:ix("BasicValue","Basic Value","BasicAmount","TaxableValue","Taxable Value"),cgst:ix("CGST","CGSTAmount"),sgst:ix("SGST","SGSTAmount"),igst:ix("IGST","IGSTAmount"),tax:ix("Tax","TotalTax","Total Tax","GST"),total:ix("TotalValue","Total Value","InvoiceAmount","Invoice Amount","InvoiceValue","TotalAmount"),lineKey:ix("LineKey","Line Key")};
+ const col={invoice:ix(...aliases.invoice),date:ix(...aliases.date),item:ix(...aliases.item),customerCode:ix("CustomerCode","Customer Code","PartyCode"),customerName:ix("CustomerName","Customer Name","PartyName","Customer"),vehicle:ix("VehicleNo","Vehicle No","VehicleNumber","TruckNo","Truck No","TruckNumber"),destination:ix("Destinationname","Destination Name","Destination","City"),mandal:ix("Mandalname","Mandal Name","Mandal"),district:ix("Districtname","District Name","District"),state:ix("StateName","State Name","State"),channel:ix("Saleschannel","Sales Channel","Channel"),warehouse:ix("Warehouse","Warehosue","Godown"),quantity:ix(...aliases.quantity),basic:ix("BasicValue","Basic Value","BasicAmount","TaxableValue","Taxable Value"),cgst:ix("CGST","CGSTAmount"),sgst:ix("SGST","SGSTAmount"),igst:ix("IGST","IGSTAmount"),tax:ix("Tax","TotalTax","Total Tax"),total:ix("TotalValue","Total Value","InvoiceAmount","Invoice Amount"),lineKey:ix("LineKey","Line Key")};
  const get=(row,key)=>col[key]<0?"":row[col[key]]??"",seen=new Set(),rows=[];
  for(let i=headerIndex+1;i<matrix.length;i++){
-  const source=matrix[i];if(!source.some(v=>clean(v)))continue;
+  let source=[...matrix[i]];if(!source.some(v=>clean(v)))continue;
+  if(headers.length&& !clean(headers[0]) && clean(source[0])){const first=clean(source[0]).toUpperCase(),invoiceIndex=col.invoice;if(invoiceIndex>0&&/^[A-Z0-9][A-Z0-9/\\-]*\\d[A-Z0-9/\\-]*$/.test(first))source=["",...source];}
+  if(source.length<headers.length)source.push(...Array(headers.length-source.length).fill(""));
   const invoice=clean(get(source,"invoice")).toUpperCase(),invoiceDate=parseERPDate(get(source,"date")),itemCode=clean(get(source,"item")).toUpperCase(),quantity=num(get(source,"quantity"));
   if(!invoice&&!invoiceDate&&!itemCode)continue;
-  const issues=[];if(!invoice)issues.push("Invoice number missing");if(!invoiceDate)issues.push("Invalid invoice date");if(!itemCode)issues.push("Item code missing");if(quantity===null)issues.push("Invalid quantity");
-  const optional=(key,name)=>{const raw=get(source,key);if(!clean(raw))return 0;const value=num(raw);if(value===null)issues.push("Invalid "+name+" value");return value??0;};
+  const issues=[];if(!invoice)issues.push("Invoice number missing");if(!invoiceDate)issues.push("Invalid invoice date");if(!itemCode)issues.push("Item code missing");if(quantity===null||quantity<0)issues.push("Quantity must be non-negative");
+  const optional=(key,name)=>{const raw=get(source,key);if(!clean(raw))return null;const value=num(raw);if(value===null)issues.push("Invalid "+name+" value");return value;};
   const key=invoice+"|"+itemCode,duplicate=Boolean(invoice&&itemCode&&seen.has(key));if(invoice&&itemCode)seen.add(key);
   const sourcePayload=Object.fromEntries(headers.map((header,index)=>[header,source[index]??""]).filter(([header])=>header));
-  rows.push({line_key:clean(get(source,"lineKey"))||"scrap:"+key,invoice_no:invoice,invoice_date:invoiceDate,item_code:itemCode,customer_code:clean(get(source,"customerCode")),customer_name:clean(get(source,"customerName")),vehicle_no:clean(get(source,"vehicle")),destination_name:clean(get(source,"destination")),mandal_name:clean(get(source,"mandal")),district_name:clean(get(source,"district")),state_name:clean(get(source,"state")),sales_channel:clean(get(source,"channel")),warehouse:clean(get(source,"warehouse")),quantity,basic_value:optional("basic","basic"),cgst:optional("cgst","CGST"),sgst:optional("sgst","SGST"),igst:optional("igst","IGST"),tax:optional("tax","tax"),total_value:optional("total","total value"),_row:i+1,_source:sourcePayload,_issues:issues,_duplicate:duplicate});
+  rows.push({source_row_number:i+1,source_payload:sourcePayload,line_key:clean(get(source,"lineKey"))||"scrap:"+key,invoice_no:invoice,invoice_date:invoiceDate,item_code:itemCode,customer_code:clean(get(source,"customerCode")),customer_name:clean(get(source,"customerName")),vehicle_no:clean(get(source,"vehicle")),destination_name:clean(get(source,"destination")),mandal_name:clean(get(source,"mandal")),district_name:clean(get(source,"district")),state_name:clean(get(source,"state")),sales_channel:clean(get(source,"channel")),warehouse:clean(get(source,"warehouse")),quantity,basic_value:optional("basic","basic"),cgst:optional("cgst","CGST"),sgst:optional("sgst","SGST"),igst:optional("igst","IGST"),tax:optional("tax","tax"),total_value:optional("total","total value"),_row:i+1,_source:sourcePayload,_issues:issues,_duplicate:duplicate});
  }
  return {file,kind:"scrap",sheet,headers,rows};
 }
@@ -86,9 +88,9 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false}){
  const selected=allKinds.filter(([k])=>files[k]);
  const missing=allKinds.filter(([k])=>!files[k]).map(([,label])=>label);
  const rowCount=selected.reduce((n,[k])=>n+(parsed[k]?.rows.length||0),0);
- const invalidCount=selected.reduce((n,[k])=>n+(parsed[k]?.rows.filter(r=>(r.issues||r._issues||[]).length).length||0),0);
+ const invalidCount=selected.reduce((n,[k])=>n+(parsed[k]?.rows.filter(r=>(r.issues||r._issues||[]).length||r._duplicate).length||0),0);
  const duplicateCount=(parsed.cancelled?.rows.filter(r=>r._duplicate).length||0)+(parsed.scrap?.rows.filter(r=>r._duplicate).length||0);
- const tradeMismatch=Boolean(parsed.cement&&parsed.trade_non_trade&&(parsed.cement.rows.length!==parsed.trade_non_trade.rows.length||parsed.cement.rows.some(r=>!parsed.trade_non_trade.rows.some(t=>invoiceKey(t.key)===invoiceKey(r.key)))));
+ const tradeMismatch=Boolean(parsed.cement&&parsed.trade_non_trade&&(()=>{const tradeKeys=new Set(parsed.trade_non_trade.rows.map(r=>invoiceKey(r.key)));return parsed.cement.rows.length!==parsed.trade_non_trade.rows.length||tradeKeys.size!==parsed.trade_non_trade.rows.length||parsed.cement.rows.some(r=>!tradeKeys.has(invoiceKey(r.key)));})());
  const tradeReady=Boolean(parsed.cement&&parsed.trade_non_trade&&!tradeMismatch);
  const allParsed=allKinds.every(([k])=>files[k]&&parsed[k]);
  const rowLimit=kind=>kind==="cancelled"?1000:kind==="scrap"?500:10000;
@@ -168,7 +170,7 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false}){
   {missing.length>0&&<div className="alert warning">Select all six workbooks to enable the combined upload. Missing: {missing.join(", ")}.</div>}
   {tradeMismatch&&<div className="alert error">Cement and Trade/Non-Trade invoice sets do not match one-to-one. No Production writes will begin.</div>}
   {invalidCount>0&&<div className="alert error">{invalidCount} invalid source rows were found. Correct the source workbook(s) before uploading.</div>}
-  {duplicateCount>0&&<div className="alert warning">{duplicateCount} repeated Cancelled Invoice / Scrap invoice-item rows will be skipped using the existing upload rules.</div>}
+  {duplicateCount>0&&<div className="alert warning">{duplicateCount} duplicate Cancelled Invoice / Scrap invoice-item rows were found. Remove duplicates from the source workbook; the six-file upload is blocked until they are corrected.</div>}
   {progress.length>0&&<div className="alert info"><strong>Upload status</strong><ul>{progress.map((x,i)=><li key={i}>{x}</li>)}</ul></div>}
   {error&&<div className="alert error">{error}</div>}{notice&&<div className="alert success">{notice}</div>}
   <div className="button-row"><button className="primary" disabled={!ready} onClick={save}>{saving?"Uploading six workbooks…":"Upload All Six to Production"}</button><button className="secondary" disabled={saving||selected.length===0} onClick={clear}>Clear all files</button></div>
