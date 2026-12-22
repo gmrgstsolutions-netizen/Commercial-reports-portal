@@ -22,3 +22,13 @@ After a successful Dispatch upload, automatically open the Dispatch Reports view
 - Copy is user-initiated and does not send messages or contact recipients automatically.
 - Uses the browser Clipboard API and requires a supported browser, clipboard permission, and the secure HTTPS portal.
 - No WhatsApp API integration, recipient list, Supabase schema/RPC, report data, or upload validation changed.
+
+## Android-format correction — 2026-12-22
+
+- Corrected the Dispatch image capture to use the same four-column report structure as the Android Product-wise Dispatch renderer, rather than the portal card presentation.
+- Dispatch section: Product, On Date, MTD, YTD; OPC and PPC subtotals; red-highlighted Grand Total and Clinker rows.
+- Under Loading section: Product, Qty, No. of Trucks, Carrier Code; OPC/PPC subtotals; Cement Total and CLN rows; separate Shift Incharge row.
+- The copied report uses Times New Roman and the Android report's compact bordered-table presentation.
+- The report image wrapper contains only the report itself; the portal toolbar and helper text are excluded.
+- Production data, report RPCs, upload rules, access permissions, APK package, and scheduled Import Helper were not changed.
+- Build/deployment verification is tracked in GitHub Actions; the correction is not considered live until the latest deployment succeeds.
