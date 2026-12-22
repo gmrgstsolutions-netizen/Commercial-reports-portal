@@ -1,0 +1,33 @@
+name: Source-import portal build check
+# Build-only validation: intentionally contains no deployment step.
+
+on:
+  push:
+    branches:
+      - feature/six-report-upload-on-source-import-2026-12-22
+    paths:
+      - "starter/andhra-cements-portal/**"
+      - ".github/workflows/source-import-build-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        working-directory: starter/andhra-cements-portal
+        run: npm install --no-audit --no-fund
+      - name: Build portal
+        working-directory: starter/andhra-cements-portal
+        env:
+          VITE_SUPABASE_URL: https://arimgpcocnbuumwfxkmp.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_5vhp__aUNrAC4vVmZ-IKRA_XWp_Fm8H
+        run: npm run build
