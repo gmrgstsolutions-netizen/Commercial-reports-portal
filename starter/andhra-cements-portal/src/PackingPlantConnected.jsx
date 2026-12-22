@@ -1,20 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { subtractStoppages } from "./packingPlantStoppageUtils.js";
 
 const PACKERS = [{id:"P1",name:"Packer 1",minTph:95,maxTph:102},{id:"P2",name:"Packer 2",minTph:95,maxTph:102},{id:"P3",name:"Packer 3",minTph:133,maxTph:137}];
 const RUNNING_AREAS = [...PACKERS,{id:"BULK",name:"Bulk Loading",minTph:116,maxTph:120}];
 const NO_TRUCKS_REASON_ID = "a5b76232-390d-4f66-a2f3-027f4164f478";
-function subtractStoppages(gaps,stoppages) {
-  let remaining=gaps.map(g=>({...g}));
-  const ordered=[...stoppages].map(x=>({start:Number(x.start_minute),end:Number(x.end_minute)})).sort((a,b)=>a.start-b.start);
-  for(const stop of ordered) remaining=remaining.flatMap(g=>{
-    if(stop.end<=g.start||stop.start>=g.end)return [g];
-    const parts=[];
-    if(stop.start>g.start)parts.push({start:g.start,end:Math.min(stop.start,g.end)});
-    if(stop.end<g.end)parts.push({start:Math.max(stop.end,g.start),end:g.end});
-    return parts.filter(x=>x.end>x.start);
-  });
-  return remaining;
-}
 const today = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
 const shiftStart = () => 0;
 const clock = m => Number(m)===1440 ? "24:00" : String(Math.floor(Number(m)/60)).padStart(2,"0")+":"+String(Number(m)%60).padStart(2,"0");
@@ -59,7 +48,7 @@ export default function PackingPlantConnected({supabase,session,profile,shiftInc
     const gaps=subtractStoppages(baseGaps,stops);
     const manualMinutes=stops.reduce((sum,x)=>sum+Math.max(0,Number(x.end_minute)-Number(x.start_minute)),0);
     return {...p,own,gaps,running,stoppage:manualMinutes+gaps.reduce((sum,g)=>sum+g.end-g.start,0),overlap};
-  }),[intervals]);
+  }),[intervals,manualStoppages]);
 
   async function load() {
     setLoading(true); setMessage("");
