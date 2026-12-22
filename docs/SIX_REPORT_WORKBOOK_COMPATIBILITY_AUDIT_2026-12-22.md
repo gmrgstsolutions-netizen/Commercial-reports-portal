@@ -38,6 +38,32 @@ Before a Production six-file upload can be approved, obtain corrected exports wh
 
 Do not weaken these checks or upload the current generic Dispatch-layout files into the Cancelled or Scrap RPCs. No sample data was fabricated and no Production data was written.
 
+## Follow-up: ERP aggregate GST heading alias — 22-Dec-2026
+
+The user supplied a Scrap Invoice Wise GST sample whose title identifies `SCRAP / Invoice Wise GST Details` and whose headings include `InvNo`, `InvoiceDate`, `ItemCode`, `CustomerCode`, `CustomerName`, `VehicleNo`, `Warehosue`, `Quantity`, `BasicValue`, `CGST`, `SGST`, `IGST`, `Tax`, and `Totalvalue`. The data sample therefore satisfies the required business signature, but the portal previously required an aggregate column literally named `GST`. This was an alias mismatch: the sample uses `Tax` for the aggregate tax amount while separately supplying the component tax columns.
+
+The parser now accepts either `GST` or `Tax` as the aggregate GST/tax heading and maps that column to the existing `tax` field. All other required headings and the SCRAP Invoice Wise GST title check remain mandatory. The strict rejection of ordinary Dispatch layouts is unchanged. No Production database, RPC, permission, or live upload behavior was changed by this source-only correction.
+
+**Validation boundary:** The supplied excerpt demonstrates the expected heading names and two sample rows, but it is not the original workbook binary. The full Excel sheet layout, title-cell placement, row offsets, and data typing still require validation against the actual workbook. Build validation is also required before merge/deployment.
+
 ## Validation boundary
 
 The feature branch build check validates compilation only. This audit validates the observed parser contract against the available diagnostic evidence; it is not a live ERP export test or a Production upload test.
+
+
+## Direct inspection of the supplied six-worksheet workbook — 22-Dec-2026
+
+The actual attachment All Six upload files-different sheets.xlsx was opened and inspected, superseding the earlier excerpt-only validation boundary above. It contains these worksheet/report pairs:
+
+- Cement — title ReportType: CEM; 3,325 data rows; headers include InvNo, Dispatchdate, ItemCode and Qty.
+- clinker — title ReportType: CLN; 952 data rows; headers include InvoiceNo, InvoiceDate, ItemCode, Qty, psh_vehicleno and psh_carriercode.
+- Scrap — title ReportType: SCRAP / Invoice Wise GST; 2 data rows; includes CustomerCode, VehicleNo, Warehosue, BasicValue, CGST, SGST, IGST, Tax and Totalvalue. Tax is the aggregate GST alias already supported by the parser.
+- Cancelled — title ReportType: ReversedInvoice; 6 data rows; includes InvoiceType, Invoicedate and Invoiceno.
+- Under Loading — Packslip Details title; 23 data rows; includes Packslipno, Packslipdate, Truckno, Qty, itemcode, StateName and Districtname.
+- Trade  Non-Trade — ItemwiseTradeNonTradedispatch title; 3,325 data rows; includes Invno, Dispatchdate, Itemcode and Qty.
+
+Cement and Trade/Non-Trade each contain 3,325 nonblank, unique invoice numbers. Their invoice sets match exactly: no Cement-only or Trade-only invoice keys were found. The supplied workbook therefore passes the invoice-set relationship check at source-inspection level. This is not a browser parser execution or Production upload test.
+
+The source branch now supports selecting this as one workbook. Each sheet is identified using the expected report-title signature plus its report-specific column headings for the four dispatch/enrichment sheets; Scrap and Cancelled retain their strict report-specific checks. All six parsers must succeed before the combined-workbook upload is enabled. The existing individual-file upload path remains available.
+
+No rows from the attachment were uploaded. No Production database/RPC/permissions, live portal deployment, APK, Import Helper, or scheduled task was changed. A successful build and subsequent approved merge/deployment are still required.

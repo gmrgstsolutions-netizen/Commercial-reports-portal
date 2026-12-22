@@ -23,7 +23,7 @@ function iso(v){
  return valid(y,m,d)?y+"-"+pad(m)+"-"+pad(d):"";
 }
 async function digest(file){if(!globalThis.crypto?.subtle)throw Error("Secure SHA-256 is unavailable in this browser.");const b=await globalThis.crypto.subtle.digest("SHA-256",await file.arrayBuffer());return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");}
-async function readWorkbook(file,kind){
+async function readWorkbook(file,kind,{requireReportIdentity=false}={}){
  const mod=await import("xlsx"),X=mod.default??mod,wb=X.read(await file.arrayBuffer(),{type:"array",cellDates:true});
  const specs={
   cement:["InvNo","Dispatchdate","ItemCode","Qty"],
@@ -33,8 +33,8 @@ async function readWorkbook(file,kind){
   trade_non_trade:["Invno","Dispatchdate","Itemcode","Qty"]
  };
  let matrix,hi=-1,sheet="";
- for(const n of wb.SheetNames){const m=X.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:"",raw:true});const i=m.findIndex(r=>{const h=r.map(norm);const has=x=>h.includes(norm(x));return specs[kind].every(has)&&(kind!=="under_loading"||(has("State")||has("StateName")||has("Statename"))&&(has("District")||has("DistrictName")||has("Districtname")));});if(i>=0){matrix=m;hi=i;sheet=n;break;}}
- if(!matrix)throw Error("Required "+kind.replaceAll("_"," ")+" headers were not found.");
+ for(const n of wb.SheetNames){const m=X.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:"",raw:true});const titleKey=norm(m.slice(0,50).map(row=>row.map(clean).join(" ")).join(" "));const identity={cement:titleKey.includes("reporttypecem"),clinker:titleKey.includes("reporttypecln"),under_loading:titleKey.includes("packslipdetails"),trade_non_trade:titleKey.includes("itemwisetradenontradedispatch")}[kind];const i=m.findIndex(r=>{const h=r.map(norm);const has=x=>h.includes(norm(x));return specs[kind].every(has)&&(kind!=="under_loading"||(has("State")||has("StateName")||has("Statename"))&&(has("District")||has("DistrictName")||has("Districtname")));});if(i>=0&&(!requireReportIdentity||identity)){matrix=m;hi=i;sheet=n;break;}}
+ if(!matrix)throw Error(requireReportIdentity?"The expected ERP report title and column headings for "+kind.replaceAll("_"," ")+" were not found on any worksheet.":"Required "+kind.replaceAll("_"," ")+" headers were not found.");
  const headers=matrix[hi].map(clean),hn=headers.map(norm);
  const dup=headers.filter((h,i)=>h&&hn.indexOf(norm(h))!==i);if(dup.length)throw Error("Duplicate headings: "+[...new Set(dup)].join(", "));
  const ix=new Map(hn.map((h,i)=>[h,i])),get=(r,...names)=>{for(const n of names){const k=norm(n);if(ix.has(k))return r[ix.get(k)]??"";}return "";};
@@ -85,7 +85,7 @@ async function readWorkbook(file,kind){
  return {file,kind,sheet,headers,rows};
 }
 
-export async function readDispatchWorkbook(file,kind){return readWorkbook(file,kind);}
+export async function readDispatchWorkbook(file,kind,options){return readWorkbook(file,kind,options);}
 
 const kinds=[["cement","Cement dispatch"],["clinker","Clinker dispatch"],["under_loading","Under Loading · Packslip Details"],["trade_non_trade","Trade / Non-Trade"]];
 export default function CombinedDispatchUpload({supabase,onUploaded,readOnly=false}){
