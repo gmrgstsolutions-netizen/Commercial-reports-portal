@@ -1058,3 +1058,15 @@ footer{margin-top:28px;color:#8796a4}
 .attendance-register-table th{background:#183a53!important;color:#fff!important;border:1px solid #697f90!important;padding:7px 6px!important;text-align:center!important;font:700 12px "Times New Roman",serif!important;text-transform:none!important}
 .attendance-register-table td{background:#fff;color:#1e2a37;border:1px solid #697f90!important;padding:6px 6px!important;text-align:center!important;font:12px "Times New Roman",serif!important}
 .attendance-register-table tr.total-row td{background:#eeff28!important;color:#000!important;font-weight:700!important}
+
+.cr-export .cr-apk-meta{font-family:"Times New Roman",Times,serif;font-size:12px;font-weight:700;text-align:center;background:#f5f5f5;border:1px solid #697f90;border-top:0;padding:4px}
+.stoppage-master-table th:nth-child(1){width:5.6%}
+.stoppage-master-table th:nth-child(2){width:8.5%}
+.stoppage-master-table th:nth-child(3){width:8.2%}
+.stoppage-master-table th:nth-child(4){width:8.2%}
+.stoppage-master-table th:nth-child(5){width:8.2%}
+.stoppage-master-table th:nth-child(6){width:18%}
+.stoppage-master-table th:nth-child(7){width:14%}
+.stoppage-master-table th:nth-child(8){width:9%}
+.stoppage-master-table th:nth-child(9){width:9%}
+.stoppage-master-table th:nth-child(10){width:12.3%}
