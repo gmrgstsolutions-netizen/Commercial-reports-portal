@@ -35,7 +35,7 @@ function ProductWise({data}) {
   if(underGroups.other.length){for(const r of underGroups.other){underRows.push([text(r.product_code),fmt(r.under_loading_qty),fmt(r.loading_truck_count),text(r.carrier_codes)]);underClasses.push("");}const t=underSum(underGroups.other);cementLoading={qty:cementLoading.qty+t.qty,trucks:cementLoading.trucks+t.trucks};}
   const clinkerLoading=underSum(underGroups.clinker);
   return <Panel title="DISPATCH REPORT" sub={date(data?.report_date)+" · Qty in MT"}>
-    <Title sub={"Date: "+date(data?.report_date)}>DISPATCH REPORT</Title>
+    <Title sub={"Date: "+date(data?.report_date)+(snapshot?.snapshot_uploaded_at?" "+new Date(snapshot.snapshot_uploaded_at).toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false}):"")}>DISPATCH REPORT</Title>
     <Table headers={["Product","On Date (MT)","MTD (MT)","YTD (MT)"]} firstLeft={1} rows={rows} rowClassNames={classes} totals={["Grand Total",fmt(cement.d),fmt(cement.m),fmt(cement.y)]}/>
     <div className="cr-section"><Table headers={["Product","On Date (MT)","MTD (MT)","YTD (MT)"]} rows={[]} totals={["Clinker",fmt(clinker.on_date_qty),fmt(clinker.mtd_qty),fmt(clinker.ytd_qty)]}/></div>
     {snapshot&&<div className="cr-section"><h4>UNDER LOADING</h4><p className="muted">Snapshot date: {date(snapshot.snapshot_date)} · {snapshot.snapshot_uploaded_at?new Date(snapshot.snapshot_uploaded_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):"Upload time unavailable"}</p>
