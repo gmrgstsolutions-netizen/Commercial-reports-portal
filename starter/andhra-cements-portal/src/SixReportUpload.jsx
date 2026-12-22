@@ -92,43 +92,71 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false}){
  const ready=allParsed&&!busy&&!saving&&invalidCount===0&&tradeReady&&allKinds.every(([k])=>parsed[k].rows.length<=10000)&&Boolean(supabase?.rpc)&&!readOnly;
  const counts=allKinds.map(([k,label])=>({label,count:parsed[k]?.rows.length??null,invalid:parsed[k]?.rows.filter(r=>(r.issues||r._issues||[]).length).length??0,duplicates:parsed[k]?.rows.filter(r=>r._duplicate).length??0}));
  async function save(){
-  if(!ready)return;setSaving(true);setError("");setNotice("");setProgress([]);
-  const completed=[];
+  if(!ready)return;
+  setSaving(true);setError("");setNotice("");setProgress([]);
+  const saved={cement:0,clinker:0,under_loading:0,cancelled:0,scrap:0},completed=[];
+  const enrichFields=["customer_name","warehouse","sales_channel","oa_no","packslip_no","vehicle_no","state_name","district_name","transporter_code","transporter_name"];
   try{
-   const batch={};
-   for(const [kind] of dispatchKinds){const p=parsed[kind];batch[kind]={file:{file_name:p.file.name,sha256:await sha256(p.file),sheet_name:p.sheet,headers:p.headers,row_count:p.rows.length},rows:p.rows.map(r=>r.payload)};}
-   setProgress(["Validating complete six-file selection passed. Saving the four dispatch workbooks atomically…"]);
-   const dispatchResult=await supabase.rpc("save_combined_dispatch_import",{p_batch:batch});
-   if(dispatchResult.error)throw dispatchResult.error;
-   if(!dispatchResult.data?.success||!dispatchResult.data?.atomic)throw new Error("The database did not confirm the atomic four-workbook dispatch save.");
-   completed.push("Cement, Clinker, Under Loading and Trade/Non-Trade");setProgress([...completed,"Dispatch group committed successfully."]);
-   const cancelled=parsed.cancelled.rows.filter(r=>!r._issues.length&&!r._duplicate).map(({invoice_no,invoice_date,invoice_type})=>({invoice_no,invoice_date,invoice_type}));
+   const tradeById=new Map(parsed.trade_non_trade.rows.map(row=>[invoiceKey(row.key),row.payload]));
+   const cementRows=parsed.cement.rows.map(row=>({...row.payload}));
+   for(const row of cementRows){const trade=tradeById.get(invoiceKey(row.invoice_no));if(!trade)continue;for(const field of enrichFields){if(!row[field]&&trade[field])row[field]=trade[field];}}
+   setProgress(["All six workbooks passed client-side validation. Saving Cement Dispatch…"]);
+   for(let offset=0;offset<cementRows.length;offset+=500){
+    const result=await supabase.rpc("save_cement_dispatch_details",{p_rows:cementRows.slice(offset,offset+500)});
+    if(result.error)throw result.error;saved.cement+=Number(result.data??0);
+    setProgress([...completed,"Cement Dispatch: "+saved.cement+" saved"]);
+   }
+   completed.push("Cement Dispatch: "+saved.cement+" saved");
+   const clinkerRows=parsed.clinker.rows.map(row=>row.payload);
+   setProgress([...completed,"Saving Clinker Dispatch…"]);
+   for(let offset=0;offset<clinkerRows.length;offset+=500){
+    const result=await supabase.rpc("save_clinker_dispatch_details",{p_rows:clinkerRows.slice(offset,offset+500)});
+    if(result.error)throw result.error;saved.clinker+=Number(result.data??0);
+    setProgress([...completed,"Clinker Dispatch: "+saved.clinker+" saved"]);
+   }
+   completed.push("Clinker Dispatch: "+saved.clinker+" saved");
+   const under=parsed.under_loading;
+   const underRows=under.rows.map(row=>{const p=row.payload;return {source_row_number:p.source_row_number,source_payload:p.source_payload,packslip_no:p.packslip_no,packslip_date:p.packslip_date,qty:p.qty,truck_no:p.truck_no,item_code:p.item_code,packslip_status:p.packslip_status,order_no:p.order_no,order_date:p.order_date,customer_code:p.customer_code,customer_name:p.customer_name,city:p.city,state_name:p.state_name,district_name:p.district_name,carrier_code:p.carrier_code,carrier_name:p.carrier_name};});
+   setProgress([...completed,"Saving Under Loading snapshot…"]);
+   const underResult=await supabase.rpc("save_under_loading_packslip_import",{p_file:{file_name:under.file.name,sha256:await sha256(under.file),sheet_name:under.sheet,headers:under.headers,row_count:under.rows.length},p_rows:underRows});
+   if(underResult.error)throw underResult.error;
+   if(!underResult.data?.success)throw new Error("Under Loading save did not confirm success: "+JSON.stringify(underResult.data));
+   saved.under_loading=Number(underResult.data.saved_rows??0);
+   completed.push("Under Loading: "+saved.under_loading+" saved"+(underResult.data.snapshot_replaced?"; current snapshot replaced":""));
+   const cancelled=parsed.cancelled.rows.filter(row=>!row._issues.length&&!row._duplicate).map(({invoice_no,invoice_date,invoice_type})=>({invoice_no,invoice_date,invoice_type}));
    if(cancelled.length){
     setProgress([...completed,"Saving Cancelled Invoices…"]);
-    const result=await supabase.rpc("save_cancelled_dispatch_invoices",{p_rows:cancelled});
-    if(result.error)throw result.error;if(!result.data?.success)throw new Error("Cancelled Invoices save was not confirmed.");
-    completed.push("Cancelled Invoices");
-   }else completed.push("Cancelled Invoices (0 rows; no write required)");
-   const scrap=parsed.scrap.rows.filter(r=>!r._issues.length&&!r._duplicate).map(({_row,_source,_issues,_duplicate,...row})=>row);
-   let scrapSaved=0;
-   for(let offset=0;offset<scrap.length;offset+=500){
-    setProgress([...completed,"Saving Scrap Sales "+Math.min(offset+500,scrap.length)+" of "+scrap.length+" rows…"]);
-    const result=await supabase.rpc("save_scrap_sales",{p_rows:scrap.slice(offset,offset+500)});
-    if(result.error)throw result.error;scrapSaved+=Number(result.data?.saved??0);
-   }
-   completed.push("Scrap Sales ("+scrapSaved+" saved)");
-   setProgress(completed);setNotice("All six workbooks were processed. "+completed.join(" · "));
-   if(onUploaded){try{await onUploaded();}catch{setError("All six upload steps completed, but the portal reports did not refresh automatically. Refresh Dispatch and Scrap reports.");}}
-  }catch(e){
+    for(let offset=0;offset<cancelled.length;offset+=1000){
+     const result=await supabase.rpc("save_cancelled_dispatch_invoices",{p_rows:cancelled.slice(offset,offset+1000)});
+     if(result.error)throw result.error;saved.cancelled+=Number(result.data?.saved??0);
+     setProgress([...completed,"Cancelled Invoices: "+saved.cancelled+" saved"]);
+    }
+    completed.push("Cancelled Invoices: "+saved.cancelled+" saved");
+   }else completed.push("Cancelled Invoices: 0 rows; no save required");
+   const scrap=parsed.scrap.rows.filter(row=>!row._issues.length&&!row._duplicate).map(({_row,_source,_issues,_duplicate,...row})=>row);
+   if(scrap.length){
+    setProgress([...completed,"Saving Scrap Sales…"]);
+    for(let offset=0;offset<scrap.length;offset+=500){
+     const result=await supabase.rpc("save_scrap_sales",{p_rows:scrap.slice(offset,offset+500)});
+     if(result.error)throw result.error;saved.scrap+=Number(result.data?.saved??0);
+     setProgress([...completed,"Scrap Sales: "+saved.scrap+" saved"]);
+    }
+    completed.push("Scrap Sales: "+saved.scrap+" saved");
+   }else completed.push("Scrap Sales: 0 rows; no save required");
    setProgress(completed);
-   setError((completed.length?"PARTIAL COMPLETION — "+completed.join(" · ")+". These earlier steps remain committed. ":"")+ (e?.message||"Six-file upload failed.")+" Do not assume all six datasets were saved; inspect the dataset status before retrying.");
+   setNotice("All six workbooks processed successfully. "+completed.join(" · ")+" Trade/Non-Trade matched "+parsed.trade_non_trade.rows.length+" Cement invoices and filled blank operational fields only.");
+   if(onUploaded){try{await onUploaded();}catch{setError("All six upload operations completed, but the portal reports did not refresh automatically. Refresh Dispatch and Scrap reports.");}}
+  }catch(e){
+   const committed=Object.entries(saved).filter(([,count])=>count>0).map(([name,count])=>name+": "+count+" saved");
+   setProgress([...completed,...committed.filter(line=>!completed.some(x=>x.toLowerCase().startsWith(line.split(":")[0].toLowerCase()+":")))]);
+   setError((committed.length?"PARTIAL COMPLETION — earlier Production RPC batches may already be committed ("+committed.join("; ")+"). Inspect these datasets before retrying. ":"No completed save was confirmed before the error. ")+(e?.message||"Six-file Production upload failed."));
   }finally{setSaving(false);}
  }
  function clear(){setFiles({});setParsed({});setError("");setNotice("");setProgress([]);setClearVersion(v=>v+1);}
  return <div className="panel">
   <div className="panel-title"><h3>Upload All Six ERP Reports</h3><span className="pill">One selection · one submit</span></div>
   <p className="muted">Choose all six ERP workbooks below. Every file is parsed and validated before any Production write begins. Cement and Trade/Non-Trade must have the same unique invoice set.</p>
-  <div className="alert info">The four dispatch workbooks are saved together in one database transaction. Cancelled Invoices and Scrap Sales use their existing separate Production save operations after the dispatch transaction succeeds. If a later operation fails, earlier successful operations remain committed and are shown below.</div>
+  <div className="alert info">All six files are validated before the first Production write. The portal then calls the existing Production save RPCs in sequence (Cement, Clinker, Under Loading, Cancelled Invoices and Scrap Sales); Trade/Non-Trade enriches blank Cement fields only. Each RPC/batch commits independently, so if a later operation fails, earlier successful operations remain committed and are shown below.</div>
   <div className="mapping-grid">
    {allKinds.map(([kind,label])=><label key={kind}>{label}<input key={clearVersion+"-"+kind} type="file" accept=".xls,.xlsx" onChange={e=>choose(kind,e.target.files?.[0]||null)}/>{files[kind]&&<span className="muted">{files[kind].name}{parsed[kind]?" · "+parsed[kind].rows.length+" rows":" · validating…"}</span>}</label>)}
   </div>
