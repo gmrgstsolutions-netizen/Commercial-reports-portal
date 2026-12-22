@@ -9,7 +9,7 @@ const num=v=>{if(v===null||v===undefined||clean(v)==="")return null;const n=Numb
 const pad=v=>String(v).padStart(2,"0");
 function parseERPDate(v){
  const direct=toISODate(v);if(direct)return direct;
- const source=clean(v),match=source.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);if(!match)return "";
+ const source=clean(v),match=source.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);if(!match)return "";
  const a=Number(match[1]),b=Number(match[2]),year=Number(match[3]);
  const valid=(m,d)=>{const x=new Date(Date.UTC(year,m-1,d));return x.getUTCFullYear()===year&&x.getUTCMonth()+1===m&&x.getUTCDate()===d;};
  if(valid(b,a))return year+"-"+pad(b)+"-"+pad(a);
@@ -32,7 +32,7 @@ async function sha256(file){
 }
 async function parseCancelled(file){
  const mod=await import("xlsx"),X=mod.default??mod,wb=X.read(await file.arrayBuffer(),{type:"array",cellDates:true});
- const headerKey=v=>norm(clean(v).replace(/^\\s*(?:utility|utitlity)\\s*:?\\s*/i,""));
+ const headerKey=v=>norm(clean(v).replace(/^\s*(?:utility|utitlity)\s*:?\s*/i,""));
  let matrix=null,headerIndex=-1,sheet="";
  for(const name of wb.SheetNames){
   const candidate=X.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true});
@@ -55,7 +55,7 @@ async function parseCancelled(file){
 }
 async function parseScrap(file){
  const mod=await import("xlsx"),X=mod.default??mod,wb=X.read(await file.arrayBuffer(),{type:"array",cellDates:true});
- const headerKey=v=>norm(clean(v).replace(/^\\s*(?:utility|utitlity)\\s*:?\\s*/i,""));
+ const headerKey=v=>norm(clean(v).replace(/^\s*(?:utility|utitlity)\s*:?\s*/i,""));
  let matrix=null,headerIndex=-1,sheet="";
  const aliases={invoice:["InvNo","InvoiceNo","Invoice Number","Inv Number"],date:["InvoiceDate","Invoice Date","InvDate","Inv Date","Dispatchdate","Dispatch Date"],item:["ItemCode","Item Code","ProductCode"],quantity:["Quantity","Qty"]};
  for(const name of wb.SheetNames){
