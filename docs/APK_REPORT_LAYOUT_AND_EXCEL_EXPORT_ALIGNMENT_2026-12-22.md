@@ -22,3 +22,7 @@ This change is limited to portal presentation and client-side Excel generation o
 - Build verification checks compilation only. Runtime acceptance still requires checking representative Dispatch, Weighbridge and Scrap reports and their downloaded workbooks against the Android viewer reference.
 - No Staging project, Staging database, Vercel project, or Vercel deployment was used or changed.
 - No Production database, portal deployment, traffic, APK, or 30-minute upload automation was changed.
+
+## Report-date Shift Incharge
+- Dispatch report loading also reads the existing `get_shift_incharge` RPC for the selected report date; failure to retrieve sign-off does not block the report itself.
+- Dispatch and Weighbridge report views display the returned Shift Incharge line, and the Excel export includes it in the report metadata.
