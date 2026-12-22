@@ -114,7 +114,7 @@ export async function downloadRenderedReportExcel({root,filename,title,subtitle=
   ws.getCell(2,1).alignment={horizontal:"center",vertical:"middle"};
   ws.getRow(2).height=23;
 
-  const visibleMeta=clean(root.querySelector(".cr-report-title")?.innerText||root.querySelector(".panel-title .pill")?.innerText||"");
+  const visibleMeta=clean([root.querySelector(".cr-report-title")?.innerText,root.querySelector(".panel-title .pill")?.innerText,root.querySelector(".cr-shift")?.innerText].filter(Boolean).join(" · "));
   ws.mergeCells(3,1,3,maxColumns);
   ws.getCell(3,1).value=[subtitle,visibleMeta].filter(Boolean).join(" · ");
   ws.getCell(3,1).font={name:"Aptos",size:9,color:{argb:"FF475569"}};
