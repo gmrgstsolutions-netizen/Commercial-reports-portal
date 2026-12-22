@@ -65,3 +65,12 @@ The portal must not expose an enabled six-file submit action to a dispatch uploa
 - Latest GitHub Actions build check passed for commit `24c0a8347ab09bd38b681aade9a7a1abe31a29da` (run `50991394735`): dependency installation and portal build both completed successfully. This verifies compilation only, not browser/runtime or Production data behavior.
 - PR #7 currently targets `feature/apk-aligned-excel-and-upload-centre`, not the repository's `main` branch. It remains open and draft. It has not been merged, retargeted, or deployed to GitHub Pages.
 - The existing repository README states that its starter package is not a verified export of the live ChatGPT Site and that no Production deployment is configured. The GitHub Pages URL therefore must not be treated as updated by this feature branch.
+
+
+## Latest source build verification — 22-Dec-2026
+
+- Commit `2ba72d50cd5cb3196c1c226008d2e623b3cb64af` passed GitHub Actions build run [50992079183](https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/actions/runs/50992079183) and PR check run [50992086315](https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/actions/runs/50992086315).
+- The build job completed dependency installation and the portal build successfully.
+- This is a source compilation check only. It does not establish browser/runtime behavior against Production, verify the six ERP exports end-to-end, or constitute a Production deployment.
+- PR #7 remains draft and targets `feature/apk-aligned-excel-and-upload-centre`; it is not merged to `main`.
+- The authoritative source project for the existing live ChatGPT Site remains unidentified. Do not deploy this starter package as a replacement until source parity is established and the exact Production deployment is approved.
