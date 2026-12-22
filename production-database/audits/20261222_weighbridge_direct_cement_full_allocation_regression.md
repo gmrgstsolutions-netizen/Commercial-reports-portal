@@ -35,9 +35,9 @@ The 15 newly resolved passes comprise 13 phase-1/2 quantity matches within the e
 
 The three remaining NO MATCH passes are 22-Dec passes 602145, 602146, and 602148. They carry material CLN and weigh type Cement; the report reason is no dispatch record for the same truck within ±1 day. They remain unmatched rather than being forced to a different vehicle or product.
 
-## Separate 20–22-Dec conservative comparison
+## 20–22-Dec two-stage replay
 
-A separate baseline-gated replay for 20–22-Dec found 15 baseline NO MATCH rows, resolved 12, left 3 unmatched, and changed zero previously matched/review rows. This was an earlier gating variant; the full two-stage replay above is the authoritative regression result for 19–23-Dec.
+The same committed two-stage harness was re-run for 20–22-Dec by changing only the two date literals. It returned 333 rows and 327 quantity matches versus the baseline 333 rows and 315 quantity matches. Of 15 baseline NO MATCH rows, 12 resolved and 3 remained unmatched. Previously matched/review payload changes: 0. Duplicate invoice allocations: 0. Cancelled invoice allocations: 0.
 
 ## Conclusion and limits
 
