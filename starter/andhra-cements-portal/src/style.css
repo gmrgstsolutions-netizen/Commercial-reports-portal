@@ -1083,3 +1083,73 @@ footer{margin-top:28px;color:#8796a4}
 .cr-export table tr.cr-transporter-state-total td{background:#ffff00!important;color:#005a78!important;font-weight:700!important}
 .cr-export table tr.cr-transporter-grand-total td{background:#87ceeb!important;color:#000!important;font-weight:700!important}
 .cr-export table tr.cr-trade-subtotal td,.cr-export table tr.cr-trade-total td{background:#ffffd2!important;color:#000!important;font-weight:700!important}
+
+
+/* Compact, viewport-fit APK report previews: keep every column but avoid oversized horizontal layouts. */
+.cr-export{
+  width:100%;
+  max-width:100%;
+  padding:5px;
+  overflow:hidden;
+}
+.cr-export .table-scroll,
+.cr-export .cr-scroll{
+  width:100%;
+  max-width:100%;
+  overflow-x:auto!important;
+  overflow-y:visible!important;
+}
+.cr-export table,
+.cr-export .cr-table,
+.cr-export .attendance-register-table,
+.cr-export .packing-bag-statement .bag-stock-table{
+  width:100%!important;
+  min-width:0!important;
+  max-width:100%!important;
+  table-layout:auto;
+  white-space:normal!important;
+  font-size:11px!important;
+}
+.cr-export table th,
+.cr-export .cr-table th,
+.cr-export .attendance-register-table th,
+.cr-export .packing-bag-statement .bag-stock-table th{
+  padding:5px 4px!important;
+  font-size:10px!important;
+  line-height:1.12!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere;
+}
+.cr-export table td,
+.cr-export .cr-table td,
+.cr-export .attendance-register-table td,
+.cr-export .packing-bag-statement .bag-stock-table td{
+  padding:4px 5px!important;
+  font-size:11px!important;
+  line-height:1.15!important;
+  white-space:normal!important;
+  overflow-wrap:anywhere;
+}
+.cr-export .cr-report-title{padding:5px 4px;font-size:16px}
+.cr-export .cr-report-title small{font-size:11px}
+.cr-export .cr-apk-heading{font-size:19px;padding:4px}
+.cr-export .cr-apk-date{font-size:13px;padding:4px}
+.cr-export .cr-apk-meta{font-size:11px;padding:3px}
+.cr-export .cr-wb-title{font-size:17px;padding:5px}
+.cr-export .cr-wb-meta{font-size:12px;padding:4px}
+.cr-export .cr-wb-source{font-size:10px;padding:3px}
+.cr-export .cr-section{margin-top:5px}
+.cr-export .cr-section h4,.cr-export .cr-section h5{padding:4px 5px;font-size:12px}
+.cr-export .cr-shift,.cr-export .cr-wb-shift{margin-top:5px;padding:5px;font-size:12px}
+.cr-export .packing-bag-statement{padding:6px;margin-top:5px}
+.cr-export .packing-bag-statement .bag-statement-title{margin-bottom:5px;padding:5px}
+.stoppage-master-table{table-layout:fixed;width:100%;white-space:normal;font-size:10px}
+.stoppage-master-table th{padding:4px 3px!important;font-size:9px!important;overflow-wrap:anywhere}
+.stoppage-master-table td{padding:4px 3px!important;font-size:10px!important;overflow-wrap:anywhere}
+.attendance-register-table{width:100%!important;min-width:0!important;table-layout:fixed;white-space:normal;font-size:10px}
+.attendance-register-table th,.attendance-register-table td{padding:4px 3px!important;font-size:10px!important;overflow-wrap:anywhere}
+@media(max-width:760px){
+  .cr-export{padding:3px}
+  .cr-export table th,.cr-export .cr-table th{font-size:9px!important;padding:4px 3px!important}
+  .cr-export table td,.cr-export .cr-table td{font-size:10px!important;padding:4px 3px!important}
+}
