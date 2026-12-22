@@ -97,12 +97,27 @@ async function parseScrap(file){
 const dispatchKinds=[["cement","Cement Dispatch"],["clinker","Clinker Dispatch"],["under_loading","Under Loading / Packslip Details"],["trade_non_trade","Trade / Non-Trade details"]];
 const allKinds=[...dispatchKinds,["cancelled","Cancelled Invoices"],["scrap","Scrap Sales"]];
 export default function SixReportUpload({supabase,onUploaded,readOnly=false}){
- const [files,setFiles]=useState({}),[parsed,setParsed]=useState({}),[busy,setBusy]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[progress,setProgress]=useState([]),[clearVersion,setClearVersion]=useState(0);
+ const [files,setFiles]=useState({}),[parsed,setParsed]=useState({}),[combinedFile,setCombinedFile]=useState(null),[combinedPickerVersion,setCombinedPickerVersion]=useState(0),[busy,setBusy]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState(""),[progress,setProgress]=useState([]),[clearVersion,setClearVersion]=useState(0);
+ async function parseKind(file,kind,strictIdentity=false){
+  return kind==="cancelled"?parseCancelled(file):kind==="scrap"?parseScrap(file):readDispatchWorkbook(file,kind,{requireReportIdentity:strictIdentity});
+ }
  async function choose(kind,file){
-  setFiles(v=>({...v,[kind]:file||null}));setParsed(v=>({...v,[kind]:null}));setError("");setNotice("");setProgress([]);
+  setCombinedFile(null);setCombinedPickerVersion(v=>v+1);
+  if(combinedFile){setFiles(file?{[kind]:file}:{});setParsed({});}
+  else{setFiles(v=>({...v,[kind]:file||null}));setParsed(v=>({...v,[kind]:null}));}
+  setError("");setNotice("");setProgress([]);
   if(!file)return;setBusy(true);
-  try{const p=kind==="cancelled"?await parseCancelled(file):kind==="scrap"?await parseScrap(file):await readDispatchWorkbook(file,kind);setParsed(v=>({...v,[kind]:p}));}
+  try{const p=await parseKind(file,kind);setParsed(v=>({...v,[kind]:p}));}
   catch(e){setError((file.name||kind)+": "+(e?.message||"Unable to read workbook."));}
+  finally{setBusy(false);}
+ }
+ async function chooseAllSix(file){
+  setCombinedFile(file||null);setCombinedPickerVersion(v=>v+1);setFiles(file?Object.fromEntries(allKinds.map(([kind])=>[kind,file])):{});setParsed({});setError("");setNotice("");setProgress([]);
+  if(!file)return;setBusy(true);
+  try{
+   const entries=await Promise.all(allKinds.map(async([kind,label])=>{try{return [kind,await parseKind(file,kind,true)];}catch(e){throw new Error(label+": "+(e?.message||"Worksheet validation failed."));}}));
+   setParsed(Object.fromEntries(entries));
+  }catch(e){setError((file.name||"Combined workbook")+": "+(e?.message||"One or more required report worksheets could not be read."));}
   finally{setBusy(false);}
  }
  const selected=allKinds.filter(([k])=>files[k]);
@@ -192,19 +207,19 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false}){
    setError("SAVE OUTCOME REQUIRES RECONCILIATION — "+confirmed+" The request that returned this error may itself have committed in Production if its response was lost or timed out. Inspect the affected dataset(s), including the currently running dataset, before retrying. Do not blindly resubmit. "+(e?.message||"Selected Production upload failed."));
   }finally{setSaving(false);}
  }
- function clear(){setFiles({});setParsed({});setError("");setNotice("");setProgress([]);setClearVersion(v=>v+1);}
+ function clear(){setFiles({});setParsed({});setCombinedFile(null);setCombinedPickerVersion(v=>v+1);setError("");setNotice("");setProgress([]);setClearVersion(v=>v+1);}
  return <div className="panel">
   <div className="panel-title"><h3>Upload ERP Reports</h3><span className="pill">Individual or combined upload</span></div>
-  <p className="muted">Choose one or more ERP workbooks below. You can upload any supported report individually or select multiple reports for one submit. Cement and Trade/Non-Trade must have the same unique invoice set when both are selected.</p>
-  <div className="alert info">Only the selected workbooks are validated and saved. Each report uses its existing Production save RPC; Trade/Non-Trade is an enrichment file for Cement Dispatch and cannot be uploaded by itself. Under Loading upload replaces the current snapshot. Each RPC/batch commits independently, so earlier successful saves remain committed if a later selected report fails.</div>
+  <p className="muted">Upload all six ERP reports together from one Excel workbook with six worksheets, or use the individual report selectors below. Cement and Trade/Non-Trade must have the same unique invoice set when both are selected.</p>
+  <div className="alert info">One-workbook mode identifies Cement, Clinker, Scrap, Cancelled, Under Loading and Trade/Non-Trade by each worksheet’s ERP report title and required headings. All six worksheets must validate before the Save action is enabled. Individual mode validates and saves only the selected reports. Trade/Non-Trade enriches Cement Dispatch and cannot be uploaded by itself. Under Loading upload replaces the current snapshot. Each RPC/batch commits independently, so earlier successful saves remain committed if a later selected report fails.</div>\n  <div className="alert info"><strong>All six reports in one workbook</strong><label>Choose the Excel workbook containing all six report worksheets<input key={combinedPickerVersion} type="file" accept=".xlsx,.xls" onChange={e=>chooseAllSix(e.target.files?.[0]||null)}/></label>{combinedFile&&<p className="muted">Selected combined workbook: {combinedFile.name}</p>}</div>
   <div className="mapping-grid">
    {allKinds.map(([kind,label])=><label key={kind}>{label}{kind==="cancelled"&&<span className="muted">Requires cancellation-specific InvoiceType, invoice number and invoice date columns. Ordinary Dispatch exports are rejected.</span>}{kind==="scrap"&&<span className="muted">Requires the verified Scrap Invoice Wise GST export with customer, vehicle, warehouse and GST/financial columns. Ordinary Dispatch exports are rejected.</span>}<input key={clearVersion+"-"+kind} type="file" accept=".xls,.xlsx" onChange={e=>choose(kind,e.target.files?.[0]||null)}/>{files[kind]&&<span className="muted">{files[kind].name}{parsed[kind]?" · "+parsed[kind].rows.length+" rows":" · validating…"}</span>}</label>)}
   </div>
   {selected.length>0&&<div className="table-scroll"><table><thead><tr><th>Workbook</th><th>Rows</th><th>Invalid</th><th>Duplicate rows</th><th>Status</th></tr></thead><tbody>{counts.filter(x=>x.count!==null).map(x=><tr key={x.label}><td>{x.label}</td><td>{x.count}</td><td>{x.invalid}</td><td>{x.duplicates}</td><td>{!parsed[allKinds.find(([k,l])=>l===x.label)?.[0]]?"Reading…":x.invalid?"Correction required":"Validated"}</td></tr>)}</tbody></table></div>}
-  {missing.length>0&&<div className="alert warning">Select at least one report. You may submit a single workbook or any supported combination.</div>}
+  {selected.length===0&&<div className="alert warning">Select a combined six-worksheet workbook above or choose at least one individual report below.</div>}
   {tradeMismatch&&<div className="alert error">Cement and Trade/Non-Trade invoice sets do not match one-to-one. No selected Production writes will begin.</div>}{tradeWithoutCement&&<div className="alert warning">Trade/Non-Trade is an enrichment workbook, not a separately saved dataset. Select its matching Cement Dispatch workbook too, or remove the Trade/Non-Trade file.</div>}{parsed.cement&&!parsed.trade_non_trade&&<div className="alert info">Cement Dispatch can be uploaded by itself. Without Trade/Non-Trade, blank Cement operational fields will not be enriched.</div>}
   {invalidCount>0&&<div className="alert error">{invalidCount} invalid source rows were found. Correct the source workbook(s) before uploading.</div>}
-  {duplicateCount>0&&<div className="alert warning">{duplicateCount} duplicate Cancelled Invoice / Scrap invoice-item rows were found. Remove duplicates from the source workbook; the six-file upload is blocked until they are corrected.</div>}
+  {duplicateCount>0&&<div className="alert warning">{duplicateCount} duplicate Cancelled Invoice / Scrap invoice-item rows were found. Remove duplicates from the source workbook; the selected upload is blocked until they are corrected.</div>}
   {progress.length>0&&<div className="alert info"><strong>Upload status</strong><ul>{progress.map((x,i)=><li key={i}>{x}</li>)}</ul></div>}
   {error&&<div className="alert error">{error}</div>}{notice&&<div className="alert success">{notice}</div>}
   <div className="button-row"><button className="primary" disabled={!ready} onClick={save}>{saving?"Uploading selected reports…":selected.length===1?"Upload "+selected[0][1]+" to Production":"Upload "+selected.length+" selected reports to Production"}</button><button className="secondary" disabled={saving||selected.length===0} onClick={clear}>Clear all files</button></div>
