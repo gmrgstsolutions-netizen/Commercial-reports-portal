@@ -208,7 +208,7 @@ function Weighbridge({data}) {
     <div className="cr-wb-meta">Date: {date(reportDate)}</div>
     <div className="cr-wb-source">{sourceNote}</div>
     <div className="cr-scroll"><table className="cr-table cr-weighbridge-table">
-      <thead><tr><th>SL NO.</th><th>PARTICULARS</th><th>UOM</th><th>QTY</th><th>NO. OF TRUCKS</th><th>QTY</th><th>NO. OF TRUCKS</th><th>NO. OF TRUCKS</th></tr></thead>
+      <thead><tr className="cr-wb-group-head"><th colSpan={3}>MATERIAL DETAILS</th><th colSpan={2}>COMPLETED</th><th colSpan={2}>UNDER LOADING</th><th>OUTSIDE</th></tr><tr><th>SL</th><th>PARTICULARS</th><th>UOM</th><th>QTY (MT)</th><th>TRUCKS</th><th>QTY (MT)</th><th>TRUCKS</th><th>TRUCKS</th></tr></thead>
       <tbody>{body}<tr className="cr-wb-grand"><td></td><td className="cr-wb-left">Grand Total (A+B+C)</td><td>MT</td>{grand.map((v,i)=><td>{i===1||i===3||i===4?truckDash(v):qtyDash(v)}</td>)}</tr></tbody>
     </table></div>
     {data?.shift_incharge_name&&<div className="cr-wb-shift">WEIGH BRIDGE SHIFT INCHARGE: {String(data.shift_incharge_name).trim().toUpperCase()}</div>}
