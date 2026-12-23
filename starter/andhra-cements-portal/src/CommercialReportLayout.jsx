@@ -193,7 +193,7 @@ function Weighbridge({data}) {
   for(const group of categories){
     const items=[...materialMap.values()].filter(x=>x.category===group.key);
     if(!items.length)continue;
-    body.push(<tr className="cr-wb-stage"><td>{group.stage}</td><td>{group.key==="raw"?"UNDER UN-LOADING":"UNDER LOADING"}</td><td>OUTSIDE</td><td colSpan={5}></td></tr>);
+    body.push(<tr className="cr-wb-stage"><td colSpan={2}>{group.stage}</td><td colSpan={2}>{group.key==="raw"?"UNDER UN-LOADING":"UNDER LOADING"}</td><td>OUTSIDE</td><td colSpan={3}></td></tr>);
     const total=[0,0,0,0,0];
     items.forEach((item,i)=>{
       item.v.forEach((v,k)=>{total[k]+=v;grand[k]+=v;});
