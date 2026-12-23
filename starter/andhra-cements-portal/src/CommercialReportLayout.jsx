@@ -194,11 +194,11 @@ function Weighbridge({data}) {
   for(const group of categories){
     const items=[...materialMap.values()].filter(x=>x.category===group.key);
     if(!items.length)continue;
-    body.push(<tr className="cr-wb-stage"><td colSpan={2}>{group.stage}</td><td colSpan={2}>{group.key==="raw"?"UNDER UN-LOADING":"UNDER LOADING"}</td><td>OUTSIDE</td><td colSpan={3}></td></tr>);
     const total=[0,0,0,0,0];
     items.forEach((item,i)=>{
       item.v.forEach((v,k)=>{total[k]+=v;grand[k]+=v;});
-      if(item.v.some(v=>Math.abs(v)>0.000001))body.push(<tr><td>{i+1}</td><td className="cr-wb-left">{item.material}</td><td>{item.uom}</td><td>{qtyDash(item.v[0])}</td><td>{truckDash(item.v[1])}</td><td>{qtyDash(item.v[2])}</td><td>{truckDash(item.v[3])}</td><td>{truckDash(item.v[4])}</td></tr>);
+      // Clinker is represented by its consolidated C total row only; omit the duplicate detail row.
+      if(group.key!=="clinker"&&item.v.some(v=>Math.abs(v)>0.000001))body.push(<tr><td>{i+1}</td><td className="cr-wb-left">{item.material}</td><td>{item.uom}</td><td>{qtyDash(item.v[0])}</td><td>{truckDash(item.v[1])}</td><td>{qtyDash(item.v[2])}</td><td>{truckDash(item.v[3])}</td><td>{truckDash(item.v[4])}</td></tr>);
     });
     body.push(<tr className="cr-wb-section-total"><td>{group.letter}</td><td className="cr-wb-left">{group.total}</td><td>MT</td>{total.map((v,i)=><td>{i===1||i===3||i===4?truckDash(v):qtyDash(v)}</td>)}</tr>);
   }
