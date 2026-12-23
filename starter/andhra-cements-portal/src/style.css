@@ -1299,3 +1299,34 @@ footer{margin-top:28px;color:#8796a4}
 .cr-export .cr-wb-source{font:600 11px Arial,"Segoe UI",sans-serif!important;line-height:1.35}
 .cr-panel .cr-wb-shift,
 .cr-export .cr-wb-shift{font:800 12px Arial,"Segoe UI",sans-serif!important}
+
+
+/* Weighbridge grouped headings: keep group labels aligned over their exact data columns. */
+.cr-panel .cr-weighbridge-table{
+  width:100%!important;
+  min-width:760px!important;
+  max-width:none!important;
+  table-layout:fixed!important;
+  border-collapse:collapse!important;
+}
+.cr-panel .cr-weighbridge-table col:nth-child(1){width:6.5%!important}
+.cr-panel .cr-weighbridge-table col:nth-child(2){width:27%!important}
+.cr-panel .cr-weighbridge-table col:nth-child(3){width:7%!important}
+.cr-panel .cr-weighbridge-table col:nth-child(4){width:13%!important}
+.cr-panel .cr-weighbridge-table col:nth-child(5){width:10%!important}
+.cr-panel .cr-weighbridge-table col:nth-child(6){width:13%!important}
+.cr-panel .cr-weighbridge-table col:nth-child(7){width:10%!important}
+.cr-panel .cr-weighbridge-table col:nth-child(8){width:13.5%!important}
+.cr-panel .cr-weighbridge-table thead .cr-wb-group-head th{
+  display:table-cell!important;
+  white-space:nowrap!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+  text-align:center!important;
+  vertical-align:middle!important;
+}
+.cr-panel .cr-weighbridge-table thead tr:not(.cr-wb-group-head) th{
+  white-space:normal!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+}
