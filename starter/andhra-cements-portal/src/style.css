@@ -1330,3 +1330,9 @@ footer{margin-top:28px;color:#8796a4}
   overflow-wrap:normal!important;
   word-break:normal!important;
 }
+
+
+/* Packing Bags report actions: keep all three export/copy options visible together. */
+.packing-bag-actions{display:flex;align-items:center;justify-content:flex-start;flex-wrap:wrap;gap:12px;padding:14px 18px;margin:0 0 18px}
+.packing-bag-actions .secondary{min-height:42px;font-weight:700}
+@media(max-width:560px){.packing-bag-actions{display:grid;grid-template-columns:1fr;gap:10px}.packing-bag-actions .secondary{width:100%}}
