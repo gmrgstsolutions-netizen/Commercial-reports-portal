@@ -193,7 +193,7 @@ function Weighbridge({data}) {
   for(const group of categories){
     const items=[...materialMap.values()].filter(x=>x.category===group.key);
     if(!items.length)continue;
-    body.push(<tr className="cr-wb-stage"><td colSpan={5}>{group.stage}</td><td colSpan={2}>UNDER {group.key==="raw"?"UN-LOADING":"LOADING"}</td><td>OUTSIDE</td></tr>);
+    body.push(<tr className="cr-wb-stage"><td>{group.stage}</td><td>{group.key==="raw"?"UNDER UN-LOADING":"UNDER LOADING"}</td><td>OUTSIDE</td><td colSpan={5}></td></tr>);
     const total=[0,0,0,0,0];
     items.forEach((item,i)=>{
       item.v.forEach((v,k)=>{total[k]+=v;grand[k]+=v;});
@@ -208,6 +208,7 @@ function Weighbridge({data}) {
     <div className="cr-wb-meta">Date: {date(reportDate)}</div>
     <div className="cr-wb-source">{sourceNote}</div>
     <div className="cr-scroll"><table className="cr-table cr-weighbridge-table">
+      <colgroup><col style={{width:"6.5%"}}/><col style={{width:"27%"}}/><col style={{width:"7%"}}/><col style={{width:"13%"}}/><col style={{width:"10%"}}/><col style={{width:"13%"}}/><col style={{width:"10%"}}/><col style={{width:"13.5%"}}/></colgroup>
       <thead><tr className="cr-wb-group-head"><th colSpan={3}>MATERIAL DETAILS</th><th colSpan={2}>COMPLETED</th><th colSpan={2}>UNDER LOADING</th><th>OUTSIDE</th></tr><tr><th>SL</th><th>PARTICULARS</th><th>UOM</th><th>QTY (MT)</th><th>TRUCKS</th><th>QTY (MT)</th><th>TRUCKS</th><th>TRUCKS</th></tr></thead>
       <tbody>{body}<tr className="cr-wb-grand"><td></td><td className="cr-wb-left">Grand Total (A+B+C)</td><td>MT</td>{grand.map((v,i)=><td>{i===1||i===3||i===4?truckDash(v):qtyDash(v)}</td>)}</tr></tbody>
     </table></div>
