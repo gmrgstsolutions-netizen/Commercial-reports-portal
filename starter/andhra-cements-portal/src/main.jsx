@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import * as XLSX from "xlsx";
 import * as XLSXStyle from "xlsx-js-style";
 import ExcelJS from "exceljs";
-import { LogOut, UploadCloud, FileSpreadsheet, LayoutDashboard, History, ShieldCheck, RefreshCw, Code2, GitPullRequest, Workflow, Trash2, Download, Share2 } from "lucide-react";
+import { LogOut, UploadCloud, FileSpreadsheet, LayoutDashboard, History, ShieldCheck, RefreshCw, Code2, GitPullRequest, Workflow, Trash2, Download, Share2, Copy } from "lucide-react";
 import "./style.css";
 import logoBase64 from "./andhra-cements-logo.txt?raw";
 import PackingPlantConnected from "./PackingPlantConnected.jsx";
