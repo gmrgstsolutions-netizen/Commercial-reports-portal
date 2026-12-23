@@ -177,9 +177,10 @@ function Weighbridge({data}) {
       const material=String(r.material||r.particulars||r.product_name||"").trim();
       if(!material)continue;
       const category=wbCategory(r);if(!["raw","cement","clinker"].includes(category))continue;
-      const normalized=material.replace(/[^A-Za-z0-9]/g,"").toUpperCase();
+      // All clinker descriptions/codes belong in one consolidated Clinker row.
+      const normalized=category==="clinker"?"CLINKER":material.replace(/[^A-Za-z0-9]/g,"").toUpperCase();
       const key=category+"|"+normalized;
-      if(!materialMap.has(key))materialMap.set(key,{category,material,uom:r.uom||"MT",v:[0,0,0,0,0]});
+      if(!materialMap.has(key))materialMap.set(key,{category,material:category==="clinker"?"Clinker":material,uom:r.uom||"MT",v:[0,0,0,0,0]});
       const item=materialMap.get(key);
       if(stage===0){item.v[0]+=n(r.on_date_qty??r.on_date);item.v[1]+=n(r.on_date_trucks??r.trucks);}
       else if(stage===1){item.v[2]+=n(r.qty??r.dc_qty??r.document_qty);item.v[3]+=n(r.trucks??r.truck_count??1);}
