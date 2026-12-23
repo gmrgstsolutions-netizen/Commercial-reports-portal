@@ -1201,3 +1201,101 @@ footer{margin-top:28px;color:#8796a4}
   .packing-bag-statement .bag-stock-table th,.packing-bag-statement .bag-stock-table td{font-size:8px!important;padding:3px 2px!important}
   .attendance-register-table th,.attendance-register-table td{font-size:8px!important;padding:3px 2px!important}
 }
+
+
+/* Compact, high-readability Weighbridge Consolidated report */
+.cr-panel .cr-weighbridge-table,
+.cr-export .cr-weighbridge-table{
+  width:100%!important;
+  min-width:0!important;
+  table-layout:fixed!important;
+  border-collapse:collapse!important;
+  font-family:Arial,"Segoe UI",sans-serif!important;
+  font-variant-numeric:tabular-nums;
+}
+.cr-panel .cr-weighbridge-table th,
+.cr-export .cr-weighbridge-table th{
+  padding:7px 4px!important;
+  font-size:11px!important;
+  line-height:1.15!important;
+  font-weight:800!important;
+  letter-spacing:.15px;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  text-align:center!important;
+  vertical-align:middle!important;
+  background:#183a53!important;
+  color:#fff!important;
+  border:1px solid #71869a!important;
+}
+.cr-panel .cr-weighbridge-table .cr-wb-group-head th,
+.cr-export .cr-weighbridge-table .cr-wb-group-head th{
+  padding:6px 3px!important;
+  font-size:11px!important;
+  background:#dce8f2!important;
+  color:#17344d!important;
+}
+.cr-panel .cr-weighbridge-table td,
+.cr-export .cr-weighbridge-table td{
+  padding:6px 4px!important;
+  font-size:12px!important;
+  line-height:1.2!important;
+  font-weight:600;
+  white-space:normal!important;
+  overflow-wrap:anywhere!important;
+  border:1px solid #9aaaba!important;
+  text-align:center;
+}
+.cr-panel .cr-weighbridge-table th:nth-child(1),
+.cr-panel .cr-weighbridge-table td:nth-child(1){width:5%}
+.cr-panel .cr-weighbridge-table th:nth-child(2),
+.cr-panel .cr-weighbridge-table td:nth-child(2){width:25%}
+.cr-panel .cr-weighbridge-table th:nth-child(3),
+.cr-panel .cr-weighbridge-table td:nth-child(3){width:7%}
+.cr-panel .cr-weighbridge-table th:nth-child(4),
+.cr-panel .cr-weighbridge-table td:nth-child(4),
+.cr-panel .cr-weighbridge-table th:nth-child(6),
+.cr-panel .cr-weighbridge-table td:nth-child(6){width:12%}
+.cr-panel .cr-weighbridge-table th:nth-child(5),
+.cr-panel .cr-weighbridge-table td:nth-child(5),
+.cr-panel .cr-weighbridge-table th:nth-child(7),
+.cr-panel .cr-weighbridge-table td:nth-child(7),
+.cr-panel .cr-weighbridge-table th:nth-child(8),
+.cr-panel .cr-weighbridge-table td:nth-child(8){width:9%}
+.cr-panel .cr-weighbridge-table .cr-wb-left,
+.cr-export .cr-weighbridge-table .cr-wb-left{text-align:left!important;padding-left:8px!important}
+.cr-panel .cr-weighbridge-table .cr-wb-stage td,
+.cr-export .cr-weighbridge-table .cr-wb-stage td{
+  padding:7px 4px!important;
+  font-size:11px!important;
+  font-weight:800!important;
+  letter-spacing:.25px;
+  background:#e7eef5!important;
+  color:#17344d!important;
+}
+.cr-panel .cr-weighbridge-table .cr-wb-section-total td,
+.cr-export .cr-weighbridge-table .cr-wb-section-total td{
+  background:#f2f6fa!important;
+  color:#9f202b!important;
+  font-weight:800!important;
+}
+.cr-panel .cr-weighbridge-table .cr-wb-grand td,
+.cr-export .cr-weighbridge-table .cr-wb-grand td{
+  background:#fff1a8!important;
+  color:#172b3d!important;
+  font-weight:900!important;
+  font-size:12px!important;
+}
+.cr-panel .cr-wb-title,
+.cr-export .cr-wb-title{
+  font-family:Arial,"Segoe UI",sans-serif!important;
+  font-size:20px!important;
+  font-weight:900!important;
+  letter-spacing:.6px;
+}
+.cr-panel .cr-wb-meta,
+.cr-export .cr-wb-meta{font:700 13px Arial,"Segoe UI",sans-serif!important}
+.cr-panel .cr-wb-source,
+.cr-export .cr-wb-source{font:600 11px Arial,"Segoe UI",sans-serif!important;line-height:1.35}
+.cr-panel .cr-wb-shift,
+.cr-export .cr-wb-shift{font:800 12px Arial,"Segoe UI",sans-serif!important}
