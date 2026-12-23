@@ -112,6 +112,28 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false,allo
   catch(e){setError((file.name||kind)+": "+(e?.message||"Unable to read workbook."));}
   finally{setBusy(false);}
  }
+ async function chooseMultipleCement(fileList){
+  const selectedFiles=Array.from(fileList||[]);
+  setCombinedFile(null);setCombinedPickerVersion(v=>v+1);
+  setFiles(selectedFiles.length?{cement:selectedFiles}:{});setParsed(v=>({...v,cement:null}));
+  setError("");setNotice("");setProgress([]);
+  if(!selectedFiles.length)return;
+  setBusy(true);
+  try{
+   const parsedFiles=await Promise.all(selectedFiles.map(async file=>({file,parsed:await parseKind(file,"cement")})));
+   const seen=new Map(),rows=[];
+   for(const entry of parsedFiles){
+    for(const row of entry.parsed.rows){
+     const key=invoiceKey(row.key),issues=[...(row.issues||[])];
+     if(key&&seen.has(key))issues.push("Duplicate invoice across selected Cement workbooks; first occurrence in "+seen.get(key));
+     else if(key)seen.set(key,entry.file.name);
+     rows.push({...row,issues,_sourceFile:entry.file.name});
+    }
+   }
+   setParsed(v=>({...v,cement:{...parsedFiles[0].parsed,file:selectedFiles[0],files:parsedFiles.map(x=>({name:x.file.name,rowCount:x.parsed.rows.length,sheet:x.parsed.sheet})),rows}}));
+  }catch(e){setError("Cement Dispatch selection: "+(e?.message||"One or more workbooks could not be read."));}
+  finally{setBusy(false);}
+ }
  async function chooseAllSix(file){
   setCombinedFile(file||null);setCombinedPickerVersion(v=>v+1);setFiles(file?Object.fromEntries(visibleKinds.map(([kind])=>[kind,file])):{});setParsed({});setError("");setNotice("");setProgress([]);
   if(!file)return;setBusy(true);
@@ -131,7 +153,10 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false,allo
  const tradeWithoutCement=Boolean(parsed.trade_non_trade&&!parsed.cement);
  const tradeReady=!parsed.trade_non_trade||(Boolean(parsed.cement)&&!tradeMismatch);
  const rowLimit=()=>50000;
- const overLimit=selected.filter(([k])=>parsed[k]&&parsed[k].rows.length>rowLimit(k));
+ const overLimit=selected.flatMap(([k])=>{
+  const workbookRows=parsed[k]?.files?.length?parsed[k].files.map(x=>({name:x.name,count:x.rowCount})):parsed[k]?[{name:files[k]?.name||k,count:parsed[k].rows.length}]:[];
+  return workbookRows.filter(x=>x.count>rowLimit()).map(x=>({label:visibleKinds.find(([kind])=>kind===k)?.[1]||k,name:x.name,count:x.count,limit:rowLimit()}));
+ });
  const hasSavableReport=selected.some(([k])=>k!=="trade_non_trade");
  const ready=selected.length>0&&selectedParsed&&!busy&&!saving&&invalidCount===0&&tradeReady&&!tradeWithoutCement&&overLimit.length===0&&hasSavableReport&&Boolean(supabase?.rpc)&&!readOnly;
  const counts=visibleKinds.map(([k,label])=>({label,count:parsed[k]?.rows.length??null,invalid:parsed[k]?.rows.filter(r=>(r.issues||r._issues||[]).length||r._duplicate).length??0,duplicates:parsed[k]?.rows.filter(r=>r._duplicate).length??0}));
@@ -212,9 +237,9 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false,allo
  return <div className="panel">
   <div className="panel-title"><h3>Upload ERP Reports</h3><span className="pill">{showCombined?"Individual or combined upload":"Individual upload"}</span></div>
   <p className="muted">{showCombined?"Upload all six ERP reports together from one Excel workbook with six worksheets, or use the individual report selectors below.":"Choose the report type above and select its ERP workbook. You may select Cement Dispatch and Trade / Non-Trade in sequence when both files are required for invoice-wise enrichment."} Cement and Trade/Non-Trade must have the same unique invoice set when both are selected.</p>
-  {showCombined?<><div className="alert info">One-workbook mode identifies Cement, Clinker, Scrap, Cancelled, Under Loading and Trade/Non-Trade by each worksheet’s ERP report title and required headings. All six worksheets must validate before the Save action is enabled. Individual mode validates and saves only the selected reports. Trade/Non-Trade enriches Cement Dispatch and cannot be uploaded by itself. Under Loading upload replaces the current snapshot. Each RPC/batch commits independently, so earlier successful saves remain committed if a later selected report fails.</div><div className="alert info"><strong>All six reports in one workbook</strong><label>Choose the Excel workbook containing all six report worksheets<input key={combinedPickerVersion} type="file" accept=".xlsx,.xls" onChange={e=>chooseAllSix(e.target.files?.[0]||null)}/></label>{combinedFile&&<p className="muted">Selected combined workbook: {combinedFile.name}</p>}</div></>:<div className="alert info">Uploader access is limited to Cement Dispatch, Clinker Dispatch, Under Loading / Packslip Details and Trade / Non-Trade details. Trade / Non-Trade is used only to enrich matching Cement invoices; it cannot be uploaded alone. Under Loading replaces the current snapshot after validation.</div>}
+  {showCombined?<><div className="alert info">One-workbook mode identifies Cement, Clinker, Scrap, Cancelled, Under Loading and Trade/Non-Trade by each worksheet’s ERP report title and required headings. All six worksheets must validate before the Save action is enabled. Individual mode validates and saves only the selected reports. Multiple Cement Dispatch workbooks are combined into one validated upload batch. Trade/Non-Trade enriches Cement Dispatch and cannot be uploaded by itself until the dedicated safe enrichment workflow is enabled. Under Loading upload replaces the current snapshot. Each RPC/batch commits independently, so earlier successful saves remain committed if a later selected report fails.</div><div className="alert info"><strong>All six reports in one workbook</strong><label>Choose the Excel workbook containing all six report worksheets<input key={combinedPickerVersion} type="file" accept=".xlsx,.xls" onChange={e=>chooseAllSix(e.target.files?.[0]||null)}/></label>{combinedFile&&<p className="muted">Selected combined workbook: {combinedFile.name}</p>}</div></>:<div className="alert info">Uploader access is limited to Cement Dispatch, Clinker Dispatch, Under Loading / Packslip Details and Trade / Non-Trade details. Multiple Cement Dispatch workbooks can be selected together and are validated as one batch. Trade / Non-Trade is used only to enrich matching Cement invoices; it cannot be uploaded alone until safe background enrichment is enabled. Under Loading replaces the current snapshot after validation.</div>}
   <div className="mapping-grid">
-   {visibleKinds.filter(([kind])=>!selectedKind||kind===selectedKind).map(([kind,label])=><label key={kind}>{label}{kind==="cancelled"&&<span className="muted">Requires cancellation-specific InvoiceType, invoice number and invoice date columns. Ordinary Dispatch exports are rejected.</span>}{kind==="scrap"&&<span className="muted">Requires the verified Scrap Invoice Wise GST export with customer, vehicle, warehouse and GST/financial columns. Ordinary Dispatch exports are rejected.</span>}<input key={clearVersion+"-"+kind} type="file" accept=".xls,.xlsx" onChange={e=>choose(kind,e.target.files?.[0]||null)}/>{files[kind]&&<span className="muted">{files[kind].name}{parsed[kind]?" · "+parsed[kind].rows.length+" rows":" · validating…"}</span>}</label>)}
+   {visibleKinds.filter(([kind])=>!selectedKind||kind===selectedKind).map(([kind,label])=><label key={kind}>{label}{kind==="cement"&&<span className="muted">Select multiple monthly or date-wise Cement Dispatch workbooks. Each workbook is validated separately; invoices are checked for duplicates across the entire selection.</span>}{kind==="cancelled"&&<span className="muted">Requires cancellation-specific InvoiceType, invoice number and invoice date columns. Ordinary Dispatch exports are rejected.</span>}{kind==="scrap"&&<span className="muted">Requires the verified Scrap Invoice Wise GST export with customer, vehicle, warehouse and GST/financial columns. Ordinary Dispatch exports are rejected.</span>}<input key={clearVersion+"-"+kind} type="file" accept=".xls,.xlsx" multiple={kind==="cement"} onChange={e=>kind==="cement"?chooseMultipleCement(e.target.files):choose(kind,e.target.files?.[0]||null)}/>{files[kind]&&<span className="muted">{kind==="cement"&&Array.isArray(files[kind])?files[kind].map(f=>f.name).join(", "):files[kind].name}{parsed[kind]?" · "+parsed[kind].rows.length+" consolidated rows":" · validating…"}</span>}</label>)}
   </div>
   {selected.length>0&&<div className="table-scroll"><table><thead><tr><th>Workbook</th><th>Rows</th><th>Invalid</th><th>Duplicate rows</th><th>Status</th></tr></thead><tbody>{counts.filter(x=>x.count!==null).map(x=><tr key={x.label}><td>{x.label}</td><td>{x.count}</td><td>{x.invalid}</td><td>{x.duplicates}</td><td>{!parsed[visibleKinds.find(([k,l])=>l===x.label)?.[0]]?"Reading…":x.invalid?"Correction required":"Validated"}</td></tr>)}</tbody></table></div>}
   {selected.length===0&&<div className="alert warning">{showCombined?"Select a combined six-worksheet workbook above or choose at least one individual report below.":"Select the "+(visibleKinds.find(([kind])=>kind===selectedKind)?.[1]||"selected report")+" workbook to continue."}</div>}
@@ -227,6 +252,6 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false,allo
   {readOnly&&<div className="alert warning">This portal session is read-only. Upload is disabled.</div>}
   {!supabase?.rpc&&<div className="alert warning">Cloud database connection is unavailable.</div>}
   {selected.length>0&&!selectedParsed&&<div className="alert warning">Wait until all selected workbooks finish parsing before uploading.</div>}
-  {overLimit.length>0&&<div className="alert error">Workbook row limits exceeded: {overLimit.map(([k,label])=>label+" ("+parsed[k].rows.length+" / "+rowLimit(k)+")").join(", ")}.</div>}
+  {overLimit.length>0&&<div className="alert error">Workbook row limits exceeded: {overLimit.map(x=>x.label+" — "+x.name+" ("+x.count+" / "+x.limit+")").join(", ")}.</div>}
  </div>;
 }
