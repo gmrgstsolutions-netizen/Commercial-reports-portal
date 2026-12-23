@@ -83,8 +83,8 @@ async function parseWorkbook(file,dataset) {
     if(findHeader(candidateRows,required)>=0) {sheetName=candidateName;rows=candidateRows;break;}
   }
   if(!sheetName) throw new Error("The selected "+(DATASETS.find(x=>x.key===dataset)?.label||dataset)+" file does not contain the expected column headings.");
+  const headerIndex=findHeader(rows,required);
   {
-    if (headerIndex<0) throw new Error("Could not find the expected column-heading row. Please use the supplied "+dataset.replace("_"," ")+" format.");
     const header=(rows[headerIndex]||[]).map(norm);
     const indexes={};
     for(const [field,names] of Object.entries(aliases)) {
