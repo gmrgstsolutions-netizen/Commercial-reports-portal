@@ -130,7 +130,7 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false,allo
  const tradeMismatch=Boolean(parsed.cement&&parsed.trade_non_trade&&(()=>{const tradeKeys=new Set(parsed.trade_non_trade.rows.map(r=>invoiceKey(r.key)));return parsed.cement.rows.length!==parsed.trade_non_trade.rows.length||tradeKeys.size!==parsed.trade_non_trade.rows.length||parsed.cement.rows.some(r=>!tradeKeys.has(invoiceKey(r.key)));})());
  const tradeWithoutCement=Boolean(parsed.trade_non_trade&&!parsed.cement);
  const tradeReady=!parsed.trade_non_trade||(Boolean(parsed.cement)&&!tradeMismatch);
- const rowLimit=kind=>kind==="cancelled"?1000:kind==="scrap"?500:10000;
+ const rowLimit=kind=>kind==="cancelled"?1000:kind==="scrap"?500:kind==="clinker"?15000:10000;
  const overLimit=selected.filter(([k])=>parsed[k]&&parsed[k].rows.length>rowLimit(k));
  const hasSavableReport=selected.some(([k])=>k!=="trade_non_trade");
  const ready=selected.length>0&&selectedParsed&&!busy&&!saving&&invalidCount===0&&tradeReady&&!tradeWithoutCement&&overLimit.length===0&&hasSavableReport&&Boolean(supabase?.rpc)&&!readOnly;
