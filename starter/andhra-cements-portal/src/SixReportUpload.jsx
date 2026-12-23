@@ -115,7 +115,8 @@ export default function SixReportUpload({supabase,onUploaded,readOnly=false,allo
  async function chooseMultipleCement(fileList){
   const selectedFiles=Array.from(fileList||[]);
   setCombinedFile(null);setCombinedPickerVersion(v=>v+1);
-  setFiles(selectedFiles.length?{cement:selectedFiles}:{});setParsed(v=>({...v,cement:null}));
+  if(combinedFile){setFiles(selectedFiles.length?{cement:selectedFiles}:{});setParsed({});}
+  else{setFiles(v=>({...v,cement:selectedFiles.length?selectedFiles:null}));setParsed(v=>({...v,cement:null}));}
   setError("");setNotice("");setProgress([]);
   if(!selectedFiles.length)return;
   setBusy(true);
