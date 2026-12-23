@@ -153,6 +153,14 @@ function App() {
     if (session?.user && reportType==="Scrap Reports") loadScrap();
   }, [session, reportDate, reportType, scrapReportKey, scrapFromDate, scrapToDate]);
 
+  async function copyPackingBagReportText(text) {
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error("Text clipboard is not supported. Use the latest browser over HTTPS.");
+      await navigator.clipboard.writeText(text);
+      setCopyImageNotice("Packing Bags Report copied. You can paste it into WhatsApp or another message.");
+    } catch (e) { setCopyImageNotice(e?.message || "Unable to copy Packing Bags Report."); }
+  }
+
   async function copyReportPreviewAsImage(rootId = "commercial-report-export") {
     const root = document.getElementById(rootId);
     if (!root) { setCopyImageNotice("Report preview is not available to copy."); return; }
@@ -625,7 +633,7 @@ function App() {
           <div className="mapping-grid"><label>Report<select value={dispatchReportKey} onChange={e=>setDispatchReportKey(e.target.value)}>{dispatchReports.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label></div>
         </div>
         {dispatchReportKey==="invoice_wise" && <div className="panel"><div className="panel-title"><h3>Invoice-wise filters</h3><span className="pill">Optional</span></div><div className="mapping-grid">{[["p_invno","Invoice number"],["p_dispatchdate","Dispatch date"],["p_customer","Customer"],["p_warehouse","Warehouse"],["p_itemcode","Product code"],["p_saleschannel","Sales channel"],["p_oano","OA number"],["p_packslipno","Packslip number"],["p_vehicleno","Vehicle number"],["p_shippingstate","Shipping state"],["p_district","District"],["p_transporter","Transporter"]].map(([key,label])=><label key={key}>{label}<input value={invoiceFilters[key]} onChange={e=>setInvoiceFilters(v=>({...v,[key]:e.target.value}))} placeholder={"Search "+label.toLowerCase()}/></label>)}</div><div className="date-tools"><button className="secondary" onClick={loadDispatch}>Search invoices</button><button className="text-btn" onClick={()=>{const cleared={p_invno:"",p_dispatchdate:"",p_customer:"",p_warehouse:"",p_itemcode:"",p_saleschannel:"",p_oano:"",p_packslipno:"",p_vehicleno:"",p_shippingstate:"",p_district:"",p_transporter:""};setInvoiceFilters(cleared);loadDispatch(cleared);}}>Clear filters</button></div></div>}
-        {dispatchReportKey==="packing_bags" ? <PackingBagsDispatchReport stockRows={stockRows} totals={totals} bagTypes={bagTypes} reportDate={reportDate} onDownload={downloadPackingBagExcel} onCopy={()=>copyReportPreviewAsImage("packing-bag-report-export")} copyBusy={copyImageBusy} copyNotice={copyImageNotice}/> : <>{dispatchError && <div className="alert error">{dispatchError}</div>}
+        {dispatchReportKey==="packing_bags" ? <PackingBagsDispatchReport stockRows={stockRows} totals={totals} bagTypes={bagTypes} reportDate={reportDate} onDownload={downloadPackingBagExcel} onCopy={()=>copyReportPreviewAsImage("packing-bag-report-export")} copyBusy={copyImageBusy} copyNotice={copyImageNotice} onCopyText={copyPackingBagReportText}/> : <>{dispatchError && <div className="alert error">{dispatchError}</div>}
         {dispatchBusy && <div className="panel"><p>Loading report from Supabase…</p></div>}
         {!dispatchBusy && dispatchData && <><div id="commercial-report-export" className="cr-export"><CommercialReportLayout type="dispatch" reportKey={dispatchReportKey} data={dispatchData}/></div><div className="date-tools"><button className="secondary" onClick={downloadDispatchExcel}><Download size={16}/>Download Excel</button><button className="secondary" onClick={()=>copyReportPreviewAsImage()} disabled={copyImageBusy}><Share2 size={16}/>{copyImageBusy?"Preparing image…":"Copy report image"}</button></div>{copyImageNotice&&<p className="muted" role="status">{copyImageNotice}</p>}</> }
         {!dispatchBusy && !dispatchError && dispatchData===null && <div className="panel"><p className="muted">Select Refresh to load the report.</p></div>}
@@ -706,11 +714,18 @@ function App() {
 }
 
 
-function PackingBagsDispatchReport({stockRows,totals,bagTypes,reportDate,onDownload,onCopy,copyBusy,copyNotice}) {
+function PackingBagsDispatchReport({stockRows,totals,bagTypes,reportDate,onDownload,onCopy,onCopyText,copyBusy,copyNotice}) {
   const fy=(()=>{const d=new Date(reportDate+"T00:00:00");const y=d.getMonth()>=3?d.getFullYear():d.getFullYear()-1;return y+"-"+String(y+1).slice(-2);})();
   const columns=["Sl. No.","Item Code","Description","UOM","Opening","Receipts OD","Receipts MTD","Receipts YTD","Consumption OD","Consumption MTD","Consumption YTD","Damages OD","Damages MTD","Damages YTD","Closing"];
   const totalKeys=["opening_balance","receipts_od","receipts_mtd","receipts_ytd","consumption_od","consumption_mtd","consumption_ytd","damages_od","damages_mtd","damages_ytd","closing_balance"];
-  return <section><div className="section-head"><div><span className="eyebrow">DISPATCH REPORTS · PACKING BAGS</span><h2>Packing Bags Stock Statement</h2><p className="muted">Opening balance, receipts, consumption, damages and closing balance · all quantities in NOS.</p></div><div className="date-tools"><button className="secondary" onClick={onDownload} disabled={!stockRows.length}><Download size={16}/>Download Excel</button><button className="secondary" onClick={onCopy} disabled={!stockRows.length||copyBusy}><Share2 size={16}/>{copyBusy?"Preparing image…":"Copy report image"}</button></div></div>
+  const copyText=()=>{
+    const lines=["ANDHRA CEMENTS LIMITED · DACHEPALLI","PACKING BAGS STOCK STATEMENT",`Report Date: ${reportDate.split("-").reverse().join("-")} | FY: ${fy}`,"All quantities in NOS",""];
+    lines.push("Sl | Packing Bag Type | Opening | Receipts OD | MTD | YTD | Consumption OD | MTD | YTD | Damages OD | MTD | YTD | Closing");
+    stockRows.forEach((r,i)=>{const item=bagTypes.find(b=>b.code===r.code)||{};lines.push([i+1,item.description||r.name,r.opening_balance_set?fmt(r.opening_balance):"Not Set",fmt(r.receipts_od),fmt(r.receipts_mtd),fmt(r.receipts_ytd),fmt(r.consumption_od),fmt(r.consumption_mtd),fmt(r.consumption_ytd),fmt(r.damages_od),fmt(r.damages_mtd),fmt(r.damages_ytd),r.opening_balance_set?fmt(r.closing_balance):"Not Set"].join(" | "));});
+    lines.push("",["GRAND TOTAL",totals.opening_balance==null?"Not Set":fmt(totals.opening_balance),fmt(totals.receipts_od),fmt(totals.receipts_mtd),fmt(totals.receipts_ytd),fmt(totals.consumption_od),fmt(totals.consumption_mtd),fmt(totals.consumption_ytd),fmt(totals.damages_od),fmt(totals.damages_mtd),fmt(totals.damages_ytd),totals.closing_balance==null?"Not Set":fmt(totals.closing_balance)].join(" | "));
+    return lines.join("\\n");
+  };
+  return <section><div className="section-head"><div><span className="eyebrow">DISPATCH REPORTS · PACKING BAGS</span><h2>Packing Bags Stock Statement</h2><p className="muted">Opening balance, receipts, consumption, damages and closing balance · all quantities in NOS.</p></div><div className="date-tools"><button className="secondary" onClick={onDownload} disabled={!stockRows.length}><Download size={16}/>Download Excel</button><button className="secondary" onClick={()=>onCopyText(copyText())} disabled={!stockRows.length}><Copy size={16}/>Copy Report</button><button className="secondary" onClick={onCopy} disabled={!stockRows.length||copyBusy}><Share2 size={16}/>{copyBusy?"Preparing image…":"Copy report image"}</button></div></div>
     <div className="stats"><div className="stat"><span>Bag categories</span><b>{stockRows.length}</b></div><div className="stat"><span>Consumption YTD</span><b>{fmt(totals.consumption_ytd)} NOS</b></div><div className="stat"><span>Closing balance</span><b>{totals.closing_balance==null?"Not Set":fmt(totals.closing_balance)+" NOS"}</b></div></div>
     <div id="packing-bag-report-export" className="cr-export"><div className="packing-bag-statement performance-report cr-panel"><div className="bag-statement-title"><strong>ANDHRA CEMENTS LIMITED · PACKING BAGS STOCK STATEMENT</strong><small>Report Date: {reportDate.split("-").reverse().join("-")} &nbsp; | &nbsp; Financial Year: {fy}</small></div>
       <div className="cr-scroll"><table className="cr-table bag-stock-table"><thead><tr>{columns.map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>
