@@ -161,9 +161,13 @@ function ScrapInvoice({data}) {
 }
 function wbCategory(r) {
  const raw=String(r.category||r.weigh_type||r.material_type||r.report_type||"").toLowerCase();
- if(/raw|external|material|unload/.test(raw)) return "raw";
- if(/cement/.test(raw)) return "cement";
  if(/clinker|cln/.test(raw)) return "clinker";
+ if(/cement|opc|ppc|bag|bulk/.test(raw)) return "cement";
+ if(/raw|external|material|unload|coal|fly.?ash|laterite|gypsum|slag|limestone|iron.?ore|bauxite|sand|silica/.test(raw)) return "raw";
+ const material=String(r.material||r.particulars||r.product_name||"").toLowerCase();
+ if(/clinker|\bcln\b/.test(material)) return "clinker";
+ if(/cement|\bopc\b|\bppc\b|bag|bulk/.test(material)) return "cement";
+ if(/coal|fly.?ash|laterite|gypsum|slag|limestone|iron.?ore|bauxite|sand|silica|raw.?material/.test(material)) return "raw";
  return "other";
 }
 function Weighbridge({data}) {
@@ -178,8 +182,8 @@ function Weighbridge({data}) {
       if(!materialMap.has(key))materialMap.set(key,{category,material,uom:r.uom||"MT",v:[0,0,0,0,0]});
       const item=materialMap.get(key);
       if(stage===0){item.v[0]+=n(r.on_date_qty??r.on_date);item.v[1]+=n(r.on_date_trucks??r.trucks);}
-      else if(stage===1){item.v[2]+=n(r.qty??r.dc_qty??r.document_qty);item.v[3]+=n(r.trucks??r.truck_count);}
-      else item.v[4]+=n(r.trucks??r.truck_count);
+      else if(stage===1){item.v[2]+=n(r.qty??r.dc_qty??r.document_qty);item.v[3]+=n(r.trucks??r.truck_count??1);}
+      else item.v[4]+=n(r.trucks??r.truck_count??1);
     }
   };
   collect(data?.rows,0);collect(data?.pending_rows,1);collect(data?.outside_rows,2);
