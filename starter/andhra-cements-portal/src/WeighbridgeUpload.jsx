@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useState } from "react";
 import * as XLSX from "xlsx";
 import { FileSpreadsheet, UploadCloud, RefreshCw } from "lucide-react";
 
@@ -70,19 +70,20 @@ const aliases = {
   invoice_date:["Inv Date","Invoice Date"], invoice_qty:["Inv Qty","Invoice Qty"],
   invoice_weight:["Inv.weight","Inv Weight","Invoice Weight"]
 };
-async function parseWorkbook(file) {
+async function parseWorkbook(file,dataset) {
   const buffer=await file.arrayBuffer();
   const wb=XLSX.read(buffer,{type:"array",cellDates:true});
   const result={};
-  for (const dataset of DATASETS.map(x=>x.key)) {
-    const sheetName=wb.SheetNames.find(name=>norm(name)===norm(DATASETS.find(x=>x.key===dataset)?.sheet));
-    if (!sheetName) throw new Error("This workbook is missing the '"+(DATASETS.find(x=>x.key===dataset)?.sheet||dataset)+"' worksheet. Keep all three report sheets in the workbook and select the matching upload type.");
-    const ws=wb.Sheets[sheetName];
-    const rows=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:""});
-    const required=dataset==="completed"?["Pass No","RFCode","Vehicle No","Fst Wgt","Snd Wgt","Net Weight"]
-      : dataset==="under_loading"?["Date","Pass No","RFCode","Vehicle No","DCNO","Fst Wgt","Net Weight"]
-      : ["Date","RF CODE","Vehicle No","Material","Inv.weight"];
-    const headerIndex=findHeader(rows,required);
+  const required=dataset==="completed"?["Pass No","RFCode","Vehicle No","Fst Wgt","Snd Wgt","Net Weight"]
+    : dataset==="under_loading"?["Date","Pass No","RFCode","Vehicle No","DCNO","Fst Wgt","Net Weight"]
+    : ["Date","RF CODE","Vehicle No","Material","Inv.weight"];
+  let sheetName=null, rows=null;
+  for(const candidateName of wb.SheetNames) {
+    const candidateRows=XLSX.utils.sheet_to_json(wb.Sheets[candidateName],{header:1,raw:true,defval:""});
+    if(findHeader(candidateRows,required)>=0) {sheetName=candidateName;rows=candidateRows;break;}
+  }
+  if(!sheetName) throw new Error("The selected "+(DATASETS.find(x=>x.key===dataset)?.label||dataset)+" file does not contain the expected column headings.");
+  {
     if (headerIndex<0) throw new Error("Could not find the expected column-heading row. Please use the supplied "+dataset.replace("_"," ")+" format.");
     const header=(rows[headerIndex]||[]).map(norm);
     const indexes={};
@@ -137,77 +138,83 @@ async function parseWorkbook(file) {
     if(!mapped.length) throw new Error("No valid data rows were found below the column headings.");
     result[dataset]={rows:mapped,issues,sheet:sheetName,headerRow:headerIndex+1};
   }
-  return result;
+  return result[dataset];
 }
 
 export default function WeighbridgeUpload({supabase,onUploaded}) {
-  const [file,setFile]=useState(null);
-  const [parsed,setParsed]=useState(null);
+  const [files,setFiles]=useState({});
+  const [parsed,setParsed]=useState({});
   const [busy,setBusy]=useState(false);
+  const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
-  const totalRows=parsed?DATASETS.reduce((sum,item)=>sum+(parsed[item.key]?.rows.length||0),0):0;
-  const allIssues=parsed?DATASETS.flatMap(item=>(parsed[item.key]?.issues||[]).map(issue=>item.label+": "+issue)):[];
-  async function chooseFile(next) {
-    setFile(next);setParsed(null);setError("");setNotice("");
-    if(!next)return;
+  const [progress,setProgress]=useState("");
+  const selected=DATASETS.filter(item=>files[item.key]);
+  const missing=DATASETS.filter(item=>!files[item.key]);
+  const allParsed=selected.length===3&&DATASETS.every(item=>Boolean(parsed[item.key]));
+  const allIssues=DATASETS.flatMap(item=>(parsed[item.key]?.issues||[]).map(issue=>item.label+": "+issue));
+  const totalRows=DATASETS.reduce((sum,item)=>sum+(parsed[item.key]?.rows.length||0),0);
+  const overLimit=DATASETS.filter(item=>(parsed[item.key]?.rows.length||0)>item.limit);
+  const ready=allParsed&&!busy&&!saving&&!allIssues.length&&!overLimit.length&&Boolean(supabase?.rpc);
+  async function chooseFile(dataset,file) {
+    setFiles(previous=>({...previous,[dataset]:file||null}));
+    setParsed(previous=>({...previous,[dataset]:null}));
+    setError("");setNotice("");setProgress("");
+    if(!file)return;
+    setBusy(true);
     try {
-      const result=await parseWorkbook(next);
-      for(const item of DATASETS) {
-        const count=result[item.key]?.rows.length||0;
-        if(count>item.limit) throw new Error(item.label+" contains "+count+" rows; the supported limit is "+item.limit+".");
-      }
-      setParsed(result);
-    } catch(e) {setError(e.message||"Unable to read this workbook.");}
+      const result=await parseWorkbook(file,dataset);
+      if(result.rows.length>DATASETS.find(x=>x.key===dataset).limit) throw new Error("This file contains "+result.rows.length+" rows; the supported limit is "+DATASETS.find(x=>x.key===dataset).limit+".");
+      setParsed(previous=>({...previous,[dataset]:result}));
+    } catch(e) {setError((file.name||dataset)+": "+(e.message||"Unable to read this workbook."));}
+    finally {setBusy(false);}
   }
   async function upload() {
-    if(!file||!parsed||busy||allIssues.length)return;
-    if(!window.confirm("This operation uploads all three Weighbridge reports together. Pending / Under Loading and Outside Main Gate will each replace their current snapshots. Continue with Completed, Pending and Outside uploads?"))return;
-    setBusy(true);setError("");setNotice("");
+    if(!ready)return;
+    if(!window.confirm("Save all three Weighbridge reports together? Pending / Under Loading and Outside Main Gate will replace their existing snapshots."))return;
+    setSaving(true);setError("");setNotice("");setProgress("");
     try {
       for(const item of DATASETS) {
         const rows=parsed[item.key].rows;
+        const sourceFile=files[item.key].name;
         if(item.key==="completed") {
-          let received=0, saved=0, duplicates=0;
+          let received=0;
           for(let start=0;start<rows.length;start+=item.batchSize) {
             const batch=rows.slice(start,start+item.batchSize);
-            const {data,error:rpcError}=await supabase.rpc(item.rpc,{p_rows:batch,p_source_file:file.name});
-            if(rpcError) throw new Error("Completed upload stopped after "+received+" of "+rows.length+" rows: "+(rpcError.message||"upload error")+". Pending and Outside have not yet been started. Retry the same workbook; matching weighment keys are deduplicated.");
+            const {data,error:rpcError}=await supabase.rpc(item.rpc,{p_rows:batch,p_source_file:sourceFile});
+            if(rpcError) throw new Error("Completed upload stopped after "+received+" of "+rows.length+" rows: "+rpcError.message+". Pending and Outside were not started. Retry after checking the error.");
             received+=Number(data?.received??batch.length);
-            saved+=Number(data?.inserted||0);
-            duplicates+=Number(data?.duplicates_skipped||0);
-            setNotice("Uploading all three reports — Completed: "+received+" / "+rows.length+" rows…");
+            setProgress("Completed: "+received+" / "+rows.length+" rows saved.");
           }
-          setNotice("Completed uploaded ("+received+" received; "+saved+" inserted/updated; "+duplicates+" duplicates). Starting Pending…");
         } else {
-          setNotice("Uploading all three reports — "+item.label+"…");
-          const {data,error:rpcError}=await supabase.rpc(item.rpc,{p_kind:item.key,p_rows:rows,p_source_file:file.name});
-          if(rpcError) throw new Error(item.label+" upload failed: "+(rpcError.message||"upload error")+". Earlier report(s) may already have been uploaded. Retry the same workbook to complete the operation.");
-          const received=Number(data?.received??rows.length);
-          const saved=Number(data?.saved||0);
-          setNotice(item.label+" uploaded ("+received+" received; "+saved+" saved).");
+          setProgress("Saving "+item.label+"…");
+          const {error:rpcError}=await supabase.rpc(item.rpc,{p_kind:item.key,p_rows:rows,p_source_file:sourceFile});
+          if(rpcError) throw new Error(item.label+" failed: "+rpcError.message+". Earlier report(s) may already have been saved; retry after checking the error.");
         }
       }
-      setNotice("All three Weighbridge reports uploaded successfully: Completed "+parsed.completed.rows.length+", Pending "+parsed.under_loading.rows.length+", Outside "+parsed.outside_gate.rows.length+".");
-      setFile(null);setParsed(null);
-      const input=document.getElementById("weighbridge-workbook-input");if(input)input.value="";
+      setNotice("All three Weighbridge reports saved successfully. Completed: "+parsed.completed.rows.length+", Pending: "+parsed.under_loading.rows.length+", Outside: "+parsed.outside_gate.rows.length+" rows.");
+      setFiles({});setParsed({});
+      for(const item of DATASETS){const input=document.getElementById("weighbridge-file-"+item.key);if(input)input.value="";}
+      setProgress("");
       if(onUploaded)await onUploaded();
-    } catch(e) {setError(e.message||"Weighbridge upload failed.");}
-    finally {setBusy(false);}
+    } catch(e) {setError(e.message||"Unable to save Weighbridge reports.");}
+    finally {setSaving(false);}
   }
   return <div className="panel">
-    <div className="panel-title"><h3><UploadCloud size={18}/> Weighbridge Excel Upload</h3><span className="pill">Administrator &amp; Uploader</span></div>
-    <p className="muted">Select the combined Excel workbook containing all three worksheets: Completed, Pending and Outside. The portal validates all three sheets first, then uploads all three reports in one operation.</p>
-    <label>Choose combined Weighbridge workbook<input id="weighbridge-workbook-input" type="file" accept=".xlsx,.xls,.xlsm" onChange={e=>chooseFile(e.target.files?.[0]||null)}/></label>
-    {file&&<p className="muted"><FileSpreadsheet size={16}/> {file.name}</p>}
-    {parsed&&<div className="alert success"><b>All three worksheets validated:</b><ul>
-      <li>Completed: {parsed.completed.rows.length.toLocaleString()} rows</li>
-      <li>Pending / Under Loading: {parsed.under_loading.rows.length.toLocaleString()} rows</li>
-      <li>Outside Main Gate: {parsed.outside_gate.rows.length.toLocaleString()} rows</li>
-    </ul>Total: {totalRows.toLocaleString()} rows. {allIssues.length?"Validation issues found.":"No row-level validation issues found."}</div>}
-    {allIssues.length>0&&<div className="alert warning"><b>Correct these rows before any upload:</b><ul>{allIssues.slice(0,12).map((x,i)=><li key={i}>{x}</li>)}</ul>{allIssues.length>12&&<p>And {allIssues.length-12} more.</p>}</div>}
-    {error&&<div className="alert error">{error}</div>}{notice&&<div className="alert success">{notice}</div>}
-    <div className="date-tools"><button className="primary" onClick={upload} disabled={!parsed||busy||allIssues.length>0}>{busy?<><RefreshCw size={16}/>Uploading all three…</>:<><UploadCloud size={16}/>Validate &amp; Upload All Three</>}</button></div>
-    <p className="footnote">All three reports are validated before uploading begins. Completed weighments are sent in batches of 500. Pending / Under Loading and Outside Main Gate replace their respective previous snapshots. One confirmation is required before any of the three datasets is changed.</p>
+    <div className="panel-title"><h3><UploadCloud size={18}/> Weighbridge Reports Upload</h3><span className="pill">Administrator &amp; Uploader</span></div>
+    <p className="muted">Select the three individual Excel files below. All three reports are validated first and saved together using one Save button.</p>
+    <div className="grid grid-3">
+      {DATASETS.map(item=><label key={item.key}>{item.label}
+        <input id={"weighbridge-file-"+item.key} type="file" accept=".xlsx,.xls,.xlsm" onChange={e=>chooseFile(item.key,e.target.files?.[0]||null)}/>
+        {files[item.key]&&<span className="muted"><FileSpreadsheet size={15}/> {files[item.key].name}</span>}
+        {parsed[item.key]&&<span className="muted">{parsed[item.key].rows.length.toLocaleString()} rows validated</span>}
+      </label>)}
+    </div>
+    <div className="alert success"><b>Upload status:</b> {selected.length} of 3 files selected; {missing.length?("waiting for "+missing.map(x=>x.label).join(", ")+"."):"all three files selected."} {allParsed?"All three files are parsed. Total "+totalRows.toLocaleString()+" rows.":""}</div>
+    {overLimit.length>0&&<div className="alert warning">{overLimit.map(x=>x.label+" exceeds its supported row limit.").join(" ")}</div>}
+    {allIssues.length>0&&<div className="alert warning"><b>Correct these validation issues before saving:</b><ul>{allIssues.slice(0,12).map((x,i)=><li key={i}>{x}</li>)}</ul>{allIssues.length>12&&<p>And {allIssues.length-12} more.</p>}</div>}
+    {error&&<div className="alert error">{error}</div>}{progress&&<div className="alert">{progress}</div>}{notice&&<div className="alert success">{notice}</div>}
+    <div className="date-tools"><button className="primary" onClick={upload} disabled={!ready}>{saving?<><RefreshCw size={16}/>Saving all three…</>:<><UploadCloud size={16}/>Save All Three Reports</>}</button></div>
+    <p className="footnote">Completed records are saved in batches of 500. Pending / Under Loading and Outside Main Gate replace their respective previous snapshots. One confirmation is shown before saving begins.</p>
   </div>;
 }
