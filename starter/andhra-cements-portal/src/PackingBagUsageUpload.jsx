@@ -90,7 +90,7 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
     const consumption=number("consumption"),damages=number("damages");
     const errors=[];
     if(!map.date) errors.push("Date column not mapped");
-    if(!date||date<"2026-04-01"||date>localIsoToday()) errors.push("Date must be between 01-Apr-2026 and today");
+    if(!date||date<"2026-04-01"||date> "2026-11-18") errors.push("Historical usage uploads are allowed only from 01-Apr-2026 through 18-Nov-2026; system calculation applies from 19-Nov-2026.");
     if(!map.bag) errors.push("Bag Type column not mapped");
     if(!bag) errors.push("Bag type not matched");
     if(!map.consumption) errors.push("Consumption column not mapped");
@@ -133,7 +133,7 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
         <div className="table-scroll preview"><table><thead><tr><th>Excel Row</th><th>Date</th><th>Bag Type</th><th className="num">Consumption NOS</th><th className="num">Damages NOS</th><th>Validation</th></tr></thead><tbody>{mapped.slice(0,100).map(r=><tr key={r.row}><td>{r.row}</td><td>{r.date||"—"}</td><td>{r.bagText||"—"}</td><td className="num">{Number.isFinite(r.consumption)?r.consumption.toLocaleString("en-IN"):"—"}</td><td className="num">{Number.isFinite(r.damages)?r.damages.toLocaleString("en-IN"):"—"}</td><td>{r.errors.length?<span className="validation-error">{r.errors.join("; ")}</span>:<span className="validation-ok">Ready</span>}</td></tr>)}</tbody></table></div>
         {mapped.length>100&&<p className="footnote">Showing first 100 rows. All {mapped.length.toLocaleString("en-IN")} non-empty rows are validated before upload.</p>}
         {invalid>0&&<div className="alert error"><b>Upload is blocked: {invalid.toLocaleString("en-IN")} validation issue(s) found.</b><ul>{Object.entries(errorSummary).map(([label,count])=><li key={label}>{label}: {count}</li>)}{duplicateCount>0&&<li>Duplicate bag type/date rows: {duplicateCount}</li>}</ul>Check the Bag Type spelling and selected columns. Bag names such as “OPC Yellow” and “PPC Laminated Yellow” are now matched without requiring the word “Bags”.</div>}
-        <div className="alert warning">For the historical FY balance through 18-Nov-2026, upload one row for every active bag type for every date from 01-Apr-2026 through 18-Nov-2026. Enter 0 for days with no consumption or damages. Partial historical uploads are saved but will not replace the existing historical baseline. For dates after 18-Nov-2026, each uploaded bag-type/date replaces the calculated values for that date. Existing values for the same bag type and date are replaced, not added. No records are changed until you confirm.</div>
+        <div className="alert warning">For the historical FY balance through 18-Nov-2026, upload one row for every active bag type for every date from 01-Apr-2026 through 18-Nov-2026. Enter 0 for days with no consumption or damages. Partial historical uploads are saved but will not replace the existing historical baseline. From 19-Nov-2026 onward, consumption and damages are calculated automatically from eligible dispatch data. Historical usage uploads after 18-Nov-2026 are blocked and cannot override system calculations. Existing historical values through 18-Nov-2026 remain as recorded. No records are changed until you confirm.</div>
         <button className="primary" type="button" onClick={submit} disabled={busy||!mapped.length||invalid>0}><UploadCloud size={16}/>{busy?"Uploading…":"Confirm and Upload"}</button>
       </div>}
     </div>
