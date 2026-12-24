@@ -859,3 +859,15 @@ A production portal build/deployment and authenticated browser verification are 
 - Database migration: `20261207143000_prioritize_packer3_ppc_before_packer2`, committed on repository main at `e7f2bc2ab5e04a9dbb54bec11711955f229890a6`. The matching migration file is on main; this source-branch note records the production rule.
 
 - TPH precision correction: the stoppage report also returns exact adjusted running minutes internally; the performance report uses those minutes to calculate achieved TPH while continuing to display running hours to 2 decimal places. This prevents display rounding from showing values such as 95.06 or 120.01 when the adjusted target is exactly 95 or 120. Migration: `20261207150000_preserve_adjusted_running_hour_precision.sql`.
+
+
+## 13. Packing Plant wage month gross salary entry
+
+- Wage Month Summary provides an in-portal employee-wise gross salary entry grid for each selected starting wage month.
+- Store one monthly gross salary per employee, keyed by employee and wage month (the wage-month key is the first calendar day of the selected starting month).
+- Employee Code and Name are shown for reference; employee UUID is the database match key. Only active Employee Master records are selectable in the grid.
+- Gross salary is inclusive of Basic, HRA and W.A. components. For this input path, Basic = 90%, HRA = 5%, W.A. = 5%; no separate Other Allowance is added.
+- Regular wage calculation continues to prorate the monthly gross salary by regular duties / 26. Existing attendance, excess-duty OT hours, workbook OT hours, PT, PF and ESI rules remain in force. The OT rate for an entered gross salary is gross salary / 26 / 8.
+- Housekeeping Helpers remain excluded from gross salary entry and retain their separate ₹594 per distinct attendance date rule.
+- Saved salary entries are month-specific. Do not backfill or alter prior wage months automatically. The legacy payroll workbook remains optional for existing OT hours / PT inputs.
+- The migration `20261224170000_add_pp_wage_gross_salary_entries.sql` defines the persistent table and active-user/admin-uploader RLS permissions. Applying this migration is a separate database operation and is not implied by a source commit.
