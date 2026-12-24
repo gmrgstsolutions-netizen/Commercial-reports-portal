@@ -122,3 +122,46 @@ $function$
 
 comment on function private.packing_bag_usage_daily(date,date) is
 'Packing bag usage: uploaded historical actuals through 2026-11-18 inclusive; dispatch-derived system consumption and damages from 2026-11-19 onward. Retains existing FY balance, receipts, stock roll-forward, and OPC White-to-Grey allocation logic.';
+
+
+-- Historical upload protection: insert missing historical rows only; never overwrite
+-- a previously recorded bag-type/date value. Reject all uploads after the cutoff.
+CREATE OR REPLACE FUNCTION public.save_packing_bag_usage_upload(p_entries jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'private', 'pg_temp'
+AS $function$
+declare v_saved integer := 0; v_count integer := 0;
+begin
+  if not private.is_admin() then raise exception 'Only an active administrator can upload consumption and damages'; end if;
+  if jsonb_typeof(p_entries) <> 'array' or jsonb_array_length(p_entries)=0 then
+    raise exception 'Upload must contain at least one data row';
+  end if;
+  if jsonb_array_length(p_entries)>10000 then raise exception 'Maximum 10000 rows per upload'; end if;
+  if exists (
+    select 1 from jsonb_to_recordset(p_entries) as x(bag_type_id uuid, usage_date date, consumption_qty numeric, damages_qty numeric)
+    where bag_type_id is null or usage_date is null or usage_date < date '2026-04-01'
+      or usage_date > date '2026-11-18' or consumption_qty is null or consumption_qty < 0
+      or damages_qty is null or damages_qty < 0
+  ) then raise exception 'Each row requires a valid bag type, date from 01-Apr-2026 through 18-Nov-2026, and non-negative consumption and damages'; end if;
+  select count(*) into v_count
+  from jsonb_to_recordset(p_entries) as x(bag_type_id uuid)
+  left join public.packing_bag_types b on b.id=x.bag_type_id and b.is_active
+  where b.id is null;
+  if v_count>0 then raise exception 'One or more bag types are invalid or inactive'; end if;
+  if exists (
+    select 1 from jsonb_to_recordset(p_entries) as x(bag_type_id uuid, usage_date date)
+    group by bag_type_id,usage_date having count(*)>1
+  ) then raise exception 'Duplicate bag type and date rows found in this workbook. Combine them before upload.'; end if;
+  insert into public.packing_bag_usage_uploads(bag_type_id,usage_date,consumption_qty,damages_qty,remarks,created_by)
+  select x.bag_type_id,x.usage_date,x.consumption_qty,x.damages_qty,nullif(btrim(x.remarks),''),auth.uid()
+  from jsonb_to_recordset(p_entries) as x(bag_type_id uuid,usage_date date,consumption_qty numeric,damages_qty numeric,remarks text)
+  on conflict (bag_type_id,usage_date) do nothing;
+  get diagnostics v_saved=row_count;
+  return jsonb_build_object('saved',v_saved,'submitted',jsonb_array_length(p_entries),'mode','insert_only','skipped',jsonb_array_length(p_entries)-v_saved);
+end; $function$
+
+
+comment on function public.save_packing_bag_usage_upload(jsonb) is
+'Accepts historical packing bag actuals only through 2026-11-18. Inserts missing bag-type/date rows and leaves existing historical records unchanged; rejects post-cutoff uploads.';
