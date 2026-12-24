@@ -117,7 +117,7 @@ SELECT a.bag_type_id,a.usage_date,a.dispatch_consumption,a.dispatch_damages,a.co
 FROM adjusted a
 WHERE a.usage_date BETWEEN p_from AND p_to
 AND (a.dispatch_consumption<>0 OR a.dispatch_damages<>0 OR a.consumption_qty<>0 OR a.damages_qty<>0 OR a.has_upload);
-$function$
+$function$;
 
 
 comment on function private.packing_bag_usage_daily(date,date) is
