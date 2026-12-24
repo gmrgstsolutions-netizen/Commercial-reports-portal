@@ -285,7 +285,7 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
  async function deleteOvertimeEntry(id){if(!admin)return; if(!confirm("Remove this overtime entry?"))return;const {error}=await supabase.from("pp_overtime_entries").delete().eq("id",id);if(error){setNotice("Unable to remove overtime entry: "+error.message);return;}setNotice("Overtime entry removed.");await loadOvertimeEntries();}
    const wagePeriod=(()=>{const [y,m]=wageMonth.split("-").map(Number);if(!y||!m)return {from:"",to:""};return {from:isoLocalDate(new Date(y,m-1,21)),to:isoLocalDate(new Date(y,m,20))};})();
   async function loadWageSalaryEntries(){
-   if(!/^\\d{4}-\\d{2}$/.test(wageMonth))return;
+   if(!wageMonth)return;
    setWageSalaryBusy(true);
    try{const {data,error}=await supabase.from("pp_wage_gross_salaries").select("employee_id,gross_salary").eq("wage_month",wageMonth+"-01");if(error)throw error;const next={};(data||[]).forEach(x=>{next[x.employee_id]=String(x.gross_salary);});setWageSalaryDrafts(next);}
    catch(err){setNotice("Unable to load saved gross salaries: "+err.message);}
