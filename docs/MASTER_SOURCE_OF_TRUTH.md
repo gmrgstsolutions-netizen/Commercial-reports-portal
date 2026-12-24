@@ -198,7 +198,7 @@ Use **Truck Loading Supervisor** (not Truck Loading Operator) as the approved ca
 - Damages: 0.04% of consumption for OPC/PPC standard bags; 0.10% for PPC laminated bags; round to whole NOS with no decimals.
 - Datewise opening balance equals previous day's closing balance.
 - Admin-only receipts.
-- Uploaded consumption and damages data take precedence for every date they cover from 01-Apr-2026 onward. Do not assume uploaded actuals start only from 18-Nov-2026. Use calculation rules only where uploaded actual data does not cover the date, as defined by the approved import logic.
+- Historical uploaded consumption and damages are authoritative and must remain exactly as recorded from 01-Apr-2026 through 18-Nov-2026 inclusive. Do not recalculate, overwrite, or back-adjust those historical figures. From 19-Nov-2026 onward, use system-calculated dispatch consumption and damages; uploaded values must not override the system calculation.
 - Keep receipt, consumption, and damage records auditable; do not overwrite actual uploaded data with recalculated estimates.
 
 ### Known item master entries
@@ -211,6 +211,15 @@ Use the remaining approved PPC and laminated item master mappings already presen
 
 
 - Packing Bags Stock Statement layout refinement: keep every numeric quantity on one line within its own cell (no wrapping into adjacent rows/columns); widen numeric columns as needed while retaining horizontal scrolling. Align the Andhra Cements logo at the left of the portal report heading and embed the same logo at the left of the Excel worksheet heading. Excel quantities must remain unwrapped and right-aligned with shrink-to-fit where needed.
+
+### Packing Bags Stock cutoff and historical protection (24-Dec-2026)
+- Preserve all uploaded historical consumption and damages exactly as recorded for 01-Apr-2026 through 18-Nov-2026 inclusive. Historical uploads are insert-only: a bag-type/date already present is never overwritten; missing historical rows may be added. Uploads dated after 18-Nov-2026 are rejected by the historical upload RPC.
+- From 19-Nov-2026 onward, consumption and damages are calculated from eligible dispatch data by the shared `private.packing_bag_usage_daily(date,date)` ledger. Uploaded usage rows do not override the system calculation after the cutoff.
+- Retain the existing financial-year opening balance, daily receipts, recursive stock roll-forward, and OPC White-to-Grey allocation. Cancelled invoices remain excluded according to the existing dispatch-source logic. Historical figures are not retrospectively adjusted to force opening-to-closing continuity.
+- Database implementation is versioned in `supabase/migrations/20261224120000_enforce_system_packing_bag_calculation_after_20261118.sql`; UI upload cutoff and insert-only messaging are in `starter/andhra-cements-portal/src/PackingBagUsageUpload.jsx`.
+- Production application and authenticated runtime verification must be recorded separately from source commit and build status.
+- Production migration `enforce_system_packing_bag_calculation_after_20261118` was applied on 24-Dec-2026 (Supabase migration version `20261224040655`). Read-only verification confirmed the 18-Nov historical figures remain upload-sourced and the 19-Nov figures are dispatch-sourced. The authenticated upload RPC and live portal UI still require separate runtime verification/deployment.
+
 
 ## 8. Android viewer compatibility requirements
 
@@ -859,3 +868,10 @@ A production portal build/deployment and authenticated browser verification are 
 - Database migration: `20261207143000_prioritize_packer3_ppc_before_packer2`, committed on repository main at `e7f2bc2ab5e04a9dbb54bec11711955f229890a6`. The matching migration file is on main; this source-branch note records the production rule.
 
 - TPH precision correction: the stoppage report also returns exact adjusted running minutes internally; the performance report uses those minutes to calculate achieved TPH while continuing to display running hours to 2 decimal places. This prevents display rounding from showing values such as 95.06 or 120.01 when the adjusted target is exactly 95 or 120. Migration: `20261207150000_preserve_adjusted_running_hour_precision.sql`.
+
+### Packing Bags usage template download (24-Dec-2026)
+- The administrator's Packing Bags Consumption & Damages upload screen includes a **Download Packing Bags Usage Template** action.
+- The generated Excel workbook contains a Daily Usage Entry sheet with the upload-compatible columns (Usage Date, Bag Type, Consumption (NOS), Damages (NOS), Source / Statement Ref, Remarks) and an Instructions sheet listing accepted bag types and the 18-Nov historical cutoff.
+- Template generation is client-side using the existing XLSX dependency; it does not read or modify Production records and does not require a database migration.
+- Source change: commit `1686d825915ab34e2ee3031242b173e76e86e7c8` on `fix/packing-bag-post-cutoff-system-calculation`.
+- This is source-only until the existing draft PR is reviewed/merged and a separately approved, supported Production portal release is performed. No Vercel deployment or staging work is authorized or performed.

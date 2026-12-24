@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import * as XLSX from "xlsx";
-import { FileSpreadsheet, UploadCloud, RefreshCw } from "lucide-react";
+import { FileSpreadsheet, UploadCloud, Download } from "lucide-react";
 
 function isoDate(v) {
   const format=(y,m,d)=>{
@@ -38,6 +38,31 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
   const [rows,setRows]=useState([]),[headers,setHeaders]=useState([]);
   const [map,setMap]=useState({date:"",bag:"",consumption:"",damages:"",remarks:""});
   const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
+  const templateBagTypes=["OPC Yellow","PPC Yellow","PPC Laminated Yellow","OPC White","PPC White","OPC Grey","PPC Grey","PPC Laminated Super"];
+  function downloadUsageTemplate() {
+    const template=XLSX.utils.book_new();
+    const entry=XLSX.utils.aoa_to_sheet([
+      ["Usage Date","Bag Type","Consumption (NOS)","Damages (NOS)","Source / Statement Ref","Remarks"],
+      ["","","","","",""]
+    ]);
+    entry["!cols"]=[{wch:18},{wch:28},{wch:22},{wch:18},{wch:32},{wch:38}];
+    XLSX.utils.book_append_sheet(template,entry,"Daily Usage Entry");
+    const instructions=XLSX.utils.aoa_to_sheet([
+      ["ANDHRA CEMENTS - PACKING BAGS USAGE TEMPLATE"],
+      ["Enter one row per usage date and bag type. Enter quantities as whole bags in NOS."],
+      ["Keep consumption and damages in separate columns. Do not combine them."],
+      ["Preserve original historical figures exactly as recorded; this template is for reconciliation."],
+      ["01-Apr-2026 through 18-Nov-2026: historical uploaded figures remain authoritative."],
+      ["From 19-Nov-2026 onward: enter statement figures for comparison only; Production uses system-calculated dispatch values."],
+      ["Do not use this workbook to request or perform changes to Production records."],
+      [],
+      ["Accepted Bag Types"],
+      ...templateBagTypes.map(x=>[x])
+    ]);
+    instructions["!cols"]=[{wch:115}];
+    XLSX.utils.book_append_sheet(template,instructions,"Instructions");
+    XLSX.writeFile(template,"Andhra_Cements_Packing_Bags_Usage_Template.xlsx");
+  }
   function parseSheet(wb,name) {
     const raw=XLSX.utils.sheet_to_json(wb.Sheets[name],{defval:"",raw:true});
     const source=raw.filter(r=>Object.values(r).some(v=>String(v??"").trim()!==""));
@@ -45,7 +70,7 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
     const find=terms=>sourceCols.find(c=>terms.some(t=>norm(c).includes(t)))||"";
     const dateCol=find(["usagedate","consumptiondate","date","postingdate"]);
     const bagCols=sourceCols.filter(c=>/^bagtype\d*$/.test(norm(c)));
-    let data=source, cols=sourceCols, wide=false;
+    let data=source, cols=sourceCols, wide=false, wideGroupCount=0;
     if(dateCol && bagCols.length>1) {
       wide=true;
       const dateIndex=sourceCols.indexOf(dateCol);
@@ -53,6 +78,7 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
         const i=sourceCols.indexOf(bagCol);
         return {bagCol,consumptionCol:sourceCols[i+1],damagesCol:sourceCols[i+2]};
       });
+      wideGroupCount=groups.length;
       data=[];
       for(const r of source) {
         const dateValue=r[dateCol];
@@ -74,7 +100,7 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
       damages:wide?"Damages":findMapped(["damagesqty","damageqty","damages","damage"]),
       remarks:findMapped(["remarks","narration","description"])
     });
-    setMessage(data.length?data.length.toLocaleString("en-IN")+" date-wise bag records loaded"+(wide?" from "+groups.length+" side-by-side bag-type columns.":" . Check the column mapping and preview before submitting."):"No data rows found in this worksheet.");
+    setMessage(data.length?data.length.toLocaleString("en-IN")+" date-wise bag records loaded"+(wide?" from "+wideGroupCount+" side-by-side bag-type columns.":" . Check the column mapping and preview before submitting."):"No data rows found in this worksheet.");
   }
   async function chooseFile(f) {
     setFile(f);setWorkbook(null);setRows([]);setHeaders([]);setMessage("");setError("");
@@ -90,7 +116,7 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
     const consumption=number("consumption"),damages=number("damages");
     const errors=[];
     if(!map.date) errors.push("Date column not mapped");
-    if(!date||date<"2026-04-01"||date>localIsoToday()) errors.push("Date must be between 01-Apr-2026 and today");
+    if(!date||date<"2026-04-01"||date> "2026-11-18") errors.push("Historical usage uploads are allowed only from 01-Apr-2026 through 18-Nov-2026; system calculation applies from 19-Nov-2026.");
     if(!map.bag) errors.push("Bag Type column not mapped");
     if(!bag) errors.push("Bag type not matched");
     if(!map.consumption) errors.push("Consumption column not mapped");
@@ -110,16 +136,16 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
       const entries=mapped.map(r=>({bag_type_id:r.bag.id,usage_date:r.date,consumption_qty:r.consumption,damages_qty:r.damages,remarks:r.remarks||null}));
       const {data,error:e}=await supabase.rpc("save_packing_bag_usage_upload",{p_entries:entries});
       if(e) throw e;
-      setMessage("Upload successful: "+Number(data?.saved||0).toLocaleString("en-IN")+" date-wise bag records saved. Existing entries for the same bag type and date were replaced.");
+      setMessage("Historical upload complete: "+Number(data?.saved||0).toLocaleString("en-IN")+" new records inserted; "+Number(data?.skipped||0).toLocaleString("en-IN")+" existing bag-type/date records left unchanged.");
       await onUploaded?.();
     } catch(e){setError(e.message||"Upload failed.");}
     finally{setBusy(false);}
   }
   if(!isAdmin) return <section><div className="panel"><h3>Administrator access required</h3><p className="muted">Consumption and damages uploads are restricted to the administrator.</p></div></section>;
   return <section>
-    <div className="section-head"><div><span className="eyebrow">PACKING BAGS · FY 2026–27</span><h1>Upload Consumption &amp; Damages</h1><p className="muted">Upload date-wise quantities for all bag types from 01-Apr-2026 onwards.</p></div></div>
+    <div className="section-head"><div><span className="eyebrow">PACKING BAGS · FY 2026–27</span><h1>Upload Consumption &amp; Damages</h1><p className="muted">Upload historical date-wise quantities for 01-Apr-2026 through 18-Nov-2026 only. From 19-Nov-2026, the system calculates consumption and damages from eligible dispatches.</p></div></div>
     <div className="panel">
-      <div className="dropzone"><FileSpreadsheet size={34}/><h3>Select Excel or CSV workbook</h3><p>Required columns: Date, Bag Type, Consumption (NOS), Damages (NOS). Remarks is optional.</p><input type="file" accept=".xlsx,.xls,.csv" onChange={e=>e.target.files?.[0]&&chooseFile(e.target.files[0])}/></div>
+      <div className="dropzone"><FileSpreadsheet size={34}/><h3>Select Excel or CSV workbook</h3><p>Required columns: Date, Bag Type, Consumption (NOS), Damages (NOS). Remarks is optional.</p><button className="text-btn" type="button" onClick={downloadUsageTemplate}><Download size={16}/> Download Packing Bags Usage Template</button><input type="file" accept=".xlsx,.xls,.csv" onChange={e=>e.target.files?.[0]&&chooseFile(e.target.files[0])}/></div>
       {file&&<p className="fileline"><b>{file.name}</b><button className="text-btn" type="button" onClick={()=>{setFile(null);setWorkbook(null);setRows([]);setHeaders([]);setMessage("");setError("");}}>Clear selected file</button></p>}
       {error&&<div className="alert error">{error}</div>}{message&&<div className="alert success">{message}</div>}
       {workbook&&<div className="mapping-panel">
@@ -133,7 +159,7 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
         <div className="table-scroll preview"><table><thead><tr><th>Excel Row</th><th>Date</th><th>Bag Type</th><th className="num">Consumption NOS</th><th className="num">Damages NOS</th><th>Validation</th></tr></thead><tbody>{mapped.slice(0,100).map(r=><tr key={r.row}><td>{r.row}</td><td>{r.date||"—"}</td><td>{r.bagText||"—"}</td><td className="num">{Number.isFinite(r.consumption)?r.consumption.toLocaleString("en-IN"):"—"}</td><td className="num">{Number.isFinite(r.damages)?r.damages.toLocaleString("en-IN"):"—"}</td><td>{r.errors.length?<span className="validation-error">{r.errors.join("; ")}</span>:<span className="validation-ok">Ready</span>}</td></tr>)}</tbody></table></div>
         {mapped.length>100&&<p className="footnote">Showing first 100 rows. All {mapped.length.toLocaleString("en-IN")} non-empty rows are validated before upload.</p>}
         {invalid>0&&<div className="alert error"><b>Upload is blocked: {invalid.toLocaleString("en-IN")} validation issue(s) found.</b><ul>{Object.entries(errorSummary).map(([label,count])=><li key={label}>{label}: {count}</li>)}{duplicateCount>0&&<li>Duplicate bag type/date rows: {duplicateCount}</li>}</ul>Check the Bag Type spelling and selected columns. Bag names such as “OPC Yellow” and “PPC Laminated Yellow” are now matched without requiring the word “Bags”.</div>}
-        <div className="alert warning">For the historical FY balance through 18-Nov-2026, upload one row for every active bag type for every date from 01-Apr-2026 through 18-Nov-2026. Enter 0 for days with no consumption or damages. Partial historical uploads are saved but will not replace the existing historical baseline. For dates after 18-Nov-2026, each uploaded bag-type/date replaces the calculated values for that date. Existing values for the same bag type and date are replaced, not added. No records are changed until you confirm.</div>
+        <div className="alert warning">For the historical FY balance through 18-Nov-2026, upload one row for every active bag type for every date from 01-Apr-2026 through 18-Nov-2026. Enter 0 for days with no consumption or damages. Historical uploads are insert-only: existing bag-type/date records are never overwritten. Missing rows can be added in separate batches. Rows dated after 18-Nov-2026 are rejected; system calculation applies from 19-Nov-2026. From 19-Nov-2026 onward, consumption and damages are calculated automatically from eligible dispatch data. Historical usage uploads after 18-Nov-2026 are blocked and cannot override system calculations. Existing historical values through 18-Nov-2026 remain as recorded. No records are changed until you confirm.</div>
         <button className="primary" type="button" onClick={submit} disabled={busy||!mapped.length||invalid>0}><UploadCloud size={16}/>{busy?"Uploading…":"Confirm and Upload"}</button>
       </div>}
     </div>

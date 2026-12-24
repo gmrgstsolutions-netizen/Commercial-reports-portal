@@ -7,6 +7,7 @@ on:
       - feature/six-report-upload-on-source-import-2026-12-22
       - feature/admin-six-report-only-upload-selector-2026-12-22
       - fix/scrap-tax-header-alias-2026-12-22
+      - fix/packing-bag-post-cutoff-system-calculation
     paths:
       - "starter/andhra-cements-portal/**"
       - ".github/workflows/source-import-build-check.yml"
