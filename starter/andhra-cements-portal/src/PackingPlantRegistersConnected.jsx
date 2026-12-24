@@ -287,7 +287,7 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
   async function loadWageSalaryEntries(){
    if(!/^\\d{4}-\\d{2}$/.test(wageMonth))return;
    setWageSalaryBusy(true);
-   try{const {data,error}=await supabase.from("pp_wage_gross_salaries").select("employee_id,gross_salary").eq("wage_month",wageMonth);if(error)throw error;const next={};(data||[]).forEach(x=>{next[x.employee_id]=String(x.gross_salary);});setWageSalaryDrafts(next);}
+   try{const {data,error}=await supabase.from("pp_wage_gross_salaries").select("employee_id,gross_salary").eq("wage_month",wageMonth+"-01");if(error)throw error;const next={};(data||[]).forEach(x=>{next[x.employee_id]=String(x.gross_salary);});setWageSalaryDrafts(next);}
    catch(err){setNotice("Unable to load saved gross salaries: "+err.message);}
    finally{setWageSalaryBusy(false);}
   }
@@ -300,7 +300,7 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
    if(invalid){setNotice("Gross salary must be a valid amount greater than zero for an active employee.");return;}
    setWageSalarySaving(true);setNotice("");
    try{
-    const payload=entries.map(([employee_id,v])=>({wage_month:wageMonth,employee_id,gross_salary:Number(v),created_by:session.user.id,updated_at:new Date().toISOString()}));
+    const payload=entries.map(([employee_id,v])=>({wage_month:wageMonth+"-01",employee_id,gross_salary:Number(v),created_by:session.user.id,updated_at:new Date().toISOString()}));
     const {error}=await supabase.from("pp_wage_gross_salaries").upsert(payload,{onConflict:"wage_month,employee_id"});if(error)throw error;
     setNotice("Saved gross salary for "+payload.length+" employees for wage month "+wageMonth+".");
    }catch(err){setNotice("Gross salaries not saved: "+err.message);}
@@ -331,7 +331,7 @@ export default function PackingPlantRegistersConnected({supabase,session,profile
    setWageReportBusy(true);setNotice("");
    try{
     const {data:staff,error:se}=await supabase.from("pp_employees").select("id,employee_code,full_name,staff_category").eq("is_active",true).order("full_name",{ascending:true});if(se)throw se;
-    const {data:salaryRows,error:salaryError}=await supabase.from("pp_wage_gross_salaries").select("employee_id,gross_salary").eq("wage_month",wageMonth);if(salaryError)throw salaryError;
+    const {data:salaryRows,error:salaryError}=await supabase.from("pp_wage_gross_salaries").select("employee_id,gross_salary").eq("wage_month",wageMonth+"-01");if(salaryError)throw salaryError;
     const salaryDrafts={};(salaryRows||[]).forEach(x=>{salaryDrafts[x.employee_id]=String(x.gross_salary);});setWageSalaryDrafts(salaryDrafts);
     const pageSize=1000,att=[];let offset=0;
     while(true){const {data,error}=await supabase.from("pp_attendance").select("id,employee_id,business_date,shift_code,attendance_status,overtime_hours").gte("business_date",wagePeriod.from).lte("business_date",wagePeriod.to).eq("attendance_status","present").order("business_date",{ascending:true}).order("shift_code",{ascending:true}).range(offset,offset+pageSize-1);if(error)throw error;const page=data||[];att.push(...page);if(page.length<pageSize)break;offset+=pageSize;}
