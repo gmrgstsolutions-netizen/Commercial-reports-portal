@@ -198,7 +198,7 @@ Use **Truck Loading Supervisor** (not Truck Loading Operator) as the approved ca
 - Damages: 0.04% of consumption for OPC/PPC standard bags; 0.10% for PPC laminated bags; round to whole NOS with no decimals.
 - Datewise opening balance equals previous day's closing balance.
 - Admin-only receipts.
-- Uploaded consumption and damages data take precedence for every date they cover from 01-Apr-2026 onward. Do not assume uploaded actuals start only from 18-Nov-2026. Use calculation rules only where uploaded actual data does not cover the date, as defined by the approved import logic.
+- Historical uploaded consumption and damages are authoritative and must remain exactly as recorded from 01-Apr-2026 through 18-Nov-2026 inclusive. Do not recalculate, overwrite, or back-adjust those historical figures. From 19-Nov-2026 onward, use system-calculated dispatch consumption and damages; uploaded values must not override the system calculation.
 - Keep receipt, consumption, and damage records auditable; do not overwrite actual uploaded data with recalculated estimates.
 
 ### Known item master entries
@@ -211,6 +211,14 @@ Use the remaining approved PPC and laminated item master mappings already presen
 
 
 - Packing Bags Stock Statement layout refinement: keep every numeric quantity on one line within its own cell (no wrapping into adjacent rows/columns); widen numeric columns as needed while retaining horizontal scrolling. Align the Andhra Cements logo at the left of the portal report heading and embed the same logo at the left of the Excel worksheet heading. Excel quantities must remain unwrapped and right-aligned with shrink-to-fit where needed.
+
+### Packing Bags Stock cutoff and historical protection (24-Dec-2026)
+- Preserve all uploaded historical consumption and damages exactly as recorded for 01-Apr-2026 through 18-Nov-2026 inclusive. Historical uploads are insert-only: a bag-type/date already present is never overwritten; missing historical rows may be added. Uploads dated after 18-Nov-2026 are rejected by the historical upload RPC.
+- From 19-Nov-2026 onward, consumption and damages are calculated from eligible dispatch data by the shared `private.packing_bag_usage_daily(date,date)` ledger. Uploaded usage rows do not override the system calculation after the cutoff.
+- Retain the existing financial-year opening balance, daily receipts, recursive stock roll-forward, and OPC White-to-Grey allocation. Cancelled invoices remain excluded according to the existing dispatch-source logic. Historical figures are not retrospectively adjusted to force opening-to-closing continuity.
+- Database implementation is versioned in `supabase/migrations/20261224120000_enforce_system_packing_bag_calculation_after_20261118.sql`; UI upload cutoff and insert-only messaging are in `starter/andhra-cements-portal/src/PackingBagUsageUpload.jsx`.
+- Production application and authenticated runtime verification must be recorded separately from source commit and build status.
+
 
 ## 8. Android viewer compatibility requirements
 
