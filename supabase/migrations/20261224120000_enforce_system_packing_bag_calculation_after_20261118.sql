@@ -160,7 +160,7 @@ begin
   on conflict (bag_type_id,usage_date) do nothing;
   get diagnostics v_saved=row_count;
   return jsonb_build_object('saved',v_saved,'submitted',jsonb_array_length(p_entries),'mode','insert_only','skipped',jsonb_array_length(p_entries)-v_saved);
-end; $function$
+end; $function$;
 
 
 comment on function public.save_packing_bag_usage_upload(jsonb) is
