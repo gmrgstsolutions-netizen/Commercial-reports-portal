@@ -868,3 +868,10 @@ A production portal build/deployment and authenticated browser verification are 
 - Database migration: `20261207143000_prioritize_packer3_ppc_before_packer2`, committed on repository main at `e7f2bc2ab5e04a9dbb54bec11711955f229890a6`. The matching migration file is on main; this source-branch note records the production rule.
 
 - TPH precision correction: the stoppage report also returns exact adjusted running minutes internally; the performance report uses those minutes to calculate achieved TPH while continuing to display running hours to 2 decimal places. This prevents display rounding from showing values such as 95.06 or 120.01 when the adjusted target is exactly 95 or 120. Migration: `20261207150000_preserve_adjusted_running_hour_precision.sql`.
+
+### Packing Bags usage template download (24-Dec-2026)
+- The administrator's Packing Bags Consumption & Damages upload screen includes a **Download Packing Bags Usage Template** action.
+- The generated Excel workbook contains a Daily Usage Entry sheet with the upload-compatible columns (Usage Date, Bag Type, Consumption (NOS), Damages (NOS), Source / Statement Ref, Remarks) and an Instructions sheet listing accepted bag types and the 18-Nov historical cutoff.
+- Template generation is client-side using the existing XLSX dependency; it does not read or modify Production records and does not require a database migration.
+- Source change: commit `1686d825915ab34e2ee3031242b173e76e86e7c8` on `fix/packing-bag-post-cutoff-system-calculation`.
+- This is source-only until the existing draft PR is reviewed/merged and a separately approved, supported Production portal release is performed. No Vercel deployment or staging work is authorized or performed.
