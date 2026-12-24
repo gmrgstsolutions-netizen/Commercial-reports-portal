@@ -45,7 +45,7 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
     const find=terms=>sourceCols.find(c=>terms.some(t=>norm(c).includes(t)))||"";
     const dateCol=find(["usagedate","consumptiondate","date","postingdate"]);
     const bagCols=sourceCols.filter(c=>/^bagtype\d*$/.test(norm(c)));
-    let data=source, cols=sourceCols, wide=false;
+    let data=source, cols=sourceCols, wide=false, wideGroupCount=0;
     if(dateCol && bagCols.length>1) {
       wide=true;
       const dateIndex=sourceCols.indexOf(dateCol);
@@ -53,6 +53,7 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
         const i=sourceCols.indexOf(bagCol);
         return {bagCol,consumptionCol:sourceCols[i+1],damagesCol:sourceCols[i+2]};
       });
+      wideGroupCount=groups.length;
       data=[];
       for(const r of source) {
         const dateValue=r[dateCol];
@@ -74,7 +75,7 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
       damages:wide?"Damages":findMapped(["damagesqty","damageqty","damages","damage"]),
       remarks:findMapped(["remarks","narration","description"])
     });
-    setMessage(data.length?data.length.toLocaleString("en-IN")+" date-wise bag records loaded"+(wide?" from "+groups.length+" side-by-side bag-type columns.":" . Check the column mapping and preview before submitting."):"No data rows found in this worksheet.");
+    setMessage(data.length?data.length.toLocaleString("en-IN")+" date-wise bag records loaded"+(wide?" from "+wideGroupCount+" side-by-side bag-type columns.":" . Check the column mapping and preview before submitting."):"No data rows found in this worksheet.");
   }
   async function chooseFile(f) {
     setFile(f);setWorkbook(null);setRows([]);setHeaders([]);setMessage("");setError("");
