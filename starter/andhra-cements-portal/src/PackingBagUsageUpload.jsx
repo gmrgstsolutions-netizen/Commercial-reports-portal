@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import * as XLSX from "xlsx";
-import { FileSpreadsheet, UploadCloud, RefreshCw } from "lucide-react";
+import { FileSpreadsheet, UploadCloud, Download } from "lucide-react";
 
 function isoDate(v) {
   const format=(y,m,d)=>{
@@ -38,6 +38,31 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
   const [rows,setRows]=useState([]),[headers,setHeaders]=useState([]);
   const [map,setMap]=useState({date:"",bag:"",consumption:"",damages:"",remarks:""});
   const [busy,setBusy]=useState(false),[message,setMessage]=useState(""),[error,setError]=useState("");
+  const templateBagTypes=["OPC Yellow","PPC Yellow","PPC Laminated Yellow","OPC White","PPC White","OPC Grey","PPC Grey","PPC Laminated Super"];
+  function downloadUsageTemplate() {
+    const template=XLSX.utils.book_new();
+    const entry=XLSX.utils.aoa_to_sheet([
+      ["Usage Date","Bag Type","Consumption (NOS)","Damages (NOS)","Source / Statement Ref","Remarks"],
+      ["","","","","",""]
+    ]);
+    entry["!cols"]=[{wch:18},{wch:28},{wch:22},{wch:18},{wch:32},{wch:38}];
+    XLSX.utils.book_append_sheet(template,entry,"Daily Usage Entry");
+    const instructions=XLSX.utils.aoa_to_sheet([
+      ["ANDHRA CEMENTS - PACKING BAGS USAGE TEMPLATE"],
+      ["Enter one row per usage date and bag type. Enter quantities as whole bags in NOS."],
+      ["Keep consumption and damages in separate columns. Do not combine them."],
+      ["Preserve original historical figures exactly as recorded; this template is for reconciliation."],
+      ["01-Apr-2026 through 18-Nov-2026: historical uploaded figures remain authoritative."],
+      ["From 19-Nov-2026 onward: enter statement figures for comparison only; Production uses system-calculated dispatch values."],
+      ["Do not use this workbook to request or perform changes to Production records."],
+      [],
+      ["Accepted Bag Types"],
+      ...templateBagTypes.map(x=>[x])
+    ]);
+    instructions["!cols"]=[{wch:115}];
+    XLSX.utils.book_append_sheet(template,instructions,"Instructions");
+    XLSX.writeFile(template,"Andhra_Cements_Packing_Bags_Usage_Template.xlsx");
+  }
   function parseSheet(wb,name) {
     const raw=XLSX.utils.sheet_to_json(wb.Sheets[name],{defval:"",raw:true});
     const source=raw.filter(r=>Object.values(r).some(v=>String(v??"").trim()!==""));
@@ -120,7 +145,7 @@ export default function PackingBagUsageUpload({supabase,bagTypes,isAdmin,onUploa
   return <section>
     <div className="section-head"><div><span className="eyebrow">PACKING BAGS · FY 2026–27</span><h1>Upload Consumption &amp; Damages</h1><p className="muted">Upload historical date-wise quantities for 01-Apr-2026 through 18-Nov-2026 only. From 19-Nov-2026, the system calculates consumption and damages from eligible dispatches.</p></div></div>
     <div className="panel">
-      <div className="dropzone"><FileSpreadsheet size={34}/><h3>Select Excel or CSV workbook</h3><p>Required columns: Date, Bag Type, Consumption (NOS), Damages (NOS). Remarks is optional.</p><input type="file" accept=".xlsx,.xls,.csv" onChange={e=>e.target.files?.[0]&&chooseFile(e.target.files[0])}/></div>
+      <div className="dropzone"><FileSpreadsheet size={34}/><h3>Select Excel or CSV workbook</h3><p>Required columns: Date, Bag Type, Consumption (NOS), Damages (NOS). Remarks is optional.</p><button className="text-btn" type="button" onClick={downloadUsageTemplate}><Download size={16}/> Download Packing Bags Usage Template</button><input type="file" accept=".xlsx,.xls,.csv" onChange={e=>e.target.files?.[0]&&chooseFile(e.target.files[0])}/></div>
       {file&&<p className="fileline"><b>{file.name}</b><button className="text-btn" type="button" onClick={()=>{setFile(null);setWorkbook(null);setRows([]);setHeaders([]);setMessage("");setError("");}}>Clear selected file</button></p>}
       {error&&<div className="alert error">{error}</div>}{message&&<div className="alert success">{message}</div>}
       {workbook&&<div className="mapping-panel">
