@@ -218,6 +218,7 @@ Use the remaining approved PPC and laminated item master mappings already presen
 - Retain the existing financial-year opening balance, daily receipts, recursive stock roll-forward, and OPC White-to-Grey allocation. Cancelled invoices remain excluded according to the existing dispatch-source logic. Historical figures are not retrospectively adjusted to force opening-to-closing continuity.
 - Database implementation is versioned in `supabase/migrations/20261224120000_enforce_system_packing_bag_calculation_after_20261118.sql`; UI upload cutoff and insert-only messaging are in `starter/andhra-cements-portal/src/PackingBagUsageUpload.jsx`.
 - Production application and authenticated runtime verification must be recorded separately from source commit and build status.
+- Production migration `enforce_system_packing_bag_calculation_after_20261118` was applied on 24-Dec-2026 (Supabase migration version `20261224040655`). Read-only verification confirmed the 18-Nov historical figures remain upload-sourced and the 19-Nov figures are dispatch-sourced. The authenticated upload RPC and live portal UI still require separate runtime verification/deployment.
 
 
 ## 8. Android viewer compatibility requirements
