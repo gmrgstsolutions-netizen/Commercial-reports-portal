@@ -222,7 +222,7 @@ function App() {
 
   async function loadPackingBagUsageEditor() {
     if (!isAdmin) { setBagUsageError("Only an active administrator can edit consumption and damages."); return; }
-    setBagUsageLoading(true); setBagUsageError(""); setBagUsageNotice("");
+    setBagUsageLoading(true); setBagUsageError("");
     try {
       const {data,error:ledgerError}=await supabase.rpc("get_packing_bag_ledger",{p_from:reportDate,p_to:reportDate});
       if(ledgerError) throw ledgerError;
