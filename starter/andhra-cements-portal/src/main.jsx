@@ -56,6 +56,13 @@ function App() {
   const [receiptDeletingId, setReceiptDeletingId] = useState("");
   const [receiptNotice, setReceiptNotice] = useState("");
   const [receiptError, setReceiptError] = useState("");
+  const [bagUsageEditorOpen, setBagUsageEditorOpen] = useState(false);
+  const [bagUsageRows, setBagUsageRows] = useState([]);
+  const [bagUsageDrafts, setBagUsageDrafts] = useState({});
+  const [bagUsageLoading, setBagUsageLoading] = useState(false);
+  const [bagUsageSaving, setBagUsageSaving] = useState("");
+  const [bagUsageError, setBagUsageError] = useState("");
+  const [bagUsageNotice, setBagUsageNotice] = useState("");
   const [reportDate, setReportDate] = useState(new Date().toLocaleDateString("en-CA"));
   const [busy, setBusy] = useState(false);
   const [file, setFile] = useState(null);
@@ -212,6 +219,50 @@ function App() {
     finally { setBusy(false); }
   }
 
+
+  async function loadPackingBagUsageEditor() {
+    if (!isAdmin) { setBagUsageError("Only an active administrator can edit consumption and damages."); return; }
+    setBagUsageLoading(true); setBagUsageError(""); setBagUsageNotice("");
+    try {
+      const {data,error:ledgerError}=await supabase.rpc("get_packing_bag_ledger",{p_from:reportDate,p_to:reportDate});
+      if(ledgerError) throw ledgerError;
+      const rows=data||[];
+      setBagUsageRows(rows);
+      setBagUsageDrafts(Object.fromEntries(rows.map(row=>[row.bag_type_id,{
+        consumption:String(row.consumption_qty??0),
+        damages:String(row.damages_qty??0)
+      }])));
+      setBagUsageEditorOpen(true);
+    } catch(e) { setBagUsageError(e.message||"Unable to load daily consumption and damages."); }
+    finally { setBagUsageLoading(false); }
+  }
+
+  async function savePackingBagUsageRow(row) {
+    if (!isAdmin || !row?.bag_type_id) return;
+    const draft=bagUsageDrafts[row.bag_type_id]||{};
+    const consumptionText=String(draft.consumption??"").trim();
+    const damagesText=String(draft.damages??"").trim();
+    const consumption=Number(consumptionText), damages=Number(damagesText);
+    if(!consumptionText||!damagesText||!Number.isFinite(consumption)||!Number.isFinite(damages)||consumption<0||damages<0) {
+      setBagUsageError("Enter valid non-negative quantities for both consumption and damages.");
+      return;
+    }
+    setBagUsageSaving(row.bag_type_id); setBagUsageError(""); setBagUsageNotice("");
+    try {
+      const {data,error:saveError}=await supabase.rpc("save_packing_bag_usage_entry",{
+        p_bag_type_id:row.bag_type_id,
+        p_usage_date:reportDate,
+        p_consumption_qty:consumption,
+        p_damages_qty:damages
+      });
+      if(saveError) throw saveError;
+      if(!data?.saved) throw new Error("The selected entry was not saved.");
+      setBagUsageNotice(row.bag_name+" saved for "+reportDate.split("-").reverse().join("-")+". The stock statement has been refreshed.");
+      await loadData();
+      await loadPackingBagUsageEditor();
+    } catch(e) { setBagUsageError(e.message||"Unable to save this daily entry."); }
+    finally { setBagUsageSaving(""); }
+  }
 
   async function savePackingBagReceipt(e) {
     e.preventDefault();
@@ -628,7 +679,7 @@ function App() {
         {canEnterBagReceipts&&<div className="table-scroll"><table><thead><tr><th>Date</th><th>Bag type</th><th>Quantity (NOS)</th><th>Reference</th><th>Remarks</th>{isAdmin&&<th>Actions</th>}</tr></thead><tbody>{receipts.map(r=><tr key={r.id}><td>{r.receipt_date}</td><td>{bagTypes.find(b=>b.id===r.bag_type_id)?.name||"—"}</td><td className="num">{fmt(r.quantity)}</td><td>{r.source_ref||"—"}</td><td>{r.remarks||"—"}</td>{isAdmin&&<td><button className="text-btn" onClick={()=>editPackingBagReceipt(r)}>Edit</button><button className="text-btn" onClick={()=>deletePackingBagReceipt(r)}>Delete</button></td>}</tr>)}{!receipts.length&&<tr><td colSpan={isAdmin?6:5} className="muted">No receipts are recorded.</td></tr>}</tbody></table></div>}</section>
       </section> : mainSection === "Uploads" ? <section><div className="section-head"><div><span className="eyebrow">DISPATCH UPLOAD CENTRE</span><h1>Uploads</h1><p className="muted">Choose the dispatch dataset to upload. Existing validation and duplicate checks remain unchanged.</p></div></div>{isAdmin ? <><label className="workspace-subselect">Select upload<select value="All Six ERP Reports" disabled><option value="All Six ERP Reports">All Six ERP Reports — one upload action</option></select></label><SixReportUpload supabase={supabase} onUploaded={async()=>{await loadDispatch();await loadScrap();setMainSection("Reports");}}/></> : profile?.role==="uploader" ? <SixReportUpload supabase={supabase} allowedKinds={["cement","clinker","under_loading","trade_non_trade"]} showCombined={false} onUploaded={async()=>{await loadDispatch();setMainSection("Reports");}}/> : <><label className="workspace-subselect">Select upload<select value={uploadTab} onChange={e=>setUploadTab(e.target.value)}><option value="Primary Upload">Choose upload type</option><option value="Cement Dispatch">Cement Dispatch</option><option value="Clinker Dispatch">Clinker Dispatch</option></select></label>{uploadTab==="Cement Dispatch"&&<CementDispatchUpload supabase={supabase} onUploaded={loadDispatch}/ >}{uploadTab==="Clinker Dispatch"&&<ClinkerDispatchUpload supabase={supabase} onUploaded={loadDispatch}/>}</>}</section> : <section>
         <div className="section-head"><div><span className="eyebrow">DISPATCH REPORTS · READ-ONLY PREVIEW</span><h1>{dispatchReports.find(x=>x.key===dispatchReportKey)?.label}</h1><p className="muted">Connected to existing authenticated report data. Packing Bags Stock Statement is read-only for Administrator and Uploader.</p></div>
-          <div className="date-tools">{dispatchReportKey==="invoice_wise" ? <><label>From date<input type="date" value={dispatchFromDate} onChange={e=>setDispatchFromDate(e.target.value)}/></label><label>To date<input type="date" value={dispatchToDate} onChange={e=>setDispatchToDate(e.target.value)}/></label></> : <label>{dispatchReportKey==="monthly_yearly"?"Financial year reference date":"Report date"}<input type="date" value={reportDate} onChange={e=>setReportDate(e.target.value)}/></label>}{dispatchReportKey==="packing_bags" ? <button className="secondary" onClick={loadData}><RefreshCw size={16}/>Refresh</button> : <button className="secondary" onClick={loadDispatch}><RefreshCw size={16}/>Refresh</button>}</div></div>
+          <div className="date-tools">{dispatchReportKey==="invoice_wise" ? <><label>From date<input type="date" value={dispatchFromDate} onChange={e=>setDispatchFromDate(e.target.value)}/></label><label>To date<input type="date" value={dispatchToDate} onChange={e=>setDispatchToDate(e.target.value)}/></label></> : <label>{dispatchReportKey==="monthly_yearly"?"Financial year reference date":"Report date"}<input type="date" value={reportDate} onChange={e=>setReportDate(e.target.value)}/></label>}{dispatchReportKey==="packing_bags" ? <button className="secondary" onClick={loadData}><RefreshCw size={16}/>Refresh</button>{isAdmin&&<button className="secondary" onClick={loadPackingBagUsageEditor} disabled={bagUsageLoading}><RefreshCw size={16}/>{bagUsageLoading?"Loading…":"Edit Daily Consumption & Damages"}</button>} : <button className="secondary" onClick={loadDispatch}><RefreshCw size={16}/>Refresh</button>}</div></div>
         <div className="panel"><div className="panel-title"><h3>Select report</h3><span className="pill">{dispatchReportKey==="invoice_wise"?dispatchFromDate+" to "+dispatchToDate:dispatchReportKey==="monthly_yearly"?"FY "+(new Date(reportDate+"T00:00:00").getMonth()>=3?new Date(reportDate+"T00:00:00").getFullYear():new Date(reportDate+"T00:00:00").getFullYear()-1)+"-"+String((new Date(reportDate+"T00:00:00").getMonth()>=3?new Date(reportDate+"T00:00:00").getFullYear()+1:new Date(reportDate+"T00:00:00").getFullYear()) ).slice(-2):reportDate}</span></div>
           <div className="mapping-grid"><label>Report<select value={dispatchReportKey} onChange={e=>setDispatchReportKey(e.target.value)}>{dispatchReports.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label></div>
         </div>
@@ -640,7 +691,7 @@ function App() {
         <div className="alert warning">These connected reports are read-only and use the report-specific layouts from the Android viewer. Invoice-wise results are limited to 1,000 rows; use the date range and filters to narrow the result. Trade / Non-Trade is month-scoped. Financial-year summary requires All dates permission.</div>
       </> }</section>) : reportType === "Weighbridge Reports" ? (mainSection === "Reports" ? <section>
         <div className="section-head"><div><span className="eyebrow">WEIGHBRIDGE REPORTS · READ-ONLY PREVIEW</span><h1>{weighReports.find(x=>x.key===weighReportKey)?.label}</h1><p className="muted">Connected to existing authenticated Supabase report functions. Production data is read only.</p></div>
-          {weighReportKey==="raw_materials" || weighReportKey==="transaction_wise" ? <div className="date-tools"><label>From date<input type="date" value={weighReportKey==="raw_materials"?rawFromDate:weighFromDate} onChange={e=>weighReportKey==="raw_materials"?setRawFromDate(e.target.value):setWeighFromDate(e.target.value)}/></label><label>To date<input type="date" value={weighReportKey==="raw_materials"?rawToDate:weighToDate} onChange={e=>weighReportKey==="raw_materials"?setRawToDate(e.target.value):setWeighToDate(e.target.value)}/></label><button className="secondary" onClick={loadWeighbridge}><RefreshCw size={16}/>Refresh</button></div> : <div className="date-tools"><label>Report date<input type="date" value={reportDate} onChange={e=>setReportDate(e.target.value)}/></label><button className="secondary" onClick={loadWeighbridge}><RefreshCw size={16}/>Refresh</button></div>}</div>
+          {weighReportKey==="raw_materials" || weighReportKey==="transaction_wise" ? <div className="date-tools"><label>From date<input type="date" value={weighReportKey==="raw_materials"?rawFromDate:weighFromDate} onChange={e=>weighReportKey==="raw_materials"?setRawFromDate(e.target.value):setWeighFromDate(e.target.value)}/></label><label>To date<input type="date" value={weighReportKey==="raw_materials"?rawToDate:weighToDate} onChange={e=>weighReportKey==="raw_materials"?setRawToDate(e.target.value):setWeighToDate(e.target.value)}/></label><button className="secondary" onClick={loadWeighbridge}><RefreshCw size={16}/>Refresh</button></div> : <div className="date-tools"><label>Report date<input type="date" value={reportDate} onChange={e=>{setReportDate(e.target.value);setBagUsageEditorOpen(false);}}/></label><button className="secondary" onClick={loadWeighbridge}><RefreshCw size={16}/>Refresh</button></div>}</div>
         <div className="panel"><div className="panel-title"><h3>Select report</h3><span className="pill">{weighReportKey==="raw_materials" ? rawFromDate+" to "+rawToDate : weighReportKey==="transaction_wise" ? weighFromDate+" to "+weighToDate : reportDate}</span></div><div className="mapping-grid"><label>Report<select value={weighReportKey} onChange={e=>setWeighReportKey(e.target.value)}>{weighReports.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label></div></div>
         {weighError && <div className="alert error">{weighError}</div>}
         {weighBusy && <div className="panel"><p>Loading report from Supabase…</p></div>}
@@ -686,6 +737,16 @@ function App() {
         {mainSection==="Reports" && (tab==="Stock Statement" || tab==="Daily Stock Ledger") && <section>
           {tab==="Stock Statement" && <>
           <div className="section-head"><div><span className="eyebrow">PACKING PLANT · FINANCIAL YEAR REPORT</span><h1>Packing Bags Stock Statement</h1><p className="muted">Opening balance, receipts, consumption, damages and closing balance. Actual uploads alone are used through 18-Nov-2026; from 19-Nov-2026, dispatch-derived consumption is used only when no actual upload exists.</p></div><div className="date-tools"><label>Report date<input type="date" value={reportDate} onChange={e=>setReportDate(e.target.value)}/></label><button className="secondary" onClick={loadData}><RefreshCw size={16}/>Refresh</button><button className="secondary" onClick={downloadPackingBagExcel} disabled={!stockRows.length}><Download size={16}/>Download Excel</button><button className="secondary" onClick={sharePackingBagExcel} disabled={!stockRows.length}><Share2 size={16}/>Share Excel</button><button className="secondary" onClick={()=>copyReportPreviewAsImage("packing-bag-report-export")} disabled={!stockRows.length||copyImageBusy}><Share2 size={16}/>{copyImageBusy?"Preparing image…":"Copy report image"}</button></div></div>
+          {isAdmin&&bagUsageEditorOpen&&<div className="panel">
+            <div className="panel-title"><div><h3>Edit Daily Consumption &amp; Damages</h3><p className="muted">Date: {reportDate.split("-").reverse().join("-")} · Quantities in NOS. Each bag type is saved separately.</p></div><button className="secondary" type="button" onClick={()=>setBagUsageEditorOpen(false)}>Close</button></div>
+            <p className="footnote">Existing consumption and damages are prefilled from the daily ledger. Change only the figures you intend to correct; the other bag types and dates remain untouched. Damages stay unchanged unless you edit that field.</p>
+            {bagUsageError&&<div className="alert error">{bagUsageError}</div>}
+            {bagUsageNotice&&<div className="alert success" role="status">{bagUsageNotice}</div>}
+            {bagUsageLoading?<p className="muted">Loading daily entries…</p>:<div className="table-scroll"><table><thead><tr><th>Bag Type</th><th>Source</th><th className="num">Consumption (NOS)</th><th className="num">Damages (NOS)</th><th>Action</th></tr></thead><tbody>
+              {bagUsageRows.map(row=>{const draft=bagUsageDrafts[row.bag_type_id]||{};return <tr key={row.bag_type_id}><td><b>{row.bag_name}</b></td><td>{row.consumption_source||"No entry"}</td><td><input type="number" min="0" step="1" value={draft.consumption??""} onChange={e=>setBagUsageDrafts(v=>({...v,[row.bag_type_id]:{...v[row.bag_type_id],consumption:e.target.value}}))}/></td><td><input type="number" min="0" step="1" value={draft.damages??""} onChange={e=>setBagUsageDrafts(v=>({...v,[row.bag_type_id]:{...v[row.bag_type_id],damages:e.target.value}}))}/></td><td><button className="primary" type="button" onClick={()=>savePackingBagUsageRow(row)} disabled={bagUsageSaving===row.bag_type_id||bagUsageLoading}>{bagUsageSaving===row.bag_type_id?"Saving…":"Save"}</button></td></tr>;})}
+              {!bagUsageRows.length&&<tr><td colSpan={5} className="muted">No bag types are available for this date.</td></tr>}
+            </tbody></table></div>}
+          </div>}
           <div className="stats"><div className="stat"><span>Bag categories</span><b>{stockRows.length}</b></div><div className="stat"><span>Consumption YTD</span><b>{fmt(totals.consumption_ytd)} NOS</b></div><div className="stat"><span>Closing balance</span><b>{totals.closing_balance == null ? "Not Set" : `${fmt(totals.closing_balance)} NOS`}</b></div></div>
           <div id="packing-bag-report-export" className="cr-export"><div className="packing-bag-statement performance-report cr-panel">
             <div className="bag-statement-title">
