@@ -101,22 +101,30 @@ function TransporterDay({data}) {
   return <Panel title="TRANSPORTER - DAY WISE" sub={date(data?.report_date)+" · Qty in MT"}><Title>TRANSPORTER - DAY WISE</Title><div className="cr-apk-date">Date: {date(data?.report_date)} · Qty in MT</div><Table headers={["State","District","Transporter",...products.map(p=>p.product_name||p.product_code),"Total","Clinker"]} firstLeft={3} rows={body} rowClassNames={rowClassNames} totalClassName="cr-transporter-grand-total" totals={["Grand Total","","",...sums.map(fmt),fmt(grandC),fmt(grandK)]}/></Panel>;
 }
 function UnderLoading({data}) {
-  const rows=data?.rows||[],out=[],classes=[];let grand=[0,0,0,0,0,0];
-  const values=r=>[n(r.opc53b),n(r.opc53h),n(r.ppcb),n(r.ppch),n(r.total)||n(r.opc53b)+n(r.opc53h)+n(r.ppcb)+n(r.ppch),n(r.clinker)];
-  const sum=rs=>rs.reduce((a,r)=>a.map((v,i)=>v+values(r)[i]),[0,0,0,0,0,0]);
-  const headers=["STATE","DISTRICT","ORDER NO","CUSTOMER NAME","TRUCK NO","OPC53B","OPC53H","PPCB","PPCH","TOTAL","CLINKER"],states=[...new Set(rows.map(r=>r.state_name||""))];
-  for(const state of states){
-    const sr=rows.filter(r=>(r.state_name||"")===state),districts=[...new Set(sr.map(r=>r.district_name||""))];
-    for(const district of districts){
-      const dr=sr.filter(r=>(r.district_name||"")===district);
-      for(const r of dr){out.push([text(r.state_name),text(r.district_name),text(r.order_no),text(r.customer_name),text(r.truck_no),...values(r).map(fmt)]);classes.push("");}
-      const dt=sum(dr);out.push([<b>{district} Total</b>,"","","","",...dt.map(fmt)]);classes.push("cr-district-total");grand=grand.map((v,i)=>v+dt[i]);
-    }
-    const st=sum(sr);out.push([<b>{state} Total</b>,"","","","",...st.map(fmt)]);classes.push("cr-under-state-total");
-  }
-  return <Panel title="UNDER LOADING TRUCKS DETAILS" sub={date(data?.report_date)}>
-    <Title sub={date(data?.report_date)}>UNDER LOADING TRUCKS DETAILS</Title>
-    <Table headers={headers} firstLeft={5} rows={out} rowClassNames={classes} totals={["Grand Total","","","","",...grand.map(fmt)]} totalClassName="cr-red-total"/>
+  const rows=data?.rows||[];
+  const isClinker=r=>["CLN","CLINKER"].includes(String(r.product_code||"").trim().toUpperCase())||String(r.product_code||"").trim().toUpperCase().startsWith("CLINKER");
+  const regularRows=rows.filter(r=>!isClinker(r));
+  const clinkerRows=rows.filter(isClinker);
+  const tableRows=rs=>rs.map(r=>[
+    text(r.state_name),
+    text(r.district_name),
+    text(r.order_no),
+    text(r.customer_name),
+    text(r.truck_no),
+    text(r.carrier_code),
+    text(r.product_code),
+    fmt(r.qty)
+  ]);
+  const grandQty=rows.reduce((total,r)=>total+n(r.qty),0);
+  const headers=["STATE","DISTRICT","ORDER NO","CUSTOMER NAME","TRUCK NO","TRANSPORTER CODE","PRODUCT CODE","QTY"];
+  return <Panel title="UNDER LOADING DETAILS" sub={date(data?.report_date)}>
+    <Title sub={date(data?.report_date)}>UNDER LOADING DETAILS</Title>
+    <Table headers={headers} firstLeft={7} rows={tableRows(regularRows)}/>
+    {clinkerRows.length>0&&<>
+      <div className="cr-section"><h4>CLINKER UNDER LOADING DETAILS</h4></div>
+      <Table headers={headers} firstLeft={7} rows={tableRows(clinkerRows)} totals={["","","","","","","GRAND TOTAL",fmt(grandQty)]} totalClassName="cr-red-total"/>
+    </>}
+    {clinkerRows.length===0&&<Table headers={headers} firstLeft={7} rows={[]} totals={["","","","","","","GRAND TOTAL",fmt(grandQty)]} totalClassName="cr-red-total"/>}
   </Panel>;
 }
 function ClinkerCustomer({data}) {
