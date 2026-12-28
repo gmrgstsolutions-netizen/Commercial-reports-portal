@@ -181,14 +181,14 @@ export default function Ledgers({supabase,profile}){
   const active=kinds.find(x=>x.key===kind);
   if(profile?.role!=="admin")return <section className="ledger-workspace"><div className="alert warning">Ledger access is restricted to active administrators.</div></section>;
   return <section className="ledger-workspace">
-    <div className="section-head"><div><span className="eyebrow">COMMERCIAL OPERATIONS · READ ONLY</span><h1>Ledgers</h1><p className="muted">Transaction-wise history across report sections. The default range starts at 01-Jan-2000 to cover the full stored history; narrow it when needed.</p></div></div>
+    <div className="section-head"><div><span className="eyebrow">COMMERCIAL OPERATIONS · READ ONLY</span><h1>Ledgers</h1><p className="muted">Transaction-wise history across report sections. The default date range starts at 01-Jan-2000; the earliest stored date has not yet been verified for every source. Narrow the range when needed.</p></div></div>
     <div className="panel">
       <div className="mapping-grid">
         <label>Ledger<select value={kind} onChange={e=>setKind(e.target.value)}>{kinds.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label>
         <label>From date<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
         <label>To date<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label>
       </div>
-      <div className="panel-title"><span className="muted">{active?.source} · {profile?.role||"user"} read access</span><div className="button-row"><button className="primary" onClick={loadLedger} disabled={loading}><RefreshCw size={15}/>{loading?"Loading…":"Load complete history"}</button><button className="secondary" onClick={exportExcel} disabled={!filtered.length||loading}><Download size={15}/>Export Excel</button></div></div>
+      <div className="panel-title"><span className="muted">{active?.source} · {profile?.role||"user"} read access</span><div className="button-row"><button className="primary" onClick={loadLedger} disabled={loading}><RefreshCw size={15}/>{loading?"Loading…":"Load ledger transactions"}</button><button className="secondary" onClick={exportExcel} disabled={!filtered.length||loading}><Download size={15}/>Export Excel</button></div></div>
       <div className="mapping-grid">
         <label>Search transactions<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search any visible field…"/></label>
         <label>Sort by<select value={sort} onChange={e=>setSort(e.target.value)}><option value="">Default order</option>{allColumns.map(c=><option key={c} value={c}>{titleCase(c)}</option>)}</select></label>
