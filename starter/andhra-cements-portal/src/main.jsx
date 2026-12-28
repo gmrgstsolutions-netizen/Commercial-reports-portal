@@ -36,6 +36,7 @@ function App() {
   const [reportType, setReportType] = useState(() => sessionStorage.getItem("ac_report_type") || "");
   const [shiftInchargeName, setShiftInchargeName] = useState(() => sessionStorage.getItem("ac_shift_incharge") || "");
   const [mainSection, setMainSection] = useState("Reports");
+  const [portalFlashRows, setPortalFlashRows] = useState([]);
   const [tab, setTab] = useState("Integrated Reports");
   const [entryTab, setEntryTab] = useState("Dispatch Upload");
   const [uploadTab, setUploadTab] = useState("Primary Upload");
@@ -151,6 +152,30 @@ function App() {
   useEffect(() => {
     if (session?.user && reportType==="Dispatch Reports" && dispatchReportKey!=="packing_bags") loadDispatch();
   }, [session, reportDate, reportType, dispatchReportKey, dispatchFromDate, dispatchToDate]);
+
+  useEffect(() => {
+    if (!session?.user) { setPortalFlashRows([]); return; }
+    let active = true;
+    const loadPortalFlashRows = async () => {
+      try {
+        const { data, error: flashError } = await supabase.rpc("get_app_flash_messages");
+        if (flashError) throw flashError;
+        if (active) setPortalFlashRows(Array.isArray(data) ? data.filter(row => row?.message?.trim()) : []);
+      } catch (e) {
+        if (active) setPortalFlashRows([]);
+      }
+    };
+    loadPortalFlashRows();
+    const timer = window.setInterval(loadPortalFlashRows, 5 * 60 * 1000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [session?.user?.id]);
+
+  const portalFlashGroups = ["automatic", "manual"].map(source => {
+    const rows = portalFlashRows.filter(row => (source === "manual") === (String(row.source).toLowerCase() === "manual"));
+    const sorted = [...rows].sort((a,b) => Number(b.priority || 0) - Number(a.priority || 0));
+    return { source, rows: sorted, message: sorted.map(row => row.message.trim()).join("     ★     "), style: sorted[0]?.style || "info" };
+  }).filter(group => group.message);
+
 
   useEffect(() => {
     if (session?.user && reportType==="Weighbridge Reports" && mainSection==="Reports") loadWeighbridge();
@@ -665,6 +690,7 @@ function App() {
     </aside>
     <main className="main">
       <header className="topbar"><div className="topbar-brand"><img src={`data:image/png;base64,${logoBase64.trim()}`} alt="Andhra Cements logo"/><div><span className="eyebrow">ANDHRA CEMENTS LIMITED · DACHEPALLI</span><h2>Commercial Operations</h2></div></div><div className="user-area"><span>{shiftInchargeName} · {profile?.full_name || profile?.email}</span><button className="icon-btn" title="Sign out" onClick={signOut}><LogOut size={17}/></button></div></header>
+      {portalFlashGroups.map(group => <div key={group.source} className={`portal-flash-ticker ${group.source} ${group.style}`} role="status" aria-label={group.source === "manual" ? "Portal announcements" : "Automatic dispatch achievements"}><span className="portal-flash-label">{group.source === "manual" ? "ANNOUNCEMENT" : "DISPATCH ACHIEVEMENT"}</span><div className="portal-flash-window"><div className="portal-flash-track"><b>{group.message}</b><b aria-hidden="true">{group.message}</b></div></div></div>)}
       
       {mainSection==="APK Flash Messages" && isAdmin ? <ApkFlashMessagesAdmin supabase={supabase}/> : reportType === "Dispatch Reports" ? (mainSection === "Master Data" ? <section><div className="section-head"><div><span className="eyebrow">MASTER DATA</span><h1>Dispatch Master Data</h1><p className="muted">Existing dispatch mappings remain in use. Dispatch master-data maintenance screens are not yet connected to this workspace.</p></div></div></section> : mainSection === "Data Entry" ? <section>
         <div className="section-head"><div><span className="eyebrow">DISPATCH DATA ENTRY</span><h1>Data Entry</h1><p className="muted">Record packing bag receipts here. Dispatch source files continue to be imported from Uploads.</p></div></div>
