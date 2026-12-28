@@ -887,8 +887,9 @@ function ApkFlashMessagesAdmin({supabase}) {
     } catch(e) {setError(e.message||"Unable to delete this announcement.");}
   }
   const colourLabel={info:"Blue",success:"Green",warning:"Yellow",urgent:"Red"};
-  return <section>
+  return <section className="apk-flash-admin">
     <div className="section-head"><div><span className="eyebrow">ADMIN · ANDROID APP</span><h1>APK Flash Messages</h1><p className="muted">Manage the automatic dispatch achievement row and administrator announcements shown in the Android APK.</p></div><div className="date-tools"><button className="secondary" type="button" onClick={loadFlashMessages} disabled={loading}><RefreshCw size={16}/>Refresh</button></div></div>
+    <div className="apk-flash-preview-stack" aria-label="Message visibility preview"><div className="apk-flash-preview automatic"><span>AUTOMATIC ACHIEVEMENT</span><b>Dispatch achievement messages will scroll here</b></div><div className="apk-flash-preview announcement"><span>ADMIN ANNOUNCEMENT</span><b>Published announcements will scroll here</b></div><p className="footnote">Preview of the larger, high-contrast message strips used in the portal and APK.</p></div>
     {error&&<div className="alert error" role="alert">{error}</div>}
     {notice&&<div className="alert success" role="status">{notice}</div>}
     <form className="panel" onSubmit={saveTargets}>
