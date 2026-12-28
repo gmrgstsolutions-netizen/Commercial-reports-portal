@@ -135,7 +135,7 @@ function UnderLoading({data}) {
     {summaryTable(regularRows)}
     <div className="cr-section"><h4>CLINKER UNDER LOADING DETAILS</h4></div>
     <Table headers={headers} firstLeft={7} rows={tableRows(clinkerRows)} totals={["","","","","","","CLINKER TOTAL",fmt(sumQty(clinkerRows))]} totalClassName="cr-red-total"/>
-    {summaryTable(clinkerRows)}
+
   </Panel>;
 }
 function ClinkerCustomer({data}) {
