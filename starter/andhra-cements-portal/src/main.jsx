@@ -1058,13 +1058,13 @@ function PackingBagsDispatchReport({stockRows,totals,bagTypes,reportDate,onDownl
 function ProductWiseDispatchView({data}) {
   const isCurrentSnapshot = Boolean(data?.snapshot_date);
   if (isCurrentSnapshot) {
-    const rows=(data?.products||[]).map(row=>({product_code:String(row.grade_code||"").trim().toUpperCase(),qty:Number(row.under_loading_qty||0),trucks:Number(row.loading_truck_count||0),carriers:row.carrier_codes||""})).sort((a,b)=>a.product_code.localeCompare(b.product_code));
+    const rows=(data?.products||[]).map(row=>({product_code:String(row.product_code||"").trim().toUpperCase(),qty:Number(row.under_loading_qty||0),trucks:Number(row.loading_truck_count||0),carriers:row.carrier_codes||""})).sort((a,b)=>a.product_code.localeCompare(b.product_code));
     const totalQty=rows.reduce((sum,row)=>sum+row.qty,0);
     const totalTrucks=rows.reduce((sum,row)=>sum+row.trucks,0);
     return <div className="panel"><div className="panel-title"><h3>Product-wise Dispatch Summary</h3><span className="pill">{data.snapshot_date} · MT</span></div>
       <p className="muted">Latest uploaded Under-Loading snapshot · {data.snapshot_uploaded_at?new Date(data.snapshot_uploaded_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):"Upload time unavailable"}</p>
       <div className="table-scroll"><table><thead><tr><th>Sl. No.</th><th>Product</th><th className="num">Under Loading (MT)</th><th className="num">Trucks</th><th>Carrier Codes</th></tr></thead><tbody>
-        {rows.map((row,i)=><tr key={row.grade_code}><td>{i+1}</td><td><b>{row.grade_code}</b></td><td className="num">{fmt(row.qty)}</td><td className="num">{row.trucks}</td><td>{row.carriers||"—"}</td></tr>)}
+        {rows.map((row,i)=><tr key={row.product_code}><td>{i+1}</td><td><b>{row.product_code}</b></td><td className="num">{fmt(row.qty)}</td><td className="num">{row.trucks}</td><td>{row.carriers||"—"}</td></tr>)}
         <tr className="total"><td colSpan="2">Grand Total</td><td className="num">{fmt(totalQty)}</td><td className="num">{totalTrucks}</td><td>—</td></tr>
       </tbody></table></div>
       {!rows.length&&<p className="muted">No current Under-Loading snapshot is available for this report date.</p>}
@@ -1079,7 +1079,7 @@ function ProductWiseDispatchView({data}) {
     grouped.set(label,current);
   };
   for (const row of data?.products||[]) {
-    const code=String(row.grade_code||"").trim().toUpperCase();
+    const code=String(row.product_code||"").trim().toUpperCase();
     let label=code||"Unmapped Product";
     if (code==="OPC53B") label="OPC53 Bulk";
     else if (code.includes("OPC")||code==="CEMENT") label="OPC53 Bag";
