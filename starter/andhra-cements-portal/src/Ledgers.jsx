@@ -151,7 +151,7 @@ export default function Ledgers({supabase,profile}){
   useEffect(()=>{setLoaded(false);setRows([]);setSearch("");setPage(1);},[kind]);
   const allColumns=useMemo(()=>{
     const keys=new Set();
-    rows.slice(0,200).forEach(r=>Object.keys(r||{}).forEach(k=>keys.add(k)));
+    rows.forEach(r=>Object.keys(r||{}).forEach(k=>keys.add(k)));
     const preferred=["business_date","dispatch_date","invoice_date","invoicedate","date","receipt_date","report_date","pass_date","weighment_date","created_at","ledger_type"];
     return [...preferred.filter(k=>keys.has(k)),...([...keys].filter(k=>!preferred.includes(k)))];
   },[rows]);
