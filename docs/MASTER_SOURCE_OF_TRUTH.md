@@ -533,13 +533,15 @@ Implementation rules:
 - The selector is populated from active Employee Master records and sorted by employee name.
 - This is a permanent source-code change; no attendance data or database records are modified.
 
-### Under Loading report: latest uploaded file snapshot only (04-Dec-2026)
-- Under Loading is a current snapshot report, not a cumulative historical ledger. Always display today's India-local date (Asia/Kolkata) as the report date; the APK hides the date selector and requests the current date for authorization.
-- The report must read only the latest uploaded Under Loading file. In the current storage model, the newest `report_date` among `private.report_saved_lines` rows where `kind = 'allocated'` identifies that latest file snapshot. Do not union older allocated dates, carry older trucks forward, or apply a latest-record-per-truck rule across historical snapshots.
-- Treat every allocation from an older Under Loading file as already loaded/invoiced and exclude it from the current Under Loading report. Include all lines from the latest file and aggregate their product quantities into the existing truck/order report layout.
-- The backend continues to authorize the current report date with `private.assert_viewer_date_access(p_date)` and requires an active viewer/admin profile. The report date shown is the requested current date; the source snapshot date is selected independently as the maximum allocated `report_date`.
-- Latest live snapshot audit on 04-Dec-2026: 8 allocated source lines, 7 distinct truck identifiers, 8 grouped report rows, and 229.00 MT total (Clinker 35.00, OPC53B 70.00, OPC53H 35.50, PPCB 73.00, PPCH 15.50 MT). Older snapshots are excluded. No source allocation, invoice, upload, or dispatch records were changed.
-- Applied Supabase migration `202612040005_under_loading_latest_file_snapshot_only.sql`. The same SQL is committed under `supabase/migrations/`; source-level aggregation was checked against the live data. Authenticated report response and on-device display still require user verification.
+### Under Loading report: one authoritative current snapshot (28-Dec-2026)
+- Under Loading Details and the product-wise Under Loading summary must read the same authoritative source: `private.dispatch_under_loading_current`. This table is replaced by the latest accepted Under Loading workbook; it is not a cumulative historical ledger.
+- Both report RPCs select the snapshot using the same ordering: `packslip_date DESC, uploaded_at DESC`. Return no detail rows when the requested report date does not equal the selected snapshot date, matching the product-wise summary behavior.
+- Under Loading Details must return the current source rows with State, District, Order No, Customer Name, Truck No, Transporter Code, Product Code and Qty. It must not read stale `private.report_saved_lines` allocations and must not apply a separate Cement Dispatch packslip exclusion. Those behaviors make the details disagree with the current-snapshot product-wise summary.
+- Preserve the existing report permission assertion, date-access assertion, and active-profile role check (viewer, admin or uploader). Do not modify or backfill source records.
+- Reconciliation acceptance: for every product in the selected snapshot, detail-row quantity must equal the product-wise summary quantity, and distinct truck numbers in the detail rows must equal the summary truck count. The grand total quantity and distinct truck count must also reconcile. Clinker remains displayed after cement in the detail layout.
+- Read-only source validation is provided in `docs/under-loading-current-snapshot-validation.sql`.
+- The 28-Dec-2026 live source audit reconciled to 31 source rows, 29 distinct trucks and 908.00 MT (cement 557.00 MT; clinker 351.00 MT). The old detail allocation source returned 240.00 MT before the obsolete invoice filter and only 147.00 MT after it. No source data was modified during the audit.
+- Migration `202612280001_under_loading_current_snapshot_details.sql` changes only the report RPC definition. It must be applied to the intended Production Supabase project separately, after PR review/approval; committing or merging the migration does not apply it.
 
 
 
