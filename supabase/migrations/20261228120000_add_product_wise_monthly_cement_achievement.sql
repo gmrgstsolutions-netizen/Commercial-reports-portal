@@ -143,7 +143,10 @@ begin
     v_count := v_count + 1;
   end loop;
 
-  if v_count <> 6 then
+  if v_count <> 6 or (
+    select count(distinct upper(btrim(value->>'product_code')))
+    from jsonb_array_elements(p_targets)
+  ) <> 6 then
     raise exception 'Provide exactly one target for each of the six cement products';
   end if;
 end
