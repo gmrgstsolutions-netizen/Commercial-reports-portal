@@ -157,13 +157,23 @@ function App() {
     if (!session?.user) { setPortalFlashRows([]); return; }
     let active = true;
     const loadPortalFlashRows = async () => {
+      const fmtQty = value => Number(value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      let activeMessages = [];
+      let monthlyMessages = [];
+      // Load the two feeds independently: a failure in announcements must not
+      // suppress the monthly cement achievement banner (or vice versa).
       try {
         const { data, error: flashError } = await supabase.rpc("get_app_flash_messages");
         if (flashError) throw flashError;
-        const { data: monthlyData } = await supabase.rpc("get_cement_monthly_achievement").catch(() => ({data:null}));
-        
-        const fmtQty = value => Number(value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        const monthlyMessages = (monthlyData?.grades || [])
+        activeMessages = (Array.isArray(data) ? data : [])
+          .filter(row => row?.message?.trim() && !String(row.id || "").startsWith("auto-clinker-"));
+      } catch (e) {
+        console.warn("Portal announcements could not be loaded:", e);
+      }
+      try {
+        const { data: monthlyData, error: monthlyError } = await supabase.rpc("get_cement_monthly_achievement");
+        if (monthlyError) throw monthlyError;
+        monthlyMessages = (monthlyData?.grades || [])
           .filter(row => Number(row.target_qty || 0) > 0 || Number(row.achieved_qty || 0) > 0)
           .map(row => ({
             id: "auto-monthly-" + row.grade_code,
@@ -174,12 +184,10 @@ function App() {
               ? `${row.grade_code} MTD: ${fmtQty(row.achieved_qty)} / ${fmtQty(row.target_qty)} MT — ${Number(row.achieved_percent || 0).toFixed(2)}% achieved — Balance ${fmtQty(row.remaining_qty)} MT — Required avg ${row.remaining_avg_per_day == null ? "—" : fmtQty(row.remaining_avg_per_day) + " MT/day"} (${monthlyData.remaining_calendar_days} calendar days left)`
               : `${row.grade_code} MTD: ${fmtQty(row.achieved_qty)} MT — monthly target not set`
           }));
-        const activeMessages = (Array.isArray(data) ? data : [])
-          .filter(row => row?.message?.trim() && !String(row.id || "").startsWith("auto-clinker-"));
-        if (active) setPortalFlashRows([...activeMessages, ...monthlyMessages]);
       } catch (e) {
-        if (active) setPortalFlashRows([]);
+        console.warn("Monthly cement achievement could not be loaded:", e);
       }
+      if (active) setPortalFlashRows([...activeMessages, ...monthlyMessages]);
     };
     loadPortalFlashRows();
     const timer = window.setInterval(loadPortalFlashRows, 5 * 60 * 1000);
@@ -191,6 +199,13 @@ function App() {
     const sorted = [...rows].sort((a,b) => Number(b.priority || 0) - Number(a.priority || 0));
     return { source, rows: sorted, message: sorted.map(row => row.message.trim()).join("     ★     "), style: sorted[0]?.style || "info" };
   }).filter(group => group.message);
+  // Keep the banner visible even when there are temporarily no active messages.
+  if (!portalFlashGroups.length) portalFlashGroups.push({
+    source: "automatic",
+    rows: [],
+    message: "ANDHRA CEMENTS LIMITED  •  DACHEPALLI  •  COMMERCIAL OPERATIONS",
+    style: "info"
+  });
 
 
   useEffect(() => {
