@@ -71,7 +71,20 @@ const fmt=v=>{
   return String(v);
 };
 
-export default function Ledgers({supabase,profile}){
+function makeDemoRows(kind){
+  const rows=[];
+  for(let i=0;i<65;i++){
+    const id=i+1, date="2026-12-"+String((i%28)+1).padStart(2,"0");
+    if(kind==="dispatch") rows.push({id,dispatch_date:date,invoice_no:"DEMO-DSP-"+id,customer:["Sri Balaji Traders","Deccan Cement Agency","KVR Infra"][i%3],product_code:["OPC53B","PPCB","PPCL"][i%3],sales_type:i%2?"Trade":"Non Trade",vehicle_no:"AP07"+(1000+i),transporter:"Demo Logistics",quantity_mt:18+(i%17)*1.25});
+    else if(kind==="weighbridge") rows.push({id,business_date:date,pass_no:"DEMO-WB-"+id,vehicle_no:"AP07"+(2000+i),material:["Cement","Clinker","Raw Material"][i%3],first_weight_mt:28+(i%8),second_weight_mt:12+(i%5),net_weight_mt:16+(i%9),status:i%4?"Completed":"Pending"});
+    else if(kind==="scrap") rows.push({id,invoice_date:date,invoice_no:"DEMO-SCR-"+id,customer:"Demo Recyclers",item_code:"SCRAP-IRON",vehicle_no:"AP07"+(3000+i),quantity_mt:0.5+(i%10)*0.35,amount_inr:12500+(i%13)*1750});
+    else if(kind==="packing_plant") rows.push({id,business_date:date,ledger_type:["Shift","Running Interval","Stoppage","Daily Stoppage Reason","Grade-wise Production"][i%5],shift:["A","B","C"][i%3],line:["P1","P2","P3","Bulk"][i%4],duration_minutes:15+(i%8)*5,reason:"Sample operating entry",production_mt:120+(i%11)*7});
+    else rows.push({id,business_date:date,bag_type:["OPC Yellow","PPC Yellow","PPC Laminated Yellow"][i%3],transaction_type:["Opening","Receipt","Consumption","Damage"][i%4],reference:"DEMO-BAG-"+id,received_nos:i%4===1?500:0,consumed_nos:i%4===2?320:0,damaged_nos:i%4===3?2:0,closing_balance_nos:12000-i*37});
+  }
+  return rows;
+}
+
+export default function Ledgers({supabase,profile,demoMode=false}){
   const [kind,setKind]=useState("dispatch");
   const [from,setFrom]=useState(FIRST_DATE);
   const [to,setTo]=useState(TODAY());
@@ -95,12 +108,16 @@ export default function Ledgers({supabase,profile}){
 
   async function loadLedger(){
     if(profile?.role!=="admin"){setError("Ledger access is restricted to active administrators.");return;}
-    if(!supabase)return;
+    if(!demoMode&&!supabase)return;
     if(from&&to&&from>to){setError("From date must be on or before To date.");return;}
     setLoading(true);setError("");setWarnings([]);setRows([]);setPage(1);
     try{
       let result=[],notes=[];
-      if(kind==="dispatch"){
+      if(demoMode){
+        const dateField=kind==="dispatch"?"dispatch_date":kind==="scrap"?"invoice_date":"business_date";
+        result=makeDemoRows(kind).filter(row=>(!from||row[dateField]>=from)&&(!to||row[dateField]<=to));
+        notes.push("Demonstration records only. These sample rows are synthetic and are not connected to company databases.");
+      }else if(kind==="dispatch"){
         const out=await collectCappedRpc(supabase,"get_invoice_wise_report_v2",from||FIRST_DATE,to||TODAY(),(a,b)=>({
           p_months:[],p_date_from:a,p_date_to:b,p_invno:"",p_dispatchdate:"",p_customer:"",
           p_warehouse:"",p_itemcode:"",p_saleschannel:"",p_oano:"",p_packslipno:"",
@@ -181,7 +198,7 @@ export default function Ledgers({supabase,profile}){
   const active=kinds.find(x=>x.key===kind);
   if(profile?.role!=="admin")return <section className="ledger-workspace"><div className="alert warning">Ledger access is restricted to active administrators.</div></section>;
   return <section className="ledger-workspace">
-    <div className="section-head"><div><span className="eyebrow">COMMERCIAL OPERATIONS · READ ONLY</span><h1>Ledgers</h1><p className="muted">Transaction-wise history across report sections. The default date range starts at 01-Jan-2000; the earliest stored date has not yet been verified for every source. Narrow the range when needed.</p></div></div>
+    <div className="section-head"><div><span className="eyebrow">COMMERCIAL OPERATIONS · READ ONLY</span><h1>Ledgers</h1><p className="muted">Transaction-wise history across report sections. The default date range starts at 01-Jan-2000; the earliest stored date has not yet been verified for every source. Narrow the range when needed.</p>{demoMode&&<div className="alert warning">PREVIEW DEMO MODE · SYNTHETIC SAMPLE DATA ONLY · NO LIVE DATABASE CONNECTION</div>}</div></div>
     <div className="panel">
       <div className="mapping-grid">
         <label>Ledger<select value={kind} onChange={e=>setKind(e.target.value)}>{kinds.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label>
