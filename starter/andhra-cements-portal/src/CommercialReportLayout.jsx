@@ -119,15 +119,19 @@ function UnderLoading({data}) {
     const totals=new Map();
     for(const r of rs){
       const code=String(r.product_code||"").trim()||"Not Available";
-      totals.set(code,(totals.get(code)||0)+n(r.qty));
+      if(!totals.has(code))totals.set(code,{qty:0,trucks:new Set()});
+      const item=totals.get(code);item.qty+=n(r.qty);
+      const truck=String(r.truck_no||"").trim().toUpperCase();
+      if(truck)item.trucks.add(truck);
     }
-    return [...totals.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([code,qty])=>[code,fmt(qty)]);
+    return [...totals.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([code,v])=>[code,v.trucks.size,fmt(v.qty)]);
   };
+  const summaryTotals=rs=>[...new Set(rs.map(r=>String(r.truck_no||"").trim().toUpperCase()).filter(Boolean))].length;
   const sumQty=rs=>rs.reduce((total,r)=>total+n(r.qty),0);
   const headers=["STATE","DISTRICT","ORDER NO","CUSTOMER NAME","TRUCK NO","TRANSPORTER CODE","PRODUCT CODE","QTY"];
   const summaryTable=rs=><div className="cr-section">
     <h4>PRODUCT CODE-WISE SUMMARY</h4>
-    <Table headers={["PRODUCT CODE","TOTAL QTY"]} rows={productSummary(rs)} numericColumns={[1]} totals={["GRAND TOTAL",fmt(sumQty(rs))]} totalClassName="cr-red-total"/>
+    <Table headers={["PRODUCT TYPE","NO. OF TRUCKS","QUANTITY"]} rows={productSummary(rs)} numericColumns={[1,2]} totals={["GRAND TOTAL",summaryTotals(rs),fmt(sumQty(rs))]} totalClassName="cr-red-total"/>
   </div>;
   return <Panel title="UNDER LOADING DETAILS" sub={date(data?.report_date)}>
     <Title sub={date(data?.report_date)}>UNDER LOADING DETAILS</Title>
