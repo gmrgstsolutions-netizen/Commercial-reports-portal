@@ -1,0 +1,190 @@
+import React,{useEffect,useMemo,useState} from "react";
+import * as XLSX from "xlsx";
+import {Download,RefreshCw} from "lucide-react";
+
+const TODAY=()=>new Date().toLocaleDateString("en-CA");
+const FIRST_DATE="2000-01-01";
+const PAGE_SIZE=50;
+const RPC_PAGE_SIZE=1000;
+
+const asRows=value=>{
+  if(Array.isArray(value))return value;
+  if(Array.isArray(value?.rows))return value.rows;
+  if(Array.isArray(value?.data))return value.data;
+  if(Array.isArray(value?.records))return value.records;
+  return [];
+};
+const dateMid=(a,b)=>{
+  const x=new Date(a+"T00:00:00Z").getTime(),y=new Date(b+"T00:00:00Z").getTime();
+  return new Date(Math.floor((x+y)/2)).toISOString().slice(0,10);
+};
+const nextDate=d=>new Date(new Date(d+"T00:00:00Z").getTime()+86400000).toISOString().slice(0,10);
+
+async function collectCappedRpc(supabase,rpc,from,to,makeArgs,cap){
+  const warnings=[];
+  async function part(a,b,depth=0){
+    const {data,error}=await supabase.rpc(rpc,makeArgs(a,b));
+    if(error)throw error;
+    const rows=asRows(data);
+    if(rows.length<cap)return rows;
+    if(a===b||depth>=18){
+      warnings.push(rpc+" returned "+rows.length+" rows for "+a+" to "+b+"; the server limit may have truncated this day.");
+      return rows;
+    }
+    const mid=dateMid(a,b);
+    const [left,right]=await Promise.all([part(a,mid,depth+1),part(nextDate(mid),b,depth+1)]);
+    return [...left,...right];
+  }
+  return {rows:await part(from,to),warnings};
+}
+
+async function collectDateBatches(supabase,rpc,from,to,days,args){
+  const rows=[];
+  let start=from;
+  while(start<=to){
+    const proposed=new Date(new Date(start+"T00:00:00Z").getTime()+(days-1)*86400000).toISOString().slice(0,10);
+    const end=proposed<to?proposed:to;
+    const {data,error}=await supabase.rpc(rpc,args(start,end));
+    if(error)throw error;
+    rows.push(...asRows(data));
+    start=nextDate(end);
+  }
+  return rows;
+}
+
+async function collectPagedRpc(supabase,rpc,from,to){
+  const rows=[];
+  let offset=0,total=null;
+  while(offset<1000000){
+    const {data,error}=await supabase.rpc(rpc,{
+      p_date_from:from,p_date_to:to,p_limit:RPC_PAGE_SIZE,p_offset:offset
+    });
+    if(error)throw error;
+    const batch=asRows(data);
+    total=Number(data?.total_count??total??batch.length);
+    rows.push(...batch);
+    offset+=batch.length;
+    if(batch.length<RPC_PAGE_SIZE||offset>=total)return {rows,totalCount:total};
+    if(batch.length===0)break;
+  }
+  throw new Error("Packing Plant ledger exceeded the safe one-million-row retrieval ceiling. Narrow the date range.");
+}
+
+const titleCase=s=>String(s).replace(/_/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+const fmt=v=>{
+  if(v==null||v==="")return "—";
+  if(typeof v==="object")return JSON.stringify(v);
+  return String(v);
+};
+const stableKey=row=>String(row?.id??row?.line_key??row?.invoice_no??row?.pass_no??JSON.stringify(row));
+
+export default function Ledgers({supabase,profile}){
+  const [kind,setKind]=useState("dispatch");
+  const [from,setFrom]=useState(FIRST_DATE);
+  const [to,setTo]=useState(TODAY());
+  const [rows,setRows]=useState([]);
+  const [loading,setLoading]=useState(false);
+  const [error,setError]=useState("");
+  const [warnings,setWarnings]=useState([]);
+  const [search,setSearch]=useState("");
+  const [sort,setSort]=useState("");
+  const [direction,setDirection]=useState("desc");
+  const [page,setPage]=useState(1);
+  const [loaded,setLoaded]=useState(false);
+
+  const kinds=[
+    {key:"dispatch",label:"Dispatch",source:"Invoice-wise dispatch transactions"},
+    {key:"weighbridge",label:"Weighbridge",source:"Completed / pending / outside-gate weighment transactions"},
+    {key:"scrap",label:"Scrap",source:"Scrap sales invoice transactions"},
+    {key:"packing_plant",label:"Packing Plant",source:"Shifts, running intervals, stoppages and production"},
+    {key:"packing_bags",label:"Packing Bags",source:"Daily stock movement ledger"}
+  ];
+
+  async function loadLedger(){
+    if(profile?.role!=="admin"){setError("Ledger access is restricted to active administrators.");return;}
+    if(!supabase){setError("The Production database connection is unavailable.");return;}
+    if(!from||!to||from>to){setError("Select a valid From and To date range.");return;}
+    setLoading(true);setError("");setWarnings([]);setRows([]);setPage(1);setLoaded(false);
+    try{
+      let result=[],notes=[];
+      if(kind==="dispatch"){
+        const out=await collectCappedRpc(supabase,"get_admin_dispatch_ledger",from,to,
+          (a,b)=>({p_date_from:a,p_date_to:b,p_limit:1000}),1000);
+        result=out.rows;notes=out.warnings;
+      }else if(kind==="weighbridge"){
+        result=await collectDateBatches(supabase,"get_admin_weighbridge_ledger",from,to,90,
+          (a,b)=>({p_date_from:a,p_date_to:b}));
+      }else if(kind==="scrap"){
+        const out=await collectCappedRpc(supabase,"get_admin_scrap_ledger",from,to,
+          (a,b)=>({p_date_from:a,p_date_to:b,p_limit:500}),500);
+        result=out.rows;notes=out.warnings;
+      }else if(kind==="packing_bags"){
+        result=await collectDateBatches(supabase,"get_admin_packing_bags_ledger",from,to,365,
+          (a,b)=>({p_date_from:a,p_date_to:b}));
+      }else if(kind==="packing_plant"){
+        const out=await collectPagedRpc(supabase,"get_admin_packing_plant_ledger",from,to);
+        result=out.rows;
+      }
+      setRows(result);setWarnings(notes);setLoaded(true);
+    }catch(e){
+      setError(e?.message||"Unable to load ledger transactions.");
+      setLoaded(true);
+    }finally{setLoading(false);}
+  }
+
+  useEffect(()=>{setLoaded(false);setRows([]);setSearch("");setPage(1);setError("");setWarnings([]);},[kind]);
+  const allColumns=useMemo(()=>{
+    const keys=new Set();
+    rows.forEach(r=>Object.keys(r||{}).forEach(k=>keys.add(k)));
+    const preferred=["business_date","dispatch_date","invoice_date","invoicedate","date","receipt_date","report_date","pass_date","weighment_date","created_at","ledger_type"];
+    return [...preferred.filter(k=>keys.has(k)),...([...keys].filter(k=>!preferred.includes(k)))];
+  },[rows]);
+  const filtered=useMemo(()=>{
+    const q=search.trim().toLowerCase();
+    let list=rows.filter(r=>!q||Object.values(r||{}).some(v=>fmt(v).toLowerCase().includes(q)));
+    if(sort)list=[...list].sort((a,b)=>{
+      const av=a?.[sort],bv=b?.[sort];
+      const an=Number(av),bn=Number(bv);
+      const cmp=av==null?-1:bv==null?1:Number.isFinite(an)&&Number.isFinite(bn)?an-bn:String(av).localeCompare(String(bv),undefined,{numeric:true,sensitivity:"base"});
+      return direction==="asc"?cmp:-cmp;
+    });
+    return list;
+  },[rows,search,sort,direction]);
+  const pageCount=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));
+  const visible=filtered.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE);
+  useEffect(()=>setPage(1),[search,sort,direction]);
+
+  function exportExcel(){
+    if(!filtered.length)return;
+    const ws=XLSX.utils.json_to_sheet(filtered);
+    const wb=XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb,ws,"Ledger");
+    XLSX.writeFile(wb,"Andhra_Cements_"+kind+"_ledger_"+from+"_to_"+to+".xlsx");
+  }
+
+  const active=kinds.find(x=>x.key===kind);
+  if(profile?.role!=="admin")return <section className="ledger-workspace"><div className="alert warning">Ledger access is restricted to active administrators.</div></section>;
+  return <section className="ledger-workspace">
+    <div className="section-head"><div><span className="eyebrow">COMMERCIAL OPERATIONS · READ ONLY</span><h1>Ledgers</h1><p className="muted">Transaction-wise history across report sections. The default date range starts at 01-Jan-2000; the earliest stored date has not yet been verified for every source.</p></div></div>
+    <div className="panel">
+      <div className="mapping-grid">
+        <label>Ledger<select value={kind} onChange={e=>setKind(e.target.value)}>{kinds.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label>
+        <label>From date<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
+        <label>To date<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label>
+      </div>
+      <div className="panel-title"><span className="muted">{active?.source} · Admin read access</span><div className="button-row"><button className="primary" onClick={loadLedger} disabled={loading}><RefreshCw size={15}/>{loading?"Loading…":"Load ledger transactions"}</button><button className="secondary" onClick={exportExcel} disabled={!filtered.length||loading}><Download size={15}/>Export Excel</button></div></div>
+      <div className="mapping-grid">
+        <label>Search transactions<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search any visible field…"/></label>
+        <label>Sort by<select value={sort} onChange={e=>setSort(e.target.value)}><option value="">Default order</option>{allColumns.map(c=><option key={c} value={c}>{titleCase(c)}</option>)}</select></label>
+        <label>Direction<select value={direction} onChange={e=>setDirection(e.target.value)}><option value="desc">Descending</option><option value="asc">Ascending</option></select></label>
+      </div>
+      {error&&<div className="alert error">{error}</div>}
+      {warnings.map((w,i)=><div className="alert warning" key={i}>{w}</div>)}
+      {loading&&<p className="muted">Reading historical transactions. Large ledgers may take a little time…</p>}
+      {!loading&&loaded&&<div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> transactions displayed <span>·</span> {rows.length.toLocaleString("en-IN")} loaded from source</div>}
+      {!loading&&loaded&&visible.length>0&&<div className="table-scroll ledger-table"><table><thead><tr>{allColumns.map(c=><th key={c} onClick={()=>{setSort(c);setDirection(v=>sort===c&&v==="asc"?"desc":"asc");}}>{titleCase(c)}{sort===c?(direction==="asc"?" ↑":" ↓"):""}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={stableKey(r)+"-"+i}>{allColumns.map(c=><td key={c}>{fmt(r?.[c])}</td>)}</tr>)}</tbody></table></div>}
+      {!loading&&loaded&&!visible.length&&<p className="muted">No transactions found for the selected ledger and date range.</p>}
+      {!loading&&loaded&&visible.length>0&&<div className="ledger-pagination"><button className="secondary" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page} of {pageCount}</span><button className="secondary" disabled={page>=pageCount} onClick={()=>setPage(p=>p+1)}>Next</button></div>}
+    </div>
+  </section>;
+}
