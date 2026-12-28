@@ -161,18 +161,18 @@ function App() {
         const { data, error: flashError } = await supabase.rpc("get_app_flash_messages");
         if (flashError) throw flashError;
         const { data: monthlyData } = await supabase.rpc("get_cement_monthly_achievement").catch(() => ({data:null}));
-        if (monthlyError) throw monthlyError;
+        
         const fmtQty = value => Number(value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        const monthlyMessages = (monthlyData?.products || [])
+        const monthlyMessages = (monthlyData?.grades || [])
           .filter(row => Number(row.target_qty || 0) > 0 || Number(row.achieved_qty || 0) > 0)
           .map(row => ({
-            id: "auto-monthly-" + row.product_code,
+            id: "auto-monthly-" + row.grade_code,
             source: "automatic",
             priority: 120,
             style: Number(row.achieved_percent || 0) >= 100 ? "success" : Number(row.target_qty || 0) > 0 ? "warning" : "info",
             message: Number(row.target_qty || 0) > 0
-              ? `${row.product_code} MTD: ${fmtQty(row.achieved_qty)} / ${fmtQty(row.target_qty)} MT — ${Number(row.achieved_percent || 0).toFixed(2)}% achieved — Balance ${fmtQty(row.remaining_qty)} MT — Required avg ${row.remaining_avg_per_day == null ? "—" : fmtQty(row.remaining_avg_per_day) + " MT/day"} (${monthlyData.remaining_calendar_days} calendar days left)`
-              : `${row.product_code} MTD: ${fmtQty(row.achieved_qty)} MT — monthly target not set`
+              ? `${row.grade_code} MTD: ${fmtQty(row.achieved_qty)} / ${fmtQty(row.target_qty)} MT — ${Number(row.achieved_percent || 0).toFixed(2)}% achieved — Balance ${fmtQty(row.remaining_qty)} MT — Required avg ${row.remaining_avg_per_day == null ? "—" : fmtQty(row.remaining_avg_per_day) + " MT/day"} (${monthlyData.remaining_calendar_days} calendar days left)`
+              : `${row.grade_code} MTD: ${fmtQty(row.achieved_qty)} MT — monthly target not set`
           }));
         const activeMessages = (Array.isArray(data) ? data : [])
           .filter(row => row?.message?.trim() && !String(row.id || "").startsWith("auto-clinker-"));
@@ -875,16 +875,16 @@ function ApkFlashMessagesAdmin({supabase}) {
       const {data,error:loadError}=await supabase.rpc("get_cement_monthly_achievement",{p_month_start:monthlyMonth+"-01"});
       if(loadError)throw loadError;
       setMonthlyProgress(data||null);
-      setMonthlyRows(Array.isArray(data?.products)?data.products:[]);
-    } catch(e) {setError(e.message||"Unable to load product-wise monthly targets.");}
+      setMonthlyRows(Array.isArray(data?.grades)?data.grades:[]);
+    } catch(e) {setError(e.message||"Unable to load OPC/PPC monthly targets.");}
   }
   useEffect(()=>{loadMonthlyTargets();},[supabase,monthlyMonth]);
 
   async function saveMonthlyTargets(e) {
     e.preventDefault();
-    const targets=monthlyRows.map(row=>({product_code:row.product_code,target_qty:Number(row.target_qty||0)}));
-    if(targets.length!==6||targets.some(row=>!Number.isFinite(row.target_qty)||row.target_qty<0)) {
-      setError("Enter a valid non-negative monthly target for all six cement products.");return;
+    const targets=monthlyRows.map(row=>({grade_code:row.grade_code,target_qty:Number(row.target_qty||0)}));
+    if(targets.length!==2||targets.some(row=>!Number.isFinite(row.target_qty)||row.target_qty<0)) {
+      setError("Enter a valid non-negative monthly target for both cement grades.");return;
     }
     setMonthlySaving(true);setError("");setNotice("");
     try {
@@ -892,7 +892,7 @@ function ApkFlashMessagesAdmin({supabase}) {
         p_month_start:monthlyMonth+"-01",p_targets:targets
       });
       if(saveError)throw saveError;
-      setNotice("Product-wise monthly cement targets saved.");
+      setNotice("OPC and PPC monthly targets saved.");
       await loadMonthlyTargets();
     } catch(e) {setError(e.message||"Unable to save monthly targets.");}
     finally {setMonthlySaving(false);}
@@ -976,10 +976,10 @@ function ApkFlashMessagesAdmin({supabase}) {
       <div className="button-row"><button className="primary" type="submit" disabled={savingSettings||loading}>{savingSettings?"Saving…":"Save target settings"}</button></div>
     </form>
     <form className="panel" onSubmit={saveMonthlyTargets}>
-      <div className="panel-title"><div><h3>Product-wise monthly cement targets</h3><p className="muted">Set a separate monthly target in MT for each cement product. Achievement is calculated from actual dispatches, excluding cancelled invoices.</p></div></div>
+      <div className="panel-title"><div><h3>OPC/PPC monthly cement targets</h3><p className="muted">Set one combined monthly target in MT for OPC and one for PPC. Achievement is calculated from actual dispatches, excluding cancelled invoices.</p></div></div>
       <label>Target month<input type="month" value={monthlyMonth} onChange={e=>setMonthlyMonth(e.target.value)}/></label>
-      <div className="table-scroll"><table><thead><tr><th>Product</th><th>Monthly target (MT)</th><th>Achieved (MT)</th><th>Achieved (%)</th><th>Balance (MT)</th><th>Required avg/day (MT)</th></tr></thead><tbody>
-        {monthlyRows.map(row=><tr key={row.product_code}><td><b>{row.product_code}</b></td><td><input aria-label={row.product_code+" monthly target MT"} type="number" min="0" step="0.01" value={row.target_qty??0} onChange={e=>setMonthlyRows(rows=>rows.map(item=>item.product_code===row.product_code?{...item,target_qty:e.target.value}:item))}/></td><td className="num">{Number(row.achieved_qty||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td className="num">{row.achieved_percent==null?"—":Number(row.achieved_percent).toFixed(2)+"%"}</td><td className="num">{Number(row.remaining_qty||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td className="num">{row.remaining_avg_per_day==null?"—":Number(row.remaining_avg_per_day).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>)}
+      <div className="table-scroll"><table><thead><tr><th>Grade</th><th>Monthly target (MT)</th><th>Achieved (MT)</th><th>Achieved (%)</th><th>Balance (MT)</th><th>Required avg/day (MT)</th></tr></thead><tbody>
+        {monthlyRows.map(row=><tr key={row.grade_code}><td><b>{row.grade_code}</b></td><td><input aria-label={row.grade_code+" monthly target MT"} type="number" min="0" step="0.01" value={row.target_qty??0} onChange={e=>setMonthlyRows(rows=>rows.map(item=>item.grade_code===row.grade_code?{...item,target_qty:e.target.value}:item))}/></td><td className="num">{Number(row.achieved_qty||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td className="num">{row.achieved_percent==null?"—":Number(row.achieved_percent).toFixed(2)+"%"}</td><td className="num">{Number(row.remaining_qty||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td className="num">{row.remaining_avg_per_day==null?"—":Number(row.remaining_avg_per_day).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>)}
       </tbody></table></div>
       <p className="footnote">Required average divides the remaining balance by every remaining calendar day in the selected month, including Sundays and holidays. {monthlyProgress?.remaining_calendar_days??0} calendar days remain for the selected month.</p>
       <div className="button-row"><button className="primary" type="submit" disabled={monthlySaving||!monthlyRows.length}>{monthlySaving?"Saving monthly targets…":"Save monthly targets"}</button></div>
@@ -1022,13 +1022,13 @@ function CementMonthlyAchievement({supabase}) {
     const timer=window.setInterval(load,5*60*1000);
     return ()=>{active=false;window.clearInterval(timer);};
   },[supabase]);
-  if(!data?.products?.length)return null;
+  if(!data?.grades?.length)return null;
   const monthLabel=new Date(data.month_start+"T00:00:00").toLocaleDateString("en-IN",{month:"long",year:"numeric"});
   const fmtValue=value=>Number(value||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
   return <section className="panel cement-monthly-achievement">
     <div className="panel-title"><div><h3>Cement Monthly Achievement · {monthLabel}</h3><p className="muted">As of {data.as_of_date} · {data.remaining_calendar_days} calendar days remaining</p></div></div>
     <div className="table-scroll"><table><thead><tr><th>Product</th><th>Target (MT)</th><th>Achieved (MT)</th><th>Achievement (%)</th><th>Balance (MT)</th><th>Required avg/day (MT)</th></tr></thead><tbody>
-      {data.products.map(row=><tr key={row.product_code}><td><b>{row.product_code}</b></td><td className="num">{fmtValue(row.target_qty)}</td><td className="num">{fmtValue(row.achieved_qty)}</td><td className="num">{row.achieved_percent==null?"Target not set":Number(row.achieved_percent).toFixed(2)+"%"}</td><td className="num">{fmtValue(row.remaining_qty)}</td><td className="num">{row.remaining_avg_per_day==null?"—":fmtValue(row.remaining_avg_per_day)}</td></tr>)}
+      {data.grades.map(row=><tr key={row.grade_code}><td><b>{row.grade_code}</b></td><td className="num">{fmtValue(row.target_qty)}</td><td className="num">{fmtValue(row.achieved_qty)}</td><td className="num">{row.achieved_percent==null?"Target not set":Number(row.achieved_percent).toFixed(2)+"%"}</td><td className="num">{fmtValue(row.remaining_qty)}</td><td className="num">{row.remaining_avg_per_day==null?"—":fmtValue(row.remaining_avg_per_day)}</td></tr>)}
     </tbody></table></div>
     <p className="footnote">Remaining average is calculated using all calendar days left in the month, including Sundays and holidays. Cancelled invoices are excluded. Clinker is not included.</p>
   </section>;
@@ -1058,13 +1058,13 @@ function PackingBagsDispatchReport({stockRows,totals,bagTypes,reportDate,onDownl
 function ProductWiseDispatchView({data}) {
   const isCurrentSnapshot = Boolean(data?.snapshot_date);
   if (isCurrentSnapshot) {
-    const rows=(data?.products||[]).map(row=>({product_code:String(row.product_code||"").trim().toUpperCase(),qty:Number(row.under_loading_qty||0),trucks:Number(row.loading_truck_count||0),carriers:row.carrier_codes||""})).sort((a,b)=>a.product_code.localeCompare(b.product_code));
+    const rows=(data?.products||[]).map(row=>({product_code:String(row.grade_code||"").trim().toUpperCase(),qty:Number(row.under_loading_qty||0),trucks:Number(row.loading_truck_count||0),carriers:row.carrier_codes||""})).sort((a,b)=>a.product_code.localeCompare(b.product_code));
     const totalQty=rows.reduce((sum,row)=>sum+row.qty,0);
     const totalTrucks=rows.reduce((sum,row)=>sum+row.trucks,0);
     return <div className="panel"><div className="panel-title"><h3>Product-wise Dispatch Summary</h3><span className="pill">{data.snapshot_date} · MT</span></div>
       <p className="muted">Latest uploaded Under-Loading snapshot · {data.snapshot_uploaded_at?new Date(data.snapshot_uploaded_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):"Upload time unavailable"}</p>
       <div className="table-scroll"><table><thead><tr><th>Sl. No.</th><th>Product</th><th className="num">Under Loading (MT)</th><th className="num">Trucks</th><th>Carrier Codes</th></tr></thead><tbody>
-        {rows.map((row,i)=><tr key={row.product_code}><td>{i+1}</td><td><b>{row.product_code}</b></td><td className="num">{fmt(row.qty)}</td><td className="num">{row.trucks}</td><td>{row.carriers||"—"}</td></tr>)}
+        {rows.map((row,i)=><tr key={row.grade_code}><td>{i+1}</td><td><b>{row.grade_code}</b></td><td className="num">{fmt(row.qty)}</td><td className="num">{row.trucks}</td><td>{row.carriers||"—"}</td></tr>)}
         <tr className="total"><td colSpan="2">Grand Total</td><td className="num">{fmt(totalQty)}</td><td className="num">{totalTrucks}</td><td>—</td></tr>
       </tbody></table></div>
       {!rows.length&&<p className="muted">No current Under-Loading snapshot is available for this report date.</p>}
@@ -1079,7 +1079,7 @@ function ProductWiseDispatchView({data}) {
     grouped.set(label,current);
   };
   for (const row of data?.products||[]) {
-    const code=String(row.product_code||"").trim().toUpperCase();
+    const code=String(row.grade_code||"").trim().toUpperCase();
     let label=code||"Unmapped Product";
     if (code==="OPC53B") label="OPC53 Bulk";
     else if (code.includes("OPC")||code==="CEMENT") label="OPC53 Bag";
