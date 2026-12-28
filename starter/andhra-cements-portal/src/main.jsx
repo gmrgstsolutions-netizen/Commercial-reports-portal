@@ -36,6 +36,7 @@ function App() {
   const [reportType, setReportType] = useState(() => sessionStorage.getItem("ac_report_type") || "");
   const [shiftInchargeName, setShiftInchargeName] = useState(() => sessionStorage.getItem("ac_shift_incharge") || "");
   const [mainSection, setMainSection] = useState("Reports");
+  const [portalFlashRows, setPortalFlashRows] = useState([]);
   const [tab, setTab] = useState("Integrated Reports");
   const [entryTab, setEntryTab] = useState("Dispatch Upload");
   const [uploadTab, setUploadTab] = useState("Primary Upload");
@@ -151,6 +152,46 @@ function App() {
   useEffect(() => {
     if (session?.user && reportType==="Dispatch Reports" && dispatchReportKey!=="packing_bags") loadDispatch();
   }, [session, reportDate, reportType, dispatchReportKey, dispatchFromDate, dispatchToDate]);
+
+  useEffect(() => {
+    if (!session?.user) { setPortalFlashRows([]); return; }
+    let active = true;
+    const loadPortalFlashRows = async () => {
+      try {
+        const { data, error: flashError } = await supabase.rpc("get_app_flash_messages");
+        if (flashError) throw flashError;
+        const { data: monthlyData } = await supabase.rpc("get_cement_monthly_achievement").catch(() => ({data:null}));
+        
+        const fmtQty = value => Number(value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const monthlyMessages = (monthlyData?.grades || [])
+          .filter(row => Number(row.target_qty || 0) > 0 || Number(row.achieved_qty || 0) > 0)
+          .map(row => ({
+            id: "auto-monthly-" + row.grade_code,
+            source: "automatic",
+            priority: 120,
+            style: Number(row.achieved_percent || 0) >= 100 ? "success" : Number(row.target_qty || 0) > 0 ? "warning" : "info",
+            message: Number(row.target_qty || 0) > 0
+              ? `${row.grade_code} MTD: ${fmtQty(row.achieved_qty)} / ${fmtQty(row.target_qty)} MT — ${Number(row.achieved_percent || 0).toFixed(2)}% achieved — Balance ${fmtQty(row.remaining_qty)} MT — Required avg ${row.remaining_avg_per_day == null ? "—" : fmtQty(row.remaining_avg_per_day) + " MT/day"} (${monthlyData.remaining_calendar_days} calendar days left)`
+              : `${row.grade_code} MTD: ${fmtQty(row.achieved_qty)} MT — monthly target not set`
+          }));
+        const activeMessages = (Array.isArray(data) ? data : [])
+          .filter(row => row?.message?.trim() && !String(row.id || "").startsWith("auto-clinker-"));
+        if (active) setPortalFlashRows([...activeMessages, ...monthlyMessages]);
+      } catch (e) {
+        if (active) setPortalFlashRows([]);
+      }
+    };
+    loadPortalFlashRows();
+    const timer = window.setInterval(loadPortalFlashRows, 5 * 60 * 1000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [session?.user?.id]);
+
+  const portalFlashGroups = ["automatic", "manual"].map(source => {
+    const rows = portalFlashRows.filter(row => (source === "manual") === (String(row.source).toLowerCase() === "manual"));
+    const sorted = [...rows].sort((a,b) => Number(b.priority || 0) - Number(a.priority || 0));
+    return { source, rows: sorted, message: sorted.map(row => row.message.trim()).join("     ★     "), style: sorted[0]?.style || "info" };
+  }).filter(group => group.message);
+
 
   useEffect(() => {
     if (session?.user && reportType==="Weighbridge Reports" && mainSection==="Reports") loadWeighbridge();
@@ -665,6 +706,8 @@ function App() {
     </aside>
     <main className="main">
       <header className="topbar"><div className="topbar-brand"><img src={`data:image/png;base64,${logoBase64.trim()}`} alt="Andhra Cements logo"/><div><span className="eyebrow">ANDHRA CEMENTS LIMITED · DACHEPALLI</span><h2>Commercial Operations</h2></div></div><div className="user-area"><span>{shiftInchargeName} · {profile?.full_name || profile?.email}</span><button className="icon-btn" title="Sign out" onClick={signOut}><LogOut size={17}/></button></div></header>
+      {portalFlashGroups.map(group => <div key={group.source} className={`portal-flash-ticker ${group.source} ${group.style}`} role="status" aria-label={group.source === "manual" ? "Portal announcements" : "Automatic dispatch achievements"}><span className="portal-flash-label">{group.source === "manual" ? "ANNOUNCEMENT" : "DISPATCH ACHIEVEMENT"}</span><div className="portal-flash-window"><div className="portal-flash-track"><b>{group.message}</b><b aria-hidden="true">{group.message}</b></div></div></div>)}
+      <CementMonthlyAchievement supabase={supabase} />
       
       {mainSection==="APK Flash Messages" && isAdmin ? <ApkFlashMessagesAdmin supabase={supabase}/> : reportType === "Dispatch Reports" ? (mainSection === "Master Data" ? <section><div className="section-head"><div><span className="eyebrow">MASTER DATA</span><h1>Dispatch Master Data</h1><p className="muted">Existing dispatch mappings remain in use. Dispatch master-data maintenance screens are not yet connected to this workspace.</p></div></div></section> : mainSection === "Data Entry" ? <section>
         <div className="section-head"><div><span className="eyebrow">DISPATCH DATA ENTRY</span><h1>Data Entry</h1><p className="muted">Record packing bag receipts here. Dispatch source files continue to be imported from Uploads.</p></div></div>
@@ -788,6 +831,10 @@ function App() {
 
 function ApkFlashMessagesAdmin({supabase}) {
   const [settings,setSettings]=useState({cement_daily_target_qty:"",clinker_daily_target_qty:"",automatic_enabled:true});
+  const [monthlyMonth,setMonthlyMonth]=useState(()=>new Date().toLocaleDateString("en-CA").slice(0,7));
+  const [monthlyRows,setMonthlyRows]=useState([]);
+  const [monthlyProgress,setMonthlyProgress]=useState(null);
+  const [monthlySaving,setMonthlySaving]=useState(false);
   const [messages,setMessages]=useState([]);
   const [draft,setDraft]=useState({id:null,message:"",priority:50,style:"info",startsAt:"",endsAt:""});
   const [loading,setLoading]=useState(true);
@@ -822,6 +869,34 @@ function ApkFlashMessagesAdmin({supabase}) {
     finally {setLoading(false);}
   }
   useEffect(()=>{loadFlashMessages();},[supabase]);
+
+  async function loadMonthlyTargets() {
+    try {
+      const {data,error:loadError}=await supabase.rpc("get_cement_monthly_achievement",{p_month_start:monthlyMonth+"-01"});
+      if(loadError)throw loadError;
+      setMonthlyProgress(data||null);
+      setMonthlyRows(Array.isArray(data?.grades)?data.grades:[]);
+    } catch(e) {setError(e.message||"Unable to load OPC/PPC monthly targets.");}
+  }
+  useEffect(()=>{loadMonthlyTargets();},[supabase,monthlyMonth]);
+
+  async function saveMonthlyTargets(e) {
+    e.preventDefault();
+    const targets=monthlyRows.map(row=>({grade_code:row.grade_code,target_qty:Number(row.target_qty||0)}));
+    if(targets.length!==2||targets.some(row=>!Number.isFinite(row.target_qty)||row.target_qty<0)) {
+      setError("Enter a valid non-negative monthly target for both cement grades.");return;
+    }
+    setMonthlySaving(true);setError("");setNotice("");
+    try {
+      const {error:saveError}=await supabase.rpc("admin_save_cement_monthly_targets",{
+        p_month_start:monthlyMonth+"-01",p_targets:targets
+      });
+      if(saveError)throw saveError;
+      setNotice("OPC and PPC monthly targets saved.");
+      await loadMonthlyTargets();
+    } catch(e) {setError(e.message||"Unable to save monthly targets.");}
+    finally {setMonthlySaving(false);}
+  }
 
   async function saveTargets(e) {
     e.preventDefault();
@@ -887,18 +962,27 @@ function ApkFlashMessagesAdmin({supabase}) {
     } catch(e) {setError(e.message||"Unable to delete this announcement.");}
   }
   const colourLabel={info:"Blue",success:"Green",warning:"Yellow",urgent:"Red"};
-  return <section>
+  return <section className="apk-flash-admin">
     <div className="section-head"><div><span className="eyebrow">ADMIN · ANDROID APP</span><h1>APK Flash Messages</h1><p className="muted">Manage the automatic dispatch achievement row and administrator announcements shown in the Android APK.</p></div><div className="date-tools"><button className="secondary" type="button" onClick={loadFlashMessages} disabled={loading}><RefreshCw size={16}/>Refresh</button></div></div>
+    <div className="apk-flash-preview-stack" aria-label="Message visibility preview"><div className="apk-flash-preview automatic"><span>AUTOMATIC ACHIEVEMENT</span><b>Dispatch achievement messages will scroll here</b></div><div className="apk-flash-preview announcement"><span>ADMIN ANNOUNCEMENT</span><b>Published announcements will scroll here</b></div><p className="footnote">Preview of the larger, high-contrast message strips used in the portal and APK.</p></div>
     {error&&<div className="alert error" role="alert">{error}</div>}
     {notice&&<div className="alert success" role="status">{notice}</div>}
     <form className="panel" onSubmit={saveTargets}>
-      <div className="panel-title"><div><h3>Automatic dispatch achievements</h3><p className="muted">These targets are used by the APK's first scrolling row.</p></div></div>
+      <div className="panel-title"><div><h3>Cement daily achievement</h3><p className="muted">Clinker achievement messages are disabled. Daily target achievement is retained for Cement only.</p></div></div>
       <div className="mapping-grid">
         <label>Cement daily target (MT)<input type="number" min="0" step="0.01" value={settings.cement_daily_target_qty} onChange={e=>setSettings(v=>({...v,cement_daily_target_qty:e.target.value}))}/></label>
-        <label>Clinker daily target (MT)<input type="number" min="0" step="0.01" value={settings.clinker_daily_target_qty} onChange={e=>setSettings(v=>({...v,clinker_daily_target_qty:e.target.value}))}/></label>
       </div>
       <label className="inline-check"><input type="checkbox" checked={settings.automatic_enabled} onChange={e=>setSettings(v=>({...v,automatic_enabled:e.target.checked}))}/>Show automatic achievement messages</label>
       <div className="button-row"><button className="primary" type="submit" disabled={savingSettings||loading}>{savingSettings?"Saving…":"Save target settings"}</button></div>
+    </form>
+    <form className="panel" onSubmit={saveMonthlyTargets}>
+      <div className="panel-title"><div><h3>OPC/PPC monthly cement targets</h3><p className="muted">Set one combined monthly target in MT for OPC and one for PPC. Achievement is calculated from actual dispatches, excluding cancelled invoices.</p></div></div>
+      <label>Target month<input type="month" value={monthlyMonth} onChange={e=>setMonthlyMonth(e.target.value)}/></label>
+      <div className="table-scroll"><table><thead><tr><th>Grade</th><th>Monthly target (MT)</th><th>Achieved (MT)</th><th>Achieved (%)</th><th>Balance (MT)</th><th>Required avg/day (MT)</th></tr></thead><tbody>
+        {monthlyRows.map(row=><tr key={row.grade_code}><td><b>{row.grade_code}</b></td><td><input aria-label={row.grade_code+" monthly target MT"} type="number" min="0" step="0.01" value={row.target_qty??0} onChange={e=>setMonthlyRows(rows=>rows.map(item=>item.grade_code===row.grade_code?{...item,target_qty:e.target.value}:item))}/></td><td className="num">{Number(row.achieved_qty||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td className="num">{row.achieved_percent==null?"—":Number(row.achieved_percent).toFixed(2)+"%"}</td><td className="num">{Number(row.remaining_qty||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}</td><td className="num">{row.remaining_avg_per_day==null?"—":Number(row.remaining_avg_per_day).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2})}</td></tr>)}
+      </tbody></table></div>
+      <p className="footnote">Required average divides the remaining balance by every remaining calendar day in the selected month, including Sundays and holidays. {monthlyProgress?.remaining_calendar_days??0} calendar days remain for the selected month.</p>
+      <div className="button-row"><button className="primary" type="submit" disabled={monthlySaving||!monthlyRows.length}>{monthlySaving?"Saving monthly targets…":"Save monthly targets"}</button></div>
     </form>
     <form className="panel" onSubmit={publishMessage}>
       <div className="panel-title"><div><h3>{draft.id?"Edit announcement":"New announcement"}</h3><p className="muted">The second APK scrolling row displays published announcements, ordered by priority.</p></div></div>
@@ -919,6 +1003,34 @@ function ApkFlashMessagesAdmin({supabase}) {
       </tbody></table></div>}
     </section>
     <p className="footnote">Automatic messages remain separate from administrator announcements. Achievement calculations exclude cancelled dispatch invoices, exclude zero-dispatch periods from low records, and use the April–March financial year.</p>
+  </section>;
+}
+
+
+function CementMonthlyAchievement({supabase}) {
+  const [data,setData]=useState(null);
+  useEffect(()=>{
+    let active=true;
+    const load=async()=>{
+      try {
+        const {data:result,error}=await supabase.rpc("get_cement_monthly_achievement");
+        if(error)throw error;
+        if(active)setData(result||null);
+      } catch(e) {if(active)setData(null);}
+    };
+    load();
+    const timer=window.setInterval(load,5*60*1000);
+    return ()=>{active=false;window.clearInterval(timer);};
+  },[supabase]);
+  if(!data?.grades?.length)return null;
+  const monthLabel=new Date(data.month_start+"T00:00:00").toLocaleDateString("en-IN",{month:"long",year:"numeric"});
+  const fmtValue=value=>Number(value||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+  return <section className="panel cement-monthly-achievement">
+    <div className="panel-title"><div><h3>Cement Monthly Achievement · {monthLabel}</h3><p className="muted">As of {data.as_of_date} · {data.remaining_calendar_days} calendar days remaining</p></div></div>
+    <div className="table-scroll"><table><thead><tr><th>Grade</th><th>Target (MT)</th><th>Achieved (MT)</th><th>Achievement (%)</th><th>Balance (MT)</th><th>Required avg/day (MT)</th></tr></thead><tbody>
+      {data.grades.map(row=><tr key={row.grade_code}><td><b>{row.grade_code}</b></td><td className="num">{fmtValue(row.target_qty)}</td><td className="num">{fmtValue(row.achieved_qty)}</td><td className="num">{row.achieved_percent==null?"Target not set":Number(row.achieved_percent).toFixed(2)+"%"}</td><td className="num">{fmtValue(row.remaining_qty)}</td><td className="num">{row.remaining_avg_per_day==null?"—":fmtValue(row.remaining_avg_per_day)}</td></tr>)}
+    </tbody></table></div>
+    <p className="footnote">Remaining average is calculated using all calendar days left in the month, including Sundays and holidays. Cancelled invoices are excluded. Clinker is not included.</p>
   </section>;
 }
 
