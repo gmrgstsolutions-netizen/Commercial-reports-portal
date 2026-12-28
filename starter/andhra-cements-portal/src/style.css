@@ -1358,3 +1358,18 @@ footer{margin-top:28px;color:#8796a4}
 .apk-flash-preview.announcement{background:#5b21b6;color:#fff}
 .apk-flash-preview-stack .footnote{margin:0;font-size:12px}
 @media(max-width:560px){.apk-flash-admin .section-head h1{font-size:24px}.apk-flash-admin .panel{padding:17px}.apk-flash-preview b{font-size:16px}}
+
+/* Portal-wide scrolling message strips, matching the Android APK */
+.portal-flash-ticker{--flash-bg:#004c91;--flash-fg:#fff;display:flex;align-items:center;gap:14px;min-height:54px;margin:10px 0;padding:8px 16px;border:1px solid #ffffff55;border-radius:11px;background:var(--flash-bg);color:var(--flash-fg);box-shadow:0 5px 14px #102b4520;overflow:hidden}
+.portal-flash-ticker.success{--flash-bg:#00694b;--flash-fg:#fff}
+.portal-flash-ticker.warning{--flash-bg:#ffe02e;--flash-fg:#17202b}
+.portal-flash-ticker.urgent{--flash-bg:#b71c1c;--flash-fg:#fff}
+.portal-flash-ticker.info{--flash-bg:#004c91;--flash-fg:#fff}
+.portal-flash-label{flex:0 0 auto;font-size:10px;font-weight:900;letter-spacing:1px;white-space:nowrap;padding-right:12px;border-right:1px solid currentColor;opacity:.95}
+.portal-flash-window{min-width:0;flex:1;overflow:hidden;white-space:nowrap}
+.portal-flash-track{display:flex;width:max-content;align-items:center;animation:portal-flash-scroll 30s linear infinite;will-change:transform}
+.portal-flash-track b{display:block;flex:0 0 auto;padding-right:100px;font-size:17px;font-weight:850;line-height:1.4;letter-spacing:.01em}
+.portal-flash-ticker:hover .portal-flash-track{animation-play-state:paused}
+@keyframes portal-flash-scroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+@media(max-width:600px){.portal-flash-ticker{min-height:50px;gap:9px;padding:7px 11px}.portal-flash-label{font-size:9px;letter-spacing:.5px;padding-right:8px}.portal-flash-track b{font-size:15px;padding-right:65px}}
+@media(prefers-reduced-motion:reduce){.portal-flash-window{overflow-x:auto}.portal-flash-track{animation:none}}
