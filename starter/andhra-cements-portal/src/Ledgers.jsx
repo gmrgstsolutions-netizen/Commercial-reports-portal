@@ -155,7 +155,7 @@ export default function Ledgers({supabase,profile}){
   }
   const active=kinds.find(x=>x.key===kind);
   return <section className="ledger-workspace">
-    <div className="section-head"><div><span className="eyebrow">COMMERCIAL OPERATIONS · READ ONLY</span><h1>Ledgers</h1><p className="muted">Transaction-wise history across report sections. The default range starts at 01-Apr-2000 to include the earliest available records; narrow it when needed.</p></div></div>
+    <div className="section-head"><div><span className="eyebrow">COMMERCIAL OPERATIONS · READ ONLY</span><h1>Ledgers</h1><p className="muted">Transaction-wise history across report sections. The default range starts at 01-Jan-2000 to cover the full stored history; narrow it when needed.</p></div></div>
     <div className="panel">
       <div className="mapping-grid">
         <label>Ledger<select value={kind} onChange={e=>setKind(e.target.value)}>{kinds.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label>
