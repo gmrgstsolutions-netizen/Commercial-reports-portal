@@ -1027,7 +1027,7 @@ function CementMonthlyAchievement({supabase}) {
   const fmtValue=value=>Number(value||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
   return <section className="panel cement-monthly-achievement">
     <div className="panel-title"><div><h3>Cement Monthly Achievement · {monthLabel}</h3><p className="muted">As of {data.as_of_date} · {data.remaining_calendar_days} calendar days remaining</p></div></div>
-    <div className="table-scroll"><table><thead><tr><th>Product</th><th>Target (MT)</th><th>Achieved (MT)</th><th>Achievement (%)</th><th>Balance (MT)</th><th>Required avg/day (MT)</th></tr></thead><tbody>
+    <div className="table-scroll"><table><thead><tr><th>Grade</th><th>Target (MT)</th><th>Achieved (MT)</th><th>Achievement (%)</th><th>Balance (MT)</th><th>Required avg/day (MT)</th></tr></thead><tbody>
       {data.grades.map(row=><tr key={row.grade_code}><td><b>{row.grade_code}</b></td><td className="num">{fmtValue(row.target_qty)}</td><td className="num">{fmtValue(row.achieved_qty)}</td><td className="num">{row.achieved_percent==null?"Target not set":Number(row.achieved_percent).toFixed(2)+"%"}</td><td className="num">{fmtValue(row.remaining_qty)}</td><td className="num">{row.remaining_avg_per_day==null?"—":fmtValue(row.remaining_avg_per_day)}</td></tr>)}
     </tbody></table></div>
     <p className="footnote">Remaining average is calculated using all calendar days left in the month, including Sundays and holidays. Cancelled invoices are excluded. Clinker is not included.</p>
