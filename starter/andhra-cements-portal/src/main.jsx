@@ -1120,6 +1120,26 @@ function ReportDataView({data}) {
   </section>;
 }
 
+function DemoLedgerPortal(){
+  const demoProfile={role:"admin",full_name:"Preview Administrator",email:"demo-preview@local.invalid"};
+  return <div className="app-shell">
+    <aside className="sidebar">
+      <div className="side-brand"><img className="side-logo" src={"data:image/png;base64,"+logoBase64.trim()} alt="Andhra Cements logo"/><div><b>ANDHRA CEMENTS</b><small>COMMERCIAL OPERATIONS</small></div></div>
+      <div className="nav-label">PREVIEW WORKSPACE</div>
+      <button className="nav active" type="button"><History size={17}/>Ledgers</button>
+      <div className="sidebar-bottom"><ShieldCheck size={16}/><span>Demo administrator · no sign-in</span></div>
+    </aside>
+    <main className="main">
+      <header className="topbar"><div className="topbar-brand"><img src={"data:image/png;base64,"+logoBase64.trim()} alt="Andhra Cements logo"/><div><span className="eyebrow">ANDHRA CEMENTS LIMITED · DACHEPALLI</span><h2>Commercial Operations</h2></div></div><div className="user-area"><span>PREVIEW DEMO · SAMPLE DATA ONLY</span></div></header>
+      <div className="portal-flash-ticker automatic info" role="status"><span className="portal-flash-label">ISOLATED PREVIEW</span><div className="portal-flash-window"><b>Not connected to Production or the existing staging environment. No real company records are displayed.</b></div></div>
+      <Ledgers supabase={null} profile={demoProfile} demoMode={true}/>
+    </main>
+  </div>;
+}
+function PortalRoot(){
+  return import.meta.env.VITE_LEDGER_DEMO_MODE==="true" ? <DemoLedgerPortal/> : <App/>;
+}
+
 function SetupScreen(){return <div className="login-wrap"><div className="login-card"><div className="brand-mark">AC</div><h1>Portal setup required</h1><p>Add the Supabase project URL and public anon/publishable key to a local <code>.env</code> file using <code>.env.example</code>. Never use a service-role key in this browser application.</p></div></div>}
 function toISODate(value){
   if(value instanceof Date && !Number.isNaN(value.getTime())) return value.getFullYear()+"-"+String(value.getMonth()+1).padStart(2,"0")+"-"+String(value.getDate()).padStart(2,"0");
@@ -1129,4 +1149,4 @@ function toISODate(value){
   m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");return "";
 }
 function fmt(v){return Number(v||0).toLocaleString("en-IN",{maximumFractionDigits:2})}
-createRoot(document.getElementById("root")).render(<App/>);
+createRoot(document.getElementById("root")).render(<PortalRoot/>);
