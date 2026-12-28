@@ -158,11 +158,9 @@ function App() {
     let active = true;
     const loadPortalFlashRows = async () => {
       try {
-        const [{ data, error: flashError }, { data: monthlyData, error: monthlyError }] = await Promise.all([
-          supabase.rpc("get_app_flash_messages"),
-          supabase.rpc("get_cement_monthly_achievement")
-        ]);
+        const { data, error: flashError } = await supabase.rpc("get_app_flash_messages");
         if (flashError) throw flashError;
+        const { data: monthlyData } = await supabase.rpc("get_cement_monthly_achievement").catch(() => ({data:null}));
         if (monthlyError) throw monthlyError;
         const fmtQty = value => Number(value || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
         const monthlyMessages = (monthlyData?.products || [])
