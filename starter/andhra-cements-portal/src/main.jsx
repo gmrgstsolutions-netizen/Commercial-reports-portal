@@ -1012,11 +1012,14 @@ function ApkFlashMessagesAdmin({supabase}) {
     <section className="panel">
       <div className="panel-title"><div><h3>Announcements</h3><p className="muted">Start and expiry times are interpreted in your local time and stored as timestamps.</p></div><span className="pill">{messages.length} total</span></div>
       {loading?<p className="muted">Loading flash-message settings…</p>:<div className="table-scroll"><table><thead><tr><th>Message</th><th>Priority</th><th>Colour</th><th>Start</th><th>Expiry</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-        {messages.map(row=><tr key={row.id}><td>{row.message}</td><td className="num">{row.priority}</td><td>{colourLabel[row.style]||row.style}</td><td>{displayDate(row.starts_at)}</td><td>{displayDate(row.ends_at)}</td><td>{row.is_active?"Active":"Inactive"}</td><td><button className="text-btn" type="button" onClick={()=>editMessage(row)}>Edit</button><button className="text-btn" type="button" onClick={()=>deleteMessage(row) set":Number(row.achieved_percent).toFixed(2)+"%"}</td><td className="num">{fmtValue(row.remaining_qty)}</td><td className="num">{row.remaining_avg_per_day==null?"—":fmtValue(row.remaining_avg_per_day)}</td></tr>)}
-    </tbody></table></div>
-    <p className="footnote">Remaining average is calculated using all calendar days left in the month, including Sundays and holidays. Cancelled invoices are excluded. Clinker is not included.</p>
+        {messages.map(row=><tr key={row.id}><td>{row.message}</td><td className="num">{row.priority}</td><td>{colourLabel[row.style]||row.style}</td><td>{displayDate(row.starts_at)}</td><td>{displayDate(row.ends_at)}</td><td>{row.is_active?"Active":"Inactive"}</td><td><button className="text-btn" type="button" onClick={()=>editMessage(row)}>Edit</button><button className="text-btn" type="button" onClick={()=>deleteMessage(row)}>Delete</button></td></tr>)}
+        {!messages.length&&<tr><td colSpan="7" className="muted">No announcements have been created.</td></tr>}
+      </tbody></table></div>}
+    </section>
+    <p className="footnote">Automatic messages remain separate from administrator announcements. Achievement calculations exclude cancelled dispatch invoices, exclude zero-dispatch periods from low records, and use the April–March financial year.</p>
   </section>;
 }
+
 
 function PackingBagsDispatchReport({stockRows,totals,bagTypes,reportDate,onDownload,onCopy,onCopyText,copyBusy,copyNotice}) {
   const fy=(()=>{const d=new Date(reportDate+"T00:00:00");const y=d.getMonth()>=3?d.getFullYear():d.getFullYear()-1;return y+"-"+String(y+1).slice(-2);})();
