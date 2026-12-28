@@ -721,7 +721,7 @@ function App() {
     </aside>
     <main className="main">
       <header className="topbar"><div className="topbar-brand"><img src={`data:image/png;base64,${logoBase64.trim()}`} alt="Andhra Cements logo"/><div><span className="eyebrow">ANDHRA CEMENTS LIMITED · DACHEPALLI</span><h2>Commercial Operations</h2></div></div><div className="user-area"><span>{shiftInchargeName} · {profile?.full_name || profile?.email}</span><button className="icon-btn" title="Sign out" onClick={signOut}><LogOut size={17}/></button></div></header>
-      <CementMonthlyAchievement supabase={supabase} />
+      {portalFlashGroups.map(group => <div key={group.source} className={`portal-flash-ticker ${group.source} ${group.style}`} role="status" aria-label={group.source === "manual" ? "Portal announcements" : "Automatic dispatch achievements"}><span className="portal-flash-label">{group.source === "manual" ? "ANNOUNCEMENT" : "DISPATCH ACHIEVEMENT"}</span><div className="portal-flash-window"><div className="portal-flash-track"><b>{group.message}</b><b aria-hidden="true">{group.message}</b></div></div></div>)}
       
       {mainSection==="APK Flash Messages" && isAdmin ? <ApkFlashMessagesAdmin supabase={supabase}/> : reportType === "Dispatch Reports" ? (mainSection === "Master Data" ? <section><div className="section-head"><div><span className="eyebrow">MASTER DATA</span><h1>Dispatch Master Data</h1><p className="muted">Existing dispatch mappings remain in use. Dispatch master-data maintenance screens are not yet connected to this workspace.</p></div></div></section> : mainSection === "Data Entry" ? <section>
         <div className="section-head"><div><span className="eyebrow">DISPATCH DATA ENTRY</span><h1>Data Entry</h1><p className="muted">Record packing bag receipts here. Dispatch source files continue to be imported from Uploads.</p></div></div>
@@ -1012,37 +1012,7 @@ function ApkFlashMessagesAdmin({supabase}) {
     <section className="panel">
       <div className="panel-title"><div><h3>Announcements</h3><p className="muted">Start and expiry times are interpreted in your local time and stored as timestamps.</p></div><span className="pill">{messages.length} total</span></div>
       {loading?<p className="muted">Loading flash-message settings…</p>:<div className="table-scroll"><table><thead><tr><th>Message</th><th>Priority</th><th>Colour</th><th>Start</th><th>Expiry</th><th>Status</th><th>Actions</th></tr></thead><tbody>
-        {messages.map(row=><tr key={row.id}><td>{row.message}</td><td className="num">{row.priority}</td><td>{colourLabel[row.style]||row.style}</td><td>{displayDate(row.starts_at)}</td><td>{displayDate(row.ends_at)}</td><td>{row.is_active?"Active":"Inactive"}</td><td><button className="text-btn" type="button" onClick={()=>editMessage(row)}>Edit</button><button className="text-btn" type="button" onClick={()=>deleteMessage(row)}>Delete</button></td></tr>)}
-        {!messages.length&&<tr><td colSpan="7" className="muted">No announcements have been created.</td></tr>}
-      </tbody></table></div>}
-    </section>
-    <p className="footnote">Automatic messages remain separate from administrator announcements. Achievement calculations exclude cancelled dispatch invoices, exclude zero-dispatch periods from low records, and use the April–March financial year.</p>
-  </section>;
-}
-
-
-function CementMonthlyAchievement({supabase}) {
-  const [data,setData]=useState(null);
-  useEffect(()=>{
-    let active=true;
-    const load=async()=>{
-      try {
-        const {data:result,error}=await supabase.rpc("get_cement_monthly_achievement");
-        if(error)throw error;
-        if(active)setData(result||null);
-      } catch(e) {if(active)setData(null);}
-    };
-    load();
-    const timer=window.setInterval(load,5*60*1000);
-    return ()=>{active=false;window.clearInterval(timer);};
-  },[supabase]);
-  if(!data?.grades?.length)return null;
-  const monthLabel=new Date(data.month_start+"T00:00:00").toLocaleDateString("en-IN",{month:"long",year:"numeric"});
-  const fmtValue=value=>Number(value||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
-  return <section className="panel cement-monthly-achievement">
-    <div className="panel-title"><div><h3>Cement Monthly Achievement · {monthLabel}</h3><p className="muted">As of {data.as_of_date} · {data.remaining_calendar_days} calendar days remaining</p></div></div>
-    <div className="table-scroll"><table><thead><tr><th>Grade</th><th>Target (MT)</th><th>Achieved (MT)</th><th>Achievement (%)</th><th>Balance (MT)</th><th>Required avg/day (MT)</th></tr></thead><tbody>
-      {data.grades.map(row=><tr key={row.grade_code}><td><b>{row.grade_code}</b></td><td className="num">{fmtValue(row.target_qty)}</td><td className="num">{fmtValue(row.achieved_qty)}</td><td className="num">{row.achieved_percent==null?"Target not set":Number(row.achieved_percent).toFixed(2)+"%"}</td><td className="num">{fmtValue(row.remaining_qty)}</td><td className="num">{row.remaining_avg_per_day==null?"—":fmtValue(row.remaining_avg_per_day)}</td></tr>)}
+        {messages.map(row=><tr key={row.id}><td>{row.message}</td><td className="num">{row.priority}</td><td>{colourLabel[row.style]||row.style}</td><td>{displayDate(row.starts_at)}</td><td>{displayDate(row.ends_at)}</td><td>{row.is_active?"Active":"Inactive"}</td><td><button className="text-btn" type="button" onClick={()=>editMessage(row)}>Edit</button><button className="text-btn" type="button" onClick={()=>deleteMessage(row) set":Number(row.achieved_percent).toFixed(2)+"%"}</td><td className="num">{fmtValue(row.remaining_qty)}</td><td className="num">{row.remaining_avg_per_day==null?"—":fmtValue(row.remaining_avg_per_day)}</td></tr>)}
     </tbody></table></div>
     <p className="footnote">Remaining average is calculated using all calendar days left in the month, including Sundays and holidays. Cancelled invoices are excluded. Clinker is not included.</p>
   </section>;
