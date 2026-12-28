@@ -3,7 +3,7 @@ import * as XLSX from "xlsx";
 import {Download,RefreshCw} from "lucide-react";
 
 const TODAY=()=>new Date().toLocaleDateString("en-CA");
-const FIRST_DATE="2000-01-01";
+const FIRST_DATE="2023-04-01";
 const PAGE_SIZE=50;
 const RPC_PAGE_SIZE=1000;
 
@@ -165,7 +165,7 @@ export default function Ledgers({supabase,profile}){
   const active=kinds.find(x=>x.key===kind);
   if(profile?.role!=="admin")return <section className="ledger-workspace"><div className="alert warning">Ledger access is restricted to active administrators.</div></section>;
   return <section className="ledger-workspace">
-    <div className="section-head"><div><span className="eyebrow">COMMERCIAL OPERATIONS · READ ONLY</span><h1>Ledgers</h1><p className="muted">Transaction-wise history across report sections. The default date range starts at 01-Jan-2000; the earliest stored date has not yet been verified for every source.</p></div></div>
+    <div className="section-head"><div><span className="eyebrow">COMMERCIAL OPERATIONS · READ ONLY</span><h1>Ledgers</h1><p className="muted">Transaction-wise history across report sections. The default date range starts at 01-Apr-2023; the earliest stored date has not yet been verified for every source.</p></div></div>
     <div className="panel">
       <div className="mapping-grid">
         <label>Ledger<select value={kind} onChange={e=>setKind(e.target.value)}>{kinds.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label>
