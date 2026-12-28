@@ -128,16 +128,20 @@ export default function Ledgers({supabase,profile}){
           ]);
           result.push(...iv.map(x=>({ledger_type:"Running Interval",...x})),...sp.map(x=>({ledger_type:"Stoppage",...x})));
         }
-        const [dailyReasons,historicalReasons,gradePerformance]=await Promise.all([
+        const [dailyReasons,historicalReasons]=await Promise.all([
           readAll(supabase.from("pp_daily_stoppage_reasons").select("*").gte("business_date",from||FIRST_DATE).lte("business_date",to||TODAY())),
-          readAll(supabase.from("packing_plant_historical_stoppage_reason_daily").select("*").gte("business_date",from||FIRST_DATE).lte("business_date",to||TODAY())),
-          readAll(supabase.from("packing_plant_grade_performance_daily").select("*").gte("business_date",from||FIRST_DATE).lte("business_date",to||TODAY()))
+          readAll(supabase.from("packing_plant_historical_stoppage_reason_daily").select("*").gte("business_date",from||FIRST_DATE).lte("business_date",to||TODAY()))
         ]);
         result.push(
           ...dailyReasons.map(x=>({ledger_type:"Daily Stoppage Reason",...x})),
-          ...historicalReasons.map(x=>({ledger_type:"Historical Stoppage Reason",...x})),
-          ...gradePerformance.map(x=>({ledger_type:"Grade-wise Production",...x}))
+          ...historicalReasons.map(x=>({ledger_type:"Historical Stoppage Reason",...x}))
         );
+        if(profile?.role==="admin"){
+          const gradePerformance=await readAll(supabase.from("packing_plant_grade_performance_daily").select("*").gte("business_date",from||FIRST_DATE).lte("business_date",to||TODAY()));
+          result.push(...gradePerformance.map(x=>({ledger_type:"Grade-wise Production",...x})));
+        }else{
+          notes.push("Grade-wise historical production rows are restricted to Admin by the existing database policy; other roles can still view the remaining Packing Plant ledger records.");
+        }
       }
       setRows(result);setWarnings(notes);setLoaded(true);
     }catch(e){setError(e?.message||"Unable to load ledger transactions.");setLoaded(true);}
