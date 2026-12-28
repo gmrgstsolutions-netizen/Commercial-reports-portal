@@ -4,7 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import * as XLSX from "xlsx";
 import * as XLSXStyle from "xlsx-js-style";
 import ExcelJS from "exceljs";
-import { LogOut, UploadCloud, FileSpreadsheet, LayoutDashboard, History, ShieldCheck, RefreshCw, Code2, GitPullRequest, Workflow, Trash2, Download, Share2, Copy } from "lucide-react";
+import { LogOut, UploadCloud, FileSpreadsheet, LayoutDashboard, History, ShieldCheck, RefreshCw, Code2, GitPullRequest, Workflow, Trash2, Download, Share2, Copy, MessageSquare } from "lucide-react";
 import "./style.css";
 import logoBase64 from "./andhra-cements-logo.txt?raw";
 import PackingPlantConnected from "./PackingPlantConnected.jsx";
@@ -657,6 +657,7 @@ function App() {
       {isAdmin && <button className={mainSection==="Master Data"?"nav active":"nav"} onClick={()=>{setMainSection("Master Data");setMasterTab("Employee Master");}}><ShieldCheck size={17}/>Master Data</button>}
       {isAdmin && <>
         <div className="nav-label">ADMIN MAINTENANCE</div>
+        <button className={mainSection==="APK Flash Messages"?"nav active":"nav"} onClick={()=>setMainSection("APK Flash Messages")}><MessageSquare size={17}/>APK Flash Messages</button>
         <a className="nav" href="https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/tree/source-import/starter-portal-2026-11-21/starter/andhra-cements-portal" target="_blank" rel="noreferrer"><Code2 size={17}/>Edit Portal Source</a>
         <a className="nav" href="https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/pull/2" target="_blank" rel="noreferrer"><GitPullRequest size={17}/>Review Changes</a>
         <a className="nav" href="https://github.com/gmrgstsolutions-netizen/Commercial-reports-portal/actions" target="_blank" rel="noreferrer"><Workflow size={17}/>Build Status</a>
@@ -665,7 +666,7 @@ function App() {
     <main className="main">
       <header className="topbar"><div className="topbar-brand"><img src={`data:image/png;base64,${logoBase64.trim()}`} alt="Andhra Cements logo"/><div><span className="eyebrow">ANDHRA CEMENTS LIMITED · DACHEPALLI</span><h2>Commercial Operations</h2></div></div><div className="user-area"><span>{shiftInchargeName} · {profile?.full_name || profile?.email}</span><button className="icon-btn" title="Sign out" onClick={signOut}><LogOut size={17}/></button></div></header>
       
-      {reportType === "Dispatch Reports" ? (mainSection === "Master Data" ? <section><div className="section-head"><div><span className="eyebrow">MASTER DATA</span><h1>Dispatch Master Data</h1><p className="muted">Existing dispatch mappings remain in use. Dispatch master-data maintenance screens are not yet connected to this workspace.</p></div></div></section> : mainSection === "Data Entry" ? <section>
+      {mainSection==="APK Flash Messages" && isAdmin ? <ApkFlashMessagesAdmin supabase={supabase}/> : reportType === "Dispatch Reports" ? (mainSection === "Master Data" ? <section><div className="section-head"><div><span className="eyebrow">MASTER DATA</span><h1>Dispatch Master Data</h1><p className="muted">Existing dispatch mappings remain in use. Dispatch master-data maintenance screens are not yet connected to this workspace.</p></div></div></section> : mainSection === "Data Entry" ? <section>
         <div className="section-head"><div><span className="eyebrow">DISPATCH DATA ENTRY</span><h1>Data Entry</h1><p className="muted">Record packing bag receipts here. Dispatch source files continue to be imported from Uploads.</p></div></div>
         <div className="panel"><div className="button-row"><label className="workspace-subselect">Select data entry<select value="Packing Bags Receipts" disabled><option value="Packing Bags Receipts">Packing Bags Receipts</option></select></label></div></div>
         <section className="panel"><h3>Packing Bags Receipts · Admin &amp; Uploader</h3>{canEnterBagReceipts ? <form className="mapping-grid" onSubmit={savePackingBagReceipt}>
@@ -784,6 +785,142 @@ function App() {
   </div>;
 }
 
+
+function ApkFlashMessagesAdmin({supabase}) {
+  const [settings,setSettings]=useState({cement_daily_target_qty:"",clinker_daily_target_qty:"",automatic_enabled:true});
+  const [messages,setMessages]=useState([]);
+  const [draft,setDraft]=useState({id:null,message:"",priority:50,style:"info",startsAt:"",endsAt:""});
+  const [loading,setLoading]=useState(true);
+  const [saving,setSaving]=useState(false);
+  const [savingSettings,setSavingSettings]=useState(false);
+  const [error,setError]=useState("");
+  const [notice,setNotice]=useState("");
+
+  const localDateTime=value=>{
+    if(!value)return "";
+    const d=new Date(value);
+    if(Number.isNaN(d.getTime()))return "";
+    const pad=n=>String(n).padStart(2,"0");
+    return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes());
+  };
+  const displayDate=value=>value?new Date(value).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):"No expiry";
+
+  async function loadFlashMessages() {
+    setLoading(true);setError("");
+    try {
+      const {data,error:loadError}=await supabase.rpc("admin_list_flash_messages");
+      if(loadError)throw loadError;
+      const payload=data||{};
+      const saved=payload.settings||{};
+      setSettings({
+        cement_daily_target_qty:String(saved.cement_daily_target_qty??0),
+        clinker_daily_target_qty:String(saved.clinker_daily_target_qty??0),
+        automatic_enabled:saved.automatic_enabled!==false
+      });
+      setMessages(Array.isArray(payload.messages)?payload.messages:[]);
+    } catch(e) {setError(e.message||"Unable to load APK flash-message settings.");}
+    finally {setLoading(false);}
+  }
+  useEffect(()=>{loadFlashMessages();},[supabase]);
+
+  async function saveTargets(e) {
+    e.preventDefault();
+    const cement=Number(settings.cement_daily_target_qty),clinker=Number(settings.clinker_daily_target_qty);
+    if(!Number.isFinite(cement)||!Number.isFinite(clinker)||cement<0||clinker<0) {
+      setError("Enter valid non-negative Cement and Clinker targets in MT.");return;
+    }
+    setSavingSettings(true);setError("");setNotice("");
+    try {
+      const {error:saveError}=await supabase.rpc("admin_save_flash_settings",{
+        p_cement_daily_target_qty:cement,
+        p_clinker_daily_target_qty:clinker,
+        p_automatic_enabled:settings.automatic_enabled
+      });
+      if(saveError)throw saveError;
+      setNotice("Daily targets and automatic achievement setting saved.");
+      await loadFlashMessages();
+    } catch(e) {setError(e.message||"Unable to save target settings.");}
+    finally {setSavingSettings(false);}
+  }
+  function resetDraft() {
+    setDraft({id:null,message:"",priority:50,style:"info",startsAt:"",endsAt:""});
+  }
+  function editMessage(row) {
+    setDraft({id:row.id,message:row.message||"",priority:Number(row.priority||50),style:row.style||"info",startsAt:localDateTime(row.starts_at),endsAt:localDateTime(row.ends_at)});
+    setError("");setNotice("");
+  }
+  async function publishMessage(e) {
+    e.preventDefault();
+    if(!draft.message.trim()){setError("Enter an announcement message.");return;}
+    const priority=Number(draft.priority);
+    if(!Number.isInteger(priority)||priority<1||priority>100){setError("Priority must be a whole number from 1 to 100.");return;}
+    const startsAt=draft.startsAt?new Date(draft.startsAt):null;
+    const endsAt=draft.endsAt?new Date(draft.endsAt):null;
+    if((startsAt&&Number.isNaN(startsAt.getTime()))||(endsAt&&Number.isNaN(endsAt.getTime()))){setError("Enter valid start and expiry date/time values.");return;}
+    if(startsAt&&endsAt&&endsAt<=startsAt){setError("Expiry must be after the start date/time.");return;}
+    setSaving(true);setError("");setNotice("");
+    try {
+      const {error:saveError}=await supabase.rpc("admin_save_flash_message",{
+        p_id:draft.id,
+        p_message:draft.message.trim(),
+        p_priority:priority,
+        p_style:draft.style,
+        p_starts_at:startsAt?startsAt.toISOString():null,
+        p_ends_at:endsAt?endsAt.toISOString():null,
+        p_is_active:true
+      });
+      if(saveError)throw saveError;
+      setNotice(draft.id?"Announcement updated successfully.":"Announcement published successfully.");
+      resetDraft();
+      await loadFlashMessages();
+    } catch(e) {setError(e.message||"Unable to publish this announcement.");}
+    finally {setSaving(false);}
+  }
+  async function deleteMessage(row) {
+    if(!window.confirm("Delete this APK announcement? This cannot be undone."))return;
+    setError("");setNotice("");
+    try {
+      const {error:deleteError}=await supabase.rpc("admin_delete_flash_message",{p_id:row.id});
+      if(deleteError)throw deleteError;
+      setNotice("Announcement deleted.");
+      await loadFlashMessages();
+    } catch(e) {setError(e.message||"Unable to delete this announcement.");}
+  }
+  const colourLabel={info:"Blue",success:"Green",warning:"Yellow",urgent:"Red"};
+  return <section>
+    <div className="section-head"><div><span className="eyebrow">ADMIN · ANDROID APP</span><h1>APK Flash Messages</h1><p className="muted">Manage the automatic dispatch achievement row and administrator announcements shown in the Android APK.</p></div><div className="date-tools"><button className="secondary" type="button" onClick={loadFlashMessages} disabled={loading}><RefreshCw size={16}/>Refresh</button></div></div>
+    {error&&<div className="alert error" role="alert">{error}</div>}
+    {notice&&<div className="alert success" role="status">{notice}</div>}
+    <form className="panel" onSubmit={saveTargets}>
+      <div className="panel-title"><div><h3>Automatic dispatch achievements</h3><p className="muted">These targets are used by the APK's first scrolling row.</p></div></div>
+      <div className="mapping-grid">
+        <label>Cement daily target (MT)<input type="number" min="0" step="0.01" value={settings.cement_daily_target_qty} onChange={e=>setSettings(v=>({...v,cement_daily_target_qty:e.target.value}))}/></label>
+        <label>Clinker daily target (MT)<input type="number" min="0" step="0.01" value={settings.clinker_daily_target_qty} onChange={e=>setSettings(v=>({...v,clinker_daily_target_qty:e.target.value}))}/></label>
+      </div>
+      <label className="inline-check"><input type="checkbox" checked={settings.automatic_enabled} onChange={e=>setSettings(v=>({...v,automatic_enabled:e.target.checked}))}/>Show automatic achievement messages</label>
+      <div className="button-row"><button className="primary" type="submit" disabled={savingSettings||loading}>{savingSettings?"Saving…":"Save target settings"}</button></div>
+    </form>
+    <form className="panel" onSubmit={publishMessage}>
+      <div className="panel-title"><div><h3>{draft.id?"Edit announcement":"New announcement"}</h3><p className="muted">The second APK scrolling row displays published announcements, ordered by priority.</p></div></div>
+      <label>Announcement message<textarea rows="3" maxLength="500" value={draft.message} onChange={e=>setDraft(v=>({...v,message:e.target.value}))} placeholder="Enter message for APK viewers" required/></label>
+      <div className="mapping-grid">
+        <label>Priority (1–100)<input type="number" min="1" max="100" step="1" value={draft.priority} onChange={e=>setDraft(v=>({...v,priority:e.target.value}))} required/></label>
+        <label>Colour<select value={draft.style} onChange={e=>setDraft(v=>({...v,style:e.target.value}))}><option value="info">Blue</option><option value="success">Green</option><option value="warning">Yellow</option><option value="urgent">Red</option></select></label>
+        <label>Start (optional)<input type="datetime-local" value={draft.startsAt} onChange={e=>setDraft(v=>({...v,startsAt:e.target.value}))}/></label>
+        <label>Expiry (optional)<input type="datetime-local" value={draft.endsAt} onChange={e=>setDraft(v=>({...v,endsAt:e.target.value}))}/></label>
+      </div>
+      <div className="button-row"><button className="primary" type="submit" disabled={saving}>{saving?(draft.id?"Updating…":"Publishing…"):(draft.id?"Update announcement":"Publish announcement")}</button>{draft.id&&<button className="secondary" type="button" onClick={resetDraft}>Cancel edit</button>}</div>
+    </form>
+    <section className="panel">
+      <div className="panel-title"><div><h3>Announcements</h3><p className="muted">Start and expiry times are interpreted in your local time and stored as timestamps.</p></div><span className="pill">{messages.length} total</span></div>
+      {loading?<p className="muted">Loading flash-message settings…</p>:<div className="table-scroll"><table><thead><tr><th>Message</th><th>Priority</th><th>Colour</th><th>Start</th><th>Expiry</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+        {messages.map(row=><tr key={row.id}><td>{row.message}</td><td className="num">{row.priority}</td><td>{colourLabel[row.style]||row.style}</td><td>{displayDate(row.starts_at)}</td><td>{displayDate(row.ends_at)}</td><td>{row.is_active?"Active":"Inactive"}</td><td><button className="text-btn" type="button" onClick={()=>editMessage(row)}>Edit</button><button className="text-btn" type="button" onClick={()=>deleteMessage(row)}>Delete</button></td></tr>)}
+        {!messages.length&&<tr><td colSpan="7" className="muted">No announcements have been created.</td></tr>}
+      </tbody></table></div>}
+    </section>
+    <p className="footnote">Automatic messages remain separate from administrator announcements. Achievement calculations exclude cancelled dispatch invoices, exclude zero-dispatch periods from low records, and use the April–March financial year.</p>
+  </section>;
+}
 
 function PackingBagsDispatchReport({stockRows,totals,bagTypes,reportDate,onDownload,onCopy,onCopyText,copyBusy,copyNotice}) {
   const fy=(()=>{const d=new Date(reportDate+"T00:00:00");const y=d.getMonth()>=3?d.getFullYear():d.getFullYear()-1;return y+"-"+String(y+1).slice(-2);})();
