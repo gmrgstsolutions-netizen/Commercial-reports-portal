@@ -94,6 +94,7 @@ export default function Ledgers({supabase,profile}){
   ];
 
   async function loadLedger(){
+    if(profile?.role!=="admin"){setError("Ledger access is restricted to active administrators.");return;}
     if(!supabase)return;
     if(from&&to&&from>to){setError("From date must be on or before To date.");return;}
     setLoading(true);setError("");setWarnings([]);setRows([]);setPage(1);
@@ -178,6 +179,7 @@ export default function Ledgers({supabase,profile}){
     XLSX.writeFile(wb,"Andhra_Cements_"+kind+"_ledger_"+(from||"earliest")+"_to_"+(to||TODAY())+".xlsx");
   }
   const active=kinds.find(x=>x.key===kind);
+  if(profile?.role!=="admin")return <section className="ledger-workspace"><div className="alert warning">Ledger access is restricted to active administrators.</div></section>;
   return <section className="ledger-workspace">
     <div className="section-head"><div><span className="eyebrow">COMMERCIAL OPERATIONS · READ ONLY</span><h1>Ledgers</h1><p className="muted">Transaction-wise history across report sections. The default range starts at 01-Jan-2000 to cover the full stored history; narrow it when needed.</p></div></div>
     <div className="panel">
