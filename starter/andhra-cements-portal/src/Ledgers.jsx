@@ -40,6 +40,20 @@ async function collectCappedRpc(supabase,rpc,from,to,makeArgs,cap){
   rows.forEach((row,i)=>unique.set(stableKey(row)+"#"+i,row));
   return {rows:[...unique.values()],warnings};
 }
+async function collectDateBatches(supabase,rpc,from,to,days,args){
+  const rows=[];
+  let start=from;
+  while(start<=to){
+    const proposed=new Date(new Date(start+"T00:00:00Z").getTime()+(days-1)*86400000).toISOString().slice(0,10);
+    const end=proposed<to?proposed:to;
+    const {data,error}=await supabase.rpc(rpc,args(start,end));
+    if(error)throw error;
+    rows.push(...asRows(data));
+    start=nextDate(end);
+  }
+  return rows;
+}
+
 async function readAll(query){
   const page=1000,all=[];
   for(let start=0;start<1000000;start+=page){
@@ -93,9 +107,7 @@ export default function Ledgers({supabase,profile}){
         }),1000);
         result=out.rows;notes=out.warnings;
       }else if(kind==="weighbridge"){
-        const {data,error:rpcError}=await supabase.rpc("get_weighbridge_transaction_report",{p_date_from:from||FIRST_DATE,p_date_to:to||TODAY()});
-        if(rpcError)throw rpcError;
-        result=asRows(data);
+        result=await collectDateBatches(supabase,"get_weighbridge_transaction_report",from||FIRST_DATE,to||TODAY(),90,(a,b)=>({p_date_from:a,p_date_to:b}));
       }else if(kind==="scrap"){
         const out=await collectCappedRpc(supabase,"get_scrap_invoice_wise_report_v2",from||FIRST_DATE,to||TODAY(),(a,b)=>({
           p_months:[],p_date_from:a,p_date_to:b,p_invno:"",p_invoicedate:"",p_itemcode:"",
@@ -103,9 +115,7 @@ export default function Ledgers({supabase,profile}){
         }),500);
         result=out.rows;notes=out.warnings;
       }else if(kind==="packing_bags"){
-        const {data,error:rpcError}=await supabase.rpc("get_packing_bag_ledger",{p_from:from||FIRST_DATE,p_to:to||TODAY()});
-        if(rpcError)throw rpcError;
-        result=asRows(data);
+        result=await collectDateBatches(supabase,"get_packing_bag_ledger",from||FIRST_DATE,to||TODAY(),365,(a,b)=>({p_from:a,p_to:b}));
       }else if(kind==="packing_plant"){
         const shifts=await readAll(supabase.from("pp_shifts").select("*").gte("business_date",from||FIRST_DATE).lte("business_date",to||TODAY()).order("business_date",{ascending:true}));
         const ids=shifts.map(x=>x.id).filter(Boolean);
