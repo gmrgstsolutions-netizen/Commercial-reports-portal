@@ -1371,3 +1371,12 @@ footer{margin-top:28px;color:#8796a4}
 .portal-flash-track b{display:block;flex:0 0 auto;padding-right:100px;font-size:17px;font-weight:850;line-height:1.4;letter-spacing:.01em}
 @keyframes portal-flash-scroll{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
 @media(max-width:600px){.portal-flash-ticker{min-height:50px;gap:9px;padding:7px 11px}.portal-flash-label{font-size:9px;letter-spacing:.5px;padding-right:8px}.portal-flash-track b{font-size:15px;padding-right:65px}}
+
+
+/* Read-only transaction ledgers */
+.ledger-workspace .ledger-table{max-height:68vh;overflow:auto;border:1px solid #dce5ee;border-radius:8px}
+.ledger-workspace .ledger-table table{min-width:1100px;white-space:nowrap}
+.ledger-workspace .ledger-table th{position:sticky;top:0;z-index:1;cursor:pointer}
+.ledger-workspace .ledger-meta{margin:8px 0 12px;color:#536579;font-size:12px}
+.ledger-workspace .ledger-meta b{color:#173653;font-size:15px}
+.ledger-workspace .ledger-pagination{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:12px}

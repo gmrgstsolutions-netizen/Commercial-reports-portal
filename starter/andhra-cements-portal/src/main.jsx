@@ -16,6 +16,7 @@ import SixReportUpload from "./SixReportUpload.jsx";
 import PackingBagUsageUpload from "./PackingBagUsageUpload.jsx";
 import WeighbridgeUpload from "./WeighbridgeUpload.jsx";
 import CommercialReportLayout from "./CommercialReportLayout.jsx";
+import Ledgers from "./Ledgers.jsx";
 import { downloadRenderedReportExcel } from "./reportExcelExport.js";
 import { toBlob } from "html-to-image";
 
@@ -710,6 +711,7 @@ function App() {
       <button className={mainSection==="Data Entry"?"nav active":"nav"} onClick={()=>{setMainSection("Data Entry");setEntryTab("Running Hours & Stoppage");}}><FileSpreadsheet size={17}/>Data Entry</button>
       <button className={mainSection==="Uploads"?"nav active":"nav"} onClick={()=>{setMainSection("Uploads");setUploadTab("Primary Upload");}}><UploadCloud size={17}/>Uploads</button>
       <button className={mainSection==="Reports"?"nav active":"nav"} onClick={()=>{setMainSection("Reports");setTab("Integrated Reports");}}><LayoutDashboard size={17}/>Reports</button>
+      {isAdmin && <button className={mainSection==="Ledgers"?"nav active":"nav"} onClick={()=>setMainSection("Ledgers")}><History size={17}/>Ledgers</button>}
       {isAdmin && <button className={mainSection==="Master Data"?"nav active":"nav"} onClick={()=>{setMainSection("Master Data");setMasterTab("Employee Master");}}><ShieldCheck size={17}/>Master Data</button>}
       {isAdmin && <>
         <div className="nav-label">ADMIN MAINTENANCE</div>
@@ -723,7 +725,7 @@ function App() {
       <header className="topbar"><div className="topbar-brand"><img src={`data:image/png;base64,${logoBase64.trim()}`} alt="Andhra Cements logo"/><div><span className="eyebrow">ANDHRA CEMENTS LIMITED · DACHEPALLI</span><h2>Commercial Operations</h2></div></div><div className="user-area"><span>{shiftInchargeName} · {profile?.full_name || profile?.email}</span><button className="icon-btn" title="Sign out" onClick={signOut}><LogOut size={17}/></button></div></header>
       {portalFlashGroups.map(group => <div key={group.source} className={`portal-flash-ticker ${group.source} ${group.style}`} role="status" aria-label={group.source === "manual" ? "Portal announcements" : "Automatic dispatch achievements"}><span className="portal-flash-label">{group.source === "manual" ? "ANNOUNCEMENT" : "DISPATCH ACHIEVEMENT"}</span><div className="portal-flash-window"><div className="portal-flash-track"><b>{group.message}</b><b aria-hidden="true">{group.message}</b></div></div></div>)}
       
-      {mainSection==="APK Flash Messages" && isAdmin ? <ApkFlashMessagesAdmin supabase={supabase}/> : reportType === "Dispatch Reports" ? (mainSection === "Master Data" ? <section><div className="section-head"><div><span className="eyebrow">MASTER DATA</span><h1>Dispatch Master Data</h1><p className="muted">Existing dispatch mappings remain in use. Dispatch master-data maintenance screens are not yet connected to this workspace.</p></div></div></section> : mainSection === "Data Entry" ? <section>
+      {mainSection==="Ledgers" && isAdmin ? <Ledgers supabase={supabase} profile={profile}/> : mainSection==="Ledgers" ? <section><div className="alert warning">Ledger access is restricted to active administrators.</div></section> : mainSection==="APK Flash Messages" && isAdmin ? <ApkFlashMessagesAdmin supabase={supabase}/> : reportType === "Dispatch Reports" ? (mainSection === "Master Data" ? <section><div className="section-head"><div><span className="eyebrow">MASTER DATA</span><h1>Dispatch Master Data</h1><p className="muted">Existing dispatch mappings remain in use. Dispatch master-data maintenance screens are not yet connected to this workspace.</p></div></div></section> : mainSection === "Data Entry" ? <section>
         <div className="section-head"><div><span className="eyebrow">DISPATCH DATA ENTRY</span><h1>Data Entry</h1><p className="muted">Record packing bag receipts here. Dispatch source files continue to be imported from Uploads.</p></div></div>
         <div className="panel"><div className="button-row"><label className="workspace-subselect">Select data entry<select value="Packing Bags Receipts" disabled><option value="Packing Bags Receipts">Packing Bags Receipts</option></select></label></div></div>
         <section className="panel"><h3>Packing Bags Receipts · Admin &amp; Uploader</h3>{canEnterBagReceipts ? <form className="mapping-grid" onSubmit={savePackingBagReceipt}>
@@ -1118,6 +1120,30 @@ function ReportDataView({data}) {
   </section>;
 }
 
+function DemoLedgerPortal(){
+  const demoProfile={role:"admin",full_name:"Preview Administrator",email:"demo-preview@local.invalid"};
+  return <div className="app-shell">
+    <aside className="sidebar">
+      <div className="side-brand"><img className="side-logo" src={"data:image/png;base64,"+logoBase64.trim()} alt="Andhra Cements logo"/><div><b>ANDHRA CEMENTS</b><small>COMMERCIAL OPERATIONS</small></div></div>
+      <div className="nav-label">PREVIEW WORKSPACE</div>
+      <button className="nav active" type="button"><History size={17}/>Ledgers</button>
+      <div className="sidebar-bottom"><ShieldCheck size={16}/><span>Demo administrator · no sign-in</span></div>
+    </aside>
+    <main className="main">
+      <header className="topbar"><div className="topbar-brand"><img src={"data:image/png;base64,"+logoBase64.trim()} alt="Andhra Cements logo"/><div><span className="eyebrow">ANDHRA CEMENTS LIMITED · DACHEPALLI</span><h2>Commercial Operations</h2></div></div><div className="user-area"><span>PREVIEW DEMO · SAMPLE DATA ONLY</span></div></header>
+      <div className="portal-flash-ticker automatic info" role="status"><span className="portal-flash-label">ISOLATED PREVIEW</span><div className="portal-flash-window"><b>Not connected to Production or the existing staging environment. No real company records are displayed.</b></div></div>
+      <Ledgers supabase={null} profile={demoProfile} demoMode={true}/>
+    </main>
+  </div>;
+}
+function PortalRoot(){
+  const host=window.location.hostname.toLowerCase();
+  const isLedgerPreview=host==="commercial-reports-ledgers-review-ckr1n3sox.vercel.app"
+    || host==="commercial-reports-ledgers-review-mx3g3juci.vercel.app"
+    || host==="commercial-reports-ledgers-revi-git-ac3964-gmrgstsolutions-5080.vercel.app";
+  return isLedgerPreview ? <DemoLedgerPortal/> : <App/>;
+}
+
 function SetupScreen(){return <div className="login-wrap"><div className="login-card"><div className="brand-mark">AC</div><h1>Portal setup required</h1><p>Add the Supabase project URL and public anon/publishable key to a local <code>.env</code> file using <code>.env.example</code>. Never use a service-role key in this browser application.</p></div></div>}
 function toISODate(value){
   if(value instanceof Date && !Number.isNaN(value.getTime())) return value.getFullYear()+"-"+String(value.getMonth()+1).padStart(2,"0")+"-"+String(value.getDate()).padStart(2,"0");
@@ -1127,4 +1153,4 @@ function toISODate(value){
   m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);if(m)return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0");return "";
 }
 function fmt(v){return Number(v||0).toLocaleString("en-IN",{maximumFractionDigits:2})}
-createRoot(document.getElementById("root")).render(<App/>);
+createRoot(document.getElementById("root")).render(<PortalRoot/>);
