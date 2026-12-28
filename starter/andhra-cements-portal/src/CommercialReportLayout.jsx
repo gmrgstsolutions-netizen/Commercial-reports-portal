@@ -115,16 +115,27 @@ function UnderLoading({data}) {
     text(r.product_code),
     fmt(r.qty)
   ]);
-  const grandQty=rows.reduce((total,r)=>total+n(r.qty),0);
+  const productSummary=rs=>{
+    const totals=new Map();
+    for(const r of rs){
+      const code=String(r.product_code||"").trim()||"Not Available";
+      totals.set(code,(totals.get(code)||0)+n(r.qty));
+    }
+    return [...totals.entries()].sort((a,b)=>a[0].localeCompare(b[0])).map(([code,qty])=>[code,fmt(qty)]);
+  };
+  const sumQty=rs=>rs.reduce((total,r)=>total+n(r.qty),0);
   const headers=["STATE","DISTRICT","ORDER NO","CUSTOMER NAME","TRUCK NO","TRANSPORTER CODE","PRODUCT CODE","QTY"];
+  const summaryTable=rs=><div className="cr-section">
+    <h4>PRODUCT CODE-WISE SUMMARY</h4>
+    <Table headers={["PRODUCT CODE","TOTAL QTY"]} rows={productSummary(rs)} numericColumns={[1]} totals={["GRAND TOTAL",fmt(sumQty(rs))]} totalClassName="cr-red-total"/>
+  </div>;
   return <Panel title="UNDER LOADING DETAILS" sub={date(data?.report_date)}>
     <Title sub={date(data?.report_date)}>UNDER LOADING DETAILS</Title>
-    <Table headers={headers} firstLeft={7} rows={tableRows(regularRows)}/>
-    {clinkerRows.length>0&&<>
-      <div className="cr-section"><h4>CLINKER UNDER LOADING DETAILS</h4></div>
-      <Table headers={headers} firstLeft={7} rows={tableRows(clinkerRows)} totals={["","","","","","","GRAND TOTAL",fmt(grandQty)]} totalClassName="cr-red-total"/>
-    </>}
-    {clinkerRows.length===0&&<Table headers={headers} firstLeft={7} rows={[]} totals={["","","","","","","GRAND TOTAL",fmt(grandQty)]} totalClassName="cr-red-total"/>}
+    <Table headers={headers} firstLeft={7} rows={tableRows(regularRows)} totals={["","","","","","","CEMENT TOTAL",fmt(sumQty(regularRows))]} totalClassName="cr-red-total"/>
+    {summaryTable(regularRows)}
+    <div className="cr-section"><h4>CLINKER UNDER LOADING DETAILS</h4></div>
+    <Table headers={headers} firstLeft={7} rows={tableRows(clinkerRows)} totals={["","","","","","","CLINKER TOTAL",fmt(sumQty(clinkerRows))]} totalClassName="cr-red-total"/>
+    {summaryTable(clinkerRows)}
   </Panel>;
 }
 function ClinkerCustomer({data}) {
