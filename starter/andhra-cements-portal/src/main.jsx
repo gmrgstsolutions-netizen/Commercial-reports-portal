@@ -1137,8 +1137,11 @@ function DemoLedgerPortal(){
   </div>;
 }
 function PortalRoot(){
-  const previewHosts=["commercial-reports-ledgers-review-ckr1n3sox.vercel.app","commercial-reports-ledgers-revi-git-ac3964-gmrgstsolutions-5080.vercel.app"];
-  return previewHosts.includes(window.location.hostname) ? <DemoLedgerPortal/> : <App/>;
+  const host=window.location.hostname.toLowerCase();
+  const isLedgerPreview=host==="commercial-reports-ledgers-review-ckr1n3sox.vercel.app"
+    || host==="commercial-reports-ledgers-review-mx3g3juci.vercel.app"
+    || host==="commercial-reports-ledgers-revi-git-ac3964-gmrgstsolutions-5080.vercel.app";
+  return isLedgerPreview ? <DemoLedgerPortal/> : <App/>;
 }
 
 function SetupScreen(){return <div className="login-wrap"><div className="login-card"><div className="brand-mark">AC</div><h1>Portal setup required</h1><p>Add the Supabase project URL and public anon/publishable key to a local <code>.env</code> file using <code>.env.example</code>. Never use a service-role key in this browser application.</p></div></div>}
