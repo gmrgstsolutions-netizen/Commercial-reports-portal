@@ -163,7 +163,10 @@ export default function Ledgers({supabase,profile}){
     const preferred=["business_date","dispatch_date","invoice_date","invoicedate","date","receipt_date","report_date","pass_date","weighment_date","created_at","ledger_type"];
     if(kind==="dispatch"){
       const byNormalized=new Map([...keys].map(k=>[normalizeColumn(k),k]));
-      const ordered=dispatchColumnSpecs.map(([key])=>byNormalized.get(key)).filter(Boolean);
+      // Always render the complete requested Dispatch Ledger heading layout.
+      // Match real source keys where available; use the normalized canonical key
+      // as a blank-safe fallback so a missing source field does not hide its heading.
+      const ordered=dispatchColumnSpecs.map(([key])=>byNormalized.get(key)||key);
       const used=new Set(ordered);
       return [...ordered,...[...keys].filter(k=>!used.has(k))];
     }
