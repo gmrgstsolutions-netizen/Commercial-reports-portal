@@ -114,9 +114,29 @@ export default function Ledgers({supabase,profile}){
     try{
       let result=[],notes=[];
       if(kind==="dispatch"){
-        const out=await collectCappedRpc(supabase,"get_admin_dispatch_ledger",from,to,
-          (a,b)=>({p_date_from:a,p_date_to:b,p_limit:1000}),1000);
-        result=out.rows;notes=out.warnings;
+        // Match the Android APK Invoice-wise report RPC and request shape.
+        const {data,error}=await supabase.rpc("get_invoice_wise_report_v2",{
+          p_months:[],
+          p_date_from:from,
+          p_date_to:to,
+          p_limit:500,
+          p_invno:"",
+          p_dispatchdate:"",
+          p_customer:"",
+          p_warehouse:"",
+          p_itemcode:"",
+          p_saleschannel:"",
+          p_oano:"",
+          p_packslipno:"",
+          p_vehicleno:"",
+          p_shippingstate:"",
+          p_district:"",
+          p_transporter:""
+        });
+        if(error)throw error;
+        result=asRows(data);
+        const total=Number(data?.total_count??result.length);
+        if(total>result.length)notes.push("Showing "+result.length+" of "+total+" matching invoices. Add filters or narrow the date range to retrieve a smaller result.");
       }else if(kind==="sales_summary"){
         const {data,error}=await supabase.rpc("get_admin_sales_summary",{
           p_date_from:from,p_date_to:to
