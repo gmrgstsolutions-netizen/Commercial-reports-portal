@@ -1824,3 +1824,33 @@ footer{margin-top:28px;color:#8796a4}
  .cr-report-document.cr-clinker-customer .cr-unified-letterhead{padding-left:88px;padding-right:8px;}
  .cr-report-document.cr-clinker-customer .cr-unified-letterhead>img{width:72px;height:62px;}
 }
+
+
+/* Compact Transporter - Day Wise: transporter-first grouping and fit-to-content columns. */
+.cr-report-document .cr-transporter-day-table{width:100%;max-width:100%;overflow:hidden}
+.cr-report-document .cr-transporter-day-table .cr-scroll{width:100%;max-width:100%;overflow-x:hidden;border:1px solid #9aafc2;border-radius:0}
+.cr-report-document .cr-transporter-day-table .cr-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;white-space:normal}
+.cr-report-document .cr-transporter-day-table .cr-table th,
+.cr-report-document .cr-transporter-day-table .cr-table td{padding:4px 3px;font-size:9px;line-height:1.2;overflow-wrap:anywhere;word-break:normal;border:1px solid #aebbc7}
+.cr-report-document .cr-transporter-day-table .cr-table th{background:#dceaf4;color:#173b5b;text-align:center;font-weight:800}
+.cr-report-document .cr-transporter-day-table .cr-table th:nth-child(1),
+.cr-report-document .cr-transporter-day-table .cr-table td:nth-child(1){width:12%;text-align:left}
+.cr-report-document .cr-transporter-day-table .cr-table th:nth-child(2),
+.cr-report-document .cr-transporter-day-table .cr-table td:nth-child(2){width:11%;text-align:left}
+.cr-report-document .cr-transporter-day-table .cr-table th:nth-child(3),
+.cr-report-document .cr-transporter-day-table .cr-table td:nth-child(3){width:14%;text-align:left}
+.cr-report-document .cr-transporter-day-table .cr-table th:nth-child(n+4),
+.cr-report-document .cr-transporter-day-table .cr-table td:nth-child(n+4){text-align:right;font-variant-numeric:tabular-nums}
+.cr-report-document .cr-transporter-day-table .cr-table tbody tr:nth-child(even):not(.cr-transporter-subtotal){background:#f5f8fb}
+.cr-report-document .cr-transporter-day-table .cr-table tr.cr-transporter-subtotal td{background:#e5edf5;color:#173b5b;font-weight:800}
+.cr-report-document .cr-transporter-day-table .cr-table tr.cr-transporter-grand-total td{background:#fff0bd;color:#173b5b;font-weight:900;border:1px solid #9aafc2}
+@media(max-width:760px){
+ .cr-report-document .cr-transporter-day-table .cr-table th,
+ .cr-report-document .cr-transporter-day-table .cr-table td{padding:3px 2px;font-size:8px;line-height:1.15}
+ .cr-report-document .cr-transporter-day-table .cr-table th:nth-child(1),
+ .cr-report-document .cr-transporter-day-table .cr-table td:nth-child(1){width:12%}
+ .cr-report-document .cr-transporter-day-table .cr-table th:nth-child(2),
+ .cr-report-document .cr-transporter-day-table .cr-table td:nth-child(2){width:11%}
+ .cr-report-document .cr-transporter-day-table .cr-table th:nth-child(3),
+ .cr-report-document .cr-transporter-day-table .cr-table td:nth-child(3){width:14%}
+}
