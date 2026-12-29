@@ -1611,3 +1611,17 @@ footer{margin-top:28px;color:#8796a4}
 .cr-report-document>.cr-apk-report>.cr-apk-date,
 .cr-report-document>.cr-apk-report>.cr-apk-under{width:100%;box-sizing:border-box}
 @media(max-width:640px){.cr-report-document>.cr-apk-report{max-width:100%}}
+
+
+/* Centre Daily Stoppage letterhead lines across the full report width. */
+.portal-stoppage-report .stoppage-report-heading{padding:6px 12px}
+.portal-stoppage-report .stoppage-report-heading-content{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  gap:2px;
+  text-align:center;
+  box-sizing:border-box;
+}
