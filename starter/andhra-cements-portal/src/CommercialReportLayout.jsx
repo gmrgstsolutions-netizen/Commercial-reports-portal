@@ -91,17 +91,23 @@ function Transporter({data}) {
 }
 function TransporterDay({data}) {
   const products=data?.products||[], rows=data?.rows||[];
-  const states=[...new Set(rows.map(r=>r.state||"Not Available"))];
+  const transporters=[...new Set(rows.map(r=>String(r.transporter||"Not Available").trim()||"Not Available"))];
   const body=[];const rowClassNames=[];const sums=products.map(()=>0);let grandC=0,grandK=0;
-  for(const state of states){
-    const sr=rows.filter(r=>(r.state||"Not Available")===state);
-    const st=products.map(p=>sr.reduce((a,r)=>a+n(r.cement_quantities?.[p.product_code]),0));
-    const sc=sr.reduce((a,r)=>a+n(r.cement_total),0),sk=sr.reduce((a,r)=>a+n(r.clinker_qty),0);
-    for(const r of sr){body.push([state,text(r.district),text(r.transporter),...products.map(p=>n(r.cement_quantities?.[p.product_code])?fmt(r.cement_quantities[p.product_code]):"—"),fmt(r.cement_total),n(r.clinker_qty)?fmt(r.clinker_qty):"—"]);rowClassNames.push("");}
-    body.push([<b>{state} TOTAL</b>,"","",...st.map(fmt),fmt(sc),fmt(sk)]);rowClassNames.push("cr-transporter-state-total");
-    products.forEach((p,i)=>sums[i]+=st[i]);grandC+=sc;grandK+=sk;
+  const qty=(group,product)=>group.reduce((a,r)=>a+n(r.cement_quantities?.[product.product_code]),0);
+  for(const transporter of transporters){
+    const group=rows.filter(r=>(String(r.transporter||"Not Available").trim()||"Not Available")===transporter);
+    for(const r of group){
+      body.push([text(r.transporter),text(r.state),text(r.district),...products.map(p=>n(r.cement_quantities?.[p.product_code])?fmt(r.cement_quantities[p.product_code]):"—"),n(r.cement_total)?fmt(r.cement_total):"—",n(r.clinker_qty)?fmt(r.clinker_qty):"—"]);
+      rowClassNames.push("");
+    }
+    const subtotalProducts=products.map(p=>qty(group,p));
+    const subtotalC=group.reduce((a,r)=>a+n(r.cement_total),0);
+    const subtotalK=group.reduce((a,r)=>a+n(r.clinker_qty),0);
+    body.push([<b>{transporter} TOTAL</b>,"","",...subtotalProducts.map(fmt),fmt(subtotalC),fmt(subtotalK)]);
+    rowClassNames.push("cr-transporter-subtotal");
+    products.forEach((p,i)=>sums[i]+=subtotalProducts[i]);grandC+=subtotalC;grandK+=subtotalK;
   }
-  return <Panel title="TRANSPORTER - DAY WISE" sub={date(data?.report_date)+" · Qty in MT"}><Title>TRANSPORTER - DAY WISE</Title><div className="cr-apk-date">Date: {date(data?.report_date)} · Qty in MT</div><Table headers={["State","District","Transporter",...products.map(p=>p.product_name||p.product_code),"Total","Clinker"]} firstLeft={3} rows={body} rowClassNames={rowClassNames} totalClassName="cr-transporter-grand-total" totals={["Grand Total","","",...sums.map(fmt),fmt(grandC),fmt(grandK)]}/></Panel>;
+  return <Panel title="TRANSPORTER - DAY WISE" sub={date(data?.report_date)+" · Qty in MT"}><Title>TRANSPORTER - DAY WISE</Title><div className="cr-apk-date">Date: {date(data?.report_date)} · Qty in MT</div><div className="cr-transporter-day-table"><Table headers={["Transporter","State","District",...products.map(p=>p.product_name||p.product_code),"Total","Clinker"]} firstLeft={3} rows={body} rowClassNames={rowClassNames} totalClassName="cr-transporter-grand-total" totals={["Grand Total","","",...sums.map(fmt),fmt(grandC),fmt(grandK)]}/></div></Panel>;
 }
 function UnderLoading({data}) {
   const rows=data?.rows||[];
