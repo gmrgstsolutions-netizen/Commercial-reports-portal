@@ -230,7 +230,6 @@ export default function Ledgers({supabase,profile}){
     });
     return groups;
   };
-  const genericLedgerGroups=useMemo(()=>buildLedgerGroups(allColumns),[allColumns]);
   const normalizeColumn=key=>String(key||"").toLowerCase().replace(/[^a-z0-9]/g,"");
   const allColumns=useMemo(()=>{
     const keys=new Set();
@@ -251,6 +250,7 @@ export default function Ledgers({supabase,profile}){
     }
     return [...preferred.filter(k=>keys.has(k)),...([...keys].filter(k=>!preferred.includes(k)))];
   },[rows,kind]);
+  const genericLedgerGroups=useMemo(()=>buildLedgerGroups(allColumns),[allColumns]);
   const dispatchColumnLabel=key=>dispatchColumnSpecs.find(([normalized,,sourceKey])=>
     normalized===normalizeColumn(key)||normalizeColumn(sourceKey)===normalizeColumn(key)
   )?.[1]||titleCase(key);
