@@ -89,6 +89,7 @@ export default function Ledgers({supabase,profile}){
   const [error,setError]=useState("");
   const [warnings,setWarnings]=useState([]);
   const [search,setSearch]=useState("");
+  const [productCode,setProductCode]=useState("");
   const [sort,setSort]=useState("");
   const [direction,setDirection]=useState("desc");
   const [page,setPage]=useState(1);
@@ -141,7 +142,8 @@ export default function Ledgers({supabase,profile}){
     }finally{setLoading(false);}
   }
 
-  useEffect(()=>{setLoaded(false);setRows([]);setSearch("");setSort("");setDirection("desc");setPage(1);setError("");setWarnings([]);},[kind]);
+  useEffect(()=>{setLoaded(false);setRows([]);setSearch("");setProductCode("");setSort("");setDirection("desc");setPage(1);setError("");setWarnings([]);},[kind]);
+  const productCodes=useMemo(()=>[...new Set(rows.map(r=>String(r?.product_code||"")).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})),[rows]);
   const allColumns=useMemo(()=>{
     const keys=new Set();
     rows.forEach(r=>Object.keys(r||{}).forEach(k=>keys.add(k)));
@@ -150,7 +152,7 @@ export default function Ledgers({supabase,profile}){
   },[rows]);
   const filtered=useMemo(()=>{
     const q=search.trim().toLowerCase();
-    let list=rows.filter(r=>!q||Object.values(r||{}).some(v=>fmt(v).toLowerCase().includes(q)));
+    let list=rows.filter(r=>(!q||Object.values(r||{}).some(v=>fmt(v).toLowerCase().includes(q)))&&(kind!=="sales_summary"||!productCode||String(r?.product_code||"")===productCode));
     if(sort&&kind!=="sales_summary")list=[...list].sort((a,b)=>{
       const av=a?.[sort],bv=b?.[sort];
       const an=Number(av),bn=Number(bv);
@@ -158,7 +160,7 @@ export default function Ledgers({supabase,profile}){
       return direction==="asc"?cmp:-cmp;
     });
     return list;
-  },[rows,search,sort,direction,kind]);
+  },[rows,search,sort,direction,kind,productCode]);
   const pageCount=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));
   const visible=filtered.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE);
   useEffect(()=>setPage(1),[search,sort,direction]);
@@ -224,6 +226,7 @@ export default function Ledgers({supabase,profile}){
       <div className="panel-title"><span className="muted">{active?.source} · Admin read access</span><div className="button-row"><button className="primary" onClick={loadLedger} disabled={loading}><RefreshCw size={15}/>{loading?"Loading…":kind==="sales_summary"?"Load sales summary":"Load ledger transactions"}</button><button className="secondary" onClick={exportExcel} disabled={!filtered.length||loading}><Download size={15}/>Export Excel</button></div></div>
       <div className="mapping-grid">
         <label>{kind==="sales_summary"?"Search product / date / quantity":"Search transactions"}<input value={search} onChange={e=>setSearch(e.target.value)} placeholder={kind==="sales_summary"?"Search product code or date…":"Search any visible field…"}/></label>
+        {kind==="sales_summary"&&<label>Product Code<select value={productCode} onChange={e=>setProductCode(e.target.value)}><option value="">All Product Codes</option>{productCodes.map(code=><option key={code} value={code}>{code}</option>)}</select></label>}
         {kind!=="sales_summary"&&<>
           <label>Sort by<select value={sort} onChange={e=>setSort(e.target.value)}><option value="">Default order</option>{allColumns.map(c=><option key={c} value={c}>{titleCase(c)}</option>)}</select></label>
           <label>Direction<select value={direction} onChange={e=>setDirection(e.target.value)}><option value="desc">Descending</option><option value="asc">Ascending</option></select></label>
