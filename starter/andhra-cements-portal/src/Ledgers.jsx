@@ -178,6 +178,38 @@ export default function Ledgers({supabase,profile}){
     ["qty","Qty","qty"],["taxablevalue","Taxable value","taxable_value"],["igst","IGST","igst"],
     ["cgst","CGST","cgst"],["sgst","SGST","sgst"],["totaltax","Total tax","total_tax"],["totalvalue","Total value","total_value"]
   ];
+  const weighbridgeColumnSpecs=[
+    ["passno","Pass No",["pass_no","passno","pass_number"]],
+    ["rfcode","RFCODE",["rfcode","rf_code"]],
+    ["vehicleno","Vehicle No",["vehicle_no","vehicleno","vehicle_number"]],
+    ["dcno","DCNO",["dcno","dc_no","dc_number"]],
+    ["dcdate","DC Date",["dc_date","dcdate"]],
+    ["dcqty","DC Qty",["dc_qty","dcqty","dc_quantity"]],
+    ["material","Material",["material","material_code","item_code"]],
+    ["toplace","To Place",["to_place","toplace","destination"]],
+    ["transportor","Transportor",["transportor","transporter","transporter_name"]],
+    ["weigh_type","Weigh Type",["weigh_type","weighment_type","weighbridge_type"]],
+    ["shift","Shift",["shift","shift_name"]],
+    ["fst_wgt","Fst Wgt",["fst_wgt","first_weight","first_wgt"]],
+    ["fst_date","Fst Date",["fst_date","first_date","first_weighment_date"]],
+    ["fst_time","Fst Time",["fst_time","first_time","first_weighment_time"]],
+    ["snd_wgt","Snd Wgt",["snd_wgt","second_weight","second_wgt"]],
+    ["snd_date","Snd Date",["snd_date","second_date","second_weighment_date"]],
+    ["snd_time","Snd Time",["snd_time","second_time","second_weighment_time"]],
+    ["net_weight","Net Weight",["net_weight","netweight","net_wt"]],
+    ["time_diff","Time_diff",["time_diff","time_diff_hms","time_difference"]]
+  ];
+  const weighbridgeGroups=[
+    {label:"PASS & VEHICLE DETAILS",span:5,tone:"pass"},
+    {label:"DISPATCH DETAILS",span:4,tone:"dispatch"},
+    {label:"CLASSIFICATION",span:2,tone:"class"},
+    {label:"FIRST WEIGHMENT",span:3,tone:"first"},
+    {label:"SECOND WEIGHMENT",span:3,tone:"second"},
+    {label:"NET & TIME",span:2,tone:"net"}
+  ];
+  const weighbridgeColumnLabel=key=>weighbridgeColumnSpecs.find(([,label,aliases])=>
+    aliases.some(alias=>normalizeColumn(alias)===normalizeColumn(key))
+  )?.[1]||titleCase(key);
   const normalizeColumn=key=>String(key||"").toLowerCase().replace(/[^a-z0-9]/g,"");
   const allColumns=useMemo(()=>{
     const keys=new Set();
@@ -188,6 +220,12 @@ export default function Ledgers({supabase,profile}){
       // Keep the same 18 columns and order as the APK's "Invoice-wise" report.
       return dispatchColumnSpecs.map(([key,,sourceKey])=>
         [...keys].find(k=>normalizeColumn(k)===normalizeColumn(sourceKey))||byNormalized.get(key)||sourceKey
+      );
+    }
+    if(kind==="weighbridge"){
+      const byNormalized=new Map([...keys].map(k=>[normalizeColumn(k),k]));
+      return weighbridgeColumnSpecs.map(([key,,aliases])=>
+        aliases.map(alias=>byNormalized.get(normalizeColumn(alias))).find(Boolean)||key
       );
     }
     return [...preferred.filter(k=>keys.has(k)),...([...keys].filter(k=>!preferred.includes(k)))];
@@ -282,6 +320,47 @@ export default function Ledgers({supabase,profile}){
       styleRow(0,main);styleRow(1,sub);styleRow(2,sub);styleRow(3,period);bagRows.forEach(r=>styleRow(r,{font:{name:"Aptos",sz:10,bold:true,color:{rgb:"173653"}},fill:{fgColor:{rgb:"DCEAF4"}},alignment:{horizontal:"left",vertical:"center"}}));headerRows.forEach(r=>styleRow(r,{font:{name:"Aptos",sz:10,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"315B7D"}},alignment:{horizontal:"center",vertical:"center"}}));
       dataRows.forEach(r=>{for(let col=0;col<7;col++){const cell=ws[XLSX.utils.encode_cell({r,c:col})];if(!cell)continue;cell.s={font:{name:"Aptos",sz:10,color:{rgb:"1F2937"}},alignment:{horizontal:col===0||col===6?"center":"right",vertical:"center"},border:{bottom:{style:"hair",color:{rgb:"D9E2EA"}}}};if(col>0&&col<6){cell.t="n";cell.z="#,##0.00;[Red]-#,##0.00;–";}}});
       totalRows.forEach(r=>{styleRow(r,{font:{name:"Aptos",sz:10,bold:true,color:{rgb:"173653"}},fill:{fgColor:{rgb:"EAF1F6"}},border:{top:{style:"thin",color:{rgb:"315B7D"}}},alignment:{horizontal:"right",vertical:"center"}});for(let col=1;col<=5;col++){const cell=ws[XLSX.utils.encode_cell({r,c:col})];if(cell){cell.t="n";cell.z="#,##0.00;[Red]-#,##0.00;–";}}});ws["!rows"]=[{hpt:26},{hpt:20},{hpt:22},{hpt:18}];XLSX.utils.book_append_sheet(wb,ws,"Packing Bags Summary");
+    }else if(kind==="weighbridge"){
+      const groupRow=4,headerRow=5;
+      const aoa=[
+        ["ANDHRA CEMENTS LIMITED"],["DACHEPALLI · COMMERCIAL OPERATIONS"],["WEIGHBRIDGE LEDGER"],
+        ["Period: "+summaryDate(from)+" to "+summaryDate(to)],
+        weighbridgeGroups.map(group=>group.label),
+        allColumns.map(weighbridgeColumnLabel),
+        ...filtered.map(row=>allColumns.map(key=>row?.[key]??""))
+      ];
+      const ws=XLSX.utils.aoa_to_sheet(aoa);
+      ws["!merges"]=[
+        ...[0,1,2,3].map(r=>({s:{r,c:0},e:{r,c:18}})),
+        {s:{r:groupRow,c:0},e:{r:groupRow,c:4}},
+        {s:{r:groupRow,c:5},e:{r:groupRow,c:8}},
+        {s:{r:groupRow,c:9},e:{r:groupRow,c:10}},
+        {s:{r:groupRow,c:11},e:{r:groupRow,c:13}},
+        {s:{r:groupRow,c:14},e:{r:groupRow,c:16}},
+        {s:{r:groupRow,c:17},e:{r:groupRow,c:18}}
+      ];
+      ws["!cols"]=allColumns.map(key=>({wch:["transportor","transporter","transporter_name"].includes(normalizeColumn(key))?38:["toplace","to_place","destination"].includes(normalizeColumn(key))?24:["rfcode"].includes(normalizeColumn(key))?16:14}));
+      ws["!freeze"]={xSplit:3,ySplit:6};
+      const border={top:{style:"thin",color:{rgb:"AAB7C4"}},bottom:{style:"thin",color:{rgb:"AAB7C4"}},left:{style:"thin",color:{rgb:"AAB7C4"}},right:{style:"thin",color:{rgb:"AAB7C4"}}};
+      const titleStyle={font:{name:"Aptos",sz:14,bold:true,color:{rgb:"A32127"}},alignment:{horizontal:"center",vertical:"center"}};
+      [0,1,2].forEach(r=>{const cell=ws[XLSX.utils.encode_cell({r,c:0})];if(cell)cell.s=titleStyle;});
+      const groupFills=["DCE3EE","F8E7D8","E0EDDF","DCECF8","E5E0F5","F5DDDD"];
+      let startCol=0;
+      weighbridgeGroups.forEach((group,index)=>{
+        const cell=ws[XLSX.utils.encode_cell({r:groupRow,c:startCol})];
+        if(cell)cell.s={font:{name:"Aptos",sz:10,bold:true,color:{rgb:"24364B"}},fill:{fgColor:{rgb:groupFills[index]}},alignment:{horizontal:"center",vertical:"center"},border};
+        startCol+=group.span;
+      });
+      for(let col=0;col<19;col++){
+        const cell=ws[XLSX.utils.encode_cell({r:headerRow,c:col})];
+        if(cell)cell.s={font:{name:"Aptos",sz:9,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"315B7D"}},alignment:{horizontal:"center",vertical:"center",wrapText:true},border};
+      }
+      for(let r=6;r<aoa.length;r++)for(let col=0;col<19;col++){
+        const cell=ws[XLSX.utils.encode_cell({r,c:col})];
+        if(cell)cell.s={font:{name:"Aptos",sz:9,color:{rgb:"1F2937"}},fill:{fgColor:{rgb:r%2===0?"FFFFFF":"F6F9FB"}},alignment:{vertical:"center"},border};
+      }
+      ws["!rows"]=[{hpt:24},{hpt:18},{hpt:22},{hpt:18},{hpt:22},{hpt:32}];
+      XLSX.utils.book_append_sheet(wb,ws,"Weighbridge Ledger");
     }else{
       const ws=kind==="dispatch"
         ? XLSX.utils.aoa_to_sheet([
@@ -334,7 +413,7 @@ export default function Ledgers({supabase,profile}){
       </div>}
       {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&<div className="ledger-unified-letterhead"><img alt="Andhra Cements" src={"data:image/png;base64,"+logoBase64.trim()}/><div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI · COMMERCIAL OPERATIONS</span><b>{active?.label?.toUpperCase()||"LEDGER STATEMENT"}</b><small>Period: {summaryDate(from)} to {summaryDate(to)}</small></div></div>}
       {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&<div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> transactions displayed <span>·</span> {rows.length.toLocaleString("en-IN")} loaded from source</div>}
-      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&visible.length>0&&<div className="table-scroll ledger-table"><table><thead><tr>{allColumns.map(c=><th key={c} onClick={()=>{setSort(c);setDirection(v=>sort===c&&v==="asc"?"desc":"asc");}}>{kind==="dispatch"?dispatchColumnLabel(c):titleCase(c)}{sort===c?(direction==="asc"?" ↑":" ↓"):""}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={stableKey(r)+"-"+i}>{allColumns.map(c=><td key={c}>{kind==="dispatch"?dispatchValue(c,r?.[c]):fmt(r?.[c])}</td>)}</tr>)}{kind==="dispatch"&&<tr className="ledger-total-row">{allColumns.map(c=><td key={c}>{normalizeColumn(c)==="transportername"?"Grand Total":dispatchNumericKeys.includes(normalizeColumn(c))?dispatchValue(c,dispatchTotals[normalizeColumn(c)]):""}</td>)}</tr>}</tbody></table></div>}
+      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&visible.length>0&&<div className={"table-scroll ledger-table"+(kind==="weighbridge"?" weighbridge-ledger-table":"")}><table><thead>{kind==="weighbridge"&&<tr className="weighbridge-group-row">{weighbridgeGroups.map(group=><th className={"wb-group-"+group.tone} colSpan={group.span} key={group.tone}>{group.label}</th>)}</tr>}<tr>{allColumns.map(c=><th key={c} onClick={()=>{setSort(c);setDirection(v=>sort===c&&v==="asc"?"desc":"asc");}}>{kind==="dispatch"?dispatchColumnLabel(c):kind==="weighbridge"?weighbridgeColumnLabel(c):titleCase(c)}{sort===c?(direction==="asc"?" ↑":" ↓"):""}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={stableKey(r)+"-"+i}>{allColumns.map(c=><td key={c}>{kind==="dispatch"?dispatchValue(c,r?.[c]):fmt(r?.[c])}</td>)}</tr>)}{kind==="dispatch"&&<tr className="ledger-total-row">{allColumns.map(c=><td key={c}>{normalizeColumn(c)==="transportername"?"Grand Total":dispatchNumericKeys.includes(normalizeColumn(c))?dispatchValue(c,dispatchTotals[normalizeColumn(c)]):""}</td>)}</tr>}</tbody></table></div>}
       {!loading&&loaded&&!filtered.length&&<p className="muted">No records found for the selected ledger and date range.</p>}
       {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&visible.length>0&&<div className="ledger-pagination"><button className="secondary" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page} of {pageCount}</span><button className="secondary" disabled={page>=pageCount} onClick={()=>setPage(p=>p+1)}>Next</button></div>}
     </div>
