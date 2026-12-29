@@ -40,9 +40,9 @@ function ProductWise({data}) {
   for(const r of underGroups.other){underRows.push([text(r.product_code),fmt(r.under_loading_qty),fmt(r.loading_truck_count),text(r.carrier_codes)]);underClasses.push("");}
   const otherLoading=underSum(underGroups.other);cementLoading={qty:cementLoading.qty+otherLoading.qty,trucks:cementLoading.trucks+otherLoading.trucks};
   const clinkerLoading=underSum(underGroups.clinker),dateLabel=date(data?.report_date);
-  return <div className="cr-apk-report">
-    <div className="cr-apk-company" style={{fontSize:18,fontWeight:800,textAlign:"center",padding:"5px 4px",border:"1px solid #222",borderBottom:0,color:"#162033"}}>ANDHRA CEMENTS LIMITED</div>
-    <div className="cr-apk-location" style={{fontSize:13,fontWeight:700,textAlign:"center",padding:"3px 4px",borderLeft:"1px solid #222",borderRight:"1px solid #222",color:"#162033"}}>DACHEPALLI · COMMERCIAL OPERATIONS</div>
+  return <div className="cr-apk-report" style={{width:"100%",maxWidth:"none",margin:"0 auto",boxSizing:"border-box"}}>
+    <div className="cr-apk-company" style={{display:"none",fontSize:18,fontWeight:800,textAlign:"center",padding:"5px 4px",border:"1px solid #222",borderBottom:0,color:"#162033"}}>ANDHRA CEMENTS LIMITED</div>
+    <div className="cr-apk-location" style={{display:"none",fontSize:13,fontWeight:700,textAlign:"center",padding:"3px 4px",borderLeft:"1px solid #222",borderRight:"1px solid #222",color:"#162033"}}>DACHEPALLI · COMMERCIAL OPERATIONS</div>
     <div className="cr-apk-heading">DISPATCH REPORT</div>
     <div className="cr-apk-date">Date: {dateLabel}{data?.last_uploaded_at?" · Last uploaded: "+new Date(data.last_uploaded_at).toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false}):""}</div>
     <Table headers={["Product","On Date","MTD","YTD"]} rows={rows} rowClassNames={classes} totals={["Grand Total",fmt(cement.d),fmt(cement.m),fmt(cement.y)]} totalClassName="cr-red-total"/>
@@ -278,5 +278,6 @@ export default function CommercialReportLayout({type,reportKey,data}){
  const basePeriod=data?.period_label||(data?.report_date?"Date: "+date(data.report_date):"");
  const lastUpdated=type==="dispatch"&&reportKey==="product_wise"&&data?.last_uploaded_at?" · Last updated: "+new Date(data.last_uploaded_at).toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false}):"";
  const period=basePeriod+lastUpdated;
- return <div className="cr-report-document"><ReportLetterhead title={title} period={period}/>{content}</div>;
+ const isProductWise=type==="dispatch"&&reportKey==="product_wise";
+ return <div className="cr-report-document" style={isProductWise?{width:"100%",maxWidth:"640px",margin:"0 auto",boxSizing:"border-box"}:undefined}><ReportLetterhead title={title} period={period}/>{content}</div>;
 }
