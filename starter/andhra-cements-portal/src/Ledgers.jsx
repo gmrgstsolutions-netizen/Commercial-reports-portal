@@ -1,6 +1,7 @@
 import React,{useEffect,useMemo,useState} from "react";
 import * as XLSX from "xlsx-js-style";
 import {Download,RefreshCw} from "lucide-react";
+import logoBase64 from "./andhra-cements-logo.txt?raw";
 
 const TODAY=()=>new Date().toLocaleDateString("en-CA");
 const FIRST_DATE="2023-04-01";
@@ -225,7 +226,7 @@ export default function Ledgers({supabase,profile}){
         {kind==="sales_summary"&&<label>Product Code<select value={productCode} onChange={e=>setProductCode(e.target.value)}><option value="">All Product Codes</option>{productCodes.map(code=><option key={code} value={code}>{code}</option>)}</select></label>}
       </div>
       <div className="panel-title"><span className="muted">{active?.source} · Admin read access</span><div className="button-row"><button className="primary" onClick={loadLedger} disabled={loading}><RefreshCw size={15}/>{loading?"Loading…":kind==="sales_summary"?"Load sales summary":"Load ledger transactions"}</button><button className="secondary" onClick={exportExcel} disabled={!filtered.length||loading}><Download size={15}/>Export Excel</button></div></div>
-      <div className="mapping-grid">
+      <div className={"mapping-grid"+(kind==="sales_summary"?" sales-summary-search-grid":"")}>
         <label>{kind==="sales_summary"?"Search product / date / quantity":"Search transactions"}<input value={search} onChange={e=>setSearch(e.target.value)} placeholder={kind==="sales_summary"?"Search product code or date…":"Search any visible field…"}/></label>
         {kind!=="sales_summary"&&<>
           <label>Sort by<select value={sort} onChange={e=>setSort(e.target.value)}><option value="">Default order</option>{allColumns.map(c=><option key={c} value={c}>{titleCase(c)}</option>)}</select></label>
@@ -236,7 +237,7 @@ export default function Ledgers({supabase,profile}){
       {warnings.map((w,i)=><div className="alert warning" key={i}>{w}</div>)}
       {loading&&<p className="muted">Reading historical transactions. Large ledgers may take a little time…</p>}
       {!loading&&loaded&&kind==="sales_summary"&&<div className="sales-summary-statement">
-        <div className="sales-summary-title"><div className="sales-summary-company">ANDHRA CEMENTS LIMITED</div><div className="sales-summary-location">DACHEPALLI · COMMERCIAL OPERATIONS</div><h2>SALES SUMMARY STATEMENT</h2><div className="sales-summary-period">Period: {summaryDate(from)} to {summaryDate(to)}</div></div>
+        <div className="sales-summary-title"><img alt="Andhra Cements" src={"data:image/png;base64,"+logoBase64.trim()}/><div className="sales-summary-heading-copy"><div className="sales-summary-company">ANDHRA CEMENTS LIMITED</div><div className="sales-summary-location">DACHEPALLI</div><h2>SALES SUMMARY STATEMENT</h2><div className="sales-summary-period">Period: {summaryDate(from)} to {summaryDate(to)}</div></div></div>
         <div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> daily product rows displayed <span>·</span> {summaryGroups.length} product codes <span>·</span> cancelled invoices excluded</div>
         {summaryGroups.map(([code,items])=><section className="sales-summary-section" key={code}><h3>PRODUCT CODE: {code}</h3>
           <div className="table-scroll ledger-table"><table><thead><tr>{summaryColumns.map(([key,label])=><th key={key}>{label}</th>)}</tr></thead><tbody>{items.map((row,index)=><tr key={code+"-"+row.date+"-"+index}>{summaryColumns.map(([key])=><td className={key==="date"?"sales-summary-date":"sales-summary-number"} key={key}>{key==="date"?summaryDate(row?.[key]):summaryQty(row?.[key])}</td>)}</tr>)}</tbody></table></div>
