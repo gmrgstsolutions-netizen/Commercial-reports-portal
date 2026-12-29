@@ -1564,7 +1564,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       </div>: reportKey === "daily_stoppage" ? <div className="stoppage-report portal-stoppage-report">
         <div className="stoppage-report-heading">
           <img alt="Andhra Cements" src={"data:image/png;base64," + logoBase64.trim()} />
-          <div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI</span><b>STOPPAGE ANALYSIS REPORT</b><small>{fromDate === toDate ? "Date: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") : "Period: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") + " to " + new Date(toDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</small></div>
+          <div className="stoppage-report-heading-content"><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI</span><b>STOPPAGE ANALYSIS REPORT</b><small>{fromDate === toDate ? "Date: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") : "Period: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") + " to " + new Date(toDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</small></div>
         </div>
         {Number(data?.unallocated_dispatch_mt)>0&&<div className="stoppage-unallocated-note">DISPATCH AVAILABLE BUT NOT ALLOCATED TO PACKERS — NO SHIFT / RUN RECORD: {reportNumber(data.unallocated_dispatch_mt)} MT</div>}
         <div className="table-scroll">
