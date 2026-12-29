@@ -167,9 +167,6 @@ export default function Ledgers({supabase,profile}){
   },[rows,kind]);
   const dispatchColumnLabel=key=>dispatchColumnSpecs.find(([normalized])=>normalized===normalizeColumn(key))?.[1]||titleCase(key);
   const dispatchNumericKeys=["qty","taxablevalue","igst","cgst","sgst","totaltax","totalvalue"];
-  const dispatchTotals=useMemo(()=>Object.fromEntries(dispatchNumericKeys.map(key=>[
-    key,filtered.reduce((sum,row)=>sum+(Number(row?.[key])||0),0)
-  ])),[filtered]);
   const dispatchValue=(key,value)=>{
     if(value==null||value==="")return "—";
     if(dispatchNumericKeys.includes(normalizeColumn(key))){
@@ -189,6 +186,9 @@ export default function Ledgers({supabase,profile}){
     });
     return list;
   },[rows,search,sort,direction,kind,productCode]);
+  const dispatchTotals=useMemo(()=>Object.fromEntries(dispatchNumericKeys.map(key=>[
+    key,filtered.reduce((sum,row)=>sum+(Number(row?.[key])||0),0)
+  ])),[filtered]);
   const pageCount=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));
   const visible=filtered.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE);
   useEffect(()=>setPage(1),[search,sort,direction]);
