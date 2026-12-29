@@ -44,7 +44,7 @@ function ProductWise({data}) {
     <div className="cr-apk-company" style={{fontSize:18,fontWeight:800,textAlign:"center",padding:"5px 4px",border:"1px solid #222",borderBottom:0,color:"#162033"}}>ANDHRA CEMENTS LIMITED</div>
     <div className="cr-apk-location" style={{fontSize:13,fontWeight:700,textAlign:"center",padding:"3px 4px",borderLeft:"1px solid #222",borderRight:"1px solid #222",color:"#162033"}}>DACHEPALLI · COMMERCIAL OPERATIONS</div>
     <div className="cr-apk-heading">DISPATCH REPORT</div>
-    <div className="cr-apk-date">Date: {dateLabel}{snapshot?.snapshot_uploaded_at?"  "+new Date(snapshot.snapshot_uploaded_at).toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false}):""}</div>
+    <div className="cr-apk-date">Date: {dateLabel}{data?.last_uploaded_at?" · Last uploaded: "+new Date(data.last_uploaded_at).toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false}):""}</div>
     <Table headers={["Product","On Date","MTD","YTD"]} rows={rows} rowClassNames={classes} totals={["Grand Total",fmt(cement.d),fmt(cement.m),fmt(cement.y)]} totalClassName="cr-red-total"/>
     <Table headers={["Product","On Date","MTD","YTD"]} rows={[]} totals={["Clinker",fmt(clinker.on_date_qty),fmt(clinker.mtd_qty),fmt(clinker.ytd_qty)]} totalClassName="cr-red-total"/>
     {snapshot&&<div className="cr-apk-under">
