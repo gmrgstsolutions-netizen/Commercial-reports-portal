@@ -1636,3 +1636,28 @@ footer{margin-top:28px;color:#8796a4}
   width:100%;
   text-align:center;
 }
+
+
+/* Final Daily Stoppage heading correction: hide metadata badge and force four distinct letterhead lines. */
+.daily-stoppage-panel > .panel-title > .pill{display:none!important}
+.portal-stoppage-report .stoppage-report-heading-content{
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:center!important;
+  justify-content:center!important;
+  gap:3px!important;
+  width:100%!important;
+  text-align:center!important;
+  white-space:normal!important;
+}
+.portal-stoppage-report .stoppage-report-heading-content > strong,
+.portal-stoppage-report .stoppage-report-heading-content > span,
+.portal-stoppage-report .stoppage-report-heading-content > b,
+.portal-stoppage-report .stoppage-report-heading-content > small{
+  display:block!important;
+  width:100%!important;
+  margin:0!important;
+  text-align:center!important;
+  line-height:1.25!important;
+  white-space:normal!important;
+}
