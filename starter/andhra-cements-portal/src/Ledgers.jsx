@@ -145,16 +145,16 @@ export default function Ledgers({supabase,profile}){
 
   useEffect(()=>{setLoaded(false);setRows([]);setSearch("");setProductCode("");setSort("");setDirection("desc");setPage(1);setError("");setWarnings([]);},[kind]);
   const productCodes=useMemo(()=>[...new Set(rows.map(r=>String(r?.product_code||"")).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})),[rows]);
+  // Dispatch Ledger mirrors the 25 source columns in the Cement Dispatch upload.
   const dispatchColumnSpecs=[
-    ["month","Month"],["bagbulk","Bag/Bulk"],["billtostatename","Billtostatename"],["billtostatecode","Billtostatecode"],
-    ["invno","InvNo"],["dispatchdate","Dispatchdate"],["customercode","customercode"],["customername","customername"],
-    ["warehouse","Warehouse"],["itemcode","ItemCode"],["qty","Qty"],["hsncode","HSNcode"],["saleschannel","saleschannel"],
-    ["ownregion","Ownregion"],["owngstno","OWNGSTNO"],["partyregion","Partyregion"],["partygstno","PartyGSTNo"],
-    ["taxablevalue","TaxableValue"],["cgst","CGST"],["sgst","SGST"],["igst","IGST"],["ugst","UGST"],
-    ["totaltax","TotalTax"],["totalvalue","TotalValue"],["transporter","Transporter"],["vehicleno","VehicleNo"],
-    ["shippingstate","Shippingstate"],["truckno","Truck No."],["district","District"],["oano","OA NO."],
-    ["date","Date"],["packslipno","Pack Slip No."],["tradenontrade","Trade/ Non-Trade"],["pinno","PIN No."],
-    ["distance","Distance"],["passno","Pass No"],["waybillno","Waybill No."]
+    ["billtostatename","Billtostatename"],["billtostatecode","Billtostatecode"],["invno","InvNo"],
+    ["dispatchdate","Dispatchdate"],["customercode","customercode"],["customername","customername"],
+    ["warehouse","Warehouse"],["itemcode","ItemCode"],["qty","Qty"],["hsncode","HSNcode"],
+    ["saleschannel","saleschannel"],["ownregion","Ownregion"],["owngstno","OWNGSTNO"],
+    ["partyregion","Partyregion"],["partygstno","PartyGSTNo"],["taxablevalue","TaxableValue"],
+    ["cgst","CGST"],["sgst","SGST"],["igst","IGST"],["ugst","UGST"],["totaltax","TotalTax"],
+    ["totalvalue","TotalValue"],["transporter","Transporter"],["vehicleno","VehicleNo"],
+    ["shippingstate","Shippingstate"]
   ];
   const normalizeColumn=key=>String(key||"").toLowerCase().replace(/[^a-z0-9]/g,"");
   const allColumns=useMemo(()=>{
@@ -163,12 +163,8 @@ export default function Ledgers({supabase,profile}){
     const preferred=["business_date","dispatch_date","invoice_date","invoicedate","date","receipt_date","report_date","pass_date","weighment_date","created_at","ledger_type"];
     if(kind==="dispatch"){
       const byNormalized=new Map([...keys].map(k=>[normalizeColumn(k),k]));
-      // Always render the complete requested Dispatch Ledger heading layout.
-      // Match real source keys where available; use the normalized canonical key
-      // as a blank-safe fallback so a missing source field does not hide its heading.
-      const ordered=dispatchColumnSpecs.map(([key])=>byNormalized.get(key)||key);
-      const used=new Set(ordered);
-      return [...ordered,...[...keys].filter(k=>!used.has(k))];
+      // Show only the 25 source columns, in the exact Cement Dispatch upload order.
+      return dispatchColumnSpecs.map(([key])=>byNormalized.get(key)||key);
     }
     return [...preferred.filter(k=>keys.has(k)),...([...keys].filter(k=>!preferred.includes(k)))];
   },[rows,kind]);
