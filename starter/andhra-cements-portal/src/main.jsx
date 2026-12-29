@@ -415,7 +415,7 @@ function App() {
       if (snapshotResponse.error) throw snapshotResponse.error;
       const payload=reportResponse.data;
       const shiftIncharge=signoffResponse.error?"":signoffResponse.data||"";
-      setDispatchData(payload && typeof payload==="object" && !Array.isArray(payload) ? {...payload,...(dispatchReportKey==="product_wise"?{report_date:reportDate,last_uploaded_at:uploadResponse.data?.uploaded_at||null}:{}),shift_incharge_name:shiftIncharge,under_loading_snapshot:snapshotResponse.data} : payload);
+      setDispatchData(payload && typeof payload==="object" && !Array.isArray(payload) ? {...payload,...(dispatchReportKey==="product_wise"?{report_date:reportDate,last_uploaded_at:[uploadResponse.data?.uploaded_at,snapshotResponse.data?.snapshot_uploaded_at].filter(Boolean).sort((a,b)=>new Date(b).getTime()-new Date(a).getTime())[0]||null}:{}),shift_incharge_name:shiftIncharge,under_loading_snapshot:snapshotResponse.data} : payload);
     } catch(e) {
       setDispatchData(null);
       setDispatchError(e.message || "Unable to load this Dispatch report.");
