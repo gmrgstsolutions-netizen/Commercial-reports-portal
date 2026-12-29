@@ -91,6 +91,7 @@ export default function Ledgers({supabase,profile}){
   const [warnings,setWarnings]=useState([]);
   const [search,setSearch]=useState("");
   const [productCode,setProductCode]=useState("");
+  const [bagCode,setBagCode]=useState("");
   const [sort,setSort]=useState("");
   const [direction,setDirection]=useState("desc");
   const [page,setPage]=useState(1);
@@ -102,7 +103,7 @@ export default function Ledgers({supabase,profile}){
     {key:"weighbridge",label:"Weighbridge",source:"Completed / pending / outside-gate weighment transactions"},
     {key:"scrap",label:"Scrap",source:"Scrap sales invoice transactions"},
     {key:"packing_plant",label:"Packing Plant",source:"Shifts, running intervals, stoppages and production"},
-    {key:"packing_bags",label:"Packing Bags",source:"Daily stock movement ledger"}
+    {key:"packing_bags",label:"Packing Bags Summary",source:"Daily bag stock movement summary"}
   ];
 
   async function loadLedger(){
@@ -143,8 +144,9 @@ export default function Ledgers({supabase,profile}){
     }finally{setLoading(false);}
   }
 
-  useEffect(()=>{setLoaded(false);setRows([]);setSearch("");setProductCode("");setSort("");setDirection("desc");setPage(1);setError("");setWarnings([]);},[kind]);
+  useEffect(()=>{setLoaded(false);setRows([]);setSearch("");setProductCode("");setBagCode("");setSort("");setDirection("desc");setPage(1);setError("");setWarnings([]);},[kind]);
   const productCodes=useMemo(()=>[...new Set(rows.map(r=>String(r?.product_code||"")).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})),[rows]);
+  const bagCodes=useMemo(()=>[...new Map(rows.map(r=>[String(r?.bag_code||""),{code:String(r?.bag_code||""),name:String(r?.bag_name||r?.bag_code||"")}]).filter(([code])=>code)).values()],[rows]);
   // Reuse the APK's established "Invoice-wise" table layout and field order.
   const dispatchColumnSpecs=[
     ["invno","InvNo"],["dispatchdate","Dispatch date"],["customername","Customer name / Warehouse"],
@@ -177,15 +179,15 @@ export default function Ledgers({supabase,profile}){
   };
   const filtered=useMemo(()=>{
     const q=search.trim().toLowerCase();
-    let list=rows.filter(r=>(!q||Object.values(r||{}).some(v=>fmt(v).toLowerCase().includes(q)))&&(kind!=="sales_summary"||!productCode||String(r?.product_code||"")===productCode));
-    if(sort&&kind!=="sales_summary")list=[...list].sort((a,b)=>{
+    let list=rows.filter(r=>(!q||Object.values(r||{}).some(v=>fmt(v).toLowerCase().includes(q)))&&(kind!=="sales_summary"||!productCode||String(r?.product_code||"")===productCode)&&(kind!=="packing_bags"||!bagCode||String(r?.bag_code||"")===bagCode));
+    if(sort&&kind!=="sales_summary"&&kind!=="packing_bags")list=[...list].sort((a,b)=>{
       const av=a?.[sort],bv=b?.[sort];
       const an=Number(av),bn=Number(bv);
       const cmp=av==null?-1:bv==null?1:Number.isFinite(an)&&Number.isFinite(bn)?an-bn:String(av).localeCompare(String(bv),undefined,{numeric:true,sensitivity:"base"});
       return direction==="asc"?cmp:-cmp;
     });
     return list;
-  },[rows,search,sort,direction,kind,productCode]);
+  },[rows,search,sort,direction,kind,productCode,bagCode]);
   const dispatchTotals=useMemo(()=>Object.fromEntries(dispatchNumericKeys.map(key=>[
     key,filtered.reduce((sum,row)=>sum+(Number(row?.[key])||0),0)
   ])),[filtered]);
@@ -206,6 +208,14 @@ export default function Ledgers({supabase,profile}){
     });
     return [...grouped.entries()].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true}));
   },[filtered]);
+  const bagSummaryColumns=[["usage_date","Date"],["opening_balance","Opening Balance"],["receipts_qty","Receipts"],["consumption_qty","Consumption"],["damages_qty","Damages"],["closing_balance","Closing Balance"],["consumption_source","Source"]];
+  const bagSummaryGroups=useMemo(()=>{
+    const grouped=new Map();
+    filtered.forEach(row=>{const code=String(row?.bag_code||"Unknown");if(!grouped.has(code))grouped.set(code,[]);grouped.get(code).push(row);});
+    return [...grouped.entries()].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true}));
+  },[filtered]);
+  const bagPeriodTotals=items=>({opening_balance:Number(items[0]?.opening_balance)||0,receipts_qty:items.reduce((n,r)=>n+(Number(r?.receipts_qty)||0),0),consumption_qty:items.reduce((n,r)=>n+(Number(r?.consumption_qty)||0),0),damages_qty:items.reduce((n,r)=>n+(Number(r?.damages_qty)||0),0),closing_balance:Number(items[items.length-1]?.closing_balance)||0});
+  const bagValue=(key,value)=>key==="usage_date"?summaryDate(value):key==="consumption_source"?fmt(value):summaryQty(value);
 
   function exportExcel(){
     if(!filtered.length)return;
@@ -234,6 +244,16 @@ export default function Ledgers({supabase,profile}){
       dataRows.forEach(r=>{for(let col=0;col<9;col++){const cell=ws[XLSX.utils.encode_cell({r,c:col})];if(!cell)continue;cell.s={font:{name:"Aptos",sz:10,color:{rgb:"1F2937"}},alignment:{horizontal:col===0?"center":"right",vertical:"center"},border:{bottom:{style:"hair",color:{rgb:"D9E2EA"}}}};if(col>0){cell.t="n";cell.z="#,##0.00;[Red]-#,##0.00;–";}}});
       ws["!rows"]=[{hpt:28},{hpt:20},{hpt:24},{hpt:20}];
       XLSX.utils.book_append_sheet(wb,ws,"Sales Summary");
+    }else if(kind==="packing_bags"){
+      const aoa=[["ANDHRA CEMENTS LIMITED"],["DACHEPALLI · COMMERCIAL OPERATIONS"],["PACKING BAGS SUMMARY STATEMENT"],["Period: "+summaryDate(from)+" to "+summaryDate(to)],[]];
+      const merges=[0,1,2,3].map(r=>({s:{r,c:0},e:{r,c:6}}));const bagRows=[],headerRows=[],dataRows=[],totalRows=[];
+      bagSummaryGroups.forEach(([code,items],index)=>{if(index)aoa.push([]);const first=items[0]||{};bagRows.push(aoa.length);aoa.push(["BAG TYPE: "+(first.bag_name||code)+" · ITEM CODE: "+(first.item_code||"—")+" · UOM: "+(first.uom||"NOS")]);merges.push({s:{r:aoa.length-1,c:0},e:{r:aoa.length-1,c:6}});headerRows.push(aoa.length);aoa.push(bagSummaryColumns.map(([,label])=>label));items.forEach(row=>{dataRows.push(aoa.length);aoa.push(bagSummaryColumns.map(([key])=>key==="usage_date"?summaryDate(row?.[key]):key==="consumption_source"?fmt(row?.[key]):Number(row?.[key]??0)));});const totals=bagPeriodTotals(items);totalRows.push(aoa.length);aoa.push(["PERIOD TOTAL",totals.opening_balance,totals.receipts_qty,totals.consumption_qty,totals.damages_qty,totals.closing_balance,""]);});
+      const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!merges"]=merges;ws["!cols"]=[{wch:16},{wch:18},{wch:15},{wch:16},{wch:13},{wch:18},{wch:40}];ws["!freeze"]={xSplit:1,ySplit:5};
+      const styleRow=(r,style)=>{for(let col=0;col<7;col++){const cell=ws[XLSX.utils.encode_cell({r,c:col})];if(cell)cell.s=style;}};
+      const main={font:{name:"Aptos",sz:15,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"173653"}},alignment:{horizontal:"center",vertical:"center"}};const sub={font:{name:"Aptos",sz:10,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"315B7D"}},alignment:{horizontal:"center",vertical:"center"}};const period={font:{name:"Aptos",sz:10,italic:true,color:{rgb:"334155"}},alignment:{horizontal:"center",vertical:"center"}};
+      styleRow(0,main);styleRow(1,sub);styleRow(2,sub);styleRow(3,period);bagRows.forEach(r=>styleRow(r,{font:{name:"Aptos",sz:10,bold:true,color:{rgb:"173653"}},fill:{fgColor:{rgb:"DCEAF4"}},alignment:{horizontal:"left",vertical:"center"}}));headerRows.forEach(r=>styleRow(r,{font:{name:"Aptos",sz:10,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"315B7D"}},alignment:{horizontal:"center",vertical:"center"}}));
+      dataRows.forEach(r=>{for(let col=0;col<7;col++){const cell=ws[XLSX.utils.encode_cell({r,c:col})];if(!cell)continue;cell.s={font:{name:"Aptos",sz:10,color:{rgb:"1F2937"}},alignment:{horizontal:col===0||col===6?"center":"right",vertical:"center"},border:{bottom:{style:"hair",color:{rgb:"D9E2EA"}}}};if(col>0&&col<6){cell.t="n";cell.z="#,##0.00;[Red]-#,##0.00;–";}}});
+      totalRows.forEach(r=>{styleRow(r,{font:{name:"Aptos",sz:10,bold:true,color:{rgb:"173653"}},fill:{fgColor:{rgb:"EAF1F6"}},border:{top:{style:"thin",color:{rgb:"315B7D"}}},alignment:{horizontal:"right",vertical:"center"}});for(let col=1;col<=5;col++){const cell=ws[XLSX.utils.encode_cell({r,c:col})];if(cell){cell.t="n";cell.z="#,##0.00;[Red]-#,##0.00;–";}}});ws["!rows"]=[{hpt:26},{hpt:20},{hpt:22},{hpt:18}];XLSX.utils.book_append_sheet(wb,ws,"Packing Bags Summary");
     }else{
       const ws=kind==="dispatch"
         ? XLSX.utils.aoa_to_sheet([
@@ -244,24 +264,25 @@ export default function Ledgers({supabase,profile}){
         : XLSX.utils.json_to_sheet(filtered);
       XLSX.utils.book_append_sheet(wb,ws,"Ledger");
     }
-    XLSX.writeFile(wb,"Andhra_Cements_"+kind+"_ledger_"+from+"_to_"+to+".xlsx");
+    XLSX.writeFile(wb,"Andhra_Cements_"+(kind==="packing_bags"?"packing_bags_summary":kind)+"_ledger_"+from+"_to_"+to+".xlsx");
   }
 
   const active=kinds.find(x=>x.key===kind);
   if(profile?.role!=="admin")return <section className="ledger-workspace"><div className="alert warning">Ledger access is restricted to active administrators.</div></section>;
   return <section className="ledger-workspace">
     <div className="section-head"><div><span className="eyebrow">COMMERCIAL OPERATIONS · READ ONLY</span><h1>Ledgers</h1><p className="muted">Transaction-wise history across report sections. Choose the required date range; both dates default to today.</p></div></div>
-    <div className={"panel ledger-report-panel"+(kind==="sales_summary"?" sales-summary-panel":"")}>
+    <div className={"panel ledger-report-panel"+(kind==="sales_summary"||kind==="packing_bags"?" sales-summary-panel":"")}>
       <div className="mapping-grid">
         <label>Ledger<select value={kind} onChange={e=>setKind(e.target.value)}>{kinds.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label>
         <label>From date<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
         <label>To date<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label>
         {kind==="sales_summary"&&<label>Product Code<select value={productCode} onChange={e=>setProductCode(e.target.value)}><option value="">All Product Codes</option>{productCodes.map(code=><option key={code} value={code}>{code}</option>)}</select></label>}
+        {kind==="packing_bags"&&<label>Bag Type<select value={bagCode} onChange={e=>setBagCode(e.target.value)}><option value="">All Bag Types</option>{bagCodes.map(b=><option key={b.code} value={b.code}>{b.name}</option>)}</select></label>}
       </div>
-      <div className="panel-title"><span className="muted">{active?.source} · Admin read access</span><div className="button-row"><button className="primary" onClick={loadLedger} disabled={loading}><RefreshCw size={15}/>{loading?"Loading…":kind==="sales_summary"?"Load sales summary":"Load ledger transactions"}</button><button className="secondary" onClick={exportExcel} disabled={!filtered.length||loading}><Download size={15}/>Export Excel</button></div></div>
-      <div className={"mapping-grid"+(kind==="sales_summary"?" sales-summary-search-grid":"")}>
-        <label>{kind==="sales_summary"?"Search product / date / quantity":"Search transactions"}<input value={search} onChange={e=>setSearch(e.target.value)} placeholder={kind==="sales_summary"?"Search product code or date…":"Search any visible field…"}/></label>
-        {kind!=="sales_summary"&&<>
+      <div className="panel-title"><span className="muted">{active?.source} · Admin read access</span><div className="button-row"><button className="primary" onClick={loadLedger} disabled={loading}><RefreshCw size={15}/>{loading?"Loading…":kind==="sales_summary"?"Load sales summary":kind==="packing_bags"?"Load packing bags summary":"Load ledger transactions"}</button><button className="secondary" onClick={exportExcel} disabled={!filtered.length||loading}><Download size={15}/>Export Excel</button></div></div>
+      <div className={"mapping-grid"+(kind==="sales_summary"||kind==="packing_bags"?" sales-summary-search-grid":"")}>
+        <label>{kind==="sales_summary"?"Search product / date / quantity":kind==="packing_bags"?"Search bag type / date / source":"Search transactions"}<input value={search} onChange={e=>setSearch(e.target.value)} placeholder={kind==="sales_summary"?"Search product code or date…":kind==="packing_bags"?"Search bag type, date or source…":"Search any visible field…"}/></label>
+        {kind!=="sales_summary"&&kind!=="packing_bags"&&<>
           <label>Sort by<select value={sort} onChange={e=>setSort(e.target.value)}><option value="">Default order</option>{allColumns.map(c=><option key={c} value={c}>{titleCase(c)}</option>)}</select></label>
           <label>Direction<select value={direction} onChange={e=>setDirection(e.target.value)}><option value="desc">Descending</option><option value="asc">Ascending</option></select></label>
         </>}
@@ -276,11 +297,18 @@ export default function Ledgers({supabase,profile}){
           <div className="table-scroll ledger-table"><table><thead><tr>{summaryColumns.map(([key,label])=><th key={key}>{label}</th>)}</tr></thead><tbody>{items.map((row,index)=><tr key={code+"-"+row.date+"-"+index}>{summaryColumns.map(([key])=><td className={key==="date"?"sales-summary-date":"sales-summary-number"} key={key}>{key==="date"?summaryDate(row?.[key]):summaryQty(row?.[key])}</td>)}</tr>)}</tbody></table></div>
         </section>)}
       </div>}
-      {!loading&&loaded&&kind!=="sales_summary"&&<div className="ledger-unified-letterhead"><img alt="Andhra Cements" src={"data:image/png;base64,"+logoBase64.trim()}/><div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI · COMMERCIAL OPERATIONS</span><b>{active?.label?.toUpperCase()||"LEDGER STATEMENT"}</b><small>Period: {summaryDate(from)} to {summaryDate(to)}</small></div></div>}
-      {!loading&&loaded&&kind!=="sales_summary"&&<div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> transactions displayed <span>·</span> {rows.length.toLocaleString("en-IN")} loaded from source</div>}
-      {!loading&&loaded&&kind!=="sales_summary"&&visible.length>0&&<div className="table-scroll ledger-table"><table><thead><tr>{allColumns.map(c=><th key={c} onClick={()=>{setSort(c);setDirection(v=>sort===c&&v==="asc"?"desc":"asc");}}>{kind==="dispatch"?dispatchColumnLabel(c):titleCase(c)}{sort===c?(direction==="asc"?" ↑":" ↓"):""}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={stableKey(r)+"-"+i}>{allColumns.map(c=><td key={c}>{kind==="dispatch"?dispatchValue(c,r?.[c]):fmt(r?.[c])}</td>)}</tr>)}{kind==="dispatch"&&<tr className="ledger-total-row">{allColumns.map(c=><td key={c}>{normalizeColumn(c)==="transporter"?"Grand Total":dispatchNumericKeys.includes(normalizeColumn(c))?dispatchValue(c,dispatchTotals[normalizeColumn(c)]):""}</td>)}</tr>}</tbody></table></div>}
+      {!loading&&loaded&&kind==="packing_bags"&&<div className="sales-summary-statement">
+        <div className="sales-summary-title"><img alt="Andhra Cements" src={"data:image/png;base64,"+logoBase64.trim()}/><div className="sales-summary-heading-copy"><div className="sales-summary-company">ANDHRA CEMENTS LIMITED</div><div className="sales-summary-location">DACHEPALLI</div><h2>PACKING BAGS SUMMARY STATEMENT</h2><div className="sales-summary-period">Period: {summaryDate(from)} to {summaryDate(to)}</div></div></div>
+        <div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> daily bag rows displayed <span>·</span> {bagSummaryGroups.length} bag types <span>·</span> quantities in NOS</div>
+        {bagSummaryGroups.map(([code,items])=>{const first=items[0]||{};const totals=bagPeriodTotals(items);return <section className="sales-summary-section" key={code}><h3>{String(first.bag_name||code).toUpperCase()} · ITEM CODE: {first.item_code||"—"} · UOM: {first.uom||"NOS"}</h3>
+          <div className="table-scroll ledger-table"><table><thead><tr>{bagSummaryColumns.map(([key,label])=><th key={key}>{label}</th>)}</tr></thead><tbody>{items.map((row,index)=><tr key={code+"-"+row.usage_date+"-"+index}>{bagSummaryColumns.map(([key])=><td className={key==="usage_date"||key==="consumption_source"?"sales-summary-date":"sales-summary-number"} key={key}>{bagValue(key,row?.[key])}</td>)}</tr>)}<tr className="ledger-total-row"><td>PERIOD TOTAL</td><td>{summaryQty(totals.opening_balance)}</td><td>{summaryQty(totals.receipts_qty)}</td><td>{summaryQty(totals.consumption_qty)}</td><td>{summaryQty(totals.damages_qty)}</td><td>{summaryQty(totals.closing_balance)}</td><td>—</td></tr></tbody></table></div>
+        </section>;})}
+      </div>}
+      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&<div className="ledger-unified-letterhead"><img alt="Andhra Cements" src={"data:image/png;base64,"+logoBase64.trim()}/><div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI · COMMERCIAL OPERATIONS</span><b>{active?.label?.toUpperCase()||"LEDGER STATEMENT"}</b><small>Period: {summaryDate(from)} to {summaryDate(to)}</small></div></div>}
+      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&<div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> transactions displayed <span>·</span> {rows.length.toLocaleString("en-IN")} loaded from source</div>}
+      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&visible.length>0&&<div className="table-scroll ledger-table"><table><thead><tr>{allColumns.map(c=><th key={c} onClick={()=>{setSort(c);setDirection(v=>sort===c&&v==="asc"?"desc":"asc");}}>{kind==="dispatch"?dispatchColumnLabel(c):titleCase(c)}{sort===c?(direction==="asc"?" ↑":" ↓"):""}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={stableKey(r)+"-"+i}>{allColumns.map(c=><td key={c}>{kind==="dispatch"?dispatchValue(c,r?.[c]):fmt(r?.[c])}</td>)}</tr>)}{kind==="dispatch"&&<tr className="ledger-total-row">{allColumns.map(c=><td key={c}>{normalizeColumn(c)==="transporter"?"Grand Total":dispatchNumericKeys.includes(normalizeColumn(c))?dispatchValue(c,dispatchTotals[normalizeColumn(c)]):""}</td>)}</tr>}</tbody></table></div>}
       {!loading&&loaded&&!filtered.length&&<p className="muted">No records found for the selected ledger and date range.</p>}
-      {!loading&&loaded&&kind!=="sales_summary"&&visible.length>0&&<div className="ledger-pagination"><button className="secondary" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page} of {pageCount}</span><button className="secondary" disabled={page>=pageCount} onClick={()=>setPage(p=>p+1)}>Next</button></div>}
+      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&visible.length>0&&<div className="ledger-pagination"><button className="secondary" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page} of {pageCount}</span><button className="secondary" disabled={page>=pageCount} onClick={()=>setPage(p=>p+1)}>Next</button></div>}
     </div>
   </section>;
 }
