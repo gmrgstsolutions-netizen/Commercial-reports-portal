@@ -1,4 +1,5 @@
 import React from "react";
+import logoBase64 from "./andhra-cements-logo.txt?raw";
 
 const n = v => Number(v ?? 0);
 const fmt = v => n(v).toLocaleString("en-IN",{maximumFractionDigits:2});
@@ -263,30 +264,14 @@ function Transaction({data}) {
  return <Panel title="WEIGHBRIDGE-TRANSACTION WISE" sub={(rows.length)+" transactions"}><Title>WEIGHBRIDGE-TRANSACTION WISE</Title><Table headers={headers} firstLeft={6} numericColumns={[6,12,15,18,22,24,26,28,30,31,32,33]} rows={rows.map(r=>{const inv=r.invoices||[];return keys.map(k=>{if(k.startsWith("__inv"))return text(inv[Number(k.slice(5))]?.invoice_no);if(k.startsWith("__qty"))return fmt(inv[Number(k.slice(5))]?.quantity);if(k==="tolerance_percent")return r[k]==null?"—":n(r[k]).toFixed(2)+"%";if(["dc_date","first_date","second_date","invoice_date"].includes(k))return date(r[k]);if(["dc_qty","first_weight","second_weight","net_weight","total_invoice_qty","difference_qty"].includes(k))return fmt(r[k]);return text(r[k]);});})} small/></Panel>;
 }
 
-export default function CommercialReportLayout({type,reportKey,data}) {
- if(!data)return null;
- if(type==="dispatch"){
-  if(reportKey==="product_wise")return <ProductWise data={data}/>;
-  if(reportKey==="state_district")return <StateDistrict data={data}/>;
-  if(reportKey==="transporter")return <Transporter data={data}/>;
-  if(reportKey==="transporter_day_wise")return <TransporterDay data={data}/>;
-  if(reportKey==="under_loading")return <UnderLoading data={data}/>;
-  if(reportKey==="clinker_customer")return <ClinkerCustomer data={data}/>;
-  if(reportKey==="invoice_wise")return <Invoice data={data}/>;
-  if(reportKey==="trade_non_trade")return <Trade data={data}/>;
-  if(reportKey==="monthly_yearly")return <MonthlyYearly data={data}/>;
- }
- if(type==="weighbridge"){
-  if(reportKey==="datewise")return <Weighbridge data={data}/>;
-  if(reportKey==="product_summary")return <WeighbridgeProduct data={data}/>;
-  if(reportKey==="pending")return <Panel title="TRUCKS UNDER LOADING" sub={date(data?.report_date)}><StatusRows rows={Array.isArray(data)?data:data.rows||[]}/></Panel>;
-  if(reportKey==="outside")return <Panel title="OUTSIDE MAIN GATE" sub={date(data?.report_date)}><StatusRows rows={Array.isArray(data)?data:data.rows||[]}/></Panel>;
-  if(reportKey==="raw_materials")return <RawMaterials data={data}/>;
-  if(reportKey==="transaction_wise")return <Transaction data={data}/>;
- }
- if(type==="scrap"){
-  if(reportKey==="summary")return <ScrapSummary data={data}/>;
-  if(reportKey==="invoice_wise")return <ScrapInvoice data={data}/>;
- }
- return <Panel title="Report">{Array.isArray(data)?<StatusRows rows={data}/>:<pre>{JSON.stringify(data,null,2)}</pre>}</Panel>;
+const reportNames={dispatch:{product_wise:"DISPATCH REPORT",state_district:"STATE / DISTRICT-WISE DISPATCH",transporter:"DISPATCHES - TRANSPORTER WISE",transporter_day_wise:"TRANSPORTER - DAY WISE",under_loading:"UNDER LOADING DETAILS",clinker_customer:"CLINKER SALES - CUSTOMER WISE",invoice_wise:"INVOICE-WISE DISPATCH DETAILS",trade_non_trade:"TRADE / NON-TRADE DISPATCHES",monthly_yearly:"DISPATCH SUMMARY"},weighbridge:{datewise:"WEIGHBRIDGE REPORT",product_summary:"CONSOLIDATED PRODUCT SUMMARY",pending:"TRUCKS UNDER LOADING",outside:"OUTSIDE MAIN GATE",raw_materials:"WEIGHBRIDGE REPORT - RAW MATERIALS",transaction_wise:"WEIGHBRIDGE-TRANSACTION WISE"},scrap:{summary:"SCRAP SALES REPORT",invoice_wise:"SCRAP SALES - INVOICE WISE"}};
+function ReportLetterhead({title,period}){return <div className="cr-unified-letterhead"><img alt="Andhra Cements" src={"data:image/png;base64,"+logoBase64.trim()}/><div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI · COMMERCIAL OPERATIONS</span><b>{title}</b>{period&&<small>{period}</small>}</div></div>;}
+export default function CommercialReportLayout({type,reportKey,data}){
+ if(!data)return null;let content=null;
+ if(type==="dispatch"){if(reportKey==="product_wise")content=<ProductWise data={data}/>;else if(reportKey==="state_district")content=<StateDistrict data={data}/>;else if(reportKey==="transporter")content=<Transporter data={data}/>;else if(reportKey==="transporter_day_wise")content=<TransporterDay data={data}/>;else if(reportKey==="under_loading")content=<UnderLoading data={data}/>;else if(reportKey==="clinker_customer")content=<ClinkerCustomer data={data}/>;else if(reportKey==="invoice_wise")content=<Invoice data={data}/>;else if(reportKey==="trade_non_trade")content=<Trade data={data}/>;else if(reportKey==="monthly_yearly")content=<MonthlyYearly data={data}/>;}
+ if(type==="weighbridge"){if(reportKey==="datewise")content=<Weighbridge data={data}/>;else if(reportKey==="product_summary")content=<WeighbridgeProduct data={data}/>;else if(reportKey==="pending")content=<Panel title="TRUCKS UNDER LOADING" sub={date(data?.report_date)}><StatusRows rows={Array.isArray(data)?data:data.rows||[]}/></Panel>;else if(reportKey==="outside")content=<Panel title="OUTSIDE MAIN GATE" sub={date(data?.report_date)}><StatusRows rows={Array.isArray(data)?data:data.rows||[]}/></Panel>;else if(reportKey==="raw_materials")content=<RawMaterials data={data}/>;else if(reportKey==="transaction_wise")content=<Transaction data={data}/>;}
+ if(type==="scrap"){if(reportKey==="summary")content=<ScrapSummary data={data}/>;else if(reportKey==="invoice_wise")content=<ScrapInvoice data={data}/>;}
+ if(!content)content=<Panel title="Report">{Array.isArray(data)?<StatusRows rows={data}/>:<pre>{JSON.stringify(data,null,2)}</pre>}</Panel>;
+ const title=reportNames[type]?.[reportKey]||String(data?.title||"COMMERCIAL REPORT").toUpperCase(),period=data?.period_label||(data?.report_date?"Date: "+date(data.report_date):"");
+ return <div className="cr-report-document"><ReportLetterhead title={title} period={period}/>{content}</div>;
 }
