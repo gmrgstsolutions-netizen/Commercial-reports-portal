@@ -1401,33 +1401,48 @@ footer{margin-top:28px;color:#8796a4}
 @media print{.sales-summary-statement{border:0;padding:0;margin:0}.sales-summary-title{break-after:avoid}.sales-summary-section{break-inside:avoid-page;margin:12px 0}.sales-summary-section .ledger-table{max-height:none;overflow:visible}.sales-summary-section .ledger-table table{min-width:0}.sales-summary-section .ledger-table th{position:static}}
 
 
-/* Compact Sales Summary controls and statement heading without affecting other ledgers. */
-.ledger-workspace .sales-summary-panel{padding:12px}
-.ledger-workspace .sales-summary-panel>.mapping-grid{grid-template-columns:minmax(170px,1.25fr) repeat(3,minmax(135px,1fr));gap:9px;margin-bottom:8px}
-.ledger-workspace .sales-summary-panel>.mapping-grid label{gap:4px;font-size:11px}
+/* Compact Sales Summary controls and Daily Stoppage Report-style letterhead. */
+.ledger-workspace .sales-summary-panel{padding:8px}
+.ledger-workspace .sales-summary-panel>.mapping-grid{grid-template-columns:minmax(155px,1.2fr) repeat(3,minmax(125px,1fr));gap:7px;margin-bottom:5px}
+.ledger-workspace .sales-summary-panel>.mapping-grid label{gap:3px;font-size:10px;line-height:1.2}
 .ledger-workspace .sales-summary-panel>.mapping-grid input,
-.ledger-workspace .sales-summary-panel>.mapping-grid select{min-height:35px;padding:7px 9px;font-size:12px}
-.ledger-workspace .sales-summary-panel .panel-title{margin:5px 0 8px;gap:8px}
-.ledger-workspace .sales-summary-panel .panel-title .muted{font-size:11px;line-height:1.3}
-.ledger-workspace .sales-summary-panel .button-row{gap:7px}
-.ledger-workspace .sales-summary-panel .button-row button{min-height:34px;padding:7px 10px;font-size:11px}
-.ledger-workspace .sales-summary-panel>.mapping-grid:nth-of-type(2){grid-template-columns:minmax(220px,1.2fr) repeat(2,minmax(130px,1fr));gap:9px;margin-top:0}
-.sales-summary-statement{padding:10px;margin-top:9px}
-.sales-summary-title{padding:2px 6px 8px;margin-bottom:8px}
-.sales-summary-company{font-size:16px;letter-spacing:.025em;line-height:1.2}
-.sales-summary-location{font-size:9px;letter-spacing:.08em;margin-top:2px}
-.sales-summary-title h2{font-size:13px;letter-spacing:.055em;margin:5px 0 3px}
-.sales-summary-period{font-size:10px}
-.sales-summary-section{margin:10px 0 13px}
-.sales-summary-section h3{font-size:11px;padding:6px 9px}
-.sales-summary-section .ledger-table th{font-size:10px;padding:6px 8px}
-.sales-summary-section .ledger-table td{font-size:11px;padding:5px 8px}
+.ledger-workspace .sales-summary-panel>.mapping-grid select{min-height:30px;height:30px;padding:4px 7px;font-size:11px;border-radius:6px}
+.ledger-workspace .sales-summary-panel .panel-title{margin:3px 0 5px;gap:6px;min-height:28px}
+.ledger-workspace .sales-summary-panel .panel-title .muted{font-size:10px;line-height:1.2}
+.ledger-workspace .sales-summary-panel .button-row{gap:5px}
+.ledger-workspace .sales-summary-panel .button-row button{min-height:29px;height:29px;padding:5px 8px;font-size:10px;border-radius:6px}
+.ledger-workspace .sales-summary-panel>.sales-summary-search-grid{display:grid;grid-template-columns:minmax(220px,1fr);gap:6px;margin:0}
+.ledger-workspace .sales-summary-panel>.sales-summary-search-grid label{gap:3px;font-size:10px}
+.ledger-workspace .sales-summary-panel>.sales-summary-search-grid input{min-height:29px;height:29px;padding:4px 7px;font-size:11px;border-radius:6px}
+.sales-summary-statement{padding:8px;margin-top:7px;border-radius:6px}
+.sales-summary-title{position:relative;min-height:68px;display:flex;align-items:center;justify-content:center;text-align:center;padding:3px 100px 6px;border:0;border-bottom:2px solid #173b5b;margin:0 0 6px}
+.sales-summary-title>img{position:absolute;left:3px;top:2px;width:78px;height:60px;object-fit:contain}
+.sales-summary-heading-copy{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;min-width:0}
+.sales-summary-company{font:800 14px Arial,sans-serif;letter-spacing:.3px;line-height:1.15;color:#173b5b}
+.sales-summary-location{font:700 10px Arial,sans-serif;letter-spacing:.5px;color:#62758a;margin:0}
+.sales-summary-title h2{font:800 13px Arial,sans-serif;letter-spacing:.35px;color:#173b5b;margin:2px 0}
+.sales-summary-period{font:700 9px Arial,sans-serif;color:#536b82}
+.sales-summary-statement .ledger-meta{font-size:10px;margin:3px 0 5px}
+.sales-summary-statement .ledger-meta b{font-size:12px}
+.sales-summary-section{margin:7px 0 9px}
+.sales-summary-section h3{font-size:10px;letter-spacing:.03em;padding:4px 7px;border-radius:4px 4px 0 0}
+.sales-summary-section .ledger-table{border-radius:0 0 4px 4px;max-height:60vh}
+.sales-summary-section .ledger-table table{min-width:850px}
+.sales-summary-section .ledger-table th{font-size:9px;padding:4px 6px;line-height:1.1}
+.sales-summary-section .ledger-table td{font-size:10px;padding:3px 6px;line-height:1.15}
+.sales-summary-section .ledger-table td.sales-summary-number{min-width:88px}
 @media(max-width:850px){
  .ledger-workspace .sales-summary-panel>.mapping-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
- .ledger-workspace .sales-summary-panel>.mapping-grid:nth-of-type(2){grid-template-columns:1fr}
+ .ledger-workspace .sales-summary-panel>.sales-summary-search-grid{grid-template-columns:1fr}
 }
 @media(max-width:480px){
- .ledger-workspace .sales-summary-panel{padding:9px}
- .sales-summary-company{font-size:14px}
- .sales-summary-title h2{font-size:12px}
+ .ledger-workspace .sales-summary-panel{padding:6px}
+ .sales-summary-title{min-height:60px;padding-left:72px;padding-right:4px}
+ .sales-summary-title>img{left:2px;width:62px;height:48px}
+ .sales-summary-company{font-size:12px}
+ .sales-summary-title h2{font-size:11px}
+}
+@media print{
+ .sales-summary-title{break-after:avoid}
+ .sales-summary-title>img{print-color-adjust:exact}
 }
