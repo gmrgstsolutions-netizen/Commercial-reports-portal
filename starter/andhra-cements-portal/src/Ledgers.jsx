@@ -94,6 +94,7 @@ export default function Ledgers({supabase,profile}){
 
   const kinds=[
     {key:"dispatch",label:"Dispatch",source:"Invoice-wise dispatch transactions"},
+    {key:"sales_summary",label:"Sales Summary",source:"Product-wise daily cement dispatch summary"},
     {key:"weighbridge",label:"Weighbridge",source:"Completed / pending / outside-gate weighment transactions"},
     {key:"scrap",label:"Scrap",source:"Scrap sales invoice transactions"},
     {key:"packing_plant",label:"Packing Plant",source:"Shifts, running intervals, stoppages and production"},
@@ -111,6 +112,12 @@ export default function Ledgers({supabase,profile}){
         const out=await collectCappedRpc(supabase,"get_admin_dispatch_ledger",from,to,
           (a,b)=>({p_date_from:a,p_date_to:b,p_limit:1000}),1000);
         result=out.rows;notes=out.warnings;
+      }else if(kind==="sales_summary"){
+        const {data,error}=await supabase.rpc("get_admin_sales_summary",{
+          p_date_from:from,p_date_to:to
+        });
+        if(error)throw error;
+        result=asRows(data);
       }else if(kind==="weighbridge"){
         result=await collectDateBatches(supabase,"get_admin_weighbridge_ledger",from,to,90,
           (a,b)=>({p_date_from:a,p_date_to:b}));
@@ -132,7 +139,7 @@ export default function Ledgers({supabase,profile}){
     }finally{setLoading(false);}
   }
 
-  useEffect(()=>{setLoaded(false);setRows([]);setSearch("");setPage(1);setError("");setWarnings([]);},[kind]);
+  useEffect(()=>{setLoaded(false);setRows([]);setSearch("");setSort("");setDirection("desc");setPage(1);setError("");setWarnings([]);},[kind]);
   const allColumns=useMemo(()=>{
     const keys=new Set();
     rows.forEach(r=>Object.keys(r||{}).forEach(k=>keys.add(k)));
@@ -142,23 +149,50 @@ export default function Ledgers({supabase,profile}){
   const filtered=useMemo(()=>{
     const q=search.trim().toLowerCase();
     let list=rows.filter(r=>!q||Object.values(r||{}).some(v=>fmt(v).toLowerCase().includes(q)));
-    if(sort)list=[...list].sort((a,b)=>{
+    if(sort&&kind!=="sales_summary")list=[...list].sort((a,b)=>{
       const av=a?.[sort],bv=b?.[sort];
       const an=Number(av),bn=Number(bv);
       const cmp=av==null?-1:bv==null?1:Number.isFinite(an)&&Number.isFinite(bn)?an-bn:String(av).localeCompare(String(bv),undefined,{numeric:true,sensitivity:"base"});
       return direction==="asc"?cmp:-cmp;
     });
     return list;
-  },[rows,search,sort,direction]);
+  },[rows,search,sort,direction,kind]);
   const pageCount=Math.max(1,Math.ceil(filtered.length/PAGE_SIZE));
   const visible=filtered.slice((page-1)*PAGE_SIZE,page*PAGE_SIZE);
   useEffect(()=>setPage(1),[search,sort,direction]);
 
+  const summaryColumns=[
+    ["date","Date"],["dlr","DLR"],["dtr","DTR"],["sto","STO"],
+    ["ins","INS"],["msp","MSP"],["od_total","OD Total"],["mtd","MTD"],["ytd","YTD"]
+  ];
+  const summaryGroups=useMemo(()=>{
+    const grouped=new Map();
+    filtered.forEach(row=>{
+      const code=String(row?.product_code||"Unknown");
+      if(!grouped.has(code))grouped.set(code,[]);
+      grouped.get(code).push(row);
+    });
+    return [...grouped.entries()].sort((a,b)=>a[0].localeCompare(b[0],undefined,{numeric:true}));
+  },[filtered]);
+
   function exportExcel(){
     if(!filtered.length)return;
-    const ws=XLSX.utils.json_to_sheet(filtered);
     const wb=XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb,ws,"Ledger");
+    if(kind==="sales_summary"){
+      const aoa=[];
+      summaryGroups.forEach(([code,items],index)=>{
+        if(index)aoa.push([]);
+        aoa.push(["Product Code",code]);
+        aoa.push(summaryColumns.map(([,label])=>label));
+        items.forEach(row=>aoa.push(summaryColumns.map(([key])=>row?.[key]??0)));
+      });
+      const ws=XLSX.utils.aoa_to_sheet(aoa);
+      ws["!cols"]=[{wch:15},{wch:14},{wch:14},{wch:14},{wch:14},{wch:14},{wch:16},{wch:16},{wch:16}];
+      XLSX.utils.book_append_sheet(wb,ws,"Sales Summary");
+    }else{
+      const ws=XLSX.utils.json_to_sheet(filtered);
+      XLSX.utils.book_append_sheet(wb,ws,"Ledger");
+    }
     XLSX.writeFile(wb,"Andhra_Cements_"+kind+"_ledger_"+from+"_to_"+to+".xlsx");
   }
 
@@ -172,19 +206,26 @@ export default function Ledgers({supabase,profile}){
         <label>From date<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
         <label>To date<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label>
       </div>
-      <div className="panel-title"><span className="muted">{active?.source} · Admin read access</span><div className="button-row"><button className="primary" onClick={loadLedger} disabled={loading}><RefreshCw size={15}/>{loading?"Loading…":"Load ledger transactions"}</button><button className="secondary" onClick={exportExcel} disabled={!filtered.length||loading}><Download size={15}/>Export Excel</button></div></div>
+      <div className="panel-title"><span className="muted">{active?.source} · Admin read access</span><div className="button-row"><button className="primary" onClick={loadLedger} disabled={loading}><RefreshCw size={15}/>{loading?"Loading…":kind==="sales_summary"?"Load sales summary":"Load ledger transactions"}</button><button className="secondary" onClick={exportExcel} disabled={!filtered.length||loading}><Download size={15}/>Export Excel</button></div></div>
       <div className="mapping-grid">
-        <label>Search transactions<input value={search} onChange={e=>setSearch(e.target.value)} placeholder="Search any visible field…"/></label>
-        <label>Sort by<select value={sort} onChange={e=>setSort(e.target.value)}><option value="">Default order</option>{allColumns.map(c=><option key={c} value={c}>{titleCase(c)}</option>)}</select></label>
-        <label>Direction<select value={direction} onChange={e=>setDirection(e.target.value)}><option value="desc">Descending</option><option value="asc">Ascending</option></select></label>
+        <label>{kind==="sales_summary"?"Search product / date / quantity":"Search transactions"}<input value={search} onChange={e=>setSearch(e.target.value)} placeholder={kind==="sales_summary"?"Search product code or date…":"Search any visible field…"}/></label>
+        {kind!=="sales_summary"&&<>
+          <label>Sort by<select value={sort} onChange={e=>setSort(e.target.value)}><option value="">Default order</option>{allColumns.map(c=><option key={c} value={c}>{titleCase(c)}</option>)}</select></label>
+          <label>Direction<select value={direction} onChange={e=>setDirection(e.target.value)}><option value="desc">Descending</option><option value="asc">Ascending</option></select></label>
+        </>}
       </div>
       {error&&<div className="alert error">{error}</div>}
       {warnings.map((w,i)=><div className="alert warning" key={i}>{w}</div>)}
       {loading&&<p className="muted">Reading historical transactions. Large ledgers may take a little time…</p>}
-      {!loading&&loaded&&<div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> transactions displayed <span>·</span> {rows.length.toLocaleString("en-IN")} loaded from source</div>}
-      {!loading&&loaded&&visible.length>0&&<div className="table-scroll ledger-table"><table><thead><tr>{allColumns.map(c=><th key={c} onClick={()=>{setSort(c);setDirection(v=>sort===c&&v==="asc"?"desc":"asc");}}>{titleCase(c)}{sort===c?(direction==="asc"?" ↑":" ↓"):""}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={stableKey(r)+"-"+i}>{allColumns.map(c=><td key={c}>{fmt(r?.[c])}</td>)}</tr>)}</tbody></table></div>}
-      {!loading&&loaded&&!visible.length&&<p className="muted">No transactions found for the selected ledger and date range.</p>}
-      {!loading&&loaded&&visible.length>0&&<div className="ledger-pagination"><button className="secondary" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page} of {pageCount}</span><button className="secondary" disabled={page>=pageCount} onClick={()=>setPage(p=>p+1)}>Next</button></div>}
+      {!loading&&loaded&&kind==="sales_summary"&&<div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> daily product rows displayed <span>·</span> {summaryGroups.length} product codes <span>·</span> cancelled invoices excluded</div>}
+      {!loading&&loaded&&kind==="sales_summary"&&summaryGroups.map(([code,items])=><section className="sales-summary-section" key={code}>
+        <h3>{code}</h3>
+        <div className="table-scroll ledger-table"><table><thead><tr>{summaryColumns.map(([key,label])=><th key={key}>{label}</th>)}</tr></thead><tbody>{items.map((row,index)=><tr key={code+"-"+row.date+"-"+index}>{summaryColumns.map(([key])=><td key={key}>{fmt(row?.[key])}</td>)}</tr>)}</tbody></table></div>
+      </section>)}
+      {!loading&&loaded&&kind!=="sales_summary"&&<div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> transactions displayed <span>·</span> {rows.length.toLocaleString("en-IN")} loaded from source</div>}
+      {!loading&&loaded&&kind!=="sales_summary"&&visible.length>0&&<div className="table-scroll ledger-table"><table><thead><tr>{allColumns.map(c=><th key={c} onClick={()=>{setSort(c);setDirection(v=>sort===c&&v==="asc"?"desc":"asc");}}>{titleCase(c)}{sort===c?(direction==="asc"?" ↑":" ↓"):""}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={stableKey(r)+"-"+i}>{allColumns.map(c=><td key={c}>{fmt(r?.[c])}</td>)}</tr>)}</tbody></table></div>}
+      {!loading&&loaded&&!filtered.length&&<p className="muted">No records found for the selected ledger and date range.</p>}
+      {!loading&&loaded&&kind!=="sales_summary"&&visible.length>0&&<div className="ledger-pagination"><button className="secondary" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page} of {pageCount}</span><button className="secondary" disabled={page>=pageCount} onClick={()=>setPage(p=>p+1)}>Next</button></div>}
     </div>
   </section>;
 }
