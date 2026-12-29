@@ -1046,49 +1046,61 @@ function PackingBagsDispatchReport({stockRows,totals,bagTypes,reportDate,onDownl
 }
 
 function ProductWiseDispatchView({data}) {
-  const isCurrentSnapshot = Boolean(data?.snapshot_date);
-  if (isCurrentSnapshot) {
-    const rows=(data?.products||[]).map(row=>({product_code:String(row.product_code||"").trim().toUpperCase(),qty:Number(row.under_loading_qty||0),trucks:Number(row.loading_truck_count||0),carriers:row.carrier_codes||""})).sort((a,b)=>a.product_code.localeCompare(b.product_code));
-    const totalQty=rows.reduce((sum,row)=>sum+row.qty,0);
-    const totalTrucks=rows.reduce((sum,row)=>sum+row.trucks,0);
-    return <div className="panel"><div className="panel-title"><h3>Product-wise Dispatch Summary</h3><span className="pill">{data.snapshot_date} · MT</span></div>
-      <p className="muted">Latest uploaded Under-Loading snapshot · {data.snapshot_uploaded_at?new Date(data.snapshot_uploaded_at).toLocaleString("en-IN",{timeZone:"Asia/Kolkata"}):"Upload time unavailable"}</p>
-      <div className="table-scroll"><table><thead><tr><th>Sl. No.</th><th>Product</th><th className="num">Under Loading (MT)</th><th className="num">Trucks</th><th>Carrier Codes</th></tr></thead><tbody>
-        {rows.map((row,i)=><tr key={row.product_code}><td>{i+1}</td><td><b>{row.product_code}</b></td><td className="num">{fmt(row.qty)}</td><td className="num">{row.trucks}</td><td>{row.carriers||"—"}</td></tr>)}
-        <tr className="total"><td colSpan="2">Grand Total</td><td className="num">{fmt(totalQty)}</td><td className="num">{totalTrucks}</td><td>—</td></tr>
-      </tbody></table></div>
-      {!rows.length&&<p className="muted">No current Under-Loading snapshot is available for this report date.</p>}
-    </div>;
-  }
-  const grouped = new Map();
-  const add = (label,row) => {
-    const current=grouped.get(label)||{product:label,on_date_qty:0,mtd_qty:0,ytd_qty:0};
-    current.on_date_qty+=Number(row.on_date_qty||0);
-    current.mtd_qty+=Number(row.mtd_qty||0);
-    current.ytd_qty+=Number(row.ytd_qty||0);
-    grouped.set(label,current);
-  };
-  for (const row of data?.products||[]) {
-    const code=String(row.product_code||"").trim().toUpperCase();
-    let label=code||"Unmapped Product";
-    if (code==="OPC53B") label="OPC53 Bulk";
-    else if (code.includes("OPC")||code==="CEMENT") label="OPC53 Bag";
-    else if (code==="PPCB") label="PPC Bulk";
-    else if (code==="PPCL") label="PPC Laminated";
-    else if (code.includes("PPC")) label="PPC Bag";
-    add(label,row);
-  }
-  if (data?.clinker) add("Clinker",data.clinker);
-  const clinker=grouped.get("Clinker")||{product:"Clinker",on_date_qty:0,mtd_qty:0,ytd_qty:0};
-  const rows=[...grouped.values()].filter(r=>r.product!=="Clinker").sort((a,b)=>a.product.localeCompare(b.product));
-  const cementTotals=rows.reduce((t,r)=>({on_date_qty:t.on_date_qty+r.on_date_qty,mtd_qty:t.mtd_qty+r.mtd_qty,ytd_qty:t.ytd_qty+r.ytd_qty}),{on_date_qty:0,mtd_qty:0,ytd_qty:0});
-  return <div className="panel"><div className="panel-title"><h3>Product-wise Dispatch Summary</h3><span className="pill">{data?.report_date||""} · MT</span></div>
-    <div className="table-scroll"><table><thead><tr><th>Sl. No.</th><th>Product</th><th className="num">On Date (MT)</th><th className="num">MTD (MT)</th><th className="num">YTD (MT)</th></tr></thead><tbody>
-      {rows.map((r,i)=><tr key={r.product}><td>{i+1}</td><td><b>{r.product}</b></td><td className="num">{fmt(r.on_date_qty)}</td><td className="num">{fmt(r.mtd_qty)}</td><td className="num">{fmt(r.ytd_qty)}</td></tr>)}
-      <tr className="total"><td colSpan="2">Cement Grand Total</td><td className="num">{fmt(cementTotals.on_date_qty)}</td><td className="num">{fmt(cementTotals.mtd_qty)}</td><td className="num">{fmt(cementTotals.ytd_qty)}</td></tr>
-      <tr className="total"><td colSpan="2">Clinker Total (Separate)</td><td className="num">{fmt(clinker.on_date_qty)}</td><td className="num">{fmt(clinker.mtd_qty)}</td><td className="num">{fmt(clinker.ytd_qty)}</td></tr>
-    </tbody></table></div>
-    <p className="footnote">Cement Grand Total includes OPC and PPC dispatch products only. Clinker is shown separately and is not added to the cement total. Product mapping: OPC53B = OPC53 Bulk, OPC-related = OPC53 Bag, PPCB = PPC Bulk, PPCL = PPC Laminated, and other PPC-related codes = PPC Bag.</p>
+  const loading=data?.under_loading_snapshot||null;
+  const products=(data?.products||[]).map(row=>({
+    code:String(row.product_code||"").trim().toUpperCase()||"Unmapped",
+    on:Number(row.on_date_qty||0),mtd:Number(row.mtd_qty||0),ytd:Number(row.ytd_qty||0)
+  })).sort((a,b)=>a.code.localeCompare(b.code));
+  const opc=products.filter(r=>r.code.startsWith("OPC")||r.code==="CEMENT");
+  const ppc=products.filter(r=>r.code.startsWith("PPC"));
+  const other=products.filter(r=>!opc.includes(r)&&!ppc.includes(r));
+  const clinker=data?.clinker||null;
+  const sumRows=items=>items.reduce((t,r)=>({on:t.on+r.on,mtd:t.mtd+r.mtd,ytd:t.ytd+r.ytd}),{on:0,mtd:0,ytd:0});
+  const totals=items=>sumRows(items);
+  const opcTotal=totals(opc),ppcTotal=totals(ppc),cementTotal=totals([...opc,...ppc,...other]);
+  const loadingRows=(loading?.products||[]).map(row=>({
+    code:String(row.product_code||"").trim().toUpperCase(),
+    qty:Number(row.under_loading_qty||0),trucks:Number(row.loading_truck_count||0),carriers:row.carrier_codes||""
+  })).sort((a,b)=>a.code.localeCompare(b.code));
+  const loadingOpc=loadingRows.filter(r=>r.code.startsWith("OPC"));
+  const loadingPpc=loadingRows.filter(r=>r.code.startsWith("PPC"));
+  const loadingOther=loadingRows.filter(r=>!r.code.startsWith("OPC")&&!r.code.startsWith("PPC"));
+  const loadingTotal=items=>items.reduce((t,r)=>({qty:t.qty+r.qty,trucks:t.trucks+r.trucks}),{qty:0,trucks:0});
+  const renderDispatchRows=items=>items.map(r=><tr key={r.code}><td>{r.code}</td><td>{fmt(r.on)}</td><td>{fmt(r.mtd)}</td><td>{fmt(r.ytd)}</td></tr>);
+  const renderLoadingRows=items=>items.map(r=><tr key={r.code}><td>{r.code}</td><td>{fmt(r.qty)}</td><td>{r.trucks}</td><td>{r.carriers||"—"}</td></tr>);
+  const renderDispatchSubtotal=(label,t)=><tr className="pw-subtotal"><td>{label}</td><td>{fmt(t.on)}</td><td>{fmt(t.mtd)}</td><td>{fmt(t.ytd)}</td></tr>;
+  const renderLoadingSubtotal=(label,t)=><tr className="pw-subtotal"><td>{label}</td><td>{fmt(t.qty)}</td><td>{t.trucks}</td><td>—</td></tr>;
+  return <div className="product-wise-report">
+    <div className="pw-title">DISPATCH REPORT</div>
+    <div className="pw-date">Date: {data?.report_date||""}</div>
+    <table className="pw-table"><colgroup><col style={{width:"34%"}}/><col style={{width:"22%"}}/><col style={{width:"22%"}}/><col style={{width:"22%"}}/></colgroup>
+      <thead><tr><th>Product</th><th>On Date</th><th>MTD</th><th>YTD</th></tr></thead>
+      <tbody>
+        {renderDispatchRows(opc)}
+        {opc.length>0&&renderDispatchSubtotal("Sub-Total",opcTotal)}
+        {renderDispatchRows(ppc)}
+        {ppc.length>0&&renderDispatchSubtotal("Sub-Total",ppcTotal)}
+        {renderDispatchRows(other)}
+        <tr className="pw-grand"><td>Grand Total</td><td>{fmt(cementTotal.on)}</td><td>{fmt(cementTotal.mtd)}</td><td>{fmt(cementTotal.ytd)}</td></tr>
+        {clinker&&<tr className="pw-clinker"><td>Clinker</td><td>{fmt(Number(clinker.on_date_qty||0))}</td><td>{fmt(Number(clinker.mtd_qty||0))}</td><td>{fmt(Number(clinker.ytd_qty||0))}</td></tr>}
+      </tbody>
+    </table>
+    {loading&&<section className="pw-under">
+      <div className="pw-under-heading">UNDER LOADING</div>
+      <table className="pw-table pw-loading"><colgroup><col style={{width:"29%"}}/><col style={{width:"19%"}}/><col style={{width:"28%"}}/><col style={{width:"24%"}}/></colgroup>
+        <thead><tr><th>Product</th><th>Qty</th><th>No. of Trucks</th><th>Carrier Codes</th></tr></thead>
+        <tbody>
+          {renderLoadingRows(loadingOpc)}
+          {loadingOpc.length>0&&renderLoadingSubtotal("Sub-Total",loadingTotal(loadingOpc))}
+          {renderLoadingRows(loadingPpc)}
+          {loadingPpc.length>0&&renderLoadingSubtotal("Sub-Total",loadingTotal(loadingPpc))}
+          {renderLoadingRows(loadingOther)}
+          <tr className="pw-grand"><td>Cement Total</td><td>{fmt(loadingTotal(loadingRows.filter(r=>r.code!=="CLN")).qty)}</td><td>{loadingTotal(loadingRows.filter(r=>r.code!=="CLN")).trucks}</td><td>—</td></tr>
+          {loadingRows.filter(r=>r.code==="CLN").map(r=><tr className="pw-clinker" key={r.code}><td>CLN</td><td>{fmt(r.qty)}</td><td>{r.trucks}</td><td>—</td></tr>)}
+        </tbody>
+      </table>
+    </section>}
+    <div className="pw-shift"><span>SHIFT INCHARGE</span><strong>{data?.shift_incharge_name||"—"}</strong></div>
   </div>;
 }
 function ReportDataView({data}) {
