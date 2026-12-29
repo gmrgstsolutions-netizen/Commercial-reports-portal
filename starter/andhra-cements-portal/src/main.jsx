@@ -235,9 +235,16 @@ function App() {
     }
     setCopyImageBusy(true); setCopyImageNotice("");
     try {
-      const width=Math.max(root.clientWidth,root.scrollWidth);
-      const height=Math.max(root.clientHeight,root.scrollHeight);
-      const blob = await toBlob(root, {pixelRatio: 2, width, height, backgroundColor: "#ffffff", cacheBust: true, style:{width:width+"px",height:height+"px",maxWidth:"none",overflow:"visible"}});
+      // Dispatch/Weighbridge/Scrap report layouts contain a narrow report document
+      // inside a full-width screen wrapper. Capture the report itself, not the wrapper.
+      const report = root.querySelector(".cr-apk-report") || root;
+      const bounds = report.getBoundingClientRect();
+      const width = Math.ceil(Math.max(bounds.width, report.scrollWidth));
+      const height = Math.ceil(Math.max(bounds.height, report.scrollHeight));
+      const blob = await toBlob(report, {
+        pixelRatio: 2, width, height, backgroundColor: "#ffffff", cacheBust: true,
+        style: { width: width + "px", height: height + "px", maxWidth: "none", margin: "0", padding: "0", overflow: "visible" }
+      });
       if (!blob) throw new Error("Could not render the report image.");
       await navigator.clipboard.write([new ClipboardItem({"image/png": blob})]);
       setCopyImageNotice("Report image copied. Open WhatsApp and paste it into the chat.");
