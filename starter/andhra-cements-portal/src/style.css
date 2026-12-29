@@ -1767,3 +1767,60 @@ footer{margin-top:28px;color:#8796a4}
  .ledger-workspace .unified-ledger-table table{min-width:0;width:100%;white-space:normal}
  .ledger-workspace .unified-ledger-table thead tr th{position:static}
 }
+
+
+/* Clinker Sales - Customer-wise approved statement layout */
+.cr-report-document.cr-clinker-customer .cr-unified-letterhead{
+  min-height:82px;
+  padding:5px 100px 7px;
+  border-bottom:0;
+}
+.cr-report-document.cr-clinker-customer .cr-unified-letterhead>img{
+  width:82px;height:68px;object-fit:contain;
+}
+.cr-report-document.cr-clinker-customer .cr-unified-letterhead b{
+  display:block;width:100%;margin-top:3px;padding:7px 10px;
+  background:#173b5b;color:#fff;border:1px solid #173b5b;
+  font:800 12px Arial,sans-serif;letter-spacing:.45px;
+}
+.cr-report-document.cr-clinker-customer .cr-unified-letterhead small{
+  margin-top:3px;color:#334b63;font-size:10px;font-weight:700;
+}
+.cr-report-document.cr-clinker-customer>.cr-panel{
+  padding:8px;border:1px solid #b8c7d6;border-radius:0;
+}
+.cr-report-document.cr-clinker-customer .cr-scroll{
+  border:1px solid #9aafc2;border-radius:0;
+}
+.cr-report-document.cr-clinker-customer .cr-table{
+  width:100%;min-width:620px;white-space:normal;border-collapse:collapse;
+}
+.cr-report-document.cr-clinker-customer .cr-table th{
+  background:#dceaf4;color:#173b5b;border:1px solid #91a9bd;
+  text-align:center;font-weight:800;padding:9px 10px;
+}
+.cr-report-document.cr-clinker-customer .cr-table td{
+  border:1px solid #b8c7d6;padding:8px 10px;
+}
+.cr-report-document.cr-clinker-customer .cr-table tbody tr:nth-child(even):not(.total) td{
+  background:#f2f6fa;
+}
+.cr-report-document.cr-clinker-customer .cr-table td:first-child{
+  text-align:left;font-weight:600;
+}
+.cr-report-document.cr-clinker-customer .cr-table td.num{
+  text-align:right;font-variant-numeric:tabular-nums;
+}
+.cr-report-document.cr-clinker-customer .cr-table tr.total td{
+  background:#e5edf5;color:#173b5b;font-weight:800;
+  border:1px solid #829bb1;
+}
+.cr-report-document.cr-clinker-customer .cr-apk-shift{
+  margin-top:10px;padding:8px;text-align:left;
+  background:#f3f6f9;color:#173b5b;
+  border:1px solid #b8c7d6;font-size:11px;font-weight:800;
+}
+@media(max-width:760px){
+ .cr-report-document.cr-clinker-customer .cr-unified-letterhead{padding-left:88px;padding-right:8px;}
+ .cr-report-document.cr-clinker-customer .cr-unified-letterhead>img{width:72px;height:62px;}
+}
