@@ -41,6 +41,8 @@ function ProductWise({data}) {
   const otherLoading=underSum(underGroups.other);cementLoading={qty:cementLoading.qty+otherLoading.qty,trucks:cementLoading.trucks+otherLoading.trucks};
   const clinkerLoading=underSum(underGroups.clinker),dateLabel=date(data?.report_date);
   return <div className="cr-apk-report">
+    <div className="cr-apk-company">ANDHRA CEMENTS LIMITED</div>
+    <div className="cr-apk-location">DACHEPALLI · COMMERCIAL OPERATIONS</div>
     <div className="cr-apk-heading">DISPATCH REPORT</div>
     <div className="cr-apk-date">Date: {dateLabel}{snapshot?.snapshot_uploaded_at?"  "+new Date(snapshot.snapshot_uploaded_at).toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false}):""}</div>
     <Table headers={["Product","On Date","MTD","YTD"]} rows={rows} rowClassNames={classes} totals={["Grand Total",fmt(cement.d),fmt(cement.m),fmt(cement.y)]} totalClassName="cr-red-total"/>
