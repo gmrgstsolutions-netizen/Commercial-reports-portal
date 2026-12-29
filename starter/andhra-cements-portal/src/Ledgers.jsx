@@ -227,7 +227,9 @@ export default function Ledgers({supabase,profile}){
       ws["!rows"]=[{hpt:28},{hpt:20},{hpt:24},{hpt:20}];
       XLSX.utils.book_append_sheet(wb,ws,"Sales Summary");
     }else{
-      const ws=XLSX.utils.json_to_sheet(filtered);
+      const ws=kind==="dispatch"
+        ? XLSX.utils.aoa_to_sheet([allColumns.map(dispatchColumnLabel),...filtered.map(row=>allColumns.map(key=>row?.[key]??""))])
+        : XLSX.utils.json_to_sheet(filtered);
       XLSX.utils.book_append_sheet(wb,ws,"Ledger");
     }
     XLSX.writeFile(wb,"Andhra_Cements_"+kind+"_ledger_"+from+"_to_"+to+".xlsx");
