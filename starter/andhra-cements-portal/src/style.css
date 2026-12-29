@@ -1661,3 +1661,59 @@ footer{margin-top:28px;color:#8796a4}
   line-height:1.25!important;
   white-space:normal!important;
 }
+
+
+/* Approved Weighbridge Ledger presentation: grouped headings and full cell gridlines. */
+.ledger-workspace .weighbridge-ledger-table{
+  border:1px solid #8796a5!important;
+  border-radius:5px;
+  overflow:auto;
+  background:#fff;
+}
+.ledger-workspace .weighbridge-ledger-table table{
+  min-width:1900px;
+  width:max-content;
+  border-collapse:collapse!important;
+  border-spacing:0!important;
+  white-space:nowrap;
+}
+.ledger-workspace .weighbridge-ledger-table th,
+.ledger-workspace .weighbridge-ledger-table td{
+  border:1px solid #aebbc7!important;
+  padding:6px 8px;
+  vertical-align:middle;
+}
+.ledger-workspace .weighbridge-ledger-table thead tr:first-child th{
+  position:sticky;
+  top:0;
+  z-index:4;
+  text-align:center;
+  font-size:10px;
+  font-weight:800;
+  letter-spacing:.035em;
+  color:#24364b;
+  border-color:#8796a5!important;
+}
+.ledger-workspace .weighbridge-ledger-table thead tr:nth-child(2) th{
+  position:sticky;
+  top:30px;
+  z-index:3;
+  background:#315b7d;
+  color:#fff;
+  font-size:10px;
+  text-align:center;
+}
+.ledger-workspace .weighbridge-ledger-table .wb-group-pass{background:#dce3ee;color:#243a5a}
+.ledger-workspace .weighbridge-ledger-table .wb-group-dispatch{background:#f8e7d8;color:#824514}
+.ledger-workspace .weighbridge-ledger-table .wb-group-class{background:#e0eddf;color:#245b38}
+.ledger-workspace .weighbridge-ledger-table .wb-group-first{background:#dcecf8;color:#174d75}
+.ledger-workspace .weighbridge-ledger-table .wb-group-second{background:#e5e0f5;color:#4b367c}
+.ledger-workspace .weighbridge-ledger-table .wb-group-net{background:#f5dddd;color:#8a2929}
+.ledger-workspace .weighbridge-ledger-table tbody td{font-size:10px;line-height:1.25}
+.ledger-workspace .weighbridge-ledger-table tbody tr:nth-child(even){background:#f6f9fb}
+.ledger-workspace .weighbridge-ledger-table tbody tr:hover{background:#edf4f9}
+@media print{
+ .ledger-workspace .weighbridge-ledger-table{max-height:none;overflow:visible}
+ .ledger-workspace .weighbridge-ledger-table table{min-width:0;width:100%;white-space:normal}
+ .ledger-workspace .weighbridge-ledger-table thead tr th{position:static}
+}
