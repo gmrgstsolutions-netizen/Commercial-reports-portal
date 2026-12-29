@@ -146,12 +146,12 @@ function UnderLoading({data}) {
   </Panel>;
 }
 function ClinkerCustomer({data}) {
- const rows=data?.rows||[],t=data?.totals||{},fy=Number(String(data?.fy_start||"").slice(0,4));
+ const rows=data?.rows||[],t=data?.totals||{};
+ const qty=v=>n(v).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
  return <Panel title="CLINKER SALES - CUSTOMER WISE" sub={date(data?.report_date)+" · Qty in MT"}>
-  <Title>CLINKER SALES - CUSTOMER WISE</Title>
-  <div className="cr-apk-date">Date: {date(data?.report_date)} · Qty in MT</div>
-  {fy>0&&<div className="cr-apk-meta">FY: {fy}-{String((fy+1)%100).padStart(2,"0")}</div>}
-  <Table headers={["Customer","On Date","MTD","YTD"]} rows={rows.map(r=>[text(r.customer_name),fmt(r.on_date_qty),fmt(r.mtd_qty),fmt(r.ytd_qty)])} totals={["Grand Total",fmt(t.on_date_qty),fmt(t.mtd_qty),fmt(t.ytd_qty)]}/>
+  <Table headers={["Customer","On Date","MTD","YTD"]} numericColumns={[1,2,3]}
+   rows={rows.map(r=>[text(r.customer_name),qty(r.on_date_qty),qty(r.mtd_qty),qty(r.ytd_qty)])}
+   totals={["Grand Total",qty(t.on_date_qty),qty(t.mtd_qty),qty(t.ytd_qty)]}/>
   {data?.shift_incharge_name&&<div className="cr-apk-shift">SHIFT INCHARGE: {String(data.shift_incharge_name).trim().toUpperCase()}</div>}
  </Panel>;
 }
@@ -275,9 +275,11 @@ export default function CommercialReportLayout({type,reportKey,data}){
  if(type==="scrap"){if(reportKey==="summary")content=<ScrapSummary data={data}/>;else if(reportKey==="invoice_wise")content=<ScrapInvoice data={data}/>;}
  if(!content)content=<Panel title="Report">{Array.isArray(data)?<StatusRows rows={data}/>:<pre>{JSON.stringify(data,null,2)}</pre>}</Panel>;
  const title=reportNames[type]?.[reportKey]||String(data?.title||"COMMERCIAL REPORT").toUpperCase();
- const basePeriod=data?.period_label||(data?.report_date?"Date: "+date(data.report_date):"");
+ const clinkerFy=type==="dispatch"&&reportKey==="clinker_customer"&&Number(String(data?.fy_start||"").slice(0,4))>0?Number(String(data.fy_start).slice(0,4)):0;
+ const clinkerPeriod=clinkerFy?"Date: "+date(data?.report_date)+" · FY: "+clinkerFy+"-"+String((clinkerFy+1)%100).padStart(2,"0"):"";
+ const basePeriod=type==="dispatch"&&reportKey==="clinker_customer"?clinkerPeriod:(data?.period_label||(data?.report_date?"Date: "+date(data.report_date):""));
  const lastUpdated=type==="dispatch"&&reportKey==="product_wise"&&data?.last_uploaded_at?" · Last updated: "+new Date(data.last_uploaded_at).toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false}):"";
  const period=basePeriod+lastUpdated;
  const isProductWise=type==="dispatch"&&reportKey==="product_wise";
- return <div className="cr-report-document" style={isProductWise?{width:"100%",maxWidth:"640px",margin:"0 auto",boxSizing:"border-box"}:undefined}><ReportLetterhead title={title} period={period}/>{content}</div>;
+ return <div className={"cr-report-document"+(type==="dispatch"&&reportKey==="clinker_customer"?" cr-clinker-customer":"")} style={isProductWise?{width:"100%",maxWidth:"640px",margin:"0 auto",boxSizing:"border-box"}:undefined}><ReportLetterhead title={title} period={period}/>{content}</div>;
 }
