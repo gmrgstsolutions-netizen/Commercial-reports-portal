@@ -49,13 +49,16 @@ async function readWorkbook(file,kind,{requireReportIdentity=false}={}){
    if(kind==="cement"){for(const [field,aliases] of [["invoice amount",["Invoiceamount","Invoice Amount","Totalvalue","Total Value"]],["taxable value",["Taxablevalue","Taxable Value"]],["IGST",["IGST"]],["CGST",["CGST"]],["SGST",["SGST"]],["total tax",["Totaltax","Total Tax"]],["total value",["Totalvalue","Total Value","Invoiceamount","Invoice Amount"]]]){const raw=get(r,...aliases);if(clean(raw)&&num(raw)===null)issues.push("Invalid "+field+" value");}}
    if(key&&seen.has(key))issues.push("Duplicate invoice; first row "+seen.get(key));else if(key)seen.set(key,excelRow);
    if(kind==="cement")rows.push({excelRow,key,source,issues,payload:{invoice_no:original,dispatch_date:date,product_code:product,qty,source_row_number:excelRow,source_payload:source,
-    customer_name:clean(get(r,"Customername","Customer Name","Customer")),warehouse:clean(get(r,"Warehouse","Warehouse Name")),
+    customer_code:clean(get(r,"Customercode","Customer Code")),customer_name:clean(get(r,"Customername","Customer Name","Customer")),warehouse:clean(get(r,"Warehouse","Warehouse Name")),
+    bill_to_state_name:clean(get(r,"Billtostatename","Bill To State Name")),bill_to_state_code:clean(get(r,"Billtostatecode","Bill To State Code")),
+    hsn_code:clean(get(r,"HSNcode","HSN Code")),own_region:clean(get(r,"Ownregion","Own Region")),own_gst_no:clean(get(r,"OWNGSTNO","Own GST No","Own GSTIN")),
+    party_region:clean(get(r,"Partyregion","Party Region")),party_gst_no:clean(get(r,"PartyGSTNo","Party GST No","Party GSTIN")),
     sales_channel:clean(get(r,"Saleschannel","Sales Channel","Trade Type","Sales Type")),oa_no:clean(get(r,"OANo","OA No","OANumber","OA Number")),
     packslip_no:clean(get(r,"Packslipno","Packslip No","Pack Slip No","Packslip Number")),vehicle_no:clean(get(r,"VehicleNo","Vehicle Number","Truck No","Truck Number","Vehicle Registration No","Vehicle Reg No","Registration No")),
-    state_name:clean(get(r,"Shippingstate","Shipping State","Billtostatename","Bill To State Name","StateName")),district_name:clean(get(r,"Districtname","District Name","District")),
-    transporter_code:clean(get(r,"Transportercode","Transporter Code","Carrier Code")),transporter_name:clean(get(r,"Transporter","Transporter Name","Carrier Name")),
+    shipping_state:clean(get(r,"Shippingstate","Shipping State")),state_name:clean(get(r,"Shippingstate","Shipping State","Billtostatename","Bill To State Name","StateName")),district_name:clean(get(r,"Districtname","District Name","District")),
+    transporter:clean(get(r,"Transporter")),transporter_code:clean(get(r,"Transportercode","Transporter Code","Carrier Code"))||clean(get(r,"Transporter")),transporter_name:clean(get(r,"Transportername","Transporter Name","Carrier Name"))||clean(get(r,"Transporter")),
     invoice_amount:num(get(r,"Invoiceamount","Invoice Amount","Totalvalue","Total Value")),taxable_value:num(get(r,"Taxablevalue","Taxable Value")),
-    igst:num(get(r,"IGST")),cgst:num(get(r,"CGST")),sgst:num(get(r,"SGST")),total_tax:num(get(r,"Totaltax","Total Tax")),
+    igst:num(get(r,"IGST")),cgst:num(get(r,"CGST")),sgst:num(get(r,"SGST")),ugst:num(get(r,"UGST")),total_tax:num(get(r,"Totaltax","Total Tax")),
     total_value:num(get(r,"Totalvalue","Total Value","Invoiceamount","Invoice Amount")),line_key:clean(get(r,"LineKey","Line Key"))||key+"|"+product}});
    else rows.push({excelRow,key,source,issues,payload:{invoice_no:original,dispatch_date:date,product_code:clean(get(r,"Itemcode")),qty, sales_channel:clean(get(r,"Saleschannel","Sales Channel","Trade Type","Sales Type")),source_row_number:excelRow,source_payload:source,
     customer_name:clean(get(r,"Customername","Customer Name","Customer")),warehouse:clean(get(r,"Warehouse","Warehouse Name")),oa_no:clean(get(r,"OANo","OA No","OANumber","OA Number")),
