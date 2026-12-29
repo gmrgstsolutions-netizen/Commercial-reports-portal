@@ -1603,3 +1603,11 @@ footer{margin-top:28px;color:#8796a4}
   .cr-export:has(>.cr-apk-report){max-width:100%;padding:0}
   .cr-export>.cr-apk-report{max-width:100%}
 }
+
+
+/* Actual Product Wise screen: CommercialReportLayout wraps it in cr-report-document. */
+.cr-report-document>.cr-apk-report{display:block;width:100%;max-width:620px;margin:0 auto;box-sizing:border-box}
+.cr-report-document>.cr-apk-report>.cr-apk-heading,
+.cr-report-document>.cr-apk-report>.cr-apk-date,
+.cr-report-document>.cr-apk-report>.cr-apk-under{width:100%;box-sizing:border-box}
+@media(max-width:640px){.cr-report-document>.cr-apk-report{max-width:100%}}
