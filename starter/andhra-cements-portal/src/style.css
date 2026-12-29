@@ -1399,3 +1399,35 @@ footer{margin-top:28px;color:#8796a4}
 .sales-summary-section .ledger-table td.sales-summary-date{text-align:center;color:#40566b;font-weight:600}
 .sales-summary-section .ledger-table td.sales-summary-number{text-align:right;min-width:100px}
 @media print{.sales-summary-statement{border:0;padding:0;margin:0}.sales-summary-title{break-after:avoid}.sales-summary-section{break-inside:avoid-page;margin:12px 0}.sales-summary-section .ledger-table{max-height:none;overflow:visible}.sales-summary-section .ledger-table table{min-width:0}.sales-summary-section .ledger-table th{position:static}}
+
+
+/* Compact Sales Summary controls and statement heading without affecting other ledgers. */
+.ledger-workspace .sales-summary-panel{padding:12px}
+.ledger-workspace .sales-summary-panel>.mapping-grid{grid-template-columns:minmax(170px,1.25fr) repeat(3,minmax(135px,1fr));gap:9px;margin-bottom:8px}
+.ledger-workspace .sales-summary-panel>.mapping-grid label{gap:4px;font-size:11px}
+.ledger-workspace .sales-summary-panel>.mapping-grid input,
+.ledger-workspace .sales-summary-panel>.mapping-grid select{min-height:35px;padding:7px 9px;font-size:12px}
+.ledger-workspace .sales-summary-panel .panel-title{margin:5px 0 8px;gap:8px}
+.ledger-workspace .sales-summary-panel .panel-title .muted{font-size:11px;line-height:1.3}
+.ledger-workspace .sales-summary-panel .button-row{gap:7px}
+.ledger-workspace .sales-summary-panel .button-row button{min-height:34px;padding:7px 10px;font-size:11px}
+.ledger-workspace .sales-summary-panel>.mapping-grid:nth-of-type(2){grid-template-columns:minmax(220px,1.2fr) repeat(2,minmax(130px,1fr));gap:9px;margin-top:0}
+.sales-summary-statement{padding:10px;margin-top:9px}
+.sales-summary-title{padding:2px 6px 8px;margin-bottom:8px}
+.sales-summary-company{font-size:16px;letter-spacing:.025em;line-height:1.2}
+.sales-summary-location{font-size:9px;letter-spacing:.08em;margin-top:2px}
+.sales-summary-title h2{font-size:13px;letter-spacing:.055em;margin:5px 0 3px}
+.sales-summary-period{font-size:10px}
+.sales-summary-section{margin:10px 0 13px}
+.sales-summary-section h3{font-size:11px;padding:6px 9px}
+.sales-summary-section .ledger-table th{font-size:10px;padding:6px 8px}
+.sales-summary-section .ledger-table td{font-size:11px;padding:5px 8px}
+@media(max-width:850px){
+ .ledger-workspace .sales-summary-panel>.mapping-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .ledger-workspace .sales-summary-panel>.mapping-grid:nth-of-type(2){grid-template-columns:1fr}
+}
+@media(max-width:480px){
+ .ledger-workspace .sales-summary-panel{padding:9px}
+ .sales-summary-company{font-size:14px}
+ .sales-summary-title h2{font-size:12px}
+}
