@@ -274,6 +274,9 @@ export default function CommercialReportLayout({type,reportKey,data}){
  if(type==="weighbridge"){if(reportKey==="datewise")content=<Weighbridge data={data}/>;else if(reportKey==="product_summary")content=<WeighbridgeProduct data={data}/>;else if(reportKey==="pending")content=<Panel title="TRUCKS UNDER LOADING" sub={date(data?.report_date)}><StatusRows rows={Array.isArray(data)?data:data.rows||[]}/></Panel>;else if(reportKey==="outside")content=<Panel title="OUTSIDE MAIN GATE" sub={date(data?.report_date)}><StatusRows rows={Array.isArray(data)?data:data.rows||[]}/></Panel>;else if(reportKey==="raw_materials")content=<RawMaterials data={data}/>;else if(reportKey==="transaction_wise")content=<Transaction data={data}/>;}
  if(type==="scrap"){if(reportKey==="summary")content=<ScrapSummary data={data}/>;else if(reportKey==="invoice_wise")content=<ScrapInvoice data={data}/>;}
  if(!content)content=<Panel title="Report">{Array.isArray(data)?<StatusRows rows={data}/>:<pre>{JSON.stringify(data,null,2)}</pre>}</Panel>;
- const title=reportNames[type]?.[reportKey]||String(data?.title||"COMMERCIAL REPORT").toUpperCase(),period=data?.period_label||(data?.report_date?"Date: "+date(data.report_date):"");
+ const title=reportNames[type]?.[reportKey]||String(data?.title||"COMMERCIAL REPORT").toUpperCase();
+ const basePeriod=data?.period_label||(data?.report_date?"Date: "+date(data.report_date):"");
+ const lastUpdated=type==="dispatch"&&reportKey==="product_wise"&&data?.last_uploaded_at?" · Last updated: "+new Date(data.last_uploaded_at).toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false}):"";
+ const period=basePeriod+lastUpdated;
  return <div className="cr-report-document"><ReportLetterhead title={title} period={period}/>{content}</div>;
 }
