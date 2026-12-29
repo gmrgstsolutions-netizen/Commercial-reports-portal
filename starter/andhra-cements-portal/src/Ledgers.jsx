@@ -83,7 +83,7 @@ const summaryQty=value=>{if(value==null||value==="")return "0.00";const n=Number
 
 export default function Ledgers({supabase,profile}){
   const [kind,setKind]=useState("dispatch");
-  const [from,setFrom]=useState(FIRST_DATE);
+  const [from,setFrom]=useState(TODAY());
   const [to,setTo]=useState(TODAY());
   const [rows,setRows]=useState([]);
   const [loading,setLoading]=useState(false);
