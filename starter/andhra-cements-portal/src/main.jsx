@@ -237,7 +237,7 @@ function App() {
     try {
       // Dispatch/Weighbridge/Scrap report layouts contain a narrow report document
       // inside a full-width screen wrapper. Capture the report itself, not the wrapper.
-      const report = root.querySelector(".cr-apk-report") || root;
+      const report = root.querySelector(".cr-report-document") || root.querySelector(".cr-apk-report") || root;
       const bounds = report.getBoundingClientRect();
       const width = Math.ceil(Math.max(bounds.width, report.scrollWidth));
       const height = Math.ceil(Math.max(bounds.height, report.scrollHeight));
