@@ -1562,3 +1562,34 @@ footer{margin-top:28px;color:#8796a4}
     padding-right:38px;
   }
 }
+
+
+/* Compact APK-style Product-wise Dispatch report; scoped to this report only. */
+.product-wise-report{width:100%;max-width:620px;margin:0 auto;padding:0;background:#fff;border:1px solid #222;box-sizing:border-box;font-family:"Times New Roman",Times,serif;color:#162033}
+.product-wise-report .pw-title{padding:7px 4px;text-align:center;font-size:20px;font-weight:700;border-bottom:2px solid #444}
+.product-wise-report .pw-date{padding:7px 4px;text-align:center;font-size:16px;font-weight:700;border-bottom:1px solid #444}
+.product-wise-report .pw-table{width:100%;table-layout:fixed;border-collapse:collapse;margin:0;white-space:normal}
+.product-wise-report .pw-table th{padding:7px 4px;background:#173b55;color:#fff;text-align:center;font-size:14px;font-weight:700;border:1px solid #70899a;line-height:1.15}
+.product-wise-report .pw-table td{padding:6px 4px;background:#f5f8fa;color:#162033;text-align:center;font-size:13px;border:1px solid #8295a3;line-height:1.2;overflow-wrap:anywhere}
+.product-wise-report .pw-table td:first-child{text-align:center}
+.product-wise-report .pw-table tr:nth-child(even) td{background:#fff}
+.product-wise-report .pw-table tr.pw-subtotal td{background:#e8f1f8;color:#8f2935;font-weight:700}
+.product-wise-report .pw-table tr.pw-grand td{background:#fff2a8;color:#8f2935;font-weight:700;border-color:#c8b34d}
+.product-wise-report .pw-table tr.pw-clinker td{background:#e6ebef;color:#162033;font-weight:700}
+.product-wise-report .pw-under{margin-top:36px;border-top:1px solid #222}
+.product-wise-report .pw-under-heading{padding:7px 4px;text-align:center;background:#d0d0d0;color:#162033;font-size:17px;font-weight:700;border-bottom:1px solid #222}
+.product-wise-report .pw-loading td:last-child{overflow-wrap:anywhere}
+.product-wise-report .pw-shift{display:grid;grid-template-columns:25% 75%;margin-top:0;border-top:1px solid #222}
+.product-wise-report .pw-shift span,.product-wise-report .pw-shift strong{padding:7px 4px;text-align:center;font-size:14px;font-weight:700;border:1px solid #8295a3}
+.product-wise-report .pw-shift span{background:#e6ebef}
+.product-wise-report .pw-shift strong{background:#ffeb00;color:#162033}
+@media(max-width:640px){
+ .product-wise-report{max-width:100%}
+ .product-wise-report .pw-title{font-size:18px}
+ .product-wise-report .pw-date{font-size:14px}
+ .product-wise-report .pw-table th{font-size:12px;padding:6px 3px}
+ .product-wise-report .pw-table td{font-size:12px;padding:5px 3px}
+ .product-wise-report .pw-under{margin-top:28px}
+ .product-wise-report .pw-under-heading{font-size:15px}
+ .product-wise-report .pw-shift span,.product-wise-report .pw-shift strong{font-size:12px;padding:6px 3px}
+}
