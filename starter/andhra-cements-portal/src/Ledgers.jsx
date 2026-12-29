@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useState} from "react";
-import * as XLSX from "xlsx";
+import * as XLSX from "xlsx-js-style";
 import {Download,RefreshCw} from "lucide-react";
 
 const TODAY=()=>new Date().toLocaleDateString("en-CA");
@@ -77,6 +77,8 @@ const fmt=v=>{
   return String(v);
 };
 const stableKey=row=>String(row?.id??row?.line_key??row?.invoice_no??row?.pass_no??JSON.stringify(row));
+const summaryDate=value=>{if(!value)return "—";const [y,m,d]=String(value).slice(0,10).split("-");return y&&m&&d?d+"-"+m+"-"+y:String(value);};
+const summaryQty=value=>{if(value==null||value==="")return "0.00";const n=Number(value);return Number.isFinite(n)?n.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}):fmt(value);};
 
 export default function Ledgers({supabase,profile}){
   const [kind,setKind]=useState("dispatch");
@@ -179,15 +181,28 @@ export default function Ledgers({supabase,profile}){
     if(!filtered.length)return;
     const wb=XLSX.utils.book_new();
     if(kind==="sales_summary"){
-      const aoa=[];
+      const aoa=[["ANDHRA CEMENTS LIMITED"],["DACHEPALLI · COMMERCIAL OPERATIONS"],["SALES SUMMARY STATEMENT"],["Period: "+summaryDate(from)+" to "+summaryDate(to)],[]];
+      const merges=[0,1,2,3].map(r=>({s:{r,c:0},e:{r,c:8}}));
+      const productRows=[],headerRows=[],dataRows=[];
       summaryGroups.forEach(([code,items],index)=>{
         if(index)aoa.push([]);
-        aoa.push(["Product Code",code]);
-        aoa.push(summaryColumns.map(([,label])=>label));
-        items.forEach(row=>aoa.push(summaryColumns.map(([key])=>row?.[key]??0)));
+        productRows.push(aoa.length);aoa.push(["PRODUCT CODE: "+code]);
+        merges.push({s:{r:aoa.length-1,c:0},e:{r:aoa.length-1,c:8}});
+        headerRows.push(aoa.length);aoa.push(summaryColumns.map(([,label])=>label));
+        items.forEach(row=>{dataRows.push(aoa.length);aoa.push(summaryColumns.map(([key])=>key==="date"?summaryDate(row?.[key]):Number(row?.[key]??0)));});
       });
-      const ws=XLSX.utils.aoa_to_sheet(aoa);
-      ws["!cols"]=[{wch:15},{wch:14},{wch:14},{wch:14},{wch:14},{wch:14},{wch:16},{wch:16},{wch:16}];
+      const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!merges"]=merges;
+      ws["!cols"]=[{wch:16},{wch:14},{wch:14},{wch:14},{wch:14},{wch:14},{wch:16},{wch:16},{wch:16}];
+      ws["!freeze"]={xSplit:1,ySplit:5};
+      const styleRow=(r,style)=>{for(let col=0;col<9;col++){const cell=ws[XLSX.utils.encode_cell({r,c:col})];if(cell)cell.s=style;}};
+      const main={font:{name:"Aptos",sz:16,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"173653"}},alignment:{horizontal:"center",vertical:"center"}};
+      const sub={font:{name:"Aptos",sz:10,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"315B7D"}},alignment:{horizontal:"center",vertical:"center"}};
+      const period={font:{name:"Aptos",sz:10,italic:true,color:{rgb:"334155"}},alignment:{horizontal:"center",vertical:"center"}};
+      styleRow(0,main);styleRow(1,sub);styleRow(2,sub);styleRow(3,period);
+      productRows.forEach(r=>styleRow(r,{font:{name:"Aptos",sz:11,bold:true,color:{rgb:"173653"}},fill:{fgColor:{rgb:"DCEAF4"}},alignment:{horizontal:"left",vertical:"center"}}));
+      headerRows.forEach(r=>styleRow(r,{font:{name:"Aptos",sz:10,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"315B7D"}},alignment:{horizontal:"center",vertical:"center"},border:{bottom:{style:"thin",color:{rgb:"173653"}}}}));
+      dataRows.forEach(r=>{for(let col=0;col<9;col++){const cell=ws[XLSX.utils.encode_cell({r,c:col})];if(!cell)continue;cell.s={font:{name:"Aptos",sz:10,color:{rgb:"1F2937"}},alignment:{horizontal:col===0?"center":"right",vertical:"center"},border:{bottom:{style:"hair",color:{rgb:"D9E2EA"}}}};if(col>0){cell.t="n";cell.z="#,##0.00;[Red]-#,##0.00;–";}}});
+      ws["!rows"]=[{hpt:28},{hpt:20},{hpt:24},{hpt:20}];
       XLSX.utils.book_append_sheet(wb,ws,"Sales Summary");
     }else{
       const ws=XLSX.utils.json_to_sheet(filtered);
@@ -217,11 +232,13 @@ export default function Ledgers({supabase,profile}){
       {error&&<div className="alert error">{error}</div>}
       {warnings.map((w,i)=><div className="alert warning" key={i}>{w}</div>)}
       {loading&&<p className="muted">Reading historical transactions. Large ledgers may take a little time…</p>}
-      {!loading&&loaded&&kind==="sales_summary"&&<div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> daily product rows displayed <span>·</span> {summaryGroups.length} product codes <span>·</span> cancelled invoices excluded</div>}
-      {!loading&&loaded&&kind==="sales_summary"&&summaryGroups.map(([code,items])=><section className="sales-summary-section" key={code}>
-        <h3>{code}</h3>
-        <div className="table-scroll ledger-table"><table><thead><tr>{summaryColumns.map(([key,label])=><th key={key}>{label}</th>)}</tr></thead><tbody>{items.map((row,index)=><tr key={code+"-"+row.date+"-"+index}>{summaryColumns.map(([key])=><td key={key}>{fmt(row?.[key])}</td>)}</tr>)}</tbody></table></div>
-      </section>)}
+      {!loading&&loaded&&kind==="sales_summary"&&<div className="sales-summary-statement">
+        <div className="sales-summary-title"><div className="sales-summary-company">ANDHRA CEMENTS LIMITED</div><div className="sales-summary-location">DACHEPALLI · COMMERCIAL OPERATIONS</div><h2>SALES SUMMARY STATEMENT</h2><div className="sales-summary-period">Period: {summaryDate(from)} to {summaryDate(to)}</div></div>
+        <div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> daily product rows displayed <span>·</span> {summaryGroups.length} product codes <span>·</span> cancelled invoices excluded</div>
+        {summaryGroups.map(([code,items])=><section className="sales-summary-section" key={code}><h3>PRODUCT CODE: {code}</h3>
+          <div className="table-scroll ledger-table"><table><thead><tr>{summaryColumns.map(([key,label])=><th key={key}>{label}</th>)}</tr></thead><tbody>{items.map((row,index)=><tr key={code+"-"+row.date+"-"+index}>{summaryColumns.map(([key])=><td className={key==="date"?"sales-summary-date":"sales-summary-number"} key={key}>{key==="date"?summaryDate(row?.[key]):summaryQty(row?.[key])}</td>)}</tr>)}</tbody></table></div>
+        </section>)}
+      </div>}
       {!loading&&loaded&&kind!=="sales_summary"&&<div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> transactions displayed <span>·</span> {rows.length.toLocaleString("en-IN")} loaded from source</div>}
       {!loading&&loaded&&kind!=="sales_summary"&&visible.length>0&&<div className="table-scroll ledger-table"><table><thead><tr>{allColumns.map(c=><th key={c} onClick={()=>{setSort(c);setDirection(v=>sort===c&&v==="asc"?"desc":"asc");}}>{titleCase(c)}{sort===c?(direction==="asc"?" ↑":" ↓"):""}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={stableKey(r)+"-"+i}>{allColumns.map(c=><td key={c}>{fmt(r?.[c])}</td>)}</tr>)}</tbody></table></div>}
       {!loading&&loaded&&!filtered.length&&<p className="muted">No records found for the selected ledger and date range.</p>}
