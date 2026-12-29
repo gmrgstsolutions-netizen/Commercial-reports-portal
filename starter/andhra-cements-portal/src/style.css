@@ -1524,3 +1524,41 @@ footer{margin-top:28px;color:#8796a4}
 .pp-reports-workspace .date-tools label{gap:3px;font-size:10px}
 .pp-reports-workspace .date-tools input,.pp-reports-workspace .date-tools select{height:30px;min-height:30px;padding:4px 7px;font-size:11px}
 @media(max-width:760px){.pp-unified-letterhead{min-height:62px;padding-left:78px;padding-right:5px}.pp-unified-letterhead>img{left:3px;width:65px;height:54px}.pp-unified-letterhead strong{font-size:12px}.pp-unified-letterhead b{font-size:10px}}
+
+
+/* Compact only the automatic Dispatch Achievement ticker; keep admin announcements unchanged. */
+.portal-flash-ticker.automatic{
+  min-height:32px;
+  margin:4px 0;
+  padding:4px 10px;
+  gap:9px;
+  border-radius:7px;
+  box-shadow:0 2px 7px #102b4514;
+}
+.portal-flash-ticker.automatic .portal-flash-label{
+  font-size:8px;
+  letter-spacing:.55px;
+  padding-right:8px;
+}
+.portal-flash-ticker.automatic .portal-flash-track b{
+  font-size:12px;
+  line-height:1.2;
+  font-weight:800;
+  padding-right:55px;
+}
+@media(max-width:600px){
+  .portal-flash-ticker.automatic{
+    min-height:29px;
+    margin:3px 0;
+    padding:3px 8px;
+    gap:7px;
+  }
+  .portal-flash-ticker.automatic .portal-flash-label{
+    font-size:7px;
+    padding-right:6px;
+  }
+  .portal-flash-ticker.automatic .portal-flash-track b{
+    font-size:10px;
+    padding-right:38px;
+  }
+}
