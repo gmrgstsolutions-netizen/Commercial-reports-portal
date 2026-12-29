@@ -217,16 +217,16 @@ export default function Ledgers({supabase,profile}){
   if(profile?.role!=="admin")return <section className="ledger-workspace"><div className="alert warning">Ledger access is restricted to active administrators.</div></section>;
   return <section className="ledger-workspace">
     <div className="section-head"><div><span className="eyebrow">COMMERCIAL OPERATIONS · READ ONLY</span><h1>Ledgers</h1><p className="muted">Transaction-wise history across report sections. The default date range starts at 01-Apr-2023; the earliest stored date has not yet been verified for every source.</p></div></div>
-    <div className="panel">
+    <div className={"panel"+(kind==="sales_summary"?" sales-summary-panel":"")}>
       <div className="mapping-grid">
         <label>Ledger<select value={kind} onChange={e=>setKind(e.target.value)}>{kinds.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label>
         <label>From date<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
         <label>To date<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label>
+        {kind==="sales_summary"&&<label>Product Code<select value={productCode} onChange={e=>setProductCode(e.target.value)}><option value="">All Product Codes</option>{productCodes.map(code=><option key={code} value={code}>{code}</option>)}</select></label>}
       </div>
       <div className="panel-title"><span className="muted">{active?.source} · Admin read access</span><div className="button-row"><button className="primary" onClick={loadLedger} disabled={loading}><RefreshCw size={15}/>{loading?"Loading…":kind==="sales_summary"?"Load sales summary":"Load ledger transactions"}</button><button className="secondary" onClick={exportExcel} disabled={!filtered.length||loading}><Download size={15}/>Export Excel</button></div></div>
       <div className="mapping-grid">
         <label>{kind==="sales_summary"?"Search product / date / quantity":"Search transactions"}<input value={search} onChange={e=>setSearch(e.target.value)} placeholder={kind==="sales_summary"?"Search product code or date…":"Search any visible field…"}/></label>
-        {kind==="sales_summary"&&<label>Product Code<select value={productCode} onChange={e=>setProductCode(e.target.value)}><option value="">All Product Codes</option>{productCodes.map(code=><option key={code} value={code}>{code}</option>)}</select></label>}
         {kind!=="sales_summary"&&<>
           <label>Sort by<select value={sort} onChange={e=>setSort(e.target.value)}><option value="">Default order</option>{allColumns.map(c=><option key={c} value={c}>{titleCase(c)}</option>)}</select></label>
           <label>Direction<select value={direction} onChange={e=>setDirection(e.target.value)}><option value="desc">Descending</option><option value="asc">Ascending</option></select></label>
