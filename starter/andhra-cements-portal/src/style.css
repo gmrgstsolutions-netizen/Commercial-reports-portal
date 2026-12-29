@@ -1449,7 +1449,7 @@ footer{margin-top:28px;color:#8796a4}
 
 
 /* Unified compact report presentation across Dispatch, Weighbridge, Scrap and Ledgers. */
-.cr-report-document{display:flex;flex-direction:column;gap:8px;min-width:0}
+.cr-report-document{display:flex;flex-direction:column;gap:8px;width:100%;max-width:960px;margin:0 auto;min-width:0;box-sizing:border-box}
 .cr-unified-letterhead,.ledger-unified-letterhead{position:relative;min-height:68px;display:flex;align-items:center;justify-content:center;padding:4px 96px 6px;border-bottom:2px solid #173b5b;background:#fff;text-align:center;box-sizing:border-box}
 .cr-unified-letterhead>img,.ledger-unified-letterhead>img{position:absolute;left:4px;top:3px;width:78px;height:60px;object-fit:contain}
 .cr-unified-letterhead>div,.ledger-unified-letterhead>div{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0}
