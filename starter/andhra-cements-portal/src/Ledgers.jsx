@@ -145,12 +145,31 @@ export default function Ledgers({supabase,profile}){
 
   useEffect(()=>{setLoaded(false);setRows([]);setSearch("");setProductCode("");setSort("");setDirection("desc");setPage(1);setError("");setWarnings([]);},[kind]);
   const productCodes=useMemo(()=>[...new Set(rows.map(r=>String(r?.product_code||"")).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})),[rows]);
+  const dispatchColumnSpecs=[
+    ["month","Month"],["bagbulk","Bag/Bulk"],["billtostatename","Billtostatename"],["billtostatecode","Billtostatecode"],
+    ["invno","InvNo"],["dispatchdate","Dispatchdate"],["customercode","customercode"],["customername","customername"],
+    ["warehouse","Warehouse"],["itemcode","ItemCode"],["qty","Qty"],["hsncode","HSNcode"],["saleschannel","saleschannel"],
+    ["ownregion","Ownregion"],["owngstno","OWNGSTNO"],["partyregion","Partyregion"],["partygstno","PartyGSTNo"],
+    ["taxablevalue","TaxableValue"],["cgst","CGST"],["sgst","SGST"],["igst","IGST"],["ugst","UGST"],
+    ["totaltax","TotalTax"],["totalvalue","TotalValue"],["transporter","Transporter"],["vehicleno","VehicleNo"],
+    ["shippingstate","Shippingstate"],["truckno","Truck No."],["district","District"],["oano","OA NO."],
+    ["date","Date"],["packslipno","Pack Slip No."],["tradenontrade","Trade/ Non-Trade"],["pinno","PIN No."],
+    ["distance","Distance"],["passno","Pass No"],["waybillno","Waybill No."]
+  ];
+  const normalizeColumn=key=>String(key||"").toLowerCase().replace(/[^a-z0-9]/g,"");
   const allColumns=useMemo(()=>{
     const keys=new Set();
     rows.forEach(r=>Object.keys(r||{}).forEach(k=>keys.add(k)));
     const preferred=["business_date","dispatch_date","invoice_date","invoicedate","date","receipt_date","report_date","pass_date","weighment_date","created_at","ledger_type"];
+    if(kind==="dispatch"){
+      const byNormalized=new Map([...keys].map(k=>[normalizeColumn(k),k]));
+      const ordered=dispatchColumnSpecs.map(([key])=>byNormalized.get(key)).filter(Boolean);
+      const used=new Set(ordered);
+      return [...ordered,...[...keys].filter(k=>!used.has(k))];
+    }
     return [...preferred.filter(k=>keys.has(k)),...([...keys].filter(k=>!preferred.includes(k)))];
-  },[rows]);
+  },[rows,kind]);
+  const dispatchColumnLabel=key=>dispatchColumnSpecs.find(([normalized])=>normalized===normalizeColumn(key))?.[1]||titleCase(key);
   const filtered=useMemo(()=>{
     const q=search.trim().toLowerCase();
     let list=rows.filter(r=>(!q||Object.values(r||{}).some(v=>fmt(v).toLowerCase().includes(q)))&&(kind!=="sales_summary"||!productCode||String(r?.product_code||"")===productCode));
@@ -245,7 +264,7 @@ export default function Ledgers({supabase,profile}){
       </div>}
       {!loading&&loaded&&kind!=="sales_summary"&&<div className="ledger-unified-letterhead"><img alt="Andhra Cements" src={"data:image/png;base64,"+logoBase64.trim()}/><div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI · COMMERCIAL OPERATIONS</span><b>{active?.label?.toUpperCase()||"LEDGER STATEMENT"}</b><small>Period: {summaryDate(from)} to {summaryDate(to)}</small></div></div>}
       {!loading&&loaded&&kind!=="sales_summary"&&<div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> transactions displayed <span>·</span> {rows.length.toLocaleString("en-IN")} loaded from source</div>}
-      {!loading&&loaded&&kind!=="sales_summary"&&visible.length>0&&<div className="table-scroll ledger-table"><table><thead><tr>{allColumns.map(c=><th key={c} onClick={()=>{setSort(c);setDirection(v=>sort===c&&v==="asc"?"desc":"asc");}}>{titleCase(c)}{sort===c?(direction==="asc"?" ↑":" ↓"):""}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={stableKey(r)+"-"+i}>{allColumns.map(c=><td key={c}>{fmt(r?.[c])}</td>)}</tr>)}</tbody></table></div>}
+      {!loading&&loaded&&kind!=="sales_summary"&&visible.length>0&&<div className="table-scroll ledger-table"><table><thead><tr>{allColumns.map(c=><th key={c} onClick={()=>{setSort(c);setDirection(v=>sort===c&&v==="asc"?"desc":"asc");}}>{kind==="dispatch"?dispatchColumnLabel(c):titleCase(c)}{sort===c?(direction==="asc"?" ↑":" ↓"):""}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={stableKey(r)+"-"+i}>{allColumns.map(c=><td key={c}>{fmt(r?.[c])}</td>)}</tr>)}</tbody></table></div>}
       {!loading&&loaded&&!filtered.length&&<p className="muted">No records found for the selected ledger and date range.</p>}
       {!loading&&loaded&&kind!=="sales_summary"&&visible.length>0&&<div className="ledger-pagination"><button className="secondary" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page} of {pageCount}</span><button className="secondary" disabled={page>=pageCount} onClick={()=>setPage(p=>p+1)}>Next</button></div>}
     </div>
