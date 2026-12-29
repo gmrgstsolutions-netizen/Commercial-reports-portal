@@ -231,7 +231,7 @@ function downloadCommonReasonAnnexureTemplate() {
 export default function PackingPlantReportsConnected({ supabase, isAdmin = false, initialTab = "reports", workspaceMode = "all" }) {
   const [reportKey, setReportKey] = useState("shift_production");
   const [selectedPacker, setSelectedPacker] = useState("All Packers");
-  const [fromDate, setFromDate] = useState(new Date(new Date().getFullYear(), new Date().getMonth(), 1).toLocaleDateString("en-CA"));
+  const [fromDate, setFromDate] = useState(new Date().toLocaleDateString("en-CA"));
   const [toDate, setToDate] = useState(new Date().toLocaleDateString("en-CA"));
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -255,7 +255,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
   const [reasonAdminAccess, setReasonAdminAccess] = useState(Boolean(isAdmin));
   const [activeTab, setActiveTab] = useState(initialTab);
   useEffect(() => { setActiveTab(initialTab); }, [initialTab]);
-  const [reasonListFromDate, setReasonListFromDate] = useState("2024-04-01");
+  const [reasonListFromDate, setReasonListFromDate] = useState(new Date().toLocaleDateString("en-CA"));
   const [reasonListToDate, setReasonListToDate] = useState(new Date().toLocaleDateString("en-CA"));
   const [allReasons, setAllReasons] = useState([]);
   const [editingReasonSource, setEditingReasonSource] = useState("daily");
