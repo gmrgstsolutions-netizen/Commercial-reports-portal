@@ -1625,3 +1625,14 @@ footer{margin-top:28px;color:#8796a4}
   text-align:center;
   box-sizing:border-box;
 }
+
+
+/* Centre the visible Daily Stoppage Report section title above its report. */
+.daily-stoppage-panel > .panel-title{
+  justify-content:center;
+  text-align:center;
+}
+.daily-stoppage-panel > .panel-title h3{
+  width:100%;
+  text-align:center;
+}
