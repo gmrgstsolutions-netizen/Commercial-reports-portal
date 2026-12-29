@@ -1380,3 +1380,22 @@ footer{margin-top:28px;color:#8796a4}
 .ledger-workspace .ledger-meta{margin:8px 0 12px;color:#536579;font-size:12px}
 .ledger-workspace .ledger-meta b{color:#173653;font-size:15px}
 .ledger-workspace .ledger-pagination{display:flex;justify-content:flex-end;align-items:center;gap:12px;margin-top:12px}
+
+/* Sales Summary statement formatting */
+.sales-summary-statement{background:#fff;border:1px solid #d5e0e9;border-radius:10px;padding:18px;margin-top:14px}
+.sales-summary-title{text-align:center;padding:8px 8px 16px;border-bottom:2px solid #173653;margin-bottom:14px}
+.sales-summary-company{font-size:21px;font-weight:800;letter-spacing:.045em;color:#173653}
+.sales-summary-location{font-size:11px;font-weight:700;letter-spacing:.12em;color:#52677b;margin-top:4px}
+.sales-summary-title h2{font-size:17px;letter-spacing:.08em;color:#173653;margin:12px 0 5px}
+.sales-summary-period{font-size:12px;color:#52677b;font-weight:600}
+.sales-summary-section{margin:18px 0 22px}
+.sales-summary-section h3{font-size:13px;letter-spacing:.04em;color:#173653;background:#e8f0f6;border:1px solid #cbd9e5;border-bottom:0;padding:10px 12px;margin:0;border-radius:7px 7px 0 0}
+.sales-summary-section .ledger-table{border-radius:0 0 7px 7px;max-height:60vh}
+.sales-summary-section .ledger-table table{min-width:900px;width:100%;white-space:nowrap;border-collapse:separate;border-spacing:0}
+.sales-summary-section .ledger-table th{background:#315b7d;color:#fff;text-align:center;font-size:11px;letter-spacing:.035em;padding:10px 12px;cursor:default}
+.sales-summary-section .ledger-table td{padding:8px 12px;border-bottom:1px solid #e5ebf0;font-size:12px;font-variant-numeric:tabular-nums}
+.sales-summary-section .ledger-table tbody tr:nth-child(even){background:#f6f9fb}
+.sales-summary-section .ledger-table tbody tr:hover{background:#edf4f9}
+.sales-summary-section .ledger-table td.sales-summary-date{text-align:center;color:#40566b;font-weight:600}
+.sales-summary-section .ledger-table td.sales-summary-number{text-align:right;min-width:100px}
+@media print{.sales-summary-statement{border:0;padding:0;margin:0}.sales-summary-title{break-after:avoid}.sales-summary-section{break-inside:avoid-page;margin:12px 0}.sales-summary-section .ledger-table{max-height:none;overflow:visible}.sales-summary-section .ledger-table table{min-width:0}.sales-summary-section .ledger-table th{position:static}}
