@@ -210,6 +210,27 @@ export default function Ledgers({supabase,profile}){
   const weighbridgeColumnLabel=key=>weighbridgeColumnSpecs.find(([,label,aliases])=>
     aliases.some(alias=>normalizeColumn(alias)===normalizeColumn(key))
   )?.[1]||titleCase(key);
+  const genericGroupTone=["pass","dispatch","class","first","second","net"];
+  const ledgerColumnGroup=key=>{
+    const k=normalizeColumn(key);
+    if(/^(pass|inv|invoice|dcno|dcdate|date|businessdate|dispatchdate|receiptdate|reportdate|packslip|oa|reference|document|challan|serial|transaction)/.test(k))return "TRANSACTION DETAILS";
+    if(/(customer|vehicle|transporter|supplier|party|driver|owner|consignee)/.test(k))return "PARTY & VEHICLE";
+    if(/(material|product|item|destination|toplace|place|warehouse|district|state|location|bagtype|bagcode)/.test(k))return "MATERIAL & DESTINATION";
+    if(/(shift|weigh|weight|qty|quantity|quantitymt|time|duration|hours|running|stoppage|production|uom|unit|source|category|status|type)/.test(k))return "OPERATIONS";
+    if(/(amount|value|rate|tax|igst|cgst|sgst|total|price|debit|credit|balance|opening|closing|consumption|damage|receipt)/.test(k))return "QUANTITY & VALUE";
+    return "OTHER DETAILS";
+  };
+  const buildLedgerGroups=columns=>{
+    const groups=[];
+    columns.forEach(key=>{
+      const label=ledgerColumnGroup(key);
+      const last=groups[groups.length-1];
+      if(last&&last.label===label)last.span++;
+      else groups.push({label,span:1,tone:genericGroupTone[groups.length%genericGroupTone.length]});
+    });
+    return groups;
+  };
+  const genericLedgerGroups=useMemo(()=>buildLedgerGroups(allColumns),[allColumns]);
   const normalizeColumn=key=>String(key||"").toLowerCase().replace(/[^a-z0-9]/g,"");
   const allColumns=useMemo(()=>{
     const keys=new Set();
@@ -362,15 +383,38 @@ export default function Ledgers({supabase,profile}){
       ws["!rows"]=[{hpt:24},{hpt:18},{hpt:22},{hpt:18},{hpt:22},{hpt:32}];
       XLSX.utils.book_append_sheet(wb,ws,"Weighbridge Ledger");
     }else{
-      const ws=kind==="dispatch"
-        ? XLSX.utils.aoa_to_sheet([
-            allColumns.map(dispatchColumnLabel),
-            ...filtered.map(row=>allColumns.map(key=>row?.[key]??"")),
-            allColumns.map(key=>normalizeColumn(key)==="transportername"?"Grand Total":dispatchNumericKeys.includes(normalizeColumn(key))?dispatchTotals[normalizeColumn(key)]??0:"")
-          ])
-        : XLSX.utils.json_to_sheet(filtered);
+      const headerLabel=key=>kind==="dispatch"?dispatchColumnLabel(key):titleCase(key);
+      const aoa=[
+        ["ANDHRA CEMENTS LIMITED"],
+        ["DACHEPALLI · COMMERCIAL OPERATIONS"],
+        [String(active?.label||"LEDGER").toUpperCase()+" LEDGER"],
+        ["Period: "+summaryDate(from)+" to "+summaryDate(to)],
+        genericLedgerGroups.map(group=>group.label),
+        allColumns.map(headerLabel),
+        ...filtered.map(row=>allColumns.map(key=>row?.[key]??""))
+      ];
+      if(kind==="dispatch")aoa.push(allColumns.map(key=>normalizeColumn(key)==="transportername"?"Grand Total":dispatchNumericKeys.includes(normalizeColumn(key))?dispatchTotals[normalizeColumn(key)]??0:""));
+      const ws=XLSX.utils.aoa_to_sheet(aoa);
+      const groupRow=4,headerRow=5;
+      let colStart=0;const merges=[];
+      [0,1,2,3].forEach(r=>merges.push({s:{r,c:0},e:{r,c:Math.max(0,allColumns.length-1)}}));
+      genericLedgerGroups.forEach(group=>{if(group.span>1)merges.push({s:{r:groupRow,c:colStart},e:{r:groupRow,c:colStart+group.span-1}});colStart+=group.span;});
+      ws["!merges"]=merges;
+      ws["!cols"]=allColumns.map(key=>({wch:/(transporter|customer|destination|place|warehouse)/i.test(key)?28:/(date|time)/i.test(key)?16:14}));
+      ws["!freeze"]={xSplit:0,ySplit:6};
+      const border={top:{style:"thin",color:{rgb:"AAB7C4"}},bottom:{style:"thin",color:{rgb:"AAB7C4"}},left:{style:"thin",color:{rgb:"AAB7C4"}},right:{style:"thin",color:{rgb:"AAB7C4"}}};
+      [0,1,2].forEach(r=>{const cell=ws[XLSX.utils.encode_cell({r,c:0})];if(cell)cell.s={font:{name:"Aptos",sz:r===0?14:10,bold:true,color:{rgb:"A32127"}},alignment:{horizontal:"center",vertical:"center"}};});
+      const groupFills=["DCE3EE","F8E7D8","E0EDDF","DCECF8","E5E0F5","F5DDDD"];
+      colStart=0;
+      genericLedgerGroups.forEach((group,index)=>{const cell=ws[XLSX.utils.encode_cell({r:groupRow,c:colStart})];if(cell)cell.s={font:{name:"Aptos",sz:9,bold:true,color:{rgb:"24364B"}},fill:{fgColor:{rgb:groupFills[index%groupFills.length]}},alignment:{horizontal:"center",vertical:"center"},border};colStart+=group.span;});
+      for(let col=0;col<allColumns.length;col++){const cell=ws[XLSX.utils.encode_cell({r:headerRow,c:col})];if(cell)cell.s={font:{name:"Aptos",sz:9,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"315B7D"}},alignment:{horizontal:"center",vertical:"center",wrapText:true},border};}
+      for(let r=6;r<aoa.length;r++)for(let col=0;col<allColumns.length;col++){const cell=ws[XLSX.utils.encode_cell({r,c:col})];if(cell)cell.s={font:{name:"Aptos",sz:9,color:{rgb:"1F2937"}},fill:{fgColor:{rgb:r%2===0?"FFFFFF":"F6F9FB"}},alignment:{vertical:"center"},border};}
+      ws["!rows"]=[{hpt:24},{hpt:18},{hpt:22},{hpt:18},{hpt:22},{hpt:32}];
       XLSX.utils.book_append_sheet(wb,ws,"Ledger");
     }
+    // Apply complete cell gridlines consistently to every ledger export, including summary sheets.
+    const fullBorder={top:{style:"thin",color:{rgb:"AAB7C4"}},bottom:{style:"thin",color:{rgb:"AAB7C4"}},left:{style:"thin",color:{rgb:"AAB7C4"}},right:{style:"thin",color:{rgb:"AAB7C4"}}};
+    wb.SheetNames.forEach(name=>{const ws=wb.Sheets[name];if(!ws["!ref"])return;const range=XLSX.utils.decode_range(ws["!ref"]);for(let r=0;r<=range.e.r;r++)for(let c=0;c<=range.e.c;c++){const cell=ws[XLSX.utils.encode_cell({r,c})];if(cell)cell.s={...(cell.s||{}),border:fullBorder};}});
     XLSX.writeFile(wb,"Andhra_Cements_"+(kind==="packing_bags"?"packing_bags_summary":kind)+"_ledger_"+from+"_to_"+to+".xlsx");
   }
 
@@ -401,19 +445,19 @@ export default function Ledgers({supabase,profile}){
         <div className="sales-summary-title"><img alt="Andhra Cements" src={"data:image/png;base64,"+logoBase64.trim()}/><div className="sales-summary-heading-copy"><div className="sales-summary-company">ANDHRA CEMENTS LIMITED</div><div className="sales-summary-location">DACHEPALLI</div><h2>SALES SUMMARY STATEMENT</h2><div className="sales-summary-period">Period: {summaryDate(from)} to {summaryDate(to)}</div></div></div>
         <div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> daily product rows displayed <span>·</span> {summaryGroups.length} product codes <span>·</span> cancelled invoices excluded</div>
         {summaryGroups.map(([code,items])=><section className="sales-summary-section" key={code}><h3>PRODUCT CODE: {code}</h3>
-          <div className="table-scroll ledger-table"><table><thead><tr>{summaryColumns.map(([key,label])=><th key={key}>{label}</th>)}</tr></thead><tbody>{items.map((row,index)=><tr key={code+"-"+row.date+"-"+index}>{summaryColumns.map(([key])=><td className={key==="date"?"sales-summary-date":"sales-summary-number"} key={key}>{key==="date"?summaryDate(row?.[key]):summaryQty(row?.[key])}</td>)}</tr>)}</tbody></table></div>
+          <div className="table-scroll ledger-table unified-ledger-table"><table><thead><tr className="generic-ledger-group-row">{buildLedgerGroups(summaryColumns.map(([key])=>key)).map((group,index)=><th className={"wb-group-"+group.tone} colSpan={group.span} key={group.label+index}>{group.label}</th>)}</tr><tr>{summaryColumns.map(([key,label])=><th key={key}>{label}</th>)}</tr></thead><tbody>{items.map((row,index)=><tr key={code+"-"+row.date+"-"+index}>{summaryColumns.map(([key])=><td className={key==="date"?"sales-summary-date":"sales-summary-number"} key={key}>{key==="date"?summaryDate(row?.[key]):summaryQty(row?.[key])}</td>)}</tr>)}</tbody></table></div>
         </section>)}
       </div>}
       {!loading&&loaded&&kind==="packing_bags"&&<div className="sales-summary-statement">
         <div className="sales-summary-title"><img alt="Andhra Cements" src={"data:image/png;base64,"+logoBase64.trim()}/><div className="sales-summary-heading-copy"><div className="sales-summary-company">ANDHRA CEMENTS LIMITED</div><div className="sales-summary-location">DACHEPALLI</div><h2>PACKING BAGS SUMMARY STATEMENT</h2><div className="sales-summary-period">Period: {summaryDate(from)} to {summaryDate(to)}</div></div></div>
         <div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> daily bag rows displayed <span>·</span> {bagSummaryGroups.length} bag types <span>·</span> quantities in NOS</div>
         {bagSummaryGroups.map(([code,items])=>{const first=items[0]||{};const totals=bagPeriodTotals(items);return <section className="sales-summary-section" key={code}><h3>{String(first.bag_name||code).toUpperCase()} · ITEM CODE: {first.item_code||"—"} · UOM: {first.uom||"NOS"}</h3>
-          <div className="table-scroll ledger-table"><table><thead><tr>{bagSummaryColumns.map(([key,label])=><th key={key}>{label}</th>)}</tr></thead><tbody>{items.map((row,index)=><tr key={code+"-"+row.usage_date+"-"+index}>{bagSummaryColumns.map(([key])=><td className={key==="usage_date"||key==="consumption_source"?"sales-summary-date":"sales-summary-number"} key={key}>{bagValue(key,row?.[key])}</td>)}</tr>)}<tr className="ledger-total-row"><td>PERIOD TOTAL</td><td>{summaryQty(totals.opening_balance)}</td><td>{summaryQty(totals.receipts_qty)}</td><td>{summaryQty(totals.consumption_qty)}</td><td>{summaryQty(totals.damages_qty)}</td><td>{summaryQty(totals.closing_balance)}</td><td>—</td></tr></tbody></table></div>
+          <div className="table-scroll ledger-table unified-ledger-table"><table><thead><tr className="generic-ledger-group-row">{buildLedgerGroups(bagSummaryColumns.map(([key])=>key)).map((group,index)=><th className={"wb-group-"+group.tone} colSpan={group.span} key={group.label+index}>{group.label}</th>)}</tr><tr>{bagSummaryColumns.map(([key,label])=><th key={key}>{label}</th>)}</tr></thead><tbody>{items.map((row,index)=><tr key={code+"-"+row.usage_date+"-"+index}>{bagSummaryColumns.map(([key])=><td className={key==="usage_date"||key==="consumption_source"?"sales-summary-date":"sales-summary-number"} key={key}>{bagValue(key,row?.[key])}</td>)}</tr>)}<tr className="ledger-total-row"><td>PERIOD TOTAL</td><td>{summaryQty(totals.opening_balance)}</td><td>{summaryQty(totals.receipts_qty)}</td><td>{summaryQty(totals.consumption_qty)}</td><td>{summaryQty(totals.damages_qty)}</td><td>{summaryQty(totals.closing_balance)}</td><td>—</td></tr></tbody></table></div>
         </section>;})}
       </div>}
       {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&<div className="ledger-unified-letterhead"><img alt="Andhra Cements" src={"data:image/png;base64,"+logoBase64.trim()}/><div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI · COMMERCIAL OPERATIONS</span><b>{active?.label?.toUpperCase()||"LEDGER STATEMENT"}</b><small>Period: {summaryDate(from)} to {summaryDate(to)}</small></div></div>}
       {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&<div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> transactions displayed <span>·</span> {rows.length.toLocaleString("en-IN")} loaded from source</div>}
-      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&visible.length>0&&<div className={"table-scroll ledger-table"+(kind==="weighbridge"?" weighbridge-ledger-table":"")}><table><thead>{kind==="weighbridge"&&<tr className="weighbridge-group-row">{weighbridgeGroups.map(group=><th className={"wb-group-"+group.tone} colSpan={group.span} key={group.tone}>{group.label}</th>)}</tr>}<tr>{allColumns.map(c=><th key={c} onClick={()=>{setSort(c);setDirection(v=>sort===c&&v==="asc"?"desc":"asc");}}>{kind==="dispatch"?dispatchColumnLabel(c):kind==="weighbridge"?weighbridgeColumnLabel(c):titleCase(c)}{sort===c?(direction==="asc"?" ↑":" ↓"):""}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={stableKey(r)+"-"+i}>{allColumns.map(c=><td key={c}>{kind==="dispatch"?dispatchValue(c,r?.[c]):fmt(r?.[c])}</td>)}</tr>)}{kind==="dispatch"&&<tr className="ledger-total-row">{allColumns.map(c=><td key={c}>{normalizeColumn(c)==="transportername"?"Grand Total":dispatchNumericKeys.includes(normalizeColumn(c))?dispatchValue(c,dispatchTotals[normalizeColumn(c)]):""}</td>)}</tr>}</tbody></table></div>}
+      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&visible.length>0&&<div className={"table-scroll ledger-table"+(kind==="weighbridge"?" weighbridge-ledger-table":" unified-ledger-table")}><table><thead>{kind==="weighbridge"?<tr className="weighbridge-group-row">{weighbridgeGroups.map(group=><th className={"wb-group-"+group.tone} colSpan={group.span} key={group.tone}>{group.label}</th>)}</tr>:<tr className="generic-ledger-group-row">{genericLedgerGroups.map((group,index)=><th className={"wb-group-"+group.tone} colSpan={group.span} key={group.label+index}>{group.label}</th>)}</tr>}<tr>{allColumns.map(c=><th key={c} onClick={()=>{setSort(c);setDirection(v=>sort===c&&v==="asc"?"desc":"asc");}}>{kind==="dispatch"?dispatchColumnLabel(c):kind==="weighbridge"?weighbridgeColumnLabel(c):titleCase(c)}{sort===c?(direction==="asc"?" ↑":" ↓"):""}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={stableKey(r)+"-"+i}>{allColumns.map(c=><td key={c}>{kind==="dispatch"?dispatchValue(c,r?.[c]):fmt(r?.[c])}</td>)}</tr>)}{kind==="dispatch"&&<tr className="ledger-total-row">{allColumns.map(c=><td key={c}>{normalizeColumn(c)==="transportername"?"Grand Total":dispatchNumericKeys.includes(normalizeColumn(c))?dispatchValue(c,dispatchTotals[normalizeColumn(c)]):""}</td>)}</tr>}</tbody></table></div>}
       {!loading&&loaded&&!filtered.length&&<p className="muted">No records found for the selected ledger and date range.</p>}
       {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&visible.length>0&&<div className="ledger-pagination"><button className="secondary" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page} of {pageCount}</span><button className="secondary" disabled={page>=pageCount} onClick={()=>setPage(p=>p+1)}>Next</button></div>}
     </div>
