@@ -145,16 +145,13 @@ export default function Ledgers({supabase,profile}){
 
   useEffect(()=>{setLoaded(false);setRows([]);setSearch("");setProductCode("");setSort("");setDirection("desc");setPage(1);setError("");setWarnings([]);},[kind]);
   const productCodes=useMemo(()=>[...new Set(rows.map(r=>String(r?.product_code||"")).filter(Boolean))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true})),[rows]);
-  // Dispatch Ledger mirrors the 25 source columns in the Cement Dispatch upload.
+  // Reuse the APK's established "Invoice-wise" table layout and field order.
   const dispatchColumnSpecs=[
-    ["billtostatename","Billtostatename"],["billtostatecode","Billtostatecode"],["invno","InvNo"],
-    ["dispatchdate","Dispatchdate"],["customercode","customercode"],["customername","customername"],
-    ["warehouse","Warehouse"],["itemcode","ItemCode"],["qty","Qty"],["hsncode","HSNcode"],
-    ["saleschannel","saleschannel"],["ownregion","Ownregion"],["owngstno","OWNGSTNO"],
-    ["partyregion","Partyregion"],["partygstno","PartyGSTNo"],["taxablevalue","TaxableValue"],
-    ["cgst","CGST"],["sgst","SGST"],["igst","IGST"],["ugst","UGST"],["totaltax","TotalTax"],
-    ["totalvalue","TotalValue"],["transporter","Transporter"],["vehicleno","VehicleNo"],
-    ["shippingstate","Shippingstate"]
+    ["invno","InvNo"],["dispatchdate","Dispatch date"],["customername","Customer name / Warehouse"],
+    ["itemcode","Item code"],["saleschannel","Sales channel"],["oano","OA No"],["packslipno","Packslip No"],
+    ["vehicleno","Vehicle No"],["shippingstate","Shipping state"],["district","District"],
+    ["transporter","Transporter name"],["qty","Qty"],["taxablevalue","Taxable value"],["igst","IGST"],
+    ["cgst","CGST"],["sgst","SGST"],["totaltax","Total tax"],["totalvalue","Total value"]
   ];
   const normalizeColumn=key=>String(key||"").toLowerCase().replace(/[^a-z0-9]/g,"");
   const allColumns=useMemo(()=>{
@@ -163,12 +160,24 @@ export default function Ledgers({supabase,profile}){
     const preferred=["business_date","dispatch_date","invoice_date","invoicedate","date","receipt_date","report_date","pass_date","weighment_date","created_at","ledger_type"];
     if(kind==="dispatch"){
       const byNormalized=new Map([...keys].map(k=>[normalizeColumn(k),k]));
-      // Show only the 25 source columns, in the exact Cement Dispatch upload order.
+      // Keep the same 18 columns and order as the APK's "Invoice-wise" report.
       return dispatchColumnSpecs.map(([key])=>byNormalized.get(key)||key);
     }
     return [...preferred.filter(k=>keys.has(k)),...([...keys].filter(k=>!preferred.includes(k)))];
   },[rows,kind]);
   const dispatchColumnLabel=key=>dispatchColumnSpecs.find(([normalized])=>normalized===normalizeColumn(key))?.[1]||titleCase(key);
+  const dispatchNumericKeys=["qty","taxablevalue","igst","cgst","sgst","totaltax","totalvalue"];
+  const dispatchTotals=useMemo(()=>Object.fromEntries(dispatchNumericKeys.map(key=>[
+    key,filtered.reduce((sum,row)=>sum+(Number(row?.[key])||0),0)
+  ])),[filtered]);
+  const dispatchValue=(key,value)=>{
+    if(value==null||value==="")return "—";
+    if(dispatchNumericKeys.includes(normalizeColumn(key))){
+      const n=Number(value);
+      return Number.isFinite(n)?n.toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2}):fmt(value);
+    }
+    return fmt(value);
+  };
   const filtered=useMemo(()=>{
     const q=search.trim().toLowerCase();
     let list=rows.filter(r=>(!q||Object.values(r||{}).some(v=>fmt(v).toLowerCase().includes(q)))&&(kind!=="sales_summary"||!productCode||String(r?.product_code||"")===productCode));
@@ -227,7 +236,11 @@ export default function Ledgers({supabase,profile}){
       XLSX.utils.book_append_sheet(wb,ws,"Sales Summary");
     }else{
       const ws=kind==="dispatch"
-        ? XLSX.utils.aoa_to_sheet([allColumns.map(dispatchColumnLabel),...filtered.map(row=>allColumns.map(key=>row?.[key]??""))])
+        ? XLSX.utils.aoa_to_sheet([
+            allColumns.map(dispatchColumnLabel),
+            ...filtered.map(row=>allColumns.map(key=>row?.[key]??"")),
+            allColumns.map(key=>key==="transporter"?"Grand Total":dispatchNumericKeys.includes(normalizeColumn(key))?dispatchTotals[normalizeColumn(key)]??0:"")
+          ])
         : XLSX.utils.json_to_sheet(filtered);
       XLSX.utils.book_append_sheet(wb,ws,"Ledger");
     }
@@ -265,7 +278,7 @@ export default function Ledgers({supabase,profile}){
       </div>}
       {!loading&&loaded&&kind!=="sales_summary"&&<div className="ledger-unified-letterhead"><img alt="Andhra Cements" src={"data:image/png;base64,"+logoBase64.trim()}/><div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI · COMMERCIAL OPERATIONS</span><b>{active?.label?.toUpperCase()||"LEDGER STATEMENT"}</b><small>Period: {summaryDate(from)} to {summaryDate(to)}</small></div></div>}
       {!loading&&loaded&&kind!=="sales_summary"&&<div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> transactions displayed <span>·</span> {rows.length.toLocaleString("en-IN")} loaded from source</div>}
-      {!loading&&loaded&&kind!=="sales_summary"&&visible.length>0&&<div className="table-scroll ledger-table"><table><thead><tr>{allColumns.map(c=><th key={c} onClick={()=>{setSort(c);setDirection(v=>sort===c&&v==="asc"?"desc":"asc");}}>{kind==="dispatch"?dispatchColumnLabel(c):titleCase(c)}{sort===c?(direction==="asc"?" ↑":" ↓"):""}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={stableKey(r)+"-"+i}>{allColumns.map(c=><td key={c}>{fmt(r?.[c])}</td>)}</tr>)}</tbody></table></div>}
+      {!loading&&loaded&&kind!=="sales_summary"&&visible.length>0&&<div className="table-scroll ledger-table"><table><thead><tr>{allColumns.map(c=><th key={c} onClick={()=>{setSort(c);setDirection(v=>sort===c&&v==="asc"?"desc":"asc");}}>{kind==="dispatch"?dispatchColumnLabel(c):titleCase(c)}{sort===c?(direction==="asc"?" ↑":" ↓"):""}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={stableKey(r)+"-"+i}>{allColumns.map(c=><td key={c}>{kind==="dispatch"?dispatchValue(c,r?.[c]):fmt(r?.[c])}</td>)}</tr>)}{kind==="dispatch"&&<tr className="ledger-total-row">{allColumns.map(c=><td key={c}>{normalizeColumn(c)==="transporter"?"Grand Total":dispatchNumericKeys.includes(normalizeColumn(c))?dispatchValue(c,dispatchTotals[normalizeColumn(c)]):""}</td>)}</tr>}</tbody></table></div>}
       {!loading&&loaded&&!filtered.length&&<p className="muted">No records found for the selected ledger and date range.</p>}
       {!loading&&loaded&&kind!=="sales_summary"&&visible.length>0&&<div className="ledger-pagination"><button className="secondary" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page} of {pageCount}</span><button className="secondary" disabled={page>=pageCount} onClick={()=>setPage(p=>p+1)}>Next</button></div>}
     </div>
