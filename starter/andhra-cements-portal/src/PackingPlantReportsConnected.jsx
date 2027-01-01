@@ -38,7 +38,6 @@ function display(value, key) {
   return String(value);
 }
 
-const FIVE_MINUTE_TIMES = Array.from({length:288},(_,i)=>String(Math.floor(i*5/60)).padStart(2,"0")+":"+String((i*5)%60).padStart(2,"0"));
 function stoppageHoursFromTimes(stopTime,restartTime) {
   if(!stopTime||!restartTime) return "";
   const [sh,sm]=stopTime.split(":").map(Number),[rh,rm]=restartTime.split(":").map(Number);
