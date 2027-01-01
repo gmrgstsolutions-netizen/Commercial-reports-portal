@@ -169,7 +169,8 @@ function Invoice({data}) {
 }
 function DistributionChannelDispatch({data}) {
   const source=data?.rows||[];
-  const productCodes=[...new Set(source.map(r=>String(r.itemcode||"UNMAPPED PRODUCT CODE").trim().toUpperCase()||"UNMAPPED PRODUCT CODE"))].sort((a,b)=>a.localeCompare(b));
+  const knownProductCodes=["CLN","OPC53B","OPC53H","PPCB","PPCH","PPCL","PPCSUPERL"];
+  const productCodes=[...new Set([...knownProductCodes,...source.map(r=>String(r.itemcode||"UNMAPPED PRODUCT CODE").trim().toUpperCase()||"UNMAPPED PRODUCT CODE")])].sort((a,b)=>a.localeCompare(b));
   const grouped=new Map();
   for(const row of source){
     const dateKey=String(row.dispatchdate||row.date||"");
