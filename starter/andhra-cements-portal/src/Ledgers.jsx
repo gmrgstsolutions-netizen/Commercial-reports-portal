@@ -143,7 +143,45 @@ export default function Ledgers({supabase,profile}){
         });
         if(error)throw error;
         result=asRows(data);
-      }else if(kind==="weighbridge"){
+      }else if(kind==="packing_plant"){
+      const groups=[
+        {key:"stoppage",name:"Stoppage Reasons"},
+        {key:"running",name:"Running Intervals"},
+        {key:"shift",name:"Shift Records"},
+        {key:"production",name:"Production"},
+        {key:"other",name:"Other Transactions"}
+      ];
+      const classify=row=>{
+        const t=String(row?.ledger_type||"").toLowerCase();
+        if(/stoppage|daily.?reason/.test(t))return "stoppage";
+        if(/running.?interval/.test(t))return "running";
+        if(/shift/.test(t)&&!/stoppage/.test(t))return "shift";
+        if(/production/.test(t))return "production";
+        return "other";
+      };
+      groups.forEach(group=>{
+        const items=filtered.filter(row=>classify(row)===group.key);
+        if(!items.length)return;
+        const rawKeys=[...new Set(items.flatMap(row=>Object.keys(row||{})))];
+        const friendly=group.key==="running"
+          ? [["Business Date",r=>summaryDate(r.business_date)],["Shift",r=>r.auto_shift_code||r.shift_code||"—"],["Packer",r=>r.packer_code||"—"],["Product",r=>r.product_code||"—"],["Start Time",r=>minuteClock(r.start_minute)],["End Time",r=>minuteClock(r.end_minute)],["Running Duration",r=>intervalDuration(r.start_minute,r.end_minute)]]
+          : group.key==="stoppage"
+          ? [["Business Date",r=>summaryDate(r.business_date)],["Shift",r=>r.auto_shift_code||r.shift_code||"—"],["Packer / Asset",r=>r.asset_name||"—"],["Start Time",r=>r.start_time||"—"],["End Time",r=>r.end_time||"—"],["Duration (HH:MM)",r=>stoppageDuration(r.stoppage_hours)],["Reason",r=>r.reason||r.reason_snapshot||"—"],["Category",r=>r.category||"—"],["Classification",r=>r.stoppage_classification||"—"],["Entry Type",r=>r.auto_generated===true?"Auto-generated":"Manual"]]
+          : [["Business Date",r=>summaryDate(r.business_date)],["Transaction Type",r=>r.ledger_type||"—"]];
+        const aoa=[["ANDHRA CEMENTS LIMITED"],["DACHEPALLI · COMMERCIAL OPERATIONS"],[group.name.toUpperCase()+" LEDGER"],["Period: "+summaryDate(from)+" to "+summaryDate(to)],friendly.map(x=>x[0]),...items.map(r=>[...friendly.map(x=>x[1](r)),...rawKeys.map(k=>r?.[k]??"")])];
+        const ws=XLSX.utils.aoa_to_sheet(aoa);
+        const totalCols=friendly.length+rawKeys.length;
+        ws["!merges"]=[0,1,2,3].map(r=>({s:{r,c:0},e:{r,c:Math.max(0,totalCols-1)}}));
+        ws["!cols"]=[...friendly.map(([label])=>({wch:Math.max(14,Math.min(28,label.length+3))})),...rawKeys.map(k=>({wch:/id/i.test(k)?38:18}))];
+        ws["!freeze"]={xSplit:0,ySplit:5};
+        const border={top:{style:"thin",color:{rgb:"AAB7C4"}},bottom:{style:"thin",color:{rgb:"AAB7C4"}},left:{style:"thin",color:{rgb:"AAB7C4"}},right:{style:"thin",color:{rgb:"AAB7C4"}}};
+        for(let r=0;r<4;r++){const cell=ws[XLSX.utils.encode_cell({r,c:0})];if(cell)cell.s={font:{name:"Aptos",sz:r===0?14:10,bold:true,color:{rgb:"252525"}},alignment:{horizontal:"center",vertical:"center"}};}
+        for(let c=0;c<totalCols;c++){const cell=ws[XLSX.utils.encode_cell({r:4,c})];if(cell)cell.s={font:{name:"Aptos",sz:9,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"315B7D"}},alignment:{horizontal:"center",vertical:"center",wrapText:true},border};}
+        for(let r=5;r<aoa.length;r++)for(let c=0;c<totalCols;c++){const cell=ws[XLSX.utils.encode_cell({r,c})];if(cell)cell.s={font:{name:"Aptos",sz:9,color:{rgb:"1F2937"}},fill:{fgColor:{rgb:r%2===0?"FFFFFF":"F6F9FB"}},alignment:{vertical:"center"},border};}
+        ws["!rows"]=[{hpt:24},{hpt:18},{hpt:22},{hpt:18},{hpt:32}];
+        XLSX.utils.book_append_sheet(wb,ws,group.name.slice(0,31));
+      });
+    }else if(kind==="weighbridge"){
         result=await collectDateBatches(supabase,"get_admin_weighbridge_ledger",from,to,90,
           (a,b)=>({p_date_from:a,p_date_to:b}));
       }else if(kind==="scrap"){
@@ -304,6 +342,78 @@ export default function Ledgers({supabase,profile}){
   const bagPeriodTotals=items=>({opening_balance:Number(items[0]?.opening_balance)||0,receipts_qty:items.reduce((n,r)=>n+(Number(r?.receipts_qty)||0),0),consumption_qty:items.reduce((n,r)=>n+(Number(r?.consumption_qty)||0),0),damages_qty:items.reduce((n,r)=>n+(Number(r?.damages_qty)||0),0),closing_balance:Number(items[items.length-1]?.closing_balance)||0});
   const bagValue=(key,value)=>key==="usage_date"?summaryDate(value):key==="consumption_source"?fmt(value):summaryQty(value);
 
+  const packingPlantSections=useMemo(()=>{
+    if(kind!=="packing_plant")return [];
+    const buckets=[
+      {key:"stoppage",title:"Daily Stoppage Reasons",test:r=>/stoppage|daily.?reason/.test(String(r?.ledger_type||"").toLowerCase())},
+      {key:"running",title:"Running Intervals",test:r=>/running.?interval/.test(String(r?.ledger_type||"").toLowerCase())},
+      {key:"shift",title:"Shift Records",test:r=>/shift/.test(String(r?.ledger_type||"").toLowerCase())&&!/stoppage/.test(String(r?.ledger_type||"").toLowerCase())},
+      {key:"production",title:"Production Records",test:r=>/production/.test(String(r?.ledger_type||"").toLowerCase())}
+    ];
+    const used=new Set();
+    const sections=buckets.map(b=>({...b,rows:filtered.filter(r=>b.test(r))})).filter(b=>b.rows.length);
+    sections.forEach(section=>section.rows.forEach(r=>used.add(r)));
+    const other=filtered.filter(r=>!used.has(r));
+    if(other.length)sections.push({key:"other",title:"Other Packing Plant Transactions",rows:other});
+    return sections;
+  },[kind,filtered]);
+
+  const istTimestamp=value=>{
+    if(!value)return "—";
+    const d=new Date(value);
+    if(Number.isNaN(d.getTime()))return fmt(value);
+    return new Intl.DateTimeFormat("en-IN",{timeZone:"Asia/Kolkata",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(d);
+  };
+  const minuteClock=value=>{
+    if(value==null||value==="")return "—";
+    const n=Number(value);
+    if(!Number.isFinite(n))return fmt(value);
+    const mins=Math.max(0,Math.trunc(n));
+    if(mins===1440)return "24:00";
+    return String(Math.floor(mins/60)%24).padStart(2,"0")+":"+String(mins%60).padStart(2,"0");
+  };
+  const intervalDuration=(start,end)=>{
+    const a=Number(start),b=Number(end);
+    if(!Number.isFinite(a)||!Number.isFinite(b))return "—";
+    const minutes=Math.max(0,b-a);
+    return String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");
+  };
+  const stoppageDuration=value=>{
+    if(value==null||value==="")return "—";
+    const n=Number(value);
+    if(!Number.isFinite(n))return fmt(value);
+    const mins=Math.round(n*60);
+    return String(Math.floor(mins/60)).padStart(2,"0")+":"+String(mins%60).padStart(2,"0");
+  };
+  const plantRowValue=(row,key)=>{
+    if(key==="business_date"||key==="auto_shift_date")return summaryDate(row?.[key]);
+    if(key==="created_at"||key==="updated_at")return istTimestamp(row?.[key]);
+    if(key==="start_minute")return minuteClock(row?.start_minute);
+    if(key==="end_minute")return minuteClock(row?.end_minute);
+    if(key==="running_duration")return intervalDuration(row?.start_minute,row?.end_minute);
+    if(key==="stoppage_hours")return stoppageDuration(row?.stoppage_hours);
+    if(key==="entry_type")return row?.auto_generated===true?"Auto-generated":"Manual";
+    if(key==="shift_display")return row?.auto_shift_code||row?.shift_code||"—";
+    if(key==="packer_display")return row?.asset_name||row?.packer_code||"—";
+    return fmt(row?.[key]);
+  };
+  const plantColumnsFor=section=>{
+    if(section.key==="stoppage")return [
+      ["business_date","Business Date"],["shift_display","Shift"],["packer_display","Packer / Asset"],
+      ["start_time","Start Time"],["end_time","End Time"],["stoppage_hours","Duration (HH:MM)"],
+      ["reason","Reason"],["category","Category"],["stoppage_classification","Classification"],["entry_type","Entry Type"],
+      ["auto_shift_date","Auto Shift Date"],["created_at","Created At (IST)"]
+    ];
+    if(section.key==="running")return [
+      ["business_date","Business Date"],["auto_shift_code","Shift"],["packer_code","Packer"],["product_code","Product"],
+      ["start_minute","Start Time"],["end_minute","End Time"],["running_duration","Running Duration"]
+    ];
+    if(section.key==="shift")return [["business_date","Business Date"],["shift_code","Shift"],["status","Status"],["created_at","Created At (IST)"],["updated_at","Updated At (IST)"]];
+    if(section.key==="production")return [["business_date","Business Date"],["shift_code","Shift"],["packer_code","Packer"],["product_code","Product"],["quantity","Quantity"],["production_qty","Production Qty"],["created_at","Created At (IST)"]];
+    return section.rows.length?[["business_date","Business Date"],["ledger_type","Transaction Type"],...Object.keys(section.rows[0]).filter(k=>!["business_date","ledger_type","id","created_at","updated_at"].includes(k)).map(k=>[k,titleCase(k)]),["created_at","Created At (IST)"]]:[];
+  };
+
+
   function exportExcel(){
     if(!filtered.length)return;
     const wb=XLSX.utils.book_new();
@@ -455,9 +565,17 @@ export default function Ledgers({supabase,profile}){
           <div className="table-scroll ledger-table unified-ledger-table"><table><thead><tr className="generic-ledger-group-row">{buildLedgerGroups(bagSummaryColumns.map(([key])=>key)).map((group,index)=><th className={"wb-group-"+group.tone} colSpan={group.span} key={group.label+index}>{group.label}</th>)}</tr><tr>{bagSummaryColumns.map(([key,label])=><th key={key}>{label}</th>)}</tr></thead><tbody>{items.map((row,index)=><tr key={code+"-"+row.usage_date+"-"+index}>{bagSummaryColumns.map(([key])=><td className={key==="usage_date"||key==="consumption_source"?"sales-summary-date":"sales-summary-number"} key={key}>{bagValue(key,row?.[key])}</td>)}</tr>)}<tr className="ledger-total-row"><td>PERIOD TOTAL</td><td>{summaryQty(totals.opening_balance)}</td><td>{summaryQty(totals.receipts_qty)}</td><td>{summaryQty(totals.consumption_qty)}</td><td>{summaryQty(totals.damages_qty)}</td><td>{summaryQty(totals.closing_balance)}</td><td>—</td></tr></tbody></table></div>
         </section>;})}
       </div>}
-      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&<div className="ledger-unified-letterhead"><img alt="Andhra Cements" src={"data:image/png;base64,"+logoBase64.trim()}/><div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI · COMMERCIAL OPERATIONS</span><b>{active?.label?.toUpperCase()||"LEDGER STATEMENT"}</b><small>Period: {summaryDate(from)} to {summaryDate(to)}</small></div></div>}
-      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&<div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> transactions displayed <span>·</span> {rows.length.toLocaleString("en-IN")} loaded from source</div>}
-      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&visible.length>0&&<div className={"table-scroll ledger-table"+(kind==="weighbridge"?" weighbridge-ledger-table":" unified-ledger-table")}><table><thead>{kind==="weighbridge"?<tr className="weighbridge-group-row">{weighbridgeGroups.map(group=><th className={"wb-group-"+group.tone} colSpan={group.span} key={group.tone}>{group.label}</th>)}</tr>:<tr className="generic-ledger-group-row">{genericLedgerGroups.map((group,index)=><th className={"wb-group-"+group.tone} colSpan={group.span} key={group.label+index}>{group.label}</th>)}</tr>}<tr>{allColumns.map(c=><th key={c} onClick={()=>{setSort(c);setDirection(v=>sort===c&&v==="asc"?"desc":"asc");}}>{kind==="dispatch"?dispatchColumnLabel(c):kind==="weighbridge"?weighbridgeColumnLabel(c):titleCase(c)}{sort===c?(direction==="asc"?" ↑":" ↓"):""}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={stableKey(r)+"-"+i}>{allColumns.map(c=><td key={c}>{kind==="dispatch"?dispatchValue(c,r?.[c]):fmt(r?.[c])}</td>)}</tr>)}{kind==="dispatch"&&<tr className="ledger-total-row">{allColumns.map(c=><td key={c}>{normalizeColumn(c)==="transportername"?"Grand Total":dispatchNumericKeys.includes(normalizeColumn(c))?dispatchValue(c,dispatchTotals[normalizeColumn(c)]):""}</td>)}</tr>}</tbody></table></div>}
+      {!loading&&loaded&&kind==="packing_plant"&&<div className="packing-plant-ledger-sections">
+        {packingPlantSections.map(section=><section className="packing-plant-ledger-section" key={section.key}>
+          <div className="packing-plant-ledger-heading"><h3>{section.title}</h3><span>{section.rows.length} records</span></div>
+          <div className="table-scroll ledger-table unified-ledger-table"><table><thead><tr>{plantColumnsFor(section).map(([key,label])=><th key={key}>{label}</th>)}</tr></thead><tbody>
+            {section.rows.map((row,index)=><tr key={stableKey(row)+"-"+index}>{plantColumnsFor(section).map(([key])=><td key={key}>{plantRowValue(row,key)}</td>)}</tr>)}
+          </tbody></table></div>
+        </section>)}
+      </div>}
+      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&kind!=="packing_plant"&&<div className="ledger-unified-letterhead"><img alt="Andhra Cements" src={"data:image/png;base64,"+logoBase64.trim()}/><div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI · COMMERCIAL OPERATIONS</span><b>{active?.label?.toUpperCase()||"LEDGER STATEMENT"}</b><small>Period: {summaryDate(from)} to {summaryDate(to)}</small></div></div>}
+      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&kind!=="packing_plant"&&<div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> transactions displayed <span>·</span> {rows.length.toLocaleString("en-IN")} loaded from source</div>}
+      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&kind!=="packing_plant"&&visible.length>0&&<div className={"table-scroll ledger-table"+(kind==="weighbridge"?" weighbridge-ledger-table":" unified-ledger-table")}><table><thead>{kind==="weighbridge"?<tr className="weighbridge-group-row">{weighbridgeGroups.map(group=><th className={"wb-group-"+group.tone} colSpan={group.span} key={group.tone}>{group.label}</th>)}</tr>:<tr className="generic-ledger-group-row">{genericLedgerGroups.map((group,index)=><th className={"wb-group-"+group.tone} colSpan={group.span} key={group.label+index}>{group.label}</th>)}</tr>}<tr>{allColumns.map(c=><th key={c} onClick={()=>{setSort(c);setDirection(v=>sort===c&&v==="asc"?"desc":"asc");}}>{kind==="dispatch"?dispatchColumnLabel(c):kind==="weighbridge"?weighbridgeColumnLabel(c):titleCase(c)}{sort===c?(direction==="asc"?" ↑":" ↓"):""}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={stableKey(r)+"-"+i}>{allColumns.map(c=><td key={c}>{kind==="dispatch"?dispatchValue(c,r?.[c]):fmt(r?.[c])}</td>)}</tr>)}{kind==="dispatch"&&<tr className="ledger-total-row">{allColumns.map(c=><td key={c}>{normalizeColumn(c)==="transportername"?"Grand Total":dispatchNumericKeys.includes(normalizeColumn(c))?dispatchValue(c,dispatchTotals[normalizeColumn(c)]):""}</td>)}</tr>}</tbody></table></div>}
       {!loading&&loaded&&!filtered.length&&<p className="muted">No records found for the selected ledger and date range.</p>}
       {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&visible.length>0&&<div className="ledger-pagination"><button className="secondary" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page} of {pageCount}</span><button className="secondary" disabled={page>=pageCount} onClick={()=>setPage(p=>p+1)}>Next</button></div>}
     </div>
