@@ -987,7 +987,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         // Automatic Packer Cleaning is movable planned downtime, not an actual
         // stoppage entered by the operator. Never let it consume the balance
         // reserved for actual reason entries.
-        if(item.auto_generated && String(item.reason||"").trim().toLowerCase()==="packer cleaning") return total;
+        if(String(item.reason||item.reason_snapshot||"").trim().toLowerCase()==="packer cleaning") return total;
         if(editingReasonId && editingReasonSource==="daily" && item.source_type==="daily" && item.id===editingReasonId) return total;
         const value=Number(item.stoppage_hours);
         return total+(Number.isFinite(value)&&value>0?value:0);
@@ -1002,7 +1002,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           if(item.source_type==="shift" && String(item.reason||item.reason_snapshot||"").trim().toLowerCase()==="no trucks for loading") return false;
           // Actual operator-entered stoppages take priority over the
           // automatically generated, preponable Packer Cleaning interval.
-          if(item.auto_generated && String(item.reason||"").trim().toLowerCase()==="packer cleaning") return false;
+          if(String(item.reason||item.reason_snapshot||"").trim().toLowerCase()==="packer cleaning") return false;
           if(editingReasonId && editingReasonSource==="daily" && item.source_type==="daily" && item.id===editingReasonId) return false;
           const interval=stoppageIntervalEpoch(item);
           return interval && candidateStart<interval.end && interval.start<candidateEnd;
