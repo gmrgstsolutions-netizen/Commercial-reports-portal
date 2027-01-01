@@ -205,15 +205,31 @@ function DistributionChannelDispatch({data}) {
     const numericColumns=productCodes.map((_,i)=>firstNumeric+i).concat([firstNumeric+productCodes.length]);
     return <Table headers={headers} rows={rows} totals={totalRow} numericColumns={numericColumns} small/>;
   };
-  const topRows=channels.map(channel=>{
-    const byCustomer=new Map();
-    for(const row of records.filter(r=>r.channel===channel)){
-      const key=JSON.stringify([row.customerCode,row.customerName]);
-      if(!byCustomer.has(key))byCustomer.set(key,{customerCode:row.customerCode,customerName:row.customerName,qty:0});
-      byCustomer.get(key).qty+=row.grandTotal;
-    }
-    return {channel,customers:[...byCustomer.values()].sort((a,b)=>b.qty-a.qty||a.customerName.localeCompare(b.customerName)).slice(0,10)};
+  const topGroups=new Map();
+  for(const row of records){
+    const month=String(row.date||"").slice(0,7)||"Unknown";
+    const key=JSON.stringify([month,row.channel]);
+    if(!topGroups.has(key))topGroups.set(key,{month,channel:row.channel,customers:new Map()});
+    const customerKey=JSON.stringify([row.state,row.customerCode,row.customerName]);
+    const customers=topGroups.get(key).customers;
+    if(!customers.has(customerKey))customers.set(customerKey,{state:row.state,customerCode:row.customerCode,customerName:row.customerName,quantities:Object.fromEntries(productCodes.map(code=>[code,0])),grandTotal:0});
+    const customer=customers.get(customerKey);
+    productCodes.forEach(code=>{customer.quantities[code]+=n(row.quantities[code]);});
+    customer.grandTotal+=n(row.grandTotal);
+  }
+  const topRows=[...topGroups.values()].sort((a,b)=>a.month.localeCompare(b.month)||channels.indexOf(a.channel)-channels.indexOf(b.channel)).map(group=>{
+    const customers=[...group.customers.values()].sort((a,b)=>b.grandTotal-a.grandTotal||a.customerName.localeCompare(b.customerName)).slice(0,10);
+    return {...group,customers};
   });
+  const monthLabel=month=>/^\d{4}-\d{2}$/.test(month)?new Date(month+"-01T00:00:00").toLocaleDateString("en-IN",{month:"long",year:"numeric"}):month;
+  const addressFor=code=>data?.customer_addresses?.[String(code||"").toUpperCase()]||"";
+  const topTenTable=section=>{
+    const headers=["Month","Sales Channel","Bill to State Name","Customer Code","Customer Name",...productCodes,"Grand Total","Address"];
+    const rows=section.customers.map(row=>[monthLabel(section.month),text(section.channel),text(row.state),text(row.customerCode),text(row.customerName),...productCodes.map(code=>fmt(row.quantities[code])),fmt(row.grandTotal),text(addressFor(row.customerCode)||"—")]);
+    const sums=productCodes.map(code=>section.customers.reduce((total,row)=>total+n(row.quantities[code]),0));
+    const numericColumns=productCodes.map((_,i)=>5+i).concat([5+productCodes.length]);
+    return <Table headers={headers} rows={rows} totals={["TOP 10 TOTAL","","","","",...sums.map(fmt),fmt(section.customers.reduce((total,row)=>total+n(row.grandTotal),0)),""]} numericColumns={numericColumns} small/>;
+  };
   return <Panel title="DISTRIBUTION CHANNEL WISE DISPATCH DETAILS" sub={(data?.total_count??source.length).toLocaleString("en-IN")+" dispatch lines"}>
     <Title sub={period}>DISTRIBUTION CHANNEL WISE DISPATCH DETAILS</Title>
     <div className="cr-apk-date">{period} · Cancelled invoices excluded · Qty in MT</div>
@@ -225,9 +241,9 @@ function DistributionChannelDispatch({data}) {
     {!source.length?<p className="muted">No dispatch records found for the selected date range.</p>:<>
       {activeTab==="details"&&detailTable(records,true)}
       {activeTab==="top10"&&<div className="cr-channel-top10">
-        {topRows.map(section=><div className="cr-section" key={section.channel}>
-          <h4>{section.channel} · TOP 10 CUSTOMERS</h4>
-          {section.customers.length?<Table headers={["Rank","Customer Code","Customer Name","Dispatch Qty (MT)"]} numericColumns={[0,3]} rows={section.customers.map((r,i)=>[i+1,text(r.customerCode),text(r.customerName),fmt(r.qty)])} totals={["","",<b>Channel Total</b>,fmt(totalFor(records.filter(r=>r.channel===section.channel)))]}/>:<p className="muted">No customers found for this channel.</p>}
+        {topRows.map(section=><div className="cr-section" key={section.month+"-"+section.channel}>
+          <h4>{monthLabel(section.month)} · {section.channel} · TOP 10 CUSTOMERS</h4>
+          {section.customers.length?topTenTable(section):<p className="muted">No customers found for this month and channel.</p>}
         </div>)}
       </div>}
       {activeTab==="selection"&&<div className="cr-channel-selection">
