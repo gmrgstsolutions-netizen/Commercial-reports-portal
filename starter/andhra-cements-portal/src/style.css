@@ -1469,6 +1469,7 @@ footer{margin-top:28px;color:#8796a4}
 .ledger-workspace .ledger-report-panel>.mapping-grid label{gap:3px;font-size:10px;line-height:1.2}
 .ledger-workspace .ledger-report-panel>.mapping-grid input,.ledger-workspace .ledger-report-panel>.mapping-grid select{height:30px;min-height:30px;padding:4px 7px;font-size:11px}
 .ledger-workspace .ledger-report-panel>.panel-title{margin:3px 0 6px;gap:6px}
+.ledger-workspace .ledger-active-heading{display:flex;flex-direction:column;gap:2px;min-width:0}.ledger-workspace .ledger-active-heading strong{display:block;color:#183653;font-size:15px;line-height:1.3;font-weight:800}.ledger-workspace .ledger-active-heading span{font-size:10px;line-height:1.3}
 .ledger-workspace .ledger-report-panel .button-row{gap:5px}
 .ledger-workspace .ledger-report-panel .button-row button{height:29px;min-height:29px;padding:5px 8px;font-size:10px}
 .ledger-unified-letterhead{margin:7px 0 5px;border:1px solid #cbd5df;border-bottom:2px solid #173b5b;background:#fff}
