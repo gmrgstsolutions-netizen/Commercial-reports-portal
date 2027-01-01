@@ -167,6 +167,36 @@ function Invoice({data}) {
  const totals=keys.slice(11).map(k=>rows.reduce((a,r)=>a+n(r[k]),0));
  return <Panel title="INVOICE-WISE DISPATCH DETAILS" sub={(data?.rows||[]).length+" rows"}><Table headers={headers} firstLeft={11} rows={rows.map(r=>keys.map((k,i)=>i<11?text(k==="customer_name"?(r.customer_name||r.warehouse):r[k]):fmt(r[k])))} totals={["","","","","","","","","","","Grand Total",...totals.map(fmt)]} small/></Panel>;
 }
+function DistributionChannelDispatch({data}) {
+  const source=data?.rows||[];
+  const productCodes=[...new Set(source.map(r=>String(r.itemcode||"UNMAPPED PRODUCT CODE").trim().toUpperCase()||"UNMAPPED PRODUCT CODE"))].sort((a,b)=>a.localeCompare(b));
+  const grouped=new Map();
+  for(const row of source){
+    const dateKey=String(row.dispatchdate||row.date||"");
+    const channel=String(row.saleschannel||"UNMAPPED CHANNEL").trim()||"UNMAPPED CHANNEL";
+    const state=String(row.billtostatename||"UNMAPPED STATE").trim()||"UNMAPPED STATE";
+    const customerCode=String(row.customercode||"").trim();
+    const customerName=String(row.customername||"").trim();
+    const key=JSON.stringify([dateKey,channel,state,customerCode,customerName]);
+    if(!grouped.has(key))grouped.set(key,{date:dateKey,channel,state,customerCode,customerName,quantities:Object.fromEntries(productCodes.map(code=>[code,0])),grandTotal:0});
+    const item=grouped.get(key),code=String(row.itemcode||"UNMAPPED PRODUCT CODE").trim().toUpperCase()||"UNMAPPED PRODUCT CODE",qty=n(row.qty);
+    item.quantities[code]=(item.quantities[code]||0)+qty;
+    item.grandTotal+=qty;
+  }
+  const records=[...grouped.values()];
+  const totals=productCodes.map(code=>records.reduce((sum,row)=>sum+n(row.quantities[code]),0));
+  const grandTotal=records.reduce((sum,row)=>sum+n(row.grandTotal),0);
+  const headers=["Date","Sales Channel","Bill to State Name","Customer Code","Customer Name",...productCodes,"Grand Total"];
+  const rows=records.map(row=>[date(row.date),text(row.channel),text(row.state),text(row.customerCode),text(row.customerName),...productCodes.map(code=>fmt(row.quantities[code])),fmt(row.grandTotal)]);
+  const totalRow=["TOTAL","","","","",...totals.map(fmt),fmt(grandTotal)];
+  const numericColumns=productCodes.map((_,i)=>5+i).concat([5+productCodes.length]);
+  const period=data?.from_date&&data?.to_date?"Period: "+date(data.from_date)+" to "+date(data.to_date):"";
+  return <Panel title="DISTRIBUTION CHANNEL WISE DISPATCH DETAILS" sub={(data?.total_count??source.length).toLocaleString("en-IN")+" dispatch lines"}>
+    <Title sub={period}>DISTRIBUTION CHANNEL WISE DISPATCH DETAILS</Title>
+    <div className="cr-apk-date">{period} · Cancelled invoices excluded · Qty in MT</div>
+    {source.length?<Table headers={headers} rows={rows} totals={totalRow} numericColumns={numericColumns} small/>:<p className="muted">No dispatch records found for the selected date range.</p>}
+  </Panel>;
+}
 function Trade({data}) {
  const regions=data?.regions||[],keys=["dlr","dtr","godown","ins","msp","grand_total"],grand=keys.map(k=>regions.reduce((a,r)=>a+n(r[k]),0)),rows=[],classes=[];
  const states=[...new Set(regions.map(r=>r.state_name||""))],label=monthLabel(data?.month);
@@ -272,18 +302,19 @@ function Transaction({data}) {
  return <Panel title="WEIGHBRIDGE-TRANSACTION WISE" sub={(rows.length)+" transactions"}><Title>WEIGHBRIDGE-TRANSACTION WISE</Title><Table headers={headers} firstLeft={6} numericColumns={[6,12,15,18,22,24,26,28,30,31,32,33]} rows={rows.map(r=>{const inv=r.invoices||[];return keys.map(k=>{if(k.startsWith("__inv"))return text(inv[Number(k.slice(5))]?.invoice_no);if(k.startsWith("__qty"))return fmt(inv[Number(k.slice(5))]?.quantity);if(k==="tolerance_percent")return r[k]==null?"—":n(r[k]).toFixed(2)+"%";if(["dc_date","first_date","second_date","invoice_date"].includes(k))return date(r[k]);if(["dc_qty","first_weight","second_weight","net_weight","total_invoice_qty","difference_qty"].includes(k))return fmt(r[k]);return text(r[k]);});})} small/></Panel>;
 }
 
-const reportNames={dispatch:{product_wise:"DISPATCH REPORT",state_district:"STATE / DISTRICT-WISE DISPATCH",transporter:"DISPATCHES - TRANSPORTER WISE",transporter_day_wise:"TRANSPORTER - DAY WISE",under_loading:"UNDER LOADING DETAILS",clinker_customer:"CLINKER SALES - CUSTOMER WISE",invoice_wise:"INVOICE-WISE DISPATCH DETAILS",trade_non_trade:"TRADE / NON-TRADE DISPATCHES",monthly_yearly:"DISPATCH SUMMARY"},weighbridge:{datewise:"WEIGHBRIDGE REPORT",product_summary:"CONSOLIDATED PRODUCT SUMMARY",pending:"TRUCKS UNDER LOADING",outside:"OUTSIDE MAIN GATE",raw_materials:"WEIGHBRIDGE REPORT - RAW MATERIALS",transaction_wise:"WEIGHBRIDGE-TRANSACTION WISE"},scrap:{summary:"SCRAP SALES REPORT",invoice_wise:"SCRAP SALES - INVOICE WISE"}};
+const reportNames={dispatch:{product_wise:"DISPATCH REPORT",state_district:"STATE / DISTRICT-WISE DISPATCH",transporter:"DISPATCHES - TRANSPORTER WISE",transporter_day_wise:"TRANSPORTER - DAY WISE",under_loading:"UNDER LOADING DETAILS",clinker_customer:"CLINKER SALES - CUSTOMER WISE",invoice_wise:"INVOICE-WISE DISPATCH DETAILS",distribution_channel:"DISTRIBUTION CHANNEL WISE DISPATCH DETAILS",trade_non_trade:"TRADE / NON-TRADE DISPATCHES",monthly_yearly:"DISPATCH SUMMARY"},weighbridge:{datewise:"WEIGHBRIDGE REPORT",product_summary:"CONSOLIDATED PRODUCT SUMMARY",pending:"TRUCKS UNDER LOADING",outside:"OUTSIDE MAIN GATE",raw_materials:"WEIGHBRIDGE REPORT - RAW MATERIALS",transaction_wise:"WEIGHBRIDGE-TRANSACTION WISE"},scrap:{summary:"SCRAP SALES REPORT",invoice_wise:"SCRAP SALES - INVOICE WISE"}};
 function ReportLetterhead({title,period}){return <div className="cr-unified-letterhead"><img alt="Andhra Cements" src={"data:image/png;base64,"+logoBase64.trim()}/><div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI · COMMERCIAL OPERATIONS</span><b>{title}</b>{period&&<small>{period}</small>}</div></div>;}
 export default function CommercialReportLayout({type,reportKey,data}){
  if(!data)return null;let content=null;
- if(type==="dispatch"){if(reportKey==="product_wise")content=<ProductWise data={data}/>;else if(reportKey==="state_district")content=<StateDistrict data={data}/>;else if(reportKey==="transporter")content=<Transporter data={data}/>;else if(reportKey==="transporter_day_wise")content=<TransporterDay data={data}/>;else if(reportKey==="under_loading")content=<UnderLoading data={data}/>;else if(reportKey==="clinker_customer")content=<ClinkerCustomer data={data}/>;else if(reportKey==="invoice_wise")content=<Invoice data={data}/>;else if(reportKey==="trade_non_trade")content=<Trade data={data}/>;else if(reportKey==="monthly_yearly")content=<MonthlyYearly data={data}/>;}
+ if(type==="dispatch"){if(reportKey==="product_wise")content=<ProductWise data={data}/>;else if(reportKey==="state_district")content=<StateDistrict data={data}/>;else if(reportKey==="transporter")content=<Transporter data={data}/>;else if(reportKey==="transporter_day_wise")content=<TransporterDay data={data}/>;else if(reportKey==="under_loading")content=<UnderLoading data={data}/>;else if(reportKey==="clinker_customer")content=<ClinkerCustomer data={data}/>;else if(reportKey==="invoice_wise")content=<Invoice data={data}/>;else if(reportKey==="distribution_channel")content=<DistributionChannelDispatch data={data}/>;else if(reportKey==="trade_non_trade")content=<Trade data={data}/>;else if(reportKey==="monthly_yearly")content=<MonthlyYearly data={data}/>;}
  if(type==="weighbridge"){if(reportKey==="datewise")content=<Weighbridge data={data}/>;else if(reportKey==="product_summary")content=<WeighbridgeProduct data={data}/>;else if(reportKey==="pending")content=<Panel title="TRUCKS UNDER LOADING" sub={date(data?.report_date)}><StatusRows rows={Array.isArray(data)?data:data.rows||[]}/></Panel>;else if(reportKey==="outside")content=<Panel title="OUTSIDE MAIN GATE" sub={date(data?.report_date)}><StatusRows rows={Array.isArray(data)?data:data.rows||[]}/></Panel>;else if(reportKey==="raw_materials")content=<RawMaterials data={data}/>;else if(reportKey==="transaction_wise")content=<Transaction data={data}/>;}
  if(type==="scrap"){if(reportKey==="summary")content=<ScrapSummary data={data}/>;else if(reportKey==="invoice_wise")content=<ScrapInvoice data={data}/>;}
  if(!content)content=<Panel title="Report">{Array.isArray(data)?<StatusRows rows={data}/>:<pre>{JSON.stringify(data,null,2)}</pre>}</Panel>;
  const title=reportNames[type]?.[reportKey]||String(data?.title||"COMMERCIAL REPORT").toUpperCase();
  const clinkerFy=type==="dispatch"&&reportKey==="clinker_customer"&&Number(String(data?.fy_start||"").slice(0,4))>0?Number(String(data.fy_start).slice(0,4)):0;
  const clinkerPeriod=clinkerFy?"Date: "+date(data?.report_date)+" · FY: "+clinkerFy+"-"+String((clinkerFy+1)%100).padStart(2,"0"):"";
- const basePeriod=type==="dispatch"&&reportKey==="clinker_customer"?clinkerPeriod:(data?.period_label||(data?.report_date?"Date: "+date(data.report_date):""));
+ const distributionPeriod=type==="dispatch"&&reportKey==="distribution_channel"&&data?.from_date&&data?.to_date?"Period: "+date(data.from_date)+" to "+date(data.to_date):"";
+ const basePeriod=type==="dispatch"&&reportKey==="clinker_customer"?clinkerPeriod:(distributionPeriod||data?.period_label||(data?.report_date?"Date: "+date(data.report_date):""));
  const lastUpdated=type==="dispatch"&&reportKey==="product_wise"&&data?.last_uploaded_at?" · Last updated: "+new Date(data.last_uploaded_at).toLocaleTimeString("en-GB",{timeZone:"Asia/Kolkata",hour:"2-digit",minute:"2-digit",hour12:false}):"";
  const period=basePeriod+lastUpdated;
  const isProductWise=type==="dispatch"&&reportKey==="product_wise";
