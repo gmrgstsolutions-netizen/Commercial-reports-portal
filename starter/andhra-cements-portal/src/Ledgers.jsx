@@ -168,7 +168,7 @@ export default function Ledgers({supabase,profile}){
           : group.key==="stoppage"
           ? [["Business Date",r=>summaryDate(r.business_date)],["Shift",r=>r.auto_shift_code||r.shift_code||"—"],["Packer / Asset",r=>r.asset_name||"—"],["Start Time",r=>r.start_time||"—"],["End Time",r=>r.end_time||"—"],["Duration (HH:MM)",r=>stoppageDuration(r.stoppage_hours)],["Reason",r=>r.reason||r.reason_snapshot||"—"],["Category",r=>r.category||"—"],["Classification",r=>r.stoppage_classification||"—"],["Entry Type",r=>r.auto_generated===true?"Auto-generated":"Manual"]]
           : [["Business Date",r=>summaryDate(r.business_date)],["Transaction Type",r=>r.ledger_type||"—"]];
-        const aoa=[["ANDHRA CEMENTS LIMITED"],["DACHEPALLI · COMMERCIAL OPERATIONS"],[group.name.toUpperCase()+" LEDGER"],["Period: "+summaryDate(from)+" to "+summaryDate(to)],friendly.map(x=>x[0]),...items.map(r=>[...friendly.map(x=>x[1](r)),...rawKeys.map(k=>r?.[k]??"")])];
+        const aoa=[["ANDHRA CEMENTS LIMITED"],["DACHEPALLI · COMMERCIAL OPERATIONS"],[group.name.toUpperCase()+" LEDGER"],["Period: "+summaryDate(from)+" to "+summaryDate(to)],[...friendly.map(x=>x[0]),...rawKeys.map(k=>"Source: "+titleCase(k))],...items.map(r=>[...friendly.map(x=>x[1](r)),...rawKeys.map(k=>r?.[k]??"")])];
         const ws=XLSX.utils.aoa_to_sheet(aoa);
         const totalCols=friendly.length+rawKeys.length;
         ws["!merges"]=[0,1,2,3].map(r=>({s:{r,c:0},e:{r,c:Math.max(0,totalCols-1)}}));
