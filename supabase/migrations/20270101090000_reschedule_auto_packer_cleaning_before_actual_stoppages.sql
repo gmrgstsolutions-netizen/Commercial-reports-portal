@@ -149,8 +149,11 @@ begin
              and (((s.business_date - p_shift_date) * 1440) + st.start_minute) < (v_try + 30)
              and (((s.business_date - p_shift_date) * 1440) + st.end_minute) > v_try
              and not (
-               lower(coalesce(st.reason_snapshot, '')) like '%no trucks for loading%'
-               and (((s.business_date - p_shift_date) * 1440) + st.start_minute) = v_try
+               lower(trim(coalesce(st.reason_snapshot, ''))) = 'packer cleaning'
+               or (
+                 lower(coalesce(st.reason_snapshot, '')) like '%no trucks for loading%'
+                 and (((s.business_date - p_shift_date) * 1440) + st.start_minute) = v_try
+               )
              )
         ) then
           continue;
