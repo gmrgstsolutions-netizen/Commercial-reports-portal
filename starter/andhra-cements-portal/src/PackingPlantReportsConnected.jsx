@@ -1770,19 +1770,16 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       </div>
       {editingReasonId && <form onSubmit={saveDailyStoppageReason} className="cr-section">
         <h4>Edit Stoppage Reason</h4>
-        <div className="reason-entry-type"><label>Entry Type<select value={reasonEntryType} onChange={e=>{setReasonEntryType(e.target.value);setEditingReasonId(null);setEditingReasonSource("daily");setReasonHours("");setReasonStartTime("");setReasonEndTime("");setReasonMessage("");}}><option value="stoppage">Time-based Stoppage</option><option value="observation">Operational Observation</option></select></label></div>
-        <div className="reason-common-grid">
+        <div className="mapping-grid">
           <label>Business Date<input type="date" value={reasonDate} onChange={e=>setReasonDate(e.target.value)} required /></label>
           <label>Packing Section<select value={reasonAsset} onChange={e=>setReasonAsset(e.target.value)}><option>Packer 1</option><option>Packer 2</option><option>Packer 3</option><option>Bulk Loading</option></select></label>
-        </div>
-        {reasonEntryType==="stoppage"&&<div className="reason-stoppage-grid">
-          <label>Category<select value={reasonCategory} onChange={e=>{setReasonCategory(e.target.value);setReasonClassification(e.target.value==="Planned"?"Planned":"Unplanned");}}>{editingReasonSource==="historical"&&!["Mechanical","Electrical","Instrumentation","Process","Planned"].includes(reasonCategory)&&<option>{reasonCategory}</option>}<option>Mechanical</option><option>Electrical</option><option>Instrumentation</option><option>Process</option><option>Planned</option></select></label>
+          <label>Category<select value={reasonCategory} onChange={e=>{setReasonCategory(e.target.value);setReasonClassification(e.target.value==="Planned"?"Planned":"Unplanned");}}><option>Mechanical</option><option>Electrical</option><option>Instrumentation</option><option>Process</option><option>Planned</option></select></label>
           <label>Planned / Unplanned<select value={reasonClassification} onChange={e=>setReasonClassification(e.target.value)}><option value="Planned">Planned</option><option value="Unplanned">Unplanned</option></select></label>
           <label>Stop Time<input type="time" step="300" value={reasonStartTime} onChange={e=>{const value=e.target.value;setReasonStartTime(value);if(value&&reasonEndTime)setReasonHours(stoppageHoursFromTimes(value,reasonEndTime));}} /></label>
           <label>Restart Time<input type="time" step="300" value={reasonEndTime} onChange={e=>{const value=e.target.value;setReasonEndTime(value);if(reasonStartTime&&value)setReasonHours(stoppageHoursFromTimes(reasonStartTime,value));}} /></label>
-          <label>Stoppage Hours<input type="number" min="0.01" max="24" step="0.01" value={reasonStartTime&&reasonEndTime?stoppageHoursFromTimes(reasonStartTime,reasonEndTime):reasonHours} onChange={e=>setReasonHours(e.target.value)} placeholder="Enter hours if times are unavailable" readOnly={Boolean(reasonStartTime&&reasonEndTime)} required={!reasonStartTime&&!reasonEndTime} /></label>
-        </div>}
-        <div className="reason-description"><label>{reasonEntryType==="observation"?"Operational Observation":"Reason"}<textarea value={reasonText} onChange={e=>setReasonText(e.target.value)} rows={reasonEntryType==="observation"?3:2} placeholder={reasonEntryType==="observation"?"Example: Spouts not working – Spout Nos. 2, 4":"Enter the reason for stoppage"} required /></label></div>
+          <label>Stoppage Hours<input type="number" min="0.01" max="24" step="0.01" value={reasonStartTime&&reasonEndTime?stoppageHoursFromTimes(reasonStartTime,reasonEndTime):reasonHours} onChange={e=>setReasonHours(e.target.value)} readOnly={Boolean(reasonStartTime&&reasonEndTime)} required={!reasonStartTime&&!reasonEndTime} /></label>
+          <label style={{gridColumn:"1 / -1"}}>Reason<textarea value={reasonText} onChange={e=>setReasonText(e.target.value)} rows={2} required /></label>
+        </div>
         <div className="button-row"><button className="primary" type="submit" disabled={reasonBusy||!reasonAdminAccess}>{reasonBusy?"Saving…":"Update Reason"}</button><button className="secondary" type="button" disabled={reasonBusy} onClick={()=>{setEditingReasonId(null);setReasonMessage("Edit cancelled.");}}>Cancel</button></div>
       </form>}
       {reasonMessage&&<p className="footnote">{reasonMessage}</p>}
