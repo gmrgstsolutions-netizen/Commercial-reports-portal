@@ -587,8 +587,11 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         row.system_generated === true || row.is_system_generated === true ||
         Boolean(row.auto_shift_date);
       const generatedSource = /(^|_)(automatic|auto|system|residual|reconciliation)(_|$)/.test(source);
-      const generatedReason = reason === "packer cleaning" || reason.startsWith("no trucks for loading");
-      return !automatic && !generatedSource && !generatedReason;
+      const category = String(row.category || row.stoppage_category || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      const classification = String(row.stoppage_classification || row.classification || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      const generatedReason = reason === "packer cleaning" || reason.startsWith("no trucks for loading") || reason === "planned stoppage";
+      const plannedEntry = category === "planned" || classification === "planned";
+      return !automatic && !generatedSource && !generatedReason && !plannedEntry;
     });
     for (const row of reportStoppageRows) {
       if (row.stop_number === null || row.stop_number === undefined) continue;
