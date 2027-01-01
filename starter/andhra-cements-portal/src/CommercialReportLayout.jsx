@@ -192,7 +192,8 @@ function DistributionChannelDispatch({data}) {
     const ai=order.indexOf(a.toUpperCase()),bi=order.indexOf(b.toUpperCase());
     return ai>=0&&bi>=0?ai-bi:ai>=0?-1:bi>=0?1:a.localeCompare(b);
   });
-  const currentChannel=selectedChannel&&channels.includes(selectedChannel)?selectedChannel:(channels[0]||"");
+  const currentChannel=selectedChannel&&channels.includes(selectedChannel)?selectedChannel:"";
+  const filteredRecords=currentChannel?records.filter(row=>row.channel===currentChannel):records;
   const totalFor=items=>items.reduce((sum,row)=>sum+n(row.grandTotal),0);
   const period=data?.from_date&&data?.to_date?"Period: "+date(data.from_date)+" to "+date(data.to_date):"";
   const tabButton=(key,label)=><button type="button" className={activeTab===key?"primary":"secondary"} aria-pressed={activeTab===key} onClick={()=>setActiveTab(key)}>{label}</button>;
@@ -207,7 +208,7 @@ function DistributionChannelDispatch({data}) {
   };
   const monthKeyFromDate=value=>{const valueText=String(value||"").trim();const dmy=valueText.match(/^(\d{1,2})-(\d{1,2})-(\d{4})(?:\b|T)/);if(dmy)return dmy[3]+"-"+dmy[2].padStart(2,"0");const ymd=valueText.match(/^(\d{4})-(\d{2})-(\d{2})/);if(ymd)return ymd[1]+"-"+ymd[2];return "Unknown";};
   const topGroups=new Map();
-  for(const row of records){
+  for(const row of filteredRecords){
     const month=monthKeyFromDate(row.date);
     const key=JSON.stringify([month,row.channel]);
     if(!topGroups.has(key))topGroups.set(key,{month,channel:row.channel,customers:new Map()});
@@ -241,7 +242,7 @@ function DistributionChannelDispatch({data}) {
       {tabButton("selection","Distribution Channel Selection")}
     </div>
     {!source.length?<p className="muted">No dispatch records found for the selected date range.</p>:<>
-      {activeTab==="details"&&detailTable(records,true)}
+      {activeTab==="details"&&detailTable(filteredRecords,true)}
       {activeTab==="top10"&&<div className="cr-channel-top10">
         {topRows.map(section=><div className="cr-section" key={section.month+"-"+section.channel}>
           <h4>{monthLabel(section.month)} · {section.channel} · TOP 10 CUSTOMERS</h4>
@@ -249,11 +250,9 @@ function DistributionChannelDispatch({data}) {
         </div>)}
       </div>}
       {activeTab==="selection"&&<div className="cr-channel-selection">
-        <div className="mapping-grid"><label>Select Distribution Channel<select value={currentChannel} onChange={e=>setSelectedChannel(e.target.value)}><option value="">Select channel</option>{channels.map(channel=><option key={channel} value={channel}>{channel}</option>)}</select></label></div>
-        {currentChannel?<>
-          <div className="cr-apk-date"><b>{currentChannel}</b> · {records.filter(r=>r.channel===currentChannel).length.toLocaleString("en-IN")} customer/date rows · Total {fmt(totalFor(records.filter(r=>r.channel===currentChannel)))} MT</div>
-          {detailTable(records.filter(r=>r.channel===currentChannel),false)}
-        </>:<p className="muted">No distribution channels are available for the selected period.</p>}
+        <div className="mapping-grid"><label>Select Distribution Channel<select value={currentChannel} onChange={e=>setSelectedChannel(e.target.value)}><option value="">All Channels</option>{channels.map(channel=><option key={channel} value={channel}>{channel}</option>)}</select></label></div>
+        <div className="cr-apk-date"><b>{currentChannel||"All Channels"}</b> · {filteredRecords.length.toLocaleString("en-IN")} customer/date rows · Total {fmt(totalFor(filteredRecords))} MT</div>
+        {detailTable(filteredRecords,false)}
       </div>}
     </>}
   </Panel>;
