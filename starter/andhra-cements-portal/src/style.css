@@ -2048,3 +2048,42 @@ html,body,.app-shell,.main{
 @media(max-width:650px){
   .sidebar{width:100%;flex-basis:auto}
 }
+
+
+/* Accessible, high-visibility sign-out control */
+.topbar .user-area .signout-btn{
+  min-height:46px;
+  min-width:116px;
+  padding:0 16px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  border:1px solid #252525;
+  border-radius:9px;
+  background:#454543 !important;
+  color:#fff !important;
+  font:700 13px 'DM Sans',sans-serif;
+  letter-spacing:.15px;
+  cursor:pointer;
+  box-shadow:0 3px 8px rgba(37,37,37,.18);
+  transition:background .15s ease,box-shadow .15s ease,transform .15s ease;
+}
+.topbar .user-area .signout-btn svg{color:#fff !important;flex:0 0 auto}
+.topbar .user-area .signout-btn:hover:not(:disabled){
+  background:#30302f !important;
+  box-shadow:0 4px 11px rgba(37,37,37,.24);
+}
+.topbar .user-area .signout-btn:focus-visible{
+  outline:3px solid #00914F;
+  outline-offset:3px;
+}
+.topbar .user-area .signout-btn:disabled{
+  opacity:.72;
+  cursor:wait;
+}
+.signout-error{margin:0 0 14px}
+@media(max-width:650px){
+  .topbar .user-area{gap:8px}
+  .topbar .user-area .signout-btn{min-width:104px;min-height:44px;padding:0 11px;font-size:12px}
+}
