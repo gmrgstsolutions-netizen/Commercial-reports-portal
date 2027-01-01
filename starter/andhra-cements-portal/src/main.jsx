@@ -35,6 +35,8 @@ function App() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [signingOut, setSigningOut] = useState(false);
+  const [signOutError, setSignOutError] = useState("");
   const [reportType, setReportType] = useState(() => sessionStorage.getItem("ac_report_type") || "");
   const [shiftInchargeName, setShiftInchargeName] = useState(() => sessionStorage.getItem("ac_shift_incharge") || "");
   const [mainSection, setMainSection] = useState("Reports");
@@ -512,12 +514,26 @@ function App() {
     }
   }
   async function signOut() {
-    await supabase.auth.signOut();
-    setPassword("");
-    sessionStorage.removeItem("ac_report_type");
-    sessionStorage.removeItem("ac_shift_incharge");
-    setReportType("");
-    setShiftInchargeName("");
+    if (signingOut) return;
+    const confirmed = window.confirm("Are you sure you want to sign out of Andhra Cements Commercial Operations?");
+    if (!confirmed) return;
+    setSigningOut(true);
+    setSignOutError("");
+    try {
+      const {error: signOutFailure} = await supabase.auth.signOut({scope:"local"});
+      if (signOutFailure) throw signOutFailure;
+      setPassword("");
+      sessionStorage.removeItem("ac_report_type");
+      sessionStorage.removeItem("ac_shift_incharge");
+      setReportType("");
+      setShiftInchargeName("");
+      setProfile(null);
+      setSession(null);
+    } catch (signOutFailure) {
+      setSignOutError("Sign out failed. Your session is still active. Please check your connection and try again.");
+    } finally {
+      setSigningOut(false);
+    }
   }
 
   const isAdmin = profile?.role === "admin";
@@ -731,7 +747,8 @@ function App() {
       </>}<div className="sidebar-bottom"><ShieldCheck size={16}/><span>{profile?.role || "user"} access</span></div>
     </aside>
     <main className="main">
-      <header className="topbar"><div className="topbar-brand"><img src={`data:image/png;base64,${logoBase64.trim()}`} alt="Andhra Cements logo"/><div><span className="eyebrow">ANDHRA CEMENTS LIMITED · DACHEPALLI</span><h2>Commercial Operations</h2></div></div><div className="user-area"><span>{shiftInchargeName} · {profile?.full_name || profile?.email}</span><button className="icon-btn" title="Sign out" onClick={signOut}><LogOut size={17}/></button></div></header>
+      <header className="topbar"><div className="topbar-brand"><img src={`data:image/png;base64,${logoBase64.trim()}`} alt="Andhra Cements logo"/><div><span className="eyebrow">ANDHRA CEMENTS LIMITED · DACHEPALLI</span><h2>Commercial Operations</h2></div></div><div className="user-area"><span>{shiftInchargeName} · {profile?.full_name || profile?.email}</span><button className="signout-btn" type="button" title="Sign out" aria-label="Sign out" onClick={signOut} disabled={signingOut}><LogOut size={17}/><span>{signingOut ? "Signing out…" : "Sign Out"}</span></button></div></header>
+      {signOutError && <div className="alert error signout-error" role="alert">{signOutError}</div>}
       {portalFlashGroups.map(group => <div key={group.source} className={`portal-flash-ticker ${group.source} ${group.style}`} role="status" aria-label={group.source === "manual" ? "Portal announcements" : "Automatic dispatch achievements"}><span className="portal-flash-label">{group.source === "manual" ? "ANNOUNCEMENT" : "DISPATCH ACHIEVEMENT"}</span><div className="portal-flash-window"><div className="portal-flash-track"><b>{group.message}</b><b aria-hidden="true">{group.message}</b></div></div></div>)}
       
       {mainSection==="Ledgers" && isAdmin ? <Ledgers supabase={supabase} profile={profile}/> : mainSection==="Ledgers" ? <section><div className="alert warning">Ledger access is restricted to active administrators.</div></section> : mainSection==="APK Flash Messages" && isAdmin ? <ApkFlashMessagesAdmin supabase={supabase}/> : reportType === "Dispatch Reports" ? (mainSection === "Master Data" ? <section><div className="section-head"><div><span className="eyebrow">MASTER DATA</span><h1>Dispatch Master Data</h1><p className="muted">Existing dispatch mappings remain in use. Dispatch master-data maintenance screens are not yet connected to this workspace.</p></div></div></section> : mainSection === "Data Entry" ? <section>
