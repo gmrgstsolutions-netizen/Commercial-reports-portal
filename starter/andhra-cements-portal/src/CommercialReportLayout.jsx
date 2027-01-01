@@ -205,7 +205,7 @@ function DistributionChannelDispatch({data}) {
     const numericColumns=productCodes.map((_,i)=>firstNumeric+i).concat([firstNumeric+productCodes.length]);
     return <Table headers={headers} rows={rows} totals={totalRow} numericColumns={numericColumns} small/>;
   };
-  const monthKeyFromDate=value=>{const valueText=String(value||"");const dmy=valueText.match(/^(\\d{2})-(\\d{2})-(\\d{4})$/);if(dmy)return dmy[3]+"-"+dmy[2];const ymd=valueText.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);return ymd?ymd[1]+"-"+ymd[2]:"Unknown";};
+  const monthKeyFromDate=value=>{const valueText=String(value||"").trim();const dmy=valueText.match(/^(\d{1,2})-(\d{1,2})-(\d{4})(?:\b|T)/);if(dmy)return dmy[3]+"-"+dmy[2].padStart(2,"0");const ymd=valueText.match(/^(\d{4})-(\d{2})-(\d{2})/);if(ymd)return ymd[1]+"-"+ymd[2];return "Unknown";};
   const topGroups=new Map();
   for(const row of records){
     const month=monthKeyFromDate(row.date);
@@ -225,10 +225,11 @@ function DistributionChannelDispatch({data}) {
   const monthLabel=month=>/^\d{4}-\d{2}$/.test(month)?new Date(month+"-01T00:00:00").toLocaleDateString("en-IN",{month:"long",year:"numeric"}):month;
   const addressFor=code=>data?.customer_addresses?.[String(code||"").toUpperCase()]||"";
   const topTenTable=section=>{
-    const headers=["Month","Sales Channel","Bill to State Name","Customer Code","Customer Name",...productCodes,"Grand Total","Address"];
-    const rows=section.customers.map(row=>[monthLabel(section.month),text(section.channel),text(row.state),text(row.customerCode),text(row.customerName),...productCodes.map(code=>fmt(row.quantities[code])),fmt(row.grandTotal),text(addressFor(row.customerCode,row.customerName)||"—")]);
-    const sums=productCodes.map(code=>section.customers.reduce((total,row)=>total+n(row.quantities[code]),0));
-    const numericColumns=productCodes.map((_,i)=>5+i).concat([5+productCodes.length]);
+    const visibleProductCodes=productCodes.filter(code=>section.customers.reduce((total,row)=>total+n(row.quantities[code]),0)!==0);
+    const headers=["Month","Sales Channel","Bill to State Name","Customer Code","Customer Name",...visibleProductCodes,"Grand Total","Address"];
+    const rows=section.customers.map(row=>[monthLabel(section.month),text(section.channel),text(row.state),text(row.customerCode),text(row.customerName),...visibleProductCodes.map(code=>fmt(row.quantities[code])),fmt(row.grandTotal),text(addressFor(row.customerCode,row.customerName)||"—")]);
+    const sums=visibleProductCodes.map(code=>section.customers.reduce((total,row)=>total+n(row.quantities[code]),0));
+    const numericColumns=visibleProductCodes.map((_,i)=>5+i).concat([5+visibleProductCodes.length]);
     return <Table headers={headers} rows={rows} totals={["TOP 10 TOTAL","","","","",...sums.map(fmt),fmt(section.customers.reduce((total,row)=>total+n(row.grandTotal),0)),""]} numericColumns={numericColumns} small/>;
   };
   return <Panel title="DISTRIBUTION CHANNEL WISE DISPATCH DETAILS" sub={(data?.total_count??source.length).toLocaleString("en-IN")+" dispatch lines"}>
