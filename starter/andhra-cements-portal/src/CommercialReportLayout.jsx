@@ -170,7 +170,7 @@ function Invoice({data}) {
 function DistributionChannelDispatch({data}) {
   const [activeTab,setActiveTab]=React.useState("details");
   const [selectedChannel,setSelectedChannel]=React.useState("");
-  const source=data?.rows||[];
+  const source=(data?.rows||[]).map(row=>{const matched=data?.customer_by_name?.[String(row.customername||"").trim().toUpperCase()];return {...row,customercode:String(row.customercode||"").trim()||matched?.customer_code||""};});
   const knownProductCodes=["CLN","OPC53B","OPC53H","PPCB","PPCH","PPCL","PPCSUPERL"];
   const productCodes=[...new Set([...knownProductCodes,...source.map(r=>String(r.itemcode||"UNMAPPED PRODUCT CODE").trim().toUpperCase()||"UNMAPPED PRODUCT CODE")])].sort((a,b)=>a.localeCompare(b));
   const grouped=new Map();
@@ -205,9 +205,10 @@ function DistributionChannelDispatch({data}) {
     const numericColumns=productCodes.map((_,i)=>firstNumeric+i).concat([firstNumeric+productCodes.length]);
     return <Table headers={headers} rows={rows} totals={totalRow} numericColumns={numericColumns} small/>;
   };
+  const monthKeyFromDate=value=>{const valueText=String(value||"");const dmy=valueText.match(/^(\\d{2})-(\\d{2})-(\\d{4})$/);if(dmy)return dmy[3]+"-"+dmy[2];const ymd=valueText.match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);return ymd?ymd[1]+"-"+ymd[2]:"Unknown";};
   const topGroups=new Map();
   for(const row of records){
-    const month=String(row.date||"").slice(0,7)||"Unknown";
+    const month=monthKeyFromDate(row.date);
     const key=JSON.stringify([month,row.channel]);
     if(!topGroups.has(key))topGroups.set(key,{month,channel:row.channel,customers:new Map()});
     const customerKey=JSON.stringify([row.state,row.customerCode,row.customerName]);
@@ -225,7 +226,7 @@ function DistributionChannelDispatch({data}) {
   const addressFor=code=>data?.customer_addresses?.[String(code||"").toUpperCase()]||"";
   const topTenTable=section=>{
     const headers=["Month","Sales Channel","Bill to State Name","Customer Code","Customer Name",...productCodes,"Grand Total","Address"];
-    const rows=section.customers.map(row=>[monthLabel(section.month),text(section.channel),text(row.state),text(row.customerCode),text(row.customerName),...productCodes.map(code=>fmt(row.quantities[code])),fmt(row.grandTotal),text(addressFor(row.customerCode)||"—")]);
+    const rows=section.customers.map(row=>[monthLabel(section.month),text(section.channel),text(row.state),text(row.customerCode),text(row.customerName),...productCodes.map(code=>fmt(row.quantities[code])),fmt(row.grandTotal),text(addressFor(row.customerCode,row.customerName)||"—")]);
     const sums=productCodes.map(code=>section.customers.reduce((total,row)=>total+n(row.quantities[code]),0));
     const numericColumns=productCodes.map((_,i)=>5+i).concat([5+productCodes.length]);
     return <Table headers={headers} rows={rows} totals={["TOP 10 TOTAL","","","","",...sums.map(fmt),fmt(section.customers.reduce((total,row)=>total+n(row.grandTotal),0)),""]} numericColumns={numericColumns} small/>;
