@@ -241,6 +241,8 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
   const [historyMessage, setHistoryMessage] = useState("");
   const [historyBusy, setHistoryBusy] = useState(false);
   const [reasonDate, setReasonDate] = useState(new Date().toLocaleDateString("en-CA"));
+  const [reasonEntryType, setReasonEntryType] = useState("stoppage");
+  const [operationalObservations, setOperationalObservations] = useState([]);
   const [reasonAsset, setReasonAsset] = useState("Packer 1");
   const [reasonCategory, setReasonCategory] = useState("Mechanical");
   const [reasonClassification, setReasonClassification] = useState("Unplanned");
@@ -963,6 +965,25 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
 
   async function saveDailyStoppageReason(event) {
     event?.preventDefault?.();
+    if(reasonEntryType==="observation") {
+      if(!reasonDate||!reasonText.trim()) { setReasonMessage("Enter the business date and operational observation."); return; }
+      setReasonBusy(true);setReasonMessage("");
+      try {
+        const {data:userData,error:userError}=await supabase.auth.getUser();
+        if(userError) throw userError;
+        const userId=userData?.user?.id;
+        if(!userId) throw new Error("Please sign in again before saving.");
+        const {error:e}=await supabase.from("pp_operational_observations").insert({business_date:reasonDate,asset_name:reasonAsset,observation:reasonText.trim(),created_by:userId});
+        if(e) throw e;
+        setReasonText("");
+        const {data:items,error:loadError}=await supabase.from("pp_operational_observations").select("id,business_date,asset_name,observation").gte("business_date",fromDate).lte("business_date",toDate).order("business_date",{ascending:false});
+        if(loadError) throw loadError;
+        setOperationalObservations(items||[]);
+        setReasonMessage("Operational observation saved. It appears only in Packing Plant Performance and does not affect stoppage hours or production.");
+      } catch(e) { setReasonMessage(e.message||"Unable to save the operational observation."); }
+      finally { setReasonBusy(false); }
+      return;
+    }
     const hasStart=Boolean(reasonStartTime), hasEnd=Boolean(reasonEndTime);
     if(hasStart!==hasEnd) { setReasonMessage("Enter both Stop Time and Restart Time, or leave both blank."); return; }
     let hours=Number(reasonHours);
@@ -1098,8 +1119,13 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           if (intervals.error) throw intervals.error;
           setData({ ...(performance.data || { rows: [] }), running_rows: intervals.data?.running_rows || [] });
         } else {
-          const stoppage = await supabase.rpc("get_packing_plant_daily_stoppage_report", { p_date_from: fromDate, p_date_to: toDate });
+          const [stoppage, observations] = await Promise.all([
+            supabase.rpc("get_packing_plant_daily_stoppage_report", { p_date_from: fromDate, p_date_to: toDate }),
+            supabase.from("pp_operational_observations").select("id,business_date,asset_name,observation").gte("business_date",fromDate).lte("business_date",toDate).order("business_date",{ascending:false})
+          ]);
           if (stoppage.error) throw stoppage.error;
+          if (observations.error) throw observations.error;
+          setOperationalObservations(observations.data||[]);
           // The daily stoppage RPC is based on adjusted shift intervals. Also
           // merge operator-entered daily reason records, which are stored in
           // pp_daily_stoppage_reasons and may not have a matching pp_stoppages row.
@@ -1141,7 +1167,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
               duration_hours: Number(row.stoppage_hours || 0),
               source_type: "daily"
             }));
-          setData({ ...(performance.data || { rows: [] }), stoppage_rows: [...stoppageRows, ...dailyRows] });
+          setData({ ...(performance.data || { rows: [] }), stoppage_rows: [...stoppageRows, ...dailyRows], operational_observations: observations.data||[] });
         }
       } else {
         const isStoppageReport = requestedReportKey === "daily_stoppage" || requestedReportKey === "packer_stoppage";
@@ -1668,7 +1694,10 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
             <tr className="performance-tph"><td></td><td>TPH</td><td className="num">{reportNumber(total.p1_tph)}</td><td></td><td></td><td className="num">{reportNumber(total.p2_tph)}</td><td></td><td></td><td className="num">{reportNumber(total.p3_tph)}</td><td></td><td></td><td className="num">{reportNumber(total.bulk_tph)}</td><td></td><td></td><td className="num">{reportNumber(Number(total.total_dispatch_qty||0)/(Number(total.p1_running_hours||0)+Number(total.p2_running_hours||0)+Number(total.p3_running_hours||0)+Number(total.bulk_running_hours||0)||1))}</td><td></td><td></td></tr>
           </React.Fragment>;})}</tbody>
         </table></div>
-        <div className="cr-section"><h4>STOPPAGE REASONS</h4>
+        <div className="cr-section"><h4>OPERATIONAL OBSERVATIONS</h4>
+           {operationalObservations.length ? <div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Date","Packing Section","Observation"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{operationalObservations.map(item=><tr key={item.id}><td>{reportDate(item.business_date)}</td><td>{item.asset_name}</td><td>{item.observation}</td></tr>)}</tbody></table></div> : <p className="muted">No operational observations for the selected dates.</p>}
+         </div>
+         <div className="cr-section"><h4>STOPPAGE REASONS</h4>
           {performanceStopGroups.length?performanceStopGroups.map((group,i)=><div key={i}><h5>{reportDate(group.date)} · {group.asset}</h5><div className="cr-scroll"><table className="cr-table cr-small"><thead><tr>{["Category","From","To","Total","Reason"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{group.rows.map((item,j)=><tr key={j}><td>{displayStoppageCategory(item.category||item.stoppage_classification||"—")}</td><td>{item.stop_time||"—"}</td><td>{item.start_time||"—"}</td><td>{hourClock(item.duration_hours)}</td><td>{item.reason||"—"}</td></tr>)}</tbody></table></div></div>):<p className="muted">No recorded stoppage reasons for the selected dates.</p>}
         </div>
       </div>: <div className="table-scroll"><table><thead><tr>{columns.map(k => <th key={k}>{LABELS[k] || k.replace(/_/g, " ")}</th>)}</tr></thead><tbody>
@@ -1692,17 +1721,18 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       <div className="panel-title"><h3>Daily Stoppage Reason Entry</h3><span className="pill">Day-wise entry</span></div>
       <p className="footnote">Daily stoppage hours are calculated as 24:00 less recorded running hours. For complete historical grade-wise uploads, OPC and PPC running hours are added for each section. After all saved reason-wise stoppage hours are deducted, any remaining balance is automatically shown in the Daily Stoppage Report as Planned – No trucks for loading. If no running-hour record exists, daily running/stoppage totals remain blank. Enter reason-wise durations below; enter Stop Time and Restart Time when known; duration is calculated automatically from the interval. Timed entries may replace the provisional Planned – No trucks for loading balance, but cannot overlap another actual daily or shift stoppage for the same packing section. If no interval is available, enter Stoppage Hours only; these duration-only entries reduce the remaining No trucks for loading balance and cannot exceed the available daily stoppage hours.</p>
       <form onSubmit={saveDailyStoppageReason}>
+         <label>Entry Type<select value={reasonEntryType} onChange={e=>{setReasonEntryType(e.target.value);setReasonHours("");setReasonStartTime("");setReasonEndTime("");setReasonMessage("");}}><option value="stoppage">Time-based Stoppage</option><option value="observation">Operational Observation</option></select></label>
         <div className="mapping-grid">
           <label>Business Date<input type="date" value={reasonDate} onChange={e=>setReasonDate(e.target.value)} required /></label>
           <label>Packing Section<select value={reasonAsset} onChange={e=>setReasonAsset(e.target.value)}><option>Packer 1</option><option>Packer 2</option><option>Packer 3</option><option>Bulk Loading</option></select></label>
-          <label>Category<select value={reasonCategory} onChange={e=>{setReasonCategory(e.target.value);setReasonClassification(e.target.value==="Planned"?"Planned":"Unplanned");}}>{editingReasonSource==="historical"&&!["Mechanical","Electrical","Instrumentation","Process","Planned"].includes(reasonCategory)&&<option>{reasonCategory}</option>}<option>Mechanical</option><option>Electrical</option><option>Instrumentation</option><option>Process</option><option>Planned</option></select></label>
+          {reasonEntryType==="stoppage"&&<>\n           <label>Category<select value={reasonCategory} onChange={e=>{setReasonCategory(e.target.value);setReasonClassification(e.target.value==="Planned"?"Planned":"Unplanned");}}>{editingReasonSource==="historical"&&!["Mechanical","Electrical","Instrumentation","Process","Planned"].includes(reasonCategory)&&<option>{reasonCategory}</option>}<option>Mechanical</option><option>Electrical</option><option>Instrumentation</option><option>Process</option><option>Planned</option></select></label>
           <label>Planned / Unplanned<select value={reasonClassification} onChange={e=>setReasonClassification(e.target.value)}><option value="Planned">Planned</option><option value="Unplanned">Unplanned</option></select></label>
           <label>Stop Time<select value={reasonStartTime} onChange={e=>{const value=e.target.value;setReasonStartTime(value);if(value&&reasonEndTime)setReasonHours(stoppageHoursFromTimes(value,reasonEndTime));}}><option value="">Select Stop Time</option>{FIVE_MINUTE_TIMES.map(time=><option key={time} value={time}>{time}</option>)}</select></label>
           <label>Restart Time<select value={reasonEndTime} onChange={e=>{const value=e.target.value;setReasonEndTime(value);if(reasonStartTime&&value)setReasonHours(stoppageHoursFromTimes(reasonStartTime,value));}}><option value="">Select Restart Time</option>{FIVE_MINUTE_TIMES.map(time=><option key={time} value={time}>{time}</option>)}</select></label>
           <label>Stoppage Hours<input type="number" min="0.01" max="24" step="0.01" value={reasonStartTime&&reasonEndTime?stoppageHoursFromTimes(reasonStartTime,reasonEndTime):reasonHours} onChange={e=>setReasonHours(e.target.value)} placeholder="Enter hours when times are unavailable" readOnly={Boolean(reasonStartTime&&reasonEndTime)} required={!reasonStartTime&&!reasonEndTime} /></label>
-          <label style={{gridColumn:"1 / -1"}}>Reason<textarea value={reasonText} onChange={e=>setReasonText(e.target.value)} rows={2} placeholder="Enter the reason for stoppage" required /></label>
+          </>}\n           <label style={{gridColumn:"1 / -1"}}>{reasonEntryType==="observation"?"Operational Observation":"Reason"}<textarea value={reasonText} onChange={e=>setReasonText(e.target.value)} rows={2} placeholder={reasonEntryType==="observation"?"Example: Spouts not working – Spout Nos. 2, 4":"Enter the reason for stoppage"} required /></label>
         </div>
-        <div className="button-row"><button className="primary" type="submit" disabled={reasonBusy}>{reasonBusy?"Saving…":editingReasonId?"Update Daily Stoppage Reason":"Save Daily Stoppage Reason"}</button>{editingReasonId&&<button className="secondary" type="button" disabled={reasonBusy} onClick={()=>{setEditingReasonId(null);setReasonText("");setReasonHours("");setReasonStartTime("");setReasonEndTime("");setReasonMessage("Edit cancelled.");}}>Cancel Edit</button>}</div>
+        <div className="button-row"><button className="primary" type="submit" disabled={reasonBusy}>{reasonBusy?"Saving…":reasonEntryType==="observation"?"Save Operational Observation":"Save Daily Stoppage Reason"}</button>{editingReasonId&&<button className="secondary" type="button" disabled={reasonBusy} onClick={()=>{setEditingReasonId(null);setReasonText("");setReasonHours("");setReasonStartTime("");setReasonEndTime("");setReasonMessage("Edit cancelled.");}}>Cancel Edit</button>}</div>
       </form>
       {reasonMessage&&<p className="footnote">{reasonMessage}</p>}
     </div>
