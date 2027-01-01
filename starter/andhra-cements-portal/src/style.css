@@ -1854,3 +1854,30 @@ footer{margin-top:28px;color:#8796a4}
  .cr-report-document .cr-transporter-day-table .cr-table th:nth-child(3),
  .cr-report-document .cr-transporter-day-table .cr-table td:nth-child(3){width:14%}
 }
+
+/* Compact, structured Daily Stoppage Reason Entry form */
+.daily-reason-panel .daily-reason-guidance{
+  margin:8px 0 16px;padding:10px 12px;background:#f4f7fa;
+  border:1px solid #dce5ee;border-left:3px solid #52718f;
+  border-radius:6px;color:#526579;line-height:1.45;
+}
+.daily-reason-form{display:flex;flex-direction:column;gap:14px}
+.daily-reason-form label{display:flex;flex-direction:column;gap:6px;min-width:0;color:#40566d;font-size:12px;font-weight:700}
+.daily-reason-form input,.daily-reason-form select,.daily-reason-form textarea{
+  width:100%;min-width:0;box-sizing:border-box;border:1px solid #cbd6e2;
+  border-radius:7px;background:#fff;padding:9px 10px;color:#20364d;font:inherit;
+}
+.daily-reason-form input:focus,.daily-reason-form select:focus,.daily-reason-form textarea:focus{
+  outline:2px solid rgba(57,112,163,.18);border-color:#6489ad;
+}
+.reason-entry-type{max-width:420px}
+.reason-common-grid{display:grid;grid-template-columns:repeat(2,minmax(190px,1fr));gap:12px;max-width:760px}
+.reason-stoppage-grid{
+  display:grid;grid-template-columns:repeat(3,minmax(170px,1fr));gap:12px;
+  padding:14px;background:#f8fafc;border:1px solid #e0e7ef;border-radius:8px;
+}
+.reason-description{max-width:100%}
+.reason-description textarea{min-height:64px;resize:vertical}
+.daily-reason-form .button-row{margin-top:2px}
+@media(max-width:760px){.reason-stoppage-grid{grid-template-columns:repeat(2,minmax(140px,1fr))}}
+@media(max-width:560px){.reason-common-grid,.reason-stoppage-grid{grid-template-columns:1fr}}
