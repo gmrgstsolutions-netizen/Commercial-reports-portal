@@ -79,6 +79,16 @@ export default function PackingPlantConnected({supabase,session,profile,shiftInc
   async function save() {
     if(!canEdit){setMessage("Your account has read-only access. Contact the administrator for uploader access.");return;}
     if(timeline.some(p=>p.overlap)){setMessage("Correct overlapping intervals and keep all running times between 00:00 and 24:00.");return;}
+    for(const p of timeline)for(const gap of p.gaps){
+      const choice=gapChoices[p.id+"-"+gap.start+"-"+gap.end]||{category:"Planned",stoppage_classification:"Planned",reason:"No trucks for loading"};
+      const classification=choice.stoppage_classification==="Unplanned"?"Unplanned":"Planned";
+      const category=CATEGORIES.includes(choice.category)?choice.category:"Planned";
+      const reason=String(choice.reason||"").trim()||"No trucks for loading";
+      if(reason.toLowerCase()==="no trucks for loading"&&(category!=="Planned"||classification!=="Planned")){
+        setMessage("No trucks for loading can only be recorded as Planned. Select a specific reason for every other stoppage.");
+        return;
+      }
+    }
     setSaving(true);setMessage("");
     try{
       let id=shiftId;
@@ -100,10 +110,6 @@ export default function PackingPlantConnected({supabase,session,profile,shiftInc
         const reason=String(choice.reason||"").trim()||"No trucks for loading";
         const additional=String(choice.additionalReason||"").trim();
         const reasonSnapshot=choice.reason_id&&additional?reason+" | Additional: "+additional:reason;
-        if(reason.toLowerCase()==="no trucks for loading"&&(category!=="Planned"||classification!=="Planned")){
-          setMessage("No trucks for loading can only be recorded as Planned. Select a specific reason for every other stoppage.");
-          return;
-        }
         stopRows.push({packer_code:p.id,start_minute:gap.start,end_minute:gap.end,category,stoppage_classification:classification,reason_id:choice.reason_id||null,reason_snapshot:reasonSnapshot});
       }
       const {error:stoppageError}=await supabase.rpc("replace_packing_plant_shift_stoppages",{p_shift_id:id,p_stoppages:stopRows});
