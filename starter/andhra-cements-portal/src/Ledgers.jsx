@@ -336,12 +336,25 @@ export default function Ledgers({supabase,profile}){
         opcTph:or>0?oq/or:0,ppcQty:pq,ppcRun:pr,ppcStop,
         ppcTph:pr>0?pq/pr:0,totalTph:combinedRun>0?(oq+pq)/combinedRun:0};
     })}));
-    const bulk={key:"bulk",title:"Bulk Loading",bulk:true,rows:dates.map(day=>{
-      const total=day.grades.TOTAL||{};
-      const qty=Number(total.bulk_qty)||0,run=Number(total.bulk_running_hours)||0;
-      return {date:day.date,qty,run,stop:Number(total.bulk_stoppage_hours)||0,tph:run>0?qty/run:0};
+    const bulk={key:"bulk",title:"Bulk Loading",bulk:false,rows:dates.map(day=>{
+      const opc=day.grades.OPC53||{},ppc=day.grades.PPC||{};
+      const oq=Number(opc.bulk_qty)||0,pq=Number(ppc.bulk_qty)||0;
+      const or=Number(opc.bulk_running_hours)||0,pr=Number(ppc.bulk_running_hours)||0;
+      const os=Number(opc.bulk_stoppage_hours)||0,ps=Number(ppc.bulk_stoppage_hours)||0;
+      const combinedRun=or+pr;
+      return {date:day.date,opcQty:oq,opcRun:or,opcStop:os,
+        opcTph:or>0?oq/or:0,ppcQty:pq,ppcRun:pr,ppcStop:ps,
+        ppcTph:pr>0?pq/pr:0,totalTph:combinedRun>0?(oq+pq)/combinedRun:0};
     })};
-    const sections=[...packers,bulk];
+    const sections=[...packers,bulk].map(section=>{
+      const sum=key=>section.rows.reduce((n,row)=>n+(Number(row[key])||0),0);
+      const opcQty=sum("opcQty"),opcRun=sum("opcRun"),ppcQty=sum("ppcQty"),ppcRun=sum("ppcRun");
+      return {...section,totals:{
+        opcQty,opcRun,opcStop:sum("opcStop"),opcTph:opcRun>0?opcQty/opcRun:0,
+        ppcQty,ppcRun,ppcStop:sum("ppcStop"),ppcTph:ppcRun>0?ppcQty/ppcRun:0,
+        totalTph:opcRun+ppcRun>0?(opcQty+ppcQty)/(opcRun+ppcRun):0
+      }};
+    });
     return selectedPacker==="all"?sections:sections.filter(section=>section.key===selectedPacker);
   },[kind,filtered,selectedPacker]);
 
@@ -459,13 +472,15 @@ export default function Ledgers({supabase,profile}){
       const aoa=[["ANDHRA CEMENTS LIMITED"],["DACHEPALLI · COMMERCIAL OPERATIONS"],["PACKER WISE DISPATCH DETAILS"],["Period: "+summaryDate(from)+" to "+summaryDate(to)]];
       const merges=[0,1,2,3].map(r=>({s:{r,c:0},e:{r,c:9}}));
       const headerRows=[],dataRows=[],sectionRows=[];
-      sections.forEach(section=>{if(!section.rows.length)return;aoa.push([]);sectionRows.push(aoa.length);aoa.push([section.title.toUpperCase()]);merges.push({s:{r:aoa.length-1,c:0},e:{r:aoa.length-1,c:section.bulk?4:9}});headerRows.push(aoa.length);aoa.push(section.bulk?["Date","Bulk Qty","Running Hours","Stoppage Hours","TPH"]:["Date","OPC Qty","Running Hours","Stoppage Hours","TPH","PPC Qty","Running Hours","Stoppage Hours","TPH","Total TPH"]);section.rows.forEach(row=>{dataRows.push({r:aoa.length,cols:section.bulk?5:10});aoa.push(section.bulk?[summaryDate(row.date),row.qty,row.run,row.stop,row.tph]:[summaryDate(row.date),row.opcQty,row.opcRun,row.opcStop,row.opcTph,row.ppcQty,row.ppcRun,row.ppcStop,row.ppcTph,row.totalTph]);});});
+      const totalRows=[];
+      sections.forEach(section=>{if(!section.rows.length)return;aoa.push([]);sectionRows.push(aoa.length);aoa.push([section.title.toUpperCase()]);merges.push({s:{r:aoa.length-1,c:0},e:{r:aoa.length-1,c:9}});headerRows.push(aoa.length);aoa.push(["Date","OPC Qty","Running Hours","Stoppage Hours","TPH","PPC Qty","Running Hours","Stoppage Hours","TPH","Total TPH"]);section.rows.forEach(row=>{dataRows.push({r:aoa.length,cols:10});aoa.push([summaryDate(row.date),row.opcQty,row.opcRun,row.opcStop,row.opcTph,row.ppcQty,row.ppcRun,row.ppcStop,row.ppcTph,row.totalTph]);});totalRows.push(aoa.length);const t=section.totals;aoa.push(["TOTAL",t.opcQty,t.opcRun,t.opcStop,t.opcTph,t.ppcQty,t.ppcRun,t.ppcStop,t.ppcTph,t.totalTph]);});
       const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!merges"]=merges;ws["!cols"]=[{wch:15},{wch:15},{wch:16},{wch:17},{wch:13},{wch:15},{wch:16},{wch:17},{wch:13},{wch:14}];ws["!freeze"]={xSplit:1,ySplit:5};
       const border={top:{style:"thin",color:{rgb:"AAB7C4"}},bottom:{style:"thin",color:{rgb:"AAB7C4"}},left:{style:"thin",color:{rgb:"AAB7C4"}},right:{style:"thin",color:{rgb:"AAB7C4"}}};
       [0,1,2,3].forEach(r=>{const cell=ws[XLSX.utils.encode_cell({r,c:0})];if(cell)cell.s={font:{name:"Aptos",sz:r===0?15:10,bold:true,color:{rgb:"173653"}},alignment:{horizontal:"center",vertical:"center"}};});
       sectionRows.forEach(r=>{for(let c=0;c<10;c++){const cell=ws[XLSX.utils.encode_cell({r,c})];if(cell)cell.s={font:{name:"Aptos",sz:10,bold:true,color:{rgb:"173653"}},fill:{fgColor:{rgb:"FFF2B3"}},alignment:{horizontal:"left",vertical:"center"},border};}});
       headerRows.forEach(r=>{for(let c=0;c<10;c++){const cell=ws[XLSX.utils.encode_cell({r,c})];if(cell)cell.s={font:{name:"Aptos",sz:9,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"315B7D"}},alignment:{horizontal:"center",vertical:"center",wrapText:true},border};}});
       dataRows.forEach(({r,cols})=>{for(let c=0;c<cols;c++){const cell=ws[XLSX.utils.encode_cell({r,c})];if(!cell)continue;cell.s={font:{name:"Aptos",sz:9,color:{rgb:"1F2937"}},fill:{fgColor:{rgb:r%2===0?"FFFFFF":"F6F9FB"}},alignment:{horizontal:c===0?"center":"right",vertical:"center"},border};if(c>0){cell.t="n";cell.z="#,##0.00;[Red]-#,##0.00;–";}}});
+      totalRows.forEach(r=>{for(let c=0;c<10;c++){const cell=ws[XLSX.utils.encode_cell({r,c})];if(!cell)continue;cell.s={font:{name:"Aptos",sz:9,bold:true,color:{rgb:"173653"}},fill:{fgColor:{rgb:"EAF1F6"}},alignment:{horizontal:c===0?"center":"right",vertical:"center"},border:{...border,top:{style:"medium",color:{rgb:"315B7D"}}}};if(c>0){cell.t="n";cell.z="#,##0.00;[Red]-#,##0.00;–";}}});
       ws["!rows"]=[{hpt:26},{hpt:19},{hpt:23},{hpt:18}];XLSX.utils.book_append_sheet(wb,ws,"Packer Dispatch");
     }else if(kind==="packing_plant"){
       const groups=[
@@ -624,8 +639,9 @@ export default function Ledgers({supabase,profile}){
       {!loading&&loaded&&kind==="packer_dispatch"&&<div className="packing-plant-ledger-sections packer-dispatch-ledger-sections">
         {packerDispatchSections.map(section=><section className="packing-plant-ledger-section" key={section.key}>
           <div className="packing-plant-ledger-heading"><h3>{section.title}</h3><span>{section.rows.length} daily records</span></div>
-          <div className="table-scroll ledger-table unified-ledger-table"><table><thead><tr>{(section.bulk?["Date","Bulk Qty","Running Hours","Stoppage Hours","TPH"]:["Date","OPC Qty","Running Hours","Stoppage Hours","TPH","PPC Qty","Running Hours","Stoppage Hours","TPH","Total TPH"]).map((label,index)=><th key={label+"-"+index}>{label}</th>)}</tr></thead><tbody>
-            {section.rows.map((row,index)=><tr key={section.key+"-"+row.date+"-"+index}>{section.bulk?<><td>{summaryDate(row.date)}</td><td>{summaryQty(row.qty)}</td><td>{summaryQty(row.run)}</td><td>{summaryQty(row.stop)}</td><td>{summaryQty(row.tph)}</td></>:<><td>{summaryDate(row.date)}</td><td>{summaryQty(row.opcQty)}</td><td>{summaryQty(row.opcRun)}</td><td>{summaryQty(row.opcStop)}</td><td>{summaryQty(row.opcTph)}</td><td>{summaryQty(row.ppcQty)}</td><td>{summaryQty(row.ppcRun)}</td><td>{summaryQty(row.ppcStop)}</td><td>{summaryQty(row.ppcTph)}</td><td>{summaryQty(row.totalTph)}</td></>}</tr>)}
+          <div className="table-scroll ledger-table unified-ledger-table"><table><thead><tr>{["Date","OPC Qty","Running Hours","Stoppage Hours","TPH","PPC Qty","Running Hours","Stoppage Hours","TPH","Total TPH"].map((label,index)=><th key={label+"-"+index}>{label}</th>)}</tr></thead><tbody>
+            {section.rows.map((row,index)=><tr key={section.key+"-"+row.date+"-"+index}><td>{summaryDate(row.date)}</td><td>{summaryQty(row.opcQty)}</td><td>{summaryQty(row.opcRun)}</td><td>{summaryQty(row.opcStop)}</td><td>{summaryQty(row.opcTph)}</td><td>{summaryQty(row.ppcQty)}</td><td>{summaryQty(row.ppcRun)}</td><td>{summaryQty(row.ppcStop)}</td><td>{summaryQty(row.ppcTph)}</td><td>{summaryQty(row.totalTph)}</td></tr>)}
+            <tr className="packer-dispatch-total-row"><td>TOTAL</td><td>{summaryQty(section.totals.opcQty)}</td><td>{summaryQty(section.totals.opcRun)}</td><td>{summaryQty(section.totals.opcStop)}</td><td>{summaryQty(section.totals.opcTph)}</td><td>{summaryQty(section.totals.ppcQty)}</td><td>{summaryQty(section.totals.ppcRun)}</td><td>{summaryQty(section.totals.ppcStop)}</td><td>{summaryQty(section.totals.ppcTph)}</td><td>{summaryQty(section.totals.totalTph)}</td></tr>
           </tbody></table></div>
         </section>)}
       </div>}
