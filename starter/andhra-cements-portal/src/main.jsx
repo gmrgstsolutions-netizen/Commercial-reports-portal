@@ -407,24 +407,25 @@ function App() {
           if(error) throw error;
           return data||{total_count:0,rows:[]};
         };
-        const first=await fetchRange(from,to);
-        let rows=Array.isArray(first.rows)?first.rows:[];
-        const totalCount=Number(first.total_count||0);
-        if(totalCount>rows.length){
-          const days=[];
-          const cursor=new Date(from+"T00:00:00Z"),end=new Date(to+"T00:00:00Z");
-          while(cursor<=end){days.push(cursor.toISOString().slice(0,10));cursor.setUTCDate(cursor.getUTCDate()+1);}
-          rows=[];
-          for(let offset=0;offset<days.length;offset+=10){
-            const batch=await Promise.all(days.slice(offset,offset+10).map(day=>fetchRange(day,day)));
-            for(let i=0;i<batch.length;i++){
-              const result=batch[i],day=days[offset+i],dayRows=Array.isArray(result.rows)?result.rows:[];
-              if(Number(result.total_count||0)>dayRows.length) throw new Error("Dispatch rows for "+day+" exceed the report retrieval limit. Please narrow the date range or contact the administrator.");
-              rows.push(...dayRows);
-            }
+        // Fetch one business date at a time. The full admin ledger RPC performs
+        // several enrichments and a total COUNT; asking it for a long range first
+        // can hit the statement timeout before the per-day fallback can run.
+        const days=[];
+        const cursor=new Date(from+"T00:00:00Z"),end=new Date(to+"T00:00:00Z");
+        while(cursor<=end){days.push(cursor.toISOString().slice(0,10));cursor.setUTCDate(cursor.getUTCDate()+1);}
+        const rows=[];
+        let totalCount=0;
+        for(let offset=0;offset<days.length;offset+=5){
+          const batch=await Promise.all(days.slice(offset,offset+5).map(day=>fetchRange(day,day)));
+          for(let i=0;i<batch.length;i++){
+            const result=batch[i],day=days[offset+i],dayRows=Array.isArray(result.rows)?result.rows:[];
+            const dayCount=Number(result.total_count||0);
+            if(dayCount>dayRows.length) throw new Error("Dispatch rows for "+day+" exceed the report retrieval limit. Please narrow the date range or contact the administrator.");
+            totalCount+=dayCount;
+            rows.push(...dayRows);
           }
-          if(rows.length!==totalCount) throw new Error("The report returned "+rows.length+" of "+totalCount+" dispatch rows. No partial report has been displayed; please refresh.");
         }
+        if(rows.length!==totalCount) throw new Error("The report returned "+rows.length+" of "+totalCount+" dispatch rows. No partial report has been displayed; please refresh.");
         setDispatchData({from_date:from,to_date:to,total_count:totalCount,rows});
         return;
       }
