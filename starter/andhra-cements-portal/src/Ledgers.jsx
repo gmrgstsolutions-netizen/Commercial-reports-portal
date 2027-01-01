@@ -143,45 +143,7 @@ export default function Ledgers({supabase,profile}){
         });
         if(error)throw error;
         result=asRows(data);
-      }else if(kind==="packing_plant"){
-      const groups=[
-        {key:"stoppage",name:"Stoppage Reasons"},
-        {key:"running",name:"Running Intervals"},
-        {key:"shift",name:"Shift Records"},
-        {key:"production",name:"Production"},
-        {key:"other",name:"Other Transactions"}
-      ];
-      const classify=row=>{
-        const t=String(row?.ledger_type||"").toLowerCase();
-        if(/stoppage|daily.?reason/.test(t))return "stoppage";
-        if(/running.?interval/.test(t))return "running";
-        if(/shift/.test(t)&&!/stoppage/.test(t))return "shift";
-        if(/production/.test(t))return "production";
-        return "other";
-      };
-      groups.forEach(group=>{
-        const items=filtered.filter(row=>classify(row)===group.key);
-        if(!items.length)return;
-        const rawKeys=[...new Set(items.flatMap(row=>Object.keys(row||{})))];
-        const friendly=group.key==="running"
-          ? [["Business Date",r=>summaryDate(r.business_date)],["Shift",r=>r.auto_shift_code||r.shift_code||"—"],["Packer",r=>r.packer_code||"—"],["Product",r=>r.product_code||"—"],["Start Time",r=>minuteClock(r.start_minute)],["End Time",r=>minuteClock(r.end_minute)],["Running Duration",r=>intervalDuration(r.start_minute,r.end_minute)]]
-          : group.key==="stoppage"
-          ? [["Business Date",r=>summaryDate(r.business_date)],["Shift",r=>r.auto_shift_code||r.shift_code||"—"],["Packer / Asset",r=>r.asset_name||"—"],["Start Time",r=>r.start_time||"—"],["End Time",r=>r.end_time||"—"],["Duration (HH:MM)",r=>stoppageDuration(r.stoppage_hours)],["Reason",r=>r.reason||r.reason_snapshot||"—"],["Category",r=>r.category||"—"],["Classification",r=>r.stoppage_classification||"—"],["Entry Type",r=>r.auto_generated===true?"Auto-generated":"Manual"]]
-          : [["Business Date",r=>summaryDate(r.business_date)],["Transaction Type",r=>r.ledger_type||"—"]];
-        const aoa=[["ANDHRA CEMENTS LIMITED"],["DACHEPALLI · COMMERCIAL OPERATIONS"],[group.name.toUpperCase()+" LEDGER"],["Period: "+summaryDate(from)+" to "+summaryDate(to)],[...friendly.map(x=>x[0]),...rawKeys.map(k=>"Source: "+titleCase(k))],...items.map(r=>[...friendly.map(x=>x[1](r)),...rawKeys.map(k=>r?.[k]??"")])];
-        const ws=XLSX.utils.aoa_to_sheet(aoa);
-        const totalCols=friendly.length+rawKeys.length;
-        ws["!merges"]=[0,1,2,3].map(r=>({s:{r,c:0},e:{r,c:Math.max(0,totalCols-1)}}));
-        ws["!cols"]=[...friendly.map(([label])=>({wch:Math.max(14,Math.min(28,label.length+3))})),...rawKeys.map(k=>({wch:/id/i.test(k)?38:18}))];
-        ws["!freeze"]={xSplit:0,ySplit:5};
-        const border={top:{style:"thin",color:{rgb:"AAB7C4"}},bottom:{style:"thin",color:{rgb:"AAB7C4"}},left:{style:"thin",color:{rgb:"AAB7C4"}},right:{style:"thin",color:{rgb:"AAB7C4"}}};
-        for(let r=0;r<4;r++){const cell=ws[XLSX.utils.encode_cell({r,c:0})];if(cell)cell.s={font:{name:"Aptos",sz:r===0?14:10,bold:true,color:{rgb:"252525"}},alignment:{horizontal:"center",vertical:"center"}};}
-        for(let c=0;c<totalCols;c++){const cell=ws[XLSX.utils.encode_cell({r:4,c})];if(cell)cell.s={font:{name:"Aptos",sz:9,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"315B7D"}},alignment:{horizontal:"center",vertical:"center",wrapText:true},border};}
-        for(let r=5;r<aoa.length;r++)for(let c=0;c<totalCols;c++){const cell=ws[XLSX.utils.encode_cell({r,c})];if(cell)cell.s={font:{name:"Aptos",sz:9,color:{rgb:"1F2937"}},fill:{fgColor:{rgb:r%2===0?"FFFFFF":"F6F9FB"}},alignment:{vertical:"center"},border};}
-        ws["!rows"]=[{hpt:24},{hpt:18},{hpt:22},{hpt:18},{hpt:32}];
-        XLSX.utils.book_append_sheet(wb,ws,group.name.slice(0,31));
-      });
-    }else if(kind==="weighbridge"){
+      }else if(kind==="weighbridge"){
         result=await collectDateBatches(supabase,"get_admin_weighbridge_ledger",from,to,90,
           (a,b)=>({p_date_from:a,p_date_to:b}));
       }else if(kind==="scrap"){
@@ -451,6 +413,43 @@ export default function Ledgers({supabase,profile}){
       styleRow(0,main);styleRow(1,sub);styleRow(2,sub);styleRow(3,period);bagRows.forEach(r=>styleRow(r,{font:{name:"Aptos",sz:10,bold:true,color:{rgb:"173653"}},fill:{fgColor:{rgb:"DCEAF4"}},alignment:{horizontal:"left",vertical:"center"}}));headerRows.forEach(r=>styleRow(r,{font:{name:"Aptos",sz:10,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"315B7D"}},alignment:{horizontal:"center",vertical:"center"}}));
       dataRows.forEach(r=>{for(let col=0;col<7;col++){const cell=ws[XLSX.utils.encode_cell({r,c:col})];if(!cell)continue;cell.s={font:{name:"Aptos",sz:10,color:{rgb:"1F2937"}},alignment:{horizontal:col===0||col===6?"center":"right",vertical:"center"},border:{bottom:{style:"hair",color:{rgb:"D9E2EA"}}}};if(col>0&&col<6){cell.t="n";cell.z="#,##0.00;[Red]-#,##0.00;–";}}});
       totalRows.forEach(r=>{styleRow(r,{font:{name:"Aptos",sz:10,bold:true,color:{rgb:"173653"}},fill:{fgColor:{rgb:"EAF1F6"}},border:{top:{style:"thin",color:{rgb:"315B7D"}}},alignment:{horizontal:"right",vertical:"center"}});for(let col=1;col<=5;col++){const cell=ws[XLSX.utils.encode_cell({r,c:col})];if(cell){cell.t="n";cell.z="#,##0.00;[Red]-#,##0.00;–";}}});ws["!rows"]=[{hpt:26},{hpt:20},{hpt:22},{hpt:18}];XLSX.utils.book_append_sheet(wb,ws,"Packing Bags Summary");
+    }else if(kind==="packing_plant"){
+      const groups=[
+        {key:"stoppage",name:"Stoppage Reasons"},
+        {key:"running",name:"Running Intervals"},
+        {key:"shift",name:"Shift Records"},
+        {key:"production",name:"Production"},
+        {key:"other",name:"Other Transactions"}
+      ];
+      const classify=row=>{
+        const t=String(row?.ledger_type||"").toLowerCase();
+        if(/stoppage|daily.?reason/.test(t))return "stoppage";
+        if(/running.?interval/.test(t))return "running";
+        if(/shift/.test(t)&&!/stoppage/.test(t))return "shift";
+        if(/production/.test(t))return "production";
+        return "other";
+      };
+      groups.forEach(group=>{
+        const items=filtered.filter(row=>classify(row)===group.key);
+        if(!items.length)return;
+        const rawKeys=[...new Set(items.flatMap(row=>Object.keys(row||{})))];
+        const friendly=group.key==="running"
+          ? [["Business Date",r=>summaryDate(r.business_date)],["Shift",r=>r.auto_shift_code||r.shift_code||"—"],["Packer",r=>r.packer_code||"—"],["Product",r=>r.product_code||"—"],["Start Time",r=>minuteClock(r.start_minute)],["End Time",r=>minuteClock(r.end_minute)],["Running Duration",r=>intervalDuration(r.start_minute,r.end_minute)]]
+          : group.key==="stoppage"
+          ? [["Business Date",r=>summaryDate(r.business_date)],["Shift",r=>r.auto_shift_code||r.shift_code||"—"],["Packer / Asset",r=>r.asset_name||"—"],["Start Time",r=>r.start_time||"—"],["End Time",r=>r.end_time||"—"],["Duration (HH:MM)",r=>stoppageDuration(r.stoppage_hours)],["Reason",r=>r.reason||r.reason_snapshot||"—"],["Category",r=>r.category||"—"],["Classification",r=>r.stoppage_classification||"—"],["Entry Type",r=>r.auto_generated===true?"Auto-generated":"Manual"]]
+          : [["Business Date",r=>summaryDate(r.business_date)],["Transaction Type",r=>r.ledger_type||"—"]];
+        const aoa=[["ANDHRA CEMENTS LIMITED"],["DACHEPALLI · COMMERCIAL OPERATIONS"],[group.name.toUpperCase()+" LEDGER"],["Period: "+summaryDate(from)+" to "+summaryDate(to)],[...friendly.map(x=>x[0]),...rawKeys.map(k=>"Source: "+titleCase(k))],...items.map(r=>[...friendly.map(x=>x[1](r)),...rawKeys.map(k=>r?.[k]??"")])];
+        const ws=XLSX.utils.aoa_to_sheet(aoa),totalCols=friendly.length+rawKeys.length;
+        ws["!merges"]=[0,1,2,3].map(r=>({s:{r,c:0},e:{r,c:Math.max(0,totalCols-1)}}));
+        ws["!cols"]=[...friendly.map(([label])=>({wch:Math.max(14,Math.min(28,label.length+3))})),...rawKeys.map(k=>({wch:/id/i.test(k)?38:18}))];
+        ws["!freeze"]={xSplit:0,ySplit:5};
+        const border={top:{style:"thin",color:{rgb:"AAB7C4"}},bottom:{style:"thin",color:{rgb:"AAB7C4"}},left:{style:"thin",color:{rgb:"AAB7C4"}},right:{style:"thin",color:{rgb:"AAB7C4"}}};
+        for(let r=0;r<4;r++){const cell=ws[XLSX.utils.encode_cell({r,c:0})];if(cell)cell.s={font:{name:"Aptos",sz:r===0?14:10,bold:true,color:{rgb:"252525"}},alignment:{horizontal:"center",vertical:"center"}};}
+        for(let c=0;c<totalCols;c++){const cell=ws[XLSX.utils.encode_cell({r:4,c})];if(cell)cell.s={font:{name:"Aptos",sz:9,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"315B7D"}},alignment:{horizontal:"center",vertical:"center",wrapText:true},border};}
+        for(let r=5;r<aoa.length;r++)for(let c=0;c<totalCols;c++){const cell=ws[XLSX.utils.encode_cell({r,c})];if(cell)cell.s={font:{name:"Aptos",sz:9,color:{rgb:"1F2937"}},fill:{fgColor:{rgb:r%2===0?"FFFFFF":"F6F9FB"}},alignment:{vertical:"center"},border};}
+        ws["!rows"]=[{hpt:24},{hpt:18},{hpt:22},{hpt:18},{hpt:32}];
+        XLSX.utils.book_append_sheet(wb,ws,group.name.slice(0,31));
+      });
     }else if(kind==="weighbridge"){
       const groupRow=4,headerRow=5;
       const aoa=[
