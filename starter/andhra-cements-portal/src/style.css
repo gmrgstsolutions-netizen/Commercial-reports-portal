@@ -1913,3 +1913,32 @@ html,body{background:var(--sagar-page);color:var(--sagar-charcoal)}
 .login-wrap{background:linear-gradient(145deg,#F5E83D 0%,#FFFBE0 72%)}
 .login-card .eyebrow{color:var(--sagar-green)}
 footer{border-top-color:#DED22B}
+
+
+/* Sagar theme contrast refinement: dark text on yellow surfaces */
+.sidebar,
+.sidebar .side-brand,
+.sidebar .side-brand *,
+.sidebar .nav-label,
+.sidebar .nav:not(.active),
+.sidebar .nav:not(.active) *,
+.sidebar .sidebar-bottom,
+.sidebar .sidebar-bottom *,
+.topbar,
+.topbar h1,
+.topbar h2,
+.topbar .user-area,
+.topbar .user-area *,
+.topbar .icon-btn {
+  color: #252525 !important;
+}
+.sidebar .nav.active,
+.sidebar .nav.active *,
+.sidebar .nav:hover,
+.sidebar .nav:hover *,
+.sidebar .brand-mark,
+.sidebar .brand-mark *,
+.topbar .primary,
+.topbar .primary * {
+  color: #FFFFFF !important;
+}
