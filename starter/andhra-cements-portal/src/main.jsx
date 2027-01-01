@@ -18,6 +18,7 @@ import PackingBagUsageUpload from "./PackingBagUsageUpload.jsx";
 import WeighbridgeUpload from "./WeighbridgeUpload.jsx";
 import CommercialReportLayout from "./CommercialReportLayout.jsx";
 import Ledgers from "./Ledgers.jsx";
+import ErpCustomerMasterUpload from "./ErpCustomerMasterUpload.jsx";
 import { downloadRenderedReportExcel } from "./reportExcelExport.js";
 import { toBlob } from "html-to-image";
 
@@ -44,7 +45,7 @@ function App() {
   const [tab, setTab] = useState("Integrated Reports");
   const [entryTab, setEntryTab] = useState("Dispatch Upload");
   const [uploadTab, setUploadTab] = useState("Primary Upload");
-  const [masterTab, setMasterTab] = useState("Employee Master");
+  const [masterTab, setMasterTab] = useState("ERP Customer Master");
   const [bagTypes, setBagTypes] = useState([]);
   const [stockStatement, setStockStatement] = useState(null);
   const [bagLedgerRows, setBagLedgerRows] = useState([]);
@@ -408,7 +409,14 @@ function App() {
         });
         if(error) throw error;
         if(!data || !Array.isArray(data.rows)) throw new Error("The Distribution Channel report returned an invalid response. Please refresh.");
-        setDispatchData(data);
+        const customerCodes=[...new Set(data.rows.map(row=>String(row.customercode||"").trim()).filter(Boolean))];
+        const customerAddresses={};
+        for(let i=0;i<customerCodes.length;i+=500){
+          const {data:masterRows,error:masterError}=await supabase.from("erp_customer_master").select("customer_code,address").in("customer_code",customerCodes.slice(i,i+500));
+          if(masterError) throw masterError;
+          (masterRows||[]).forEach(row=>{customerAddresses[String(row.customer_code||"").toUpperCase()]=row.address||"";});
+        }
+        setDispatchData({...data,customer_addresses:customerAddresses});
         return;
       }
       let args={p_date:reportDate};
@@ -752,7 +760,7 @@ function App() {
       <button className={mainSection==="Uploads"?"nav active":"nav"} onClick={()=>{setMainSection("Uploads");setUploadTab("Primary Upload");}}><UploadCloud size={17}/>Uploads</button>
       <button className={mainSection==="Reports"?"nav active":"nav"} onClick={()=>{setMainSection("Reports");setTab("Integrated Reports");}}><LayoutDashboard size={17}/>Reports</button>
       {isAdmin && <button className={mainSection==="Ledgers"?"nav active":"nav"} onClick={()=>setMainSection("Ledgers")}><History size={17}/>Ledgers</button>}
-      {isAdmin && <button className={mainSection==="Master Data"?"nav active":"nav"} onClick={()=>{setMainSection("Master Data");setMasterTab("Employee Master");}}><ShieldCheck size={17}/>Master Data</button>}
+      {isAdmin && <button className={mainSection==="Master Data"?"nav active":"nav"} onClick={()=>{setMainSection("Master Data");setMasterTab("ERP Customer Master");}}><ShieldCheck size={17}/>Master Data</button>}
       {isAdmin && <>
         <div className="nav-label">ADMIN MAINTENANCE</div>
         <button className={mainSection==="APK Flash Messages"?"nav active":"nav"} onClick={()=>setMainSection("APK Flash Messages")}><MessageSquare size={17}/>APK Flash Messages</button>
@@ -766,7 +774,7 @@ function App() {
       {signOutError && <div className="alert error signout-error" role="alert">{signOutError}</div>}
       {portalFlashGroups.map(group => <div key={group.source} className={`portal-flash-ticker ${group.source} ${group.style}`} role="status" aria-label={group.source === "manual" ? "Portal announcements" : "Automatic dispatch achievements"}><span className="portal-flash-label">{group.source === "manual" ? "ANNOUNCEMENT" : "DISPATCH ACHIEVEMENT"}</span><div className="portal-flash-window"><div className="portal-flash-track"><b>{group.message}</b><b aria-hidden="true">{group.message}</b></div></div></div>)}
       
-      {mainSection==="Ledgers" && isAdmin ? <Ledgers supabase={supabase} profile={profile}/> : mainSection==="Ledgers" ? <section><div className="alert warning">Ledger access is restricted to active administrators.</div></section> : mainSection==="APK Flash Messages" && isAdmin ? <ApkFlashMessagesAdmin supabase={supabase}/> : reportType === "Dispatch Reports" ? (mainSection === "Master Data" ? <section><div className="section-head"><div><span className="eyebrow">MASTER DATA</span><h1>Dispatch Master Data</h1><p className="muted">Existing dispatch mappings remain in use. Dispatch master-data maintenance screens are not yet connected to this workspace.</p></div></div></section> : mainSection === "Data Entry" ? <section>
+      {mainSection==="Ledgers" && isAdmin ? <Ledgers supabase={supabase} profile={profile}/> : mainSection==="Ledgers" ? <section><div className="alert warning">Ledger access is restricted to active administrators.</div></section> : mainSection==="APK Flash Messages" && isAdmin ? <ApkFlashMessagesAdmin supabase={supabase}/> : reportType === "Dispatch Reports" ? (mainSection === "Master Data" ? <ErpCustomerMasterUpload supabase={supabase}/> : mainSection === "Data Entry" ? <section>
         <div className="section-head"><div><span className="eyebrow">DISPATCH DATA ENTRY</span><h1>Data Entry</h1><p className="muted">Record packing bag receipts here. Dispatch source files continue to be imported from Uploads.</p></div></div>
         <div className="panel"><div className="button-row"><label className="workspace-subselect">Select data entry<select value="Packing Bags Receipts" disabled><option value="Packing Bags Receipts">Packing Bags Receipts</option></select></label></div></div>
         <section className="panel"><h3>Packing Bags Receipts · Admin &amp; Uploader</h3>{canEnterBagReceipts ? <form className="mapping-grid" onSubmit={savePackingBagReceipt}>
