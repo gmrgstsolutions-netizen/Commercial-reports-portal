@@ -20,21 +20,43 @@ function parseCustomerRows(file) {
         const workbook = XLSX.read(event.target.result, { type: "array", cellDates: false });
         const sheet = workbook.Sheets[workbook.SheetNames[0]];
         if (!sheet) throw new Error("The workbook does not contain a worksheet.");
-        const source = XLSX.utils.sheet_to_json(sheet, { defval: "", raw: false });
-        if (!source.length) throw new Error("The selected worksheet is empty.");
-        const rows = source.map((row, index) => {
-          const customerCode = firstValue(row, ["Customer Code", "CustomerCode", "Customer No", "Party Code", "Account Code", "Code"]);
-          const customerName = firstValue(row, ["Customer Name", "CustomerName", "Party Name", "Account Name", "Name"]);
-          let address = firstValue(row, ["Address", "Full Address", "Customer Address", "Party Address", "Address Details"]);
-          if (!address) {
-            address = ["Address Line 1", "Address Line 2", "Address Line 3", "City", "State ID", "Zip Code", "ISO Country Code"]
-              .map(key => firstValue(row, [key, key.replace(/ /g, "")])).filter(Boolean).join(", ");
+        const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "", raw: false });
+        if (!matrix.length) throw new Error("The selected worksheet is empty.");
+        const codeAliases = ["Customer Code", "CustomerCode", "Customer No", "Party Code", "Account Code", "Code"];
+        const nameAliases = ["Customer Name", "CustomerName", "Party Name", "Account Name", "Name"];
+        let headerIndex = -1;
+        let headers = [];
+        for (let i = 0; i < Math.min(matrix.length, 30); i++) {
+          const candidate = matrix[i].map(value => String(value ?? "").trim());
+          const normalized = candidate.map(norm);
+          if (codeAliases.some(alias => normalized.includes(norm(alias))) &&
+              nameAliases.some(alias => normalized.includes(norm(alias)))) {
+            headerIndex = i;
+            headers = candidate;
+            break;
           }
-          if (!customerCode) throw new Error("Row " + (index + 2) + ": Customer Code is required.");
-          return { customer_code: customerCode.toUpperCase(), customer_name: customerName, address };
-        });
+        }
+        if (headerIndex < 0) {
+          throw new Error("Could not find the ERP header row. Please ensure the worksheet contains Customer Code and Customer Name column headings.");
+        }
+        const rows = matrix.slice(headerIndex + 1)
+          .filter(values => values.some(value => String(value ?? "").trim() !== ""))
+          .map((values, index) => {
+            const row = {};
+            headers.forEach((header, columnIndex) => { if (header) row[header] = values[columnIndex] ?? ""; });
+            const customerCode = firstValue(row, codeAliases);
+            const customerName = firstValue(row, nameAliases);
+            let address = firstValue(row, ["Address", "Full Address", "Customer Address", "Party Address", "Address Details"]);
+            if (!address) {
+              address = ["Address Line 1", "Address Line 2", "Address Line 3", "City", "State ID", "Zip Code", "ISO Country Code"]
+                .map(key => firstValue(row, [key, key.replace(/ /g, "")])).filter(Boolean).join(", ");
+            }
+            if (!customerCode) throw new Error("Worksheet row " + (headerIndex + index + 2) + ": Customer Code is required. Check for blank or repeated header rows.");
+            return { customer_code: String(customerCode).trim().toUpperCase(), customer_name: customerName, address };
+          });
+        if (!rows.length) throw new Error("No customer records were found below the ERP column headings.");
         const deduped = new Map();
-        rows.forEach(row => deduped.set(row.customer_code.toUpperCase(), row));
+        rows.forEach(row => deduped.set(row.customer_code, row));
         resolve([...deduped.values()]);
       } catch (error) { reject(error); }
     };
