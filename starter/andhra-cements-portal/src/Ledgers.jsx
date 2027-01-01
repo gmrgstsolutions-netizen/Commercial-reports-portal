@@ -270,7 +270,7 @@ export default function Ledgers({supabase,profile}){
   };
   const filtered=useMemo(()=>{
     const q=search.trim().toLowerCase();
-    let list=rows.filter(r=>(!q||Object.values(r||{}).some(v=>fmt(v).toLowerCase().includes(q)))&&(kind!=="sales_summary"||!productCode||String(r?.product_code||"")===productCode)&&(kind!=="packing_bags"||!bagCode||String(r?.bag_code||"")===bagCode));
+    let list=rows.filter(r=>(!q||kind==="packer_dispatch"||Object.values(r||{}).some(v=>fmt(v).toLowerCase().includes(q)))&&(kind!=="sales_summary"||!productCode||String(r?.product_code||"")===productCode)&&(kind!=="packing_bags"||!bagCode||String(r?.bag_code||"")===bagCode));
     if(sort&&kind!=="sales_summary"&&kind!=="packing_bags")list=[...list].sort((a,b)=>{
       const av=a?.[sort],bv=b?.[sort];
       const an=Number(av),bn=Number(bv);
@@ -329,8 +329,10 @@ export default function Ledgers({supabase,profile}){
       const oq=Number(opc[asset.qty])||0,pq=Number(ppc[asset.qty])||0;
       const or=Number(opc[asset.run])||0,pr=Number(ppc[asset.run])||0;
       const combinedRun=or+pr,combinedStop=Number(total[asset.stop])||0;
-      return {date:day.date,opcQty:oq,opcRun:or,opcStop:combinedRun>0?combinedStop*or/combinedRun:0,
-        opcTph:or>0?oq/or:0,ppcQty:pq,ppcRun:pr,ppcStop:combinedRun>0?combinedStop*pr/combinedRun:0,
+      const opcStop=combinedRun>0?Math.round((combinedStop*or/combinedRun)*100)/100:0;
+      const ppcStop=combinedRun>0?Math.round((combinedStop-opcStop)*100)/100:0;
+      return {date:day.date,opcQty:oq,opcRun:or,opcStop,
+        opcTph:or>0?oq/or:0,ppcQty:pq,ppcRun:pr,ppcStop,
         ppcTph:pr>0?pq/pr:0,totalTph:combinedRun>0?(oq+pq)/combinedRun:0};
     })}));
     const bulk={key:"bulk",title:"Bulk Loading",bulk:true,rows:dates.map(day=>{
@@ -592,7 +594,7 @@ export default function Ledgers({supabase,profile}){
       <div className="panel-title"><span className="muted">{active?.source} · Admin read access</span><div className="button-row"><button className="primary" onClick={loadLedger} disabled={loading}><RefreshCw size={15}/>{loading?"Loading…":kind==="sales_summary"?"Load sales summary":kind==="packing_bags"?"Load packing bags summary":"Load ledger transactions"}</button><button className="secondary" onClick={exportExcel} disabled={!filtered.length||loading}><Download size={15}/>Export Excel</button></div></div>
       <div className={"mapping-grid"+(kind==="sales_summary"||kind==="packing_bags"?" sales-summary-search-grid":"")}>
         <label>{kind==="sales_summary"?"Search product / date / quantity":kind==="packing_bags"?"Search bag type / date / source":"Search transactions"}<input value={search} onChange={e=>setSearch(e.target.value)} placeholder={kind==="sales_summary"?"Search product code or date…":kind==="packing_bags"?"Search bag type, date or source…":"Search any visible field…"}/></label>
-        {kind!=="sales_summary"&&kind!=="packing_bags"&&<>
+        {kind!=="sales_summary"&&kind!=="packing_bags"&&kind!=="packer_dispatch"&&<>
           <label>Sort by<select value={sort} onChange={e=>setSort(e.target.value)}><option value="">Default order</option>{allColumns.map(c=><option key={c} value={c}>{titleCase(c)}</option>)}</select></label>
           <label>Direction<select value={direction} onChange={e=>setDirection(e.target.value)}><option value="desc">Descending</option><option value="asc">Ascending</option></select></label>
         </>}
