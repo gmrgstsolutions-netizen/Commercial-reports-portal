@@ -580,7 +580,17 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
   const performanceStopGroups = useMemo(() => {
     if (reportKey !== "packing_plant_performance") return [];
     const map = new Map();
-    for (const row of (Array.isArray(data?.stoppage_rows) ? data.stoppage_rows : [])) {
+    const reportStoppageRows = (Array.isArray(data?.stoppage_rows) ? data.stoppage_rows : []).filter(row => {
+      const reason = String(row.reason || row.stoppage_reason || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+      const source = String(row.source_type || row.source || row.entry_source || "").toLowerCase().replace(/[^a-z0-9]+/g, "_");
+      const automatic = row.auto_generated === true || row.is_auto_generated === true ||
+        row.system_generated === true || row.is_system_generated === true ||
+        Boolean(row.auto_shift_date);
+      const generatedSource = /(^|_)(automatic|auto|system|residual|reconciliation)(_|$)/.test(source);
+      const generatedReason = reason === "packer cleaning" || reason.startsWith("no trucks for loading");
+      return !automatic && !generatedSource && !generatedReason;
+    });
+    for (const row of reportStoppageRows) {
       if (row.stop_number === null || row.stop_number === undefined) continue;
       const date = row.business_date;
       const asset = row.asset_name || "Unassigned";
