@@ -402,31 +402,13 @@ function App() {
         if (!isAdmin) throw new Error("Active administrator access is required for this report.");
         const from=dispatchFromDate,to=dispatchToDate;
         if (!from || !to || from>to) throw new Error("Select a valid From and To date range.");
-        const fetchRange=async(p_date_from,p_date_to)=>{
-          const {data,error}=await supabase.rpc("get_admin_dispatch_ledger",{p_date_from,p_date_to,p_limit:1000});
-          if(error) throw error;
-          return data||{total_count:0,rows:[]};
-        };
-        // Fetch one business date at a time. The full admin ledger RPC performs
-        // several enrichments and a total COUNT; asking it for a long range first
-        // can hit the statement timeout before the per-day fallback can run.
-        const days=[];
-        const cursor=new Date(from+"T00:00:00Z"),end=new Date(to+"T00:00:00Z");
-        while(cursor<=end){days.push(cursor.toISOString().slice(0,10));cursor.setUTCDate(cursor.getUTCDate()+1);}
-        const rows=[];
-        let totalCount=0;
-        for(let offset=0;offset<days.length;offset+=5){
-          const batch=await Promise.all(days.slice(offset,offset+5).map(day=>fetchRange(day,day)));
-          for(let i=0;i<batch.length;i++){
-            const result=batch[i],day=days[offset+i],dayRows=Array.isArray(result.rows)?result.rows:[];
-            const dayCount=Number(result.total_count||0);
-            if(dayCount>dayRows.length) throw new Error("Dispatch rows for "+day+" exceed the report retrieval limit. Please narrow the date range or contact the administrator.");
-            totalCount+=dayCount;
-            rows.push(...dayRows);
-          }
-        }
-        if(rows.length!==totalCount) throw new Error("The report returned "+rows.length+" of "+totalCount+" dispatch rows. No partial report has been displayed; please refresh.");
-        setDispatchData({from_date:from,to_date:to,total_count:totalCount,rows});
+        const {data,error}=await supabase.rpc("get_distribution_channel_dispatch_report",{
+          p_date_from:from,
+          p_date_to:to
+        });
+        if(error) throw error;
+        if(!data || !Array.isArray(data.rows)) throw new Error("The Distribution Channel report returned an invalid response. Please refresh.");
+        setDispatchData(data);
         return;
       }
       let args={p_date:reportDate};
