@@ -100,6 +100,10 @@ export default function PackingPlantConnected({supabase,session,profile,shiftInc
         const reason=String(choice.reason||"").trim()||"No trucks for loading";
         const additional=String(choice.additionalReason||"").trim();
         const reasonSnapshot=choice.reason_id&&additional?reason+" | Additional: "+additional:reason;
+        if(reason.toLowerCase()==="no trucks for loading"&&(category!=="Planned"||classification!=="Planned")){
+          setMessage("No trucks for loading can only be recorded as Planned. Select a specific reason for every other stoppage.");
+          return;
+        }
         stopRows.push({packer_code:p.id,start_minute:gap.start,end_minute:gap.end,category,stoppage_classification:classification,reason_id:choice.reason_id||null,reason_snapshot:reasonSnapshot});
       }
       const {error:stoppageError}=await supabase.rpc("replace_packing_plant_shift_stoppages",{p_shift_id:id,p_stoppages:stopRows});
