@@ -410,13 +410,21 @@ function App() {
         if(error) throw error;
         if(!data || !Array.isArray(data.rows)) throw new Error("The Distribution Channel report returned an invalid response. Please refresh.");
         const customerCodes=[...new Set(data.rows.map(row=>String(row.customercode||"").trim()).filter(Boolean))];
-        const customerAddresses={};
+        const customerNames=[...new Set(data.rows.map(row=>String(row.customername||"").trim()).filter(Boolean))];
+        const customerAddresses={},customerByName={};
         for(let i=0;i<customerCodes.length;i+=500){
-          const {data:masterRows,error:masterError}=await supabase.from("erp_customer_master").select("customer_code,address").in("customer_code",customerCodes.slice(i,i+500));
+          const {data:masterRows,error:masterError}=await supabase.from("erp_customer_master").select("customer_code,customer_name,address").in("customer_code",customerCodes.slice(i,i+500));
           if(masterError) throw masterError;
           (masterRows||[]).forEach(row=>{customerAddresses[String(row.customer_code||"").toUpperCase()]=row.address||"";});
         }
-        setDispatchData({...data,customer_addresses:customerAddresses});
+        for(let i=0;i<customerNames.length;i+=500){
+          const {data:masterRows,error:masterError}=await supabase.from("erp_customer_master").select("customer_code,customer_name,address").in("customer_name",customerNames.slice(i,i+500));
+          if(masterError) throw masterError;
+          const counts={};
+          (masterRows||[]).forEach(row=>{const key=String(row.customer_name||"").trim().toUpperCase();counts[key]=(counts[key]||0)+1;});
+          (masterRows||[]).forEach(row=>{const key=String(row.customer_name||"").trim().toUpperCase();if(counts[key]===1)customerByName[key]={customer_code:row.customer_code||"",address:row.address||""};});
+        }
+        setDispatchData({...data,customer_addresses:customerAddresses,customer_by_name:customerByName});
         return;
       }
       let args={p_date:reportDate};
