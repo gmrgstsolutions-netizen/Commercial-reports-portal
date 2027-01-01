@@ -2125,3 +2125,5 @@ html,body,.app-shell,.main{
 
 /* Packer-wise ledger has a single header row; keep its labels white on blue. */
 .ledger-workspace .packer-dispatch-ledger-sections .unified-ledger-table thead tr:first-child th{background:#315b7d!important;color:#fff!important;}
+/* Totals row for all packer-wise dispatch sections. */
+.ledger-workspace .packer-dispatch-ledger-sections .packer-dispatch-total-row td{font-weight:800!important;color:#173653!important;background:#eaf1f6!important;border-top:2px solid #315b7d!important;}
