@@ -168,6 +168,8 @@ function Invoice({data}) {
  return <Panel title="INVOICE-WISE DISPATCH DETAILS" sub={(data?.rows||[]).length+" rows"}><Table headers={headers} firstLeft={11} rows={rows.map(r=>keys.map((k,i)=>i<11?text(k==="customer_name"?(r.customer_name||r.warehouse):r[k]):fmt(r[k])))} totals={["","","","","","","","","","","Grand Total",...totals.map(fmt)]} small/></Panel>;
 }
 function DistributionChannelDispatch({data}) {
+  const [activeTab,setActiveTab]=React.useState("details");
+  const [selectedChannel,setSelectedChannel]=React.useState("");
   const source=data?.rows||[];
   const knownProductCodes=["CLN","OPC53B","OPC53H","PPCB","PPCH","PPCL","PPCSUPERL"];
   const productCodes=[...new Set([...knownProductCodes,...source.map(r=>String(r.itemcode||"UNMAPPED PRODUCT CODE").trim().toUpperCase()||"UNMAPPED PRODUCT CODE")])].sort((a,b)=>a.localeCompare(b));
@@ -185,17 +187,57 @@ function DistributionChannelDispatch({data}) {
     item.grandTotal+=qty;
   }
   const records=[...grouped.values()];
-  const totals=productCodes.map(code=>records.reduce((sum,row)=>sum+n(row.quantities[code]),0));
-  const grandTotal=records.reduce((sum,row)=>sum+n(row.grandTotal),0);
-  const headers=["Date","Sales Channel","Bill to State Name","Customer Code","Customer Name",...productCodes,"Grand Total"];
-  const rows=records.map(row=>[date(row.date),text(row.channel),text(row.state),text(row.customerCode),text(row.customerName),...productCodes.map(code=>fmt(row.quantities[code])),fmt(row.grandTotal)]);
-  const totalRow=["TOTAL","","","","",...totals.map(fmt),fmt(grandTotal)];
-  const numericColumns=productCodes.map((_,i)=>5+i).concat([5+productCodes.length]);
+  const channels=[...new Set(records.map(r=>r.channel))].sort((a,b)=>{
+    const order=["DLR","DTR","STO","INS","MSP"];
+    const ai=order.indexOf(a.toUpperCase()),bi=order.indexOf(b.toUpperCase());
+    return ai>=0&&bi>=0?ai-bi:ai>=0?-1:bi>=0?1:a.localeCompare(b);
+  });
+  const currentChannel=selectedChannel&&channels.includes(selectedChannel)?selectedChannel:(channels[0]||"");
+  const totalFor=items=>items.reduce((sum,row)=>sum+n(row.grandTotal),0);
   const period=data?.from_date&&data?.to_date?"Period: "+date(data.from_date)+" to "+date(data.to_date):"";
+  const tabButton=(key,label)=><button type="button" className={activeTab===key?"primary":"secondary"} aria-pressed={activeTab===key} onClick={()=>setActiveTab(key)}>{label}</button>;
+  const detailTable=(items,withChannel=true)=>{
+    const headers=["Date",...(withChannel?["Sales Channel"]:[]),"Bill to State Name","Customer Code","Customer Name",...productCodes,"Grand Total"];
+    const rows=items.map(row=>[date(row.date),...(withChannel?[text(row.channel)]:[]),text(row.state),text(row.customerCode),text(row.customerName),...productCodes.map(code=>fmt(row.quantities[code])),fmt(row.grandTotal)]);
+    const totals=productCodes.map(code=>items.reduce((sum,row)=>sum+n(row.quantities[code]),0));
+    const totalRow=["TOTAL",...(withChannel?[""]:[]),"","","",...totals.map(fmt),fmt(totalFor(items))];
+    const firstNumeric=withChannel?6:5;
+    const numericColumns=productCodes.map((_,i)=>firstNumeric+i).concat([firstNumeric+productCodes.length]);
+    return <Table headers={headers} rows={rows} totals={totalRow} numericColumns={numericColumns} small/>;
+  };
+  const topRows=channels.map(channel=>{
+    const byCustomer=new Map();
+    for(const row of records.filter(r=>r.channel===channel)){
+      const key=JSON.stringify([row.customerCode,row.customerName]);
+      if(!byCustomer.has(key))byCustomer.set(key,{customerCode:row.customerCode,customerName:row.customerName,qty:0});
+      byCustomer.get(key).qty+=row.grandTotal;
+    }
+    return {channel,customers:[...byCustomer.values()].sort((a,b)=>b.qty-a.qty||a.customerName.localeCompare(b.customerName)).slice(0,10)};
+  });
   return <Panel title="DISTRIBUTION CHANNEL WISE DISPATCH DETAILS" sub={(data?.total_count??source.length).toLocaleString("en-IN")+" dispatch lines"}>
     <Title sub={period}>DISTRIBUTION CHANNEL WISE DISPATCH DETAILS</Title>
     <div className="cr-apk-date">{period} · Cancelled invoices excluded · Qty in MT</div>
-    {source.length?<Table headers={headers} rows={rows} totals={totalRow} numericColumns={numericColumns} small/>:<p className="muted">No dispatch records found for the selected date range.</p>}
+    <div className="button-row" role="tablist" aria-label="Distribution channel report views">
+      {tabButton("details","Detailed Report")}
+      {tabButton("top10","Top 10")}
+      {tabButton("selection","Distribution Channel Selection")}
+    </div>
+    {!source.length?<p className="muted">No dispatch records found for the selected date range.</p>:<>
+      {activeTab==="details"&&detailTable(records,true)}
+      {activeTab==="top10"&&<div className="cr-channel-top10">
+        {topRows.map(section=><div className="cr-section" key={section.channel}>
+          <h4>{section.channel} · TOP 10 CUSTOMERS</h4>
+          {section.customers.length?<Table headers={["Rank","Customer Code","Customer Name","Dispatch Qty (MT)"]} numericColumns={[0,3]} rows={section.customers.map((r,i)=>[i+1,text(r.customerCode),text(r.customerName),fmt(r.qty)])} totals={["","",<b>Channel Total</b>,fmt(totalFor(records.filter(r=>r.channel===section.channel)))]}/>:<p className="muted">No customers found for this channel.</p>}
+        </div>)}
+      </div>}
+      {activeTab==="selection"&&<div className="cr-channel-selection">
+        <div className="mapping-grid"><label>Select Distribution Channel<select value={currentChannel} onChange={e=>setSelectedChannel(e.target.value)}><option value="">Select channel</option>{channels.map(channel=><option key={channel} value={channel}>{channel}</option>)}</select></label></div>
+        {currentChannel?<>
+          <div className="cr-apk-date"><b>{currentChannel}</b> · {records.filter(r=>r.channel===currentChannel).length.toLocaleString("en-IN")} customer/date rows · Total {fmt(totalFor(records.filter(r=>r.channel===currentChannel)))} MT</div>
+          {detailTable(records.filter(r=>r.channel===currentChannel),false)}
+        </>:<p className="muted">No distribution channels are available for the selected period.</p>}
+      </div>}
+    </>}
   </Panel>;
 }
 function Trade({data}) {
