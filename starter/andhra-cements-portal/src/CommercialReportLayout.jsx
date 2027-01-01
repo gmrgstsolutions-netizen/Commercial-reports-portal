@@ -170,7 +170,7 @@ function Invoice({data}) {
 function DistributionChannelDispatch({data}) {
   const [activeTab,setActiveTab]=React.useState("details");
   const [selectedChannel,setSelectedChannel]=React.useState("");
-  const source=(data?.rows||[]).map(row=>{const matched=data?.customer_by_name?.[String(row.customername||"").trim().toUpperCase()];return {...row,customercode:String(row.customercode||"").trim()||matched?.customer_code||""};});
+  const source=(data?.rows||[]).map(row=>({...row,customercode:String(row.customercode||"").trim()}));
   const knownProductCodes=["CLN","OPC53B","OPC53H","PPCB","PPCH","PPCL","PPCSUPERL"];
   const productCodes=[...new Set([...knownProductCodes,...source.map(r=>String(r.itemcode||"UNMAPPED PRODUCT CODE").trim().toUpperCase()||"UNMAPPED PRODUCT CODE")])].sort((a,b)=>a.localeCompare(b));
   const grouped=new Map();
@@ -211,7 +211,7 @@ function DistributionChannelDispatch({data}) {
     const month=monthKeyFromDate(row.date);
     const key=JSON.stringify([month,row.channel]);
     if(!topGroups.has(key))topGroups.set(key,{month,channel:row.channel,customers:new Map()});
-    const customerKey=JSON.stringify([row.state,row.customerCode,row.customerName]);
+    const customerKey=row.customerCode?String(row.customerCode).trim().toUpperCase():JSON.stringify(["MISSING_CODE",row.state,row.customerName]);
     const customers=topGroups.get(key).customers;
     if(!customers.has(customerKey))customers.set(customerKey,{state:row.state,customerCode:row.customerCode,customerName:row.customerName,quantities:Object.fromEntries(productCodes.map(code=>[code,0])),grandTotal:0});
     const customer=customers.get(customerKey);
