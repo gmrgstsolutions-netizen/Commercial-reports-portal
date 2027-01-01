@@ -469,7 +469,7 @@ export default function Ledgers({supabase,profile}){
     period.font={name:"Aptos",size:9,color:{argb:"FF475569"}};
     ws.getRow(3).height=19;
     try{
-      const base64=String(logoBase64||"").trim().replace(/^data:image\\/png;base64,/,"");
+      const base64=String(logoBase64||"").trim().replace(/^data:image\/png;base64,/,"");
       if(base64){const image=workbook.addImage({base64,extension:"png"});ws.addImage(image,{tl:{col:0.08,row:0.08},br:{col:0.95,row:0.95},editAs:"oneCell"});title.alignment={horizontal:"center",vertical:"middle",indent:2};}
     }catch{}
     const border={top:{style:"thin",color:{argb:"FFAAB7C4"}},bottom:{style:"thin",color:{argb:"FFAAB7C4"}},left:{style:"thin",color:{argb:"FFAAB7C4"}},right:{style:"thin",color:{argb:"FFAAB7C4"}}};
