@@ -1707,7 +1707,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     </div>}
     {reportKey === "raw_material_receipts" && <div className="alert warning">Raw Material Receipts includes only External-type inward movements; Cement/CLN weighments and outgoing scrap are excluded.</div>}
     </>}
-{activeTab==="historical_grade_upload" && isAdmin && <div className="panel history-upload-panel daily-reason-panel">
+{activeTab==="historical_grade_upload" && isAdmin && <div className="panel history-upload-panel">
       <div className="panel-title"><h3>Historical Grade-wise Production & Running Hours Upload</h3><span className="pill">Administrator upload</span></div>
       <p className="footnote">Upload historical actuals dated from 2023 onward through 03/12/2026. The sheet has two header rows: Date, then Packer 1, Packer 2, Packer 3, Bulk Loading and TOTAL; each block has OPC Qty, R/H, PPC Qty and R/H. Enter actual production and running hours only. Blank grade cells are treated as zero. For each section, the portal calculates daily stoppage as 24:00 minus combined OPC + PPC running hours. The TOTAL block is checked but not stored. New entries from 04/12/2026 use the separate TPH adjustment rules.</p>
       <div className="button-row"><button className="secondary" type="button" onClick={downloadHistoricalTemplate}>Download Excel Template</button><label>Select historical file<input type="file" accept=".xlsx,.xls,.csv" onChange={e=>void previewHistoricalFile(e.target.files?.[0]||null)}/></label></div>
@@ -1717,9 +1717,9 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     </div>}
 
     {activeTab==="daily_reason" && <>
-    <div className="panel history-upload-panel">
+    <div className="panel history-upload-panel daily-reason-panel">
       <div className="panel-title"><h3>Daily Stoppage Reason Entry</h3><span className="pill">Day-wise entry</span></div>
-      <p className="footnote daily-reason-guidance">Enter actual stoppage intervals or duration-only reasons. Any remaining daily stoppage balance is shown as Planned – No trucks for loading. Timed entries cannot overlap another actual stoppage for the same section. Operational Observations (for example, non-working spout numbers) are recorded without time or duration and appear separately in Packing Plant Performance; they do not affect stoppage or production calculations.</p>
+      <p className="footnote daily-reason-guidance">Daily stoppage is 24:00 less recorded running hours; historical grade-wise OPC and PPC hours are combined by section. If no running-hour record exists, daily totals remain blank. After saved reason hours are deducted, any remaining balance appears as Planned – No trucks for loading. Timed entries cannot overlap actual daily or shift stoppages. Duration-only entries reduce the remaining balance and cannot exceed it. Operational Observations (for example, non-working spout numbers) have no time or duration and appear separately in Packing Plant Performance; they are excluded from Daily Stoppage and all hour/production calculations.</p>
       <form onSubmit={saveDailyStoppageReason} className="daily-reason-form">
          <label>Entry Type<select value={reasonEntryType} onChange={e=>{setReasonEntryType(e.target.value);setEditingReasonId(null);setEditingReasonSource("daily");setReasonHours("");setReasonStartTime("");setReasonEndTime("");setReasonMessage("");}}><option value="stoppage">Time-based Stoppage</option><option value="observation">Operational Observation</option></select></label>
         <div className="mapping-grid">
