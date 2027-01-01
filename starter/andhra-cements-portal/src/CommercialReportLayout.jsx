@@ -201,7 +201,7 @@ function DistributionChannelDispatch({data}) {
     const rows=items.map(row=>[date(row.date),...(withChannel?[text(row.channel)]:[]),text(row.state),text(row.customerCode),text(row.customerName),...productCodes.map(code=>fmt(row.quantities[code])),fmt(row.grandTotal)]);
     const totals=productCodes.map(code=>items.reduce((sum,row)=>sum+n(row.quantities[code]),0));
     const totalRow=["TOTAL",...(withChannel?[""]:[]),"","","",...totals.map(fmt),fmt(totalFor(items))];
-    const firstNumeric=withChannel?6:5;
+    const firstNumeric=withChannel?5:4;
     const numericColumns=productCodes.map((_,i)=>firstNumeric+i).concat([firstNumeric+productCodes.length]);
     return <Table headers={headers} rows={rows} totals={totalRow} numericColumns={numericColumns} small/>;
   };
