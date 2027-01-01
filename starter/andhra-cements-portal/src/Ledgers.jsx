@@ -103,6 +103,7 @@ export default function Ledgers({supabase,profile}){
     {key:"weighbridge",label:"Weighbridge",source:"Completed / pending / outside-gate weighment transactions"},
     {key:"scrap",label:"Scrap",source:"Scrap sales invoice transactions"},
     {key:"packing_plant",label:"Packing Plant",source:"Shifts, running intervals, stoppages and production"},
+    {key:"packer_dispatch",label:"Packer wise dispatch details",source:"Daily OPC / PPC dispatch, running hours, stoppage hours and TPH by packer"},
     {key:"packing_bags",label:"Packing Bags Summary",source:"Daily bag stock movement summary"}
   ];
 
@@ -156,6 +157,10 @@ export default function Ledgers({supabase,profile}){
       }else if(kind==="packing_plant"){
         const out=await collectPagedRpc(supabase,"get_admin_packing_plant_ledger",from,to);
         result=out.rows;
+      }else if(kind==="packer_dispatch"){
+        const {data,error}=await supabase.rpc("get_packing_plant_performance_report",{p_date_from:from,p_date_to:to});
+        if(error)throw error;
+        result=asRows(data);
       }
       setRows(result);setWarnings(notes);setLoaded(true);
     }catch(e){
@@ -304,6 +309,38 @@ export default function Ledgers({supabase,profile}){
   const bagPeriodTotals=items=>({opening_balance:Number(items[0]?.opening_balance)||0,receipts_qty:items.reduce((n,r)=>n+(Number(r?.receipts_qty)||0),0),consumption_qty:items.reduce((n,r)=>n+(Number(r?.consumption_qty)||0),0),damages_qty:items.reduce((n,r)=>n+(Number(r?.damages_qty)||0),0),closing_balance:Number(items[items.length-1]?.closing_balance)||0});
   const bagValue=(key,value)=>key==="usage_date"?summaryDate(value):key==="consumption_source"?fmt(value):summaryQty(value);
 
+  const packerDispatchSections=useMemo(()=>{
+    if(kind!=="packer_dispatch")return [];
+    const byDate=new Map();
+    filtered.forEach(row=>{
+      const date=String(row?.business_date||"").slice(0,10);
+      if(!date)return;
+      if(!byDate.has(date))byDate.set(date,{date,grades:{}});
+      byDate.get(date).grades[String(row?.grade||"").toUpperCase()]=row;
+    });
+    const dates=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date));
+    const assets=[
+      {key:"p1",title:"Packer 1",qty:"p1_qty",run:"p1_running_hours",stop:"p1_stoppage_hours"},
+      {key:"p2",title:"Packer 2",qty:"p2_qty",run:"p2_running_hours",stop:"p2_stoppage_hours"},
+      {key:"p3",title:"Packer 3",qty:"p3_qty",run:"p3_running_hours",stop:"p3_stoppage_hours"}
+    ];
+    const packers=assets.map(asset=>({key:asset.key,title:asset.title,bulk:false,rows:dates.map(day=>{
+      const opc=day.grades.OPC53||{},ppc=day.grades.PPC||{},total=day.grades.TOTAL||{};
+      const oq=Number(opc[asset.qty])||0,pq=Number(ppc[asset.qty])||0;
+      const or=Number(opc[asset.run])||0,pr=Number(ppc[asset.run])||0;
+      const combinedRun=or+pr,combinedStop=Number(total[asset.stop])||0;
+      return {date:day.date,opcQty:oq,opcRun:or,opcStop:combinedRun>0?combinedStop*or/combinedRun:0,
+        opcTph:or>0?oq/or:0,ppcQty:pq,ppcRun:pr,ppcStop:combinedRun>0?combinedStop*pr/combinedRun:0,
+        ppcTph:pr>0?pq/pr:0,totalTph:combinedRun>0?(oq+pq)/combinedRun:0};
+    })}));
+    const bulk={key:"bulk",title:"Bulk Loading",bulk:true,rows:dates.map(day=>{
+      const total=day.grades.TOTAL||{};
+      const qty=Number(total.bulk_qty)||0,run=Number(total.bulk_running_hours)||0;
+      return {date:day.date,qty,run,stop:Number(total.bulk_stoppage_hours)||0,tph:run>0?qty/run:0};
+    })};
+    return [...packers,bulk];
+  },[kind,filtered]);
+
   const packingPlantSections=useMemo(()=>{
     if(kind!=="packing_plant")return [];
     const buckets=[
@@ -413,6 +450,19 @@ export default function Ledgers({supabase,profile}){
       styleRow(0,main);styleRow(1,sub);styleRow(2,sub);styleRow(3,period);bagRows.forEach(r=>styleRow(r,{font:{name:"Aptos",sz:10,bold:true,color:{rgb:"173653"}},fill:{fgColor:{rgb:"DCEAF4"}},alignment:{horizontal:"left",vertical:"center"}}));headerRows.forEach(r=>styleRow(r,{font:{name:"Aptos",sz:10,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"315B7D"}},alignment:{horizontal:"center",vertical:"center"}}));
       dataRows.forEach(r=>{for(let col=0;col<7;col++){const cell=ws[XLSX.utils.encode_cell({r,c:col})];if(!cell)continue;cell.s={font:{name:"Aptos",sz:10,color:{rgb:"1F2937"}},alignment:{horizontal:col===0||col===6?"center":"right",vertical:"center"},border:{bottom:{style:"hair",color:{rgb:"D9E2EA"}}}};if(col>0&&col<6){cell.t="n";cell.z="#,##0.00;[Red]-#,##0.00;–";}}});
       totalRows.forEach(r=>{styleRow(r,{font:{name:"Aptos",sz:10,bold:true,color:{rgb:"173653"}},fill:{fgColor:{rgb:"EAF1F6"}},border:{top:{style:"thin",color:{rgb:"315B7D"}}},alignment:{horizontal:"right",vertical:"center"}});for(let col=1;col<=5;col++){const cell=ws[XLSX.utils.encode_cell({r,c:col})];if(cell){cell.t="n";cell.z="#,##0.00;[Red]-#,##0.00;–";}}});ws["!rows"]=[{hpt:26},{hpt:20},{hpt:22},{hpt:18}];XLSX.utils.book_append_sheet(wb,ws,"Packing Bags Summary");
+    }else if(kind==="packer_dispatch"){
+      const sections=packerDispatchSections;
+      const aoa=[["ANDHRA CEMENTS LIMITED"],["DACHEPALLI · COMMERCIAL OPERATIONS"],["PACKER WISE DISPATCH DETAILS"],["Period: "+summaryDate(from)+" to "+summaryDate(to)]];
+      const merges=[0,1,2,3].map(r=>({s:{r,c:0},e:{r,c:9}}));
+      const headerRows=[],dataRows=[],sectionRows=[];
+      sections.forEach(section=>{if(!section.rows.length)return;aoa.push([]);sectionRows.push(aoa.length);aoa.push([section.title.toUpperCase()]);merges.push({s:{r:aoa.length-1,c:0},e:{r:aoa.length-1,c:section.bulk?4:9}});headerRows.push(aoa.length);aoa.push(section.bulk?["Date","Bulk Qty","Running Hours","Stoppage Hours","TPH"]:["Date","OPC Qty","Running Hours","Stoppage Hours","TPH","PPC Qty","Running Hours","Stoppage Hours","TPH","Total TPH"]);section.rows.forEach(row=>{dataRows.push({r:aoa.length,cols:section.bulk?5:10});aoa.push(section.bulk?[summaryDate(row.date),row.qty,row.run,row.stop,row.tph]:[summaryDate(row.date),row.opcQty,row.opcRun,row.opcStop,row.opcTph,row.ppcQty,row.ppcRun,row.ppcStop,row.ppcTph,row.totalTph]);});});
+      const ws=XLSX.utils.aoa_to_sheet(aoa);ws["!merges"]=merges;ws["!cols"]=[{wch:15},{wch:15},{wch:16},{wch:17},{wch:13},{wch:15},{wch:16},{wch:17},{wch:13},{wch:14}];ws["!freeze"]={xSplit:1,ySplit:5};
+      const border={top:{style:"thin",color:{rgb:"AAB7C4"}},bottom:{style:"thin",color:{rgb:"AAB7C4"}},left:{style:"thin",color:{rgb:"AAB7C4"}},right:{style:"thin",color:{rgb:"AAB7C4"}}};
+      [0,1,2,3].forEach(r=>{const cell=ws[XLSX.utils.encode_cell({r,c:0})];if(cell)cell.s={font:{name:"Aptos",sz:r===0?15:10,bold:true,color:{rgb:"173653"}},alignment:{horizontal:"center",vertical:"center"}};});
+      sectionRows.forEach(r=>{for(let c=0;c<10;c++){const cell=ws[XLSX.utils.encode_cell({r,c})];if(cell)cell.s={font:{name:"Aptos",sz:10,bold:true,color:{rgb:"173653"}},fill:{fgColor:{rgb:"FFF2B3"}},alignment:{horizontal:"left",vertical:"center"},border};}});
+      headerRows.forEach(r=>{for(let c=0;c<10;c++){const cell=ws[XLSX.utils.encode_cell({r,c})];if(cell)cell.s={font:{name:"Aptos",sz:9,bold:true,color:{rgb:"FFFFFF"}},fill:{fgColor:{rgb:"315B7D"}},alignment:{horizontal:"center",vertical:"center",wrapText:true},border};}});
+      dataRows.forEach(({r,cols})=>{for(let c=0;c<cols;c++){const cell=ws[XLSX.utils.encode_cell({r,c})];if(!cell)continue;cell.s={font:{name:"Aptos",sz:9,color:{rgb:"1F2937"}},fill:{fgColor:{rgb:r%2===0?"FFFFFF":"F6F9FB"}},alignment:{horizontal:c===0?"center":"right",vertical:"center"},border};if(c>0){cell.t="n";cell.z="#,##0.00;[Red]-#,##0.00;–";}}});
+      ws["!rows"]=[{hpt:26},{hpt:19},{hpt:23},{hpt:18}];XLSX.utils.book_append_sheet(wb,ws,"Packer Dispatch");
     }else if(kind==="packing_plant"){
       const groups=[
         {key:"stoppage",name:"Stoppage Reasons"},
@@ -564,6 +614,16 @@ export default function Ledgers({supabase,profile}){
           <div className="table-scroll ledger-table unified-ledger-table"><table><thead><tr className="generic-ledger-group-row">{buildLedgerGroups(bagSummaryColumns.map(([key])=>key)).map((group,index)=><th className={"wb-group-"+group.tone} colSpan={group.span} key={group.label+index}>{group.label}</th>)}</tr><tr>{bagSummaryColumns.map(([key,label])=><th key={key}>{label}</th>)}</tr></thead><tbody>{items.map((row,index)=><tr key={code+"-"+row.usage_date+"-"+index}>{bagSummaryColumns.map(([key])=><td className={key==="usage_date"||key==="consumption_source"?"sales-summary-date":"sales-summary-number"} key={key}>{bagValue(key,row?.[key])}</td>)}</tr>)}<tr className="ledger-total-row"><td>PERIOD TOTAL</td><td>{summaryQty(totals.opening_balance)}</td><td>{summaryQty(totals.receipts_qty)}</td><td>{summaryQty(totals.consumption_qty)}</td><td>{summaryQty(totals.damages_qty)}</td><td>{summaryQty(totals.closing_balance)}</td><td>—</td></tr></tbody></table></div>
         </section>;})}
       </div>}
+      {!loading&&loaded&&kind==="packer_dispatch"&&<div className="ledger-unified-letterhead"><img alt="Andhra Cements" src={"data:image/png;base64,"+logoBase64.trim()}/><div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI · COMMERCIAL OPERATIONS</span><b>PACKER WISE DISPATCH DETAILS</b><small>Period: {summaryDate(from)} to {summaryDate(to)}</small></div></div>}
+      {!loading&&loaded&&kind==="packer_dispatch"&&<div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> report rows loaded <span>·</span> quantities in MT and hours in decimal</div>}
+      {!loading&&loaded&&kind==="packer_dispatch"&&<div className="packing-plant-ledger-sections packer-dispatch-ledger-sections">
+        {packerDispatchSections.map(section=><section className="packing-plant-ledger-section" key={section.key}>
+          <div className="packing-plant-ledger-heading"><h3>{section.title}</h3><span>{section.rows.length} daily records</span></div>
+          <div className="table-scroll ledger-table unified-ledger-table"><table><thead><tr>{(section.bulk?["Date","Bulk Qty","Running Hours","Stoppage Hours","TPH"]:["Date","OPC Qty","Running Hours","Stoppage Hours","TPH","PPC Qty","Running Hours","Stoppage Hours","TPH","Total TPH"]).map((label,index)=><th key={label+"-"+index}>{label}</th>)}</tr></thead><tbody>
+            {section.rows.map((row,index)=><tr key={section.key+"-"+row.date+"-"+index}>{section.bulk?<><td>{summaryDate(row.date)}</td><td>{summaryQty(row.qty)}</td><td>{summaryQty(row.run)}</td><td>{summaryQty(row.stop)}</td><td>{summaryQty(row.tph)}</td></>:<><td>{summaryDate(row.date)}</td><td>{summaryQty(row.opcQty)}</td><td>{summaryQty(row.opcRun)}</td><td>{summaryQty(row.opcStop)}</td><td>{summaryQty(row.opcTph)}</td><td>{summaryQty(row.ppcQty)}</td><td>{summaryQty(row.ppcRun)}</td><td>{summaryQty(row.ppcStop)}</td><td>{summaryQty(row.ppcTph)}</td><td>{summaryQty(row.totalTph)}</td></>}</tr>)}
+          </tbody></table></div>
+        </section>)}
+      </div>}
       {!loading&&loaded&&kind==="packing_plant"&&<div className="ledger-unified-letterhead"><img alt="Andhra Cements" src={"data:image/png;base64,"+logoBase64.trim()}/><div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI · COMMERCIAL OPERATIONS</span><b>PACKING PLANT LEDGER</b><small>Period: {summaryDate(from)} to {summaryDate(to)}</small></div></div>}
       {!loading&&loaded&&kind==="packing_plant"&&<div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> transactions displayed <span>·</span> {rows.length.toLocaleString("en-IN")} loaded from source <span>·</span> timestamps shown in IST</div>}
       {!loading&&loaded&&kind==="packing_plant"&&<div className="packing-plant-ledger-sections">
@@ -574,11 +634,11 @@ export default function Ledgers({supabase,profile}){
           </tbody></table></div>
         </section>)}
       </div>}
-      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&kind!=="packing_plant"&&<div className="ledger-unified-letterhead"><img alt="Andhra Cements" src={"data:image/png;base64,"+logoBase64.trim()}/><div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI · COMMERCIAL OPERATIONS</span><b>{active?.label?.toUpperCase()||"LEDGER STATEMENT"}</b><small>Period: {summaryDate(from)} to {summaryDate(to)}</small></div></div>}
-      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&kind!=="packing_plant"&&<div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> transactions displayed <span>·</span> {rows.length.toLocaleString("en-IN")} loaded from source</div>}
-      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&kind!=="packing_plant"&&visible.length>0&&<div className={"table-scroll ledger-table"+(kind==="weighbridge"?" weighbridge-ledger-table":" unified-ledger-table")}><table><thead>{kind==="weighbridge"?<tr className="weighbridge-group-row">{weighbridgeGroups.map(group=><th className={"wb-group-"+group.tone} colSpan={group.span} key={group.tone}>{group.label}</th>)}</tr>:<tr className="generic-ledger-group-row">{genericLedgerGroups.map((group,index)=><th className={"wb-group-"+group.tone} colSpan={group.span} key={group.label+index}>{group.label}</th>)}</tr>}<tr>{allColumns.map(c=><th key={c} onClick={()=>{setSort(c);setDirection(v=>sort===c&&v==="asc"?"desc":"asc");}}>{kind==="dispatch"?dispatchColumnLabel(c):kind==="weighbridge"?weighbridgeColumnLabel(c):titleCase(c)}{sort===c?(direction==="asc"?" ↑":" ↓"):""}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={stableKey(r)+"-"+i}>{allColumns.map(c=><td key={c}>{kind==="dispatch"?dispatchValue(c,r?.[c]):fmt(r?.[c])}</td>)}</tr>)}{kind==="dispatch"&&<tr className="ledger-total-row">{allColumns.map(c=><td key={c}>{normalizeColumn(c)==="transportername"?"Grand Total":dispatchNumericKeys.includes(normalizeColumn(c))?dispatchValue(c,dispatchTotals[normalizeColumn(c)]):""}</td>)}</tr>}</tbody></table></div>}
+      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&kind!=="packing_plant"&&kind!=="packer_dispatch"&&<div className="ledger-unified-letterhead"><img alt="Andhra Cements" src={"data:image/png;base64,"+logoBase64.trim()}/><div><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI · COMMERCIAL OPERATIONS</span><b>{active?.label?.toUpperCase()||"LEDGER STATEMENT"}</b><small>Period: {summaryDate(from)} to {summaryDate(to)}</small></div></div>}
+      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&kind!=="packing_plant"&&kind!=="packer_dispatch"&&<div className="ledger-meta"><b>{filtered.length.toLocaleString("en-IN")}</b> transactions displayed <span>·</span> {rows.length.toLocaleString("en-IN")} loaded from source</div>}
+      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&kind!=="packing_plant"&&kind!=="packer_dispatch"&&visible.length>0&&<div className={"table-scroll ledger-table"+(kind==="weighbridge"?" weighbridge-ledger-table":" unified-ledger-table")}><table><thead>{kind==="weighbridge"?<tr className="weighbridge-group-row">{weighbridgeGroups.map(group=><th className={"wb-group-"+group.tone} colSpan={group.span} key={group.tone}>{group.label}</th>)}</tr>:<tr className="generic-ledger-group-row">{genericLedgerGroups.map((group,index)=><th className={"wb-group-"+group.tone} colSpan={group.span} key={group.label+index}>{group.label}</th>)}</tr>}<tr>{allColumns.map(c=><th key={c} onClick={()=>{setSort(c);setDirection(v=>sort===c&&v==="asc"?"desc":"asc");}}>{kind==="dispatch"?dispatchColumnLabel(c):kind==="weighbridge"?weighbridgeColumnLabel(c):titleCase(c)}{sort===c?(direction==="asc"?" ↑":" ↓"):""}</th>)}</tr></thead><tbody>{visible.map((r,i)=><tr key={stableKey(r)+"-"+i}>{allColumns.map(c=><td key={c}>{kind==="dispatch"?dispatchValue(c,r?.[c]):fmt(r?.[c])}</td>)}</tr>)}{kind==="dispatch"&&<tr className="ledger-total-row">{allColumns.map(c=><td key={c}>{normalizeColumn(c)==="transportername"?"Grand Total":dispatchNumericKeys.includes(normalizeColumn(c))?dispatchValue(c,dispatchTotals[normalizeColumn(c)]):""}</td>)}</tr>}</tbody></table></div>}
       {!loading&&loaded&&!filtered.length&&<p className="muted">No records found for the selected ledger and date range.</p>}
-      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&kind!=="packing_plant"&&visible.length>0&&<div className="ledger-pagination"><button className="secondary" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page} of {pageCount}</span><button className="secondary" disabled={page>=pageCount} onClick={()=>setPage(p=>p+1)}>Next</button></div>}
+      {!loading&&loaded&&kind!=="sales_summary"&&kind!=="packing_bags"&&kind!=="packing_plant"&&kind!=="packer_dispatch"&&visible.length>0&&<div className="ledger-pagination"><button className="secondary" disabled={page<=1} onClick={()=>setPage(p=>p-1)}>Previous</button><span>Page {page} of {pageCount}</span><button className="secondary" disabled={page>=pageCount} onClick={()=>setPage(p=>p+1)}>Next</button></div>}
     </div>
   </section>;
 }
