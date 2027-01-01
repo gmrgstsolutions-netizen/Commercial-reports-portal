@@ -1881,3 +1881,35 @@ footer{margin-top:28px;color:#8796a4}
 .daily-reason-form .button-row{margin-top:2px}
 @media(max-width:760px){.reason-stoppage-grid{grid-template-columns:repeat(2,minmax(140px,1fr))}}
 @media(max-width:560px){.reason-common-grid,.reason-stoppage-grid{grid-template-columns:1fr}}
+
+
+/* Sagar Cements brand theme — yellow, green and charcoal */
+:root{
+  --sagar-yellow:#F5E83D;
+  --sagar-green:#00914F;
+  --sagar-charcoal:#454543;
+  --sagar-page:#FFFBE0;
+}
+html,body{background:var(--sagar-page);color:var(--sagar-charcoal)}
+.app-shell{background:var(--sagar-page)}
+.sidebar{
+  background:var(--sagar-yellow);
+  color:var(--sagar-charcoal);
+  border-right:1px solid #DED22B;
+}
+.side-brand b,.side-brand small,.sidebar .nav-label,.eyebrow{color:var(--sagar-charcoal)}
+.brand-mark{background:var(--sagar-green);color:#fff}
+.nav{color:var(--sagar-charcoal)}
+.nav.active,.nav:hover{background:var(--sagar-green);color:#fff}
+.report-select{background:#FFFDEB;color:var(--sagar-charcoal);border-color:#C9BD25}
+.sidebar-bottom{border-top-color:#C9BD25;color:var(--sagar-charcoal)}
+.main{background:var(--sagar-page)}
+.topbar{background:var(--sagar-yellow);border-bottom:1px solid #DED22B;padding-left:14px;padding-right:14px}
+.topbar h2{color:var(--sagar-charcoal)}
+.user-area{color:var(--sagar-charcoal)}
+.primary{background:var(--sagar-green);color:#fff}
+.primary:hover{background:#007A42}
+.secondary,.icon-btn{background:#E8F3EC;color:#17613C}
+.login-wrap{background:linear-gradient(145deg,#F5E83D 0%,#FFFBE0 72%)}
+.login-card .eyebrow{color:var(--sagar-green)}
+footer{border-top-color:#DED22B}
