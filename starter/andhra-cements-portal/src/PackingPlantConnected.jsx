@@ -58,7 +58,7 @@ export default function PackingPlantConnected({supabase,session,profile,shiftInc
         for(const x of [iv,st,sp])if(x.error)throw x.error;
         setIntervals(iv.data||[]);setOriginalIntervalIds((iv.data||[]).map(x=>x.id));
         setStaff({packing_plc_operator:st.data?.packing_plc_operator||"",truck_loading_operator:st.data?.truck_loading_operator||"",shift_incharge:st.data?.shift_incharge||shiftInchargeName});
-        const choices={};for(const row of sp.data||[]){const marker=" | Additional: ";const saved=String(row.reason_snapshot||"");const split=saved.indexOf(marker);choices[row.packer_code+"-"+row.start_minute+"-"+row.end_minute]={category:row.category,stoppage_classification:row.stoppage_classification||(row.category==="Planned"?"Planned":"Unplanned"),reason:split>=0?saved.slice(0,split):saved,additionalReason:split>=0?saved.slice(split+marker.length):"",reason_id:row.reason_id};}setGapChoices(choices);
+        const choices={};for(const row of sp.data||[]){if(row.auto_generated||String(row.reason_snapshot||"").trim().toLowerCase()==="packer cleaning")continue;const marker=" | Additional: ";const saved=String(row.reason_snapshot||"");const split=saved.indexOf(marker);choices[row.packer_code+"-"+row.start_minute+"-"+row.end_minute]={category:row.category,stoppage_classification:row.stoppage_classification||(row.category==="Planned"?"Planned":"Unplanned"),reason:split>=0?saved.slice(0,split):saved,additionalReason:split>=0?saved.slice(split+marker.length):"",reason_id:row.reason_id};}setGapChoices(choices);
       }
       const {data:rs,error:re}=await supabase.from("pp_stoppage_reasons").select("id,category,reason").eq("is_active",true).order("category").order("reason");
       if(re)throw re;setReasons(rs||[]);
