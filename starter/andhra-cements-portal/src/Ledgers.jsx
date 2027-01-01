@@ -1,5 +1,6 @@
 import React,{useEffect,useMemo,useState} from "react";
 import * as XLSX from "xlsx-js-style";
+import ExcelJS from "exceljs";
 import {Download,RefreshCw} from "lucide-react";
 import logoBase64 from "./andhra-cements-logo.txt?raw";
 
@@ -271,7 +272,20 @@ export default function Ledgers({supabase,profile}){
   };
   const filtered=useMemo(()=>{
     const q=search.trim().toLowerCase();
-    let list=rows.filter(r=>(!q||kind==="packer_dispatch"||Object.values(r||{}).some(v=>fmt(v).toLowerCase().includes(q)))&&(kind!=="sales_summary"||!productCode||String(r?.product_code||"")===productCode)&&(kind!=="packing_bags"||!bagCode||String(r?.bag_code||"")===bagCode));
+    let packerMatchingDates=null;
+    if(kind==="packer_dispatch"&&q){
+      const grouped=new Map();
+      rows.forEach(row=>{
+        const date=String(row?.business_date||"").slice(0,10);
+        if(!date)return;
+        if(!grouped.has(date))grouped.set(date,[]);
+        grouped.get(date).push(row);
+      });
+      packerMatchingDates=new Set([...grouped.entries()].filter(([date,items])=>
+        (date+" "+summaryDate(date)+" "+items.flatMap(item=>Object.values(item||{}).map(fmt)).join(" ")).toLowerCase().includes(q)
+      ).map(([date])=>date));
+    }
+    let list=rows.filter(r=>(!q||(kind==="packer_dispatch"?packerMatchingDates?.has(String(r?.business_date||"").slice(0,10)):Object.values(r||{}).some(v=>fmt(v).toLowerCase().includes(q))))&&(kind!=="sales_summary"||!productCode||String(r?.product_code||"")===productCode)&&(kind!=="packing_bags"||!bagCode||String(r?.bag_code||"")===bagCode));
     if(sort&&kind!=="sales_summary"&&kind!=="packing_bags")list=[...list].sort((a,b)=>{
       const av=a?.[sort],bv=b?.[sort];
       const an=Number(av),bn=Number(bv);
@@ -430,8 +444,71 @@ export default function Ledgers({supabase,profile}){
   };
 
 
+  async function exportPackerDispatchExcel(){
+    if(!packerDispatchSections.some(section=>section.rows.length))return;
+    const workbook=new ExcelJS.Workbook();
+    workbook.creator="Andhra Cements Commercial Operations";
+    workbook.company="ANDHRA CEMENTS LIMITED";
+    workbook.title="Packer Wise Dispatch Details";
+    workbook.subject="Daily OPC / PPC packer and bulk loading details";
+    const ws=workbook.addWorksheet("Packer Dispatch",{
+      views:[{state:"frozen",ySplit:5}],
+      pageSetup:{orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0,paperSize:9,margins:{left:0.2,right:0.2,top:0.35,bottom:0.35,header:0.15,footer:0.15}}
+    });
+    ws.columns=[{width:15},{width:15},{width:16},{width:17},{width:13},{width:15},{width:16},{width:17},{width:13},{width:14}];
+    const maxCol=10;
+    const mergeHeading=(row,value)=>{ws.mergeCells(row,1,row,maxCol);const c=ws.getCell(row,1);c.value=value;c.alignment={horizontal:"center",vertical:"middle"};return c;};
+    const title=mergeHeading(1,"ANDHRA CEMENTS LIMITED · DACHEPALLI");
+    title.font={name:"Aptos Display",size:15,bold:true,color:{argb:"FFFFFFFF"}};
+    title.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF17365D"}};
+    ws.getRow(1).height=30;
+    const subtitle=mergeHeading(2,"PACKER WISE DISPATCH DETAILS");
+    subtitle.font={name:"Aptos",size:12,bold:true,color:{argb:"FF17365D"}};
+    ws.getRow(2).height=23;
+    const period=mergeHeading(3,"COMMERCIAL OPERATIONS · Period: "+summaryDate(from)+" to "+summaryDate(to));
+    period.font={name:"Aptos",size:9,color:{argb:"FF475569"}};
+    ws.getRow(3).height=19;
+    try{
+      const base64=String(logoBase64||"").trim().replace(/^data:image\\/png;base64,/,"");
+      if(base64){const image=workbook.addImage({base64,extension:"png"});ws.addImage(image,{tl:{col:0.08,row:0.08},br:{col:0.95,row:0.95},editAs:"oneCell"});title.alignment={horizontal:"center",vertical:"middle",indent:2};}
+    }catch{}
+    const border={top:{style:"thin",color:{argb:"FFAAB7C4"}},bottom:{style:"thin",color:{argb:"FFAAB7C4"}},left:{style:"thin",color:{argb:"FFAAB7C4"}},right:{style:"thin",color:{argb:"FFAAB7C4"}}};
+    let rowIndex=5;
+    const headings=["Date","OPC Qty","Running Hours","Stoppage Hours","TPH","PPC Qty","Running Hours","Stoppage Hours","TPH","Total TPH"];
+    for(const section of packerDispatchSections){
+      if(!section.rows.length)continue;
+      ws.mergeCells(rowIndex,1,rowIndex,maxCol);
+      const sectionCell=ws.getCell(rowIndex,1);sectionCell.value=section.title.toUpperCase();
+      sectionCell.font={name:"Aptos",size:10,bold:true,color:{argb:"FF17365D"}};
+      sectionCell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFFFF2B3"}};
+      sectionCell.alignment={horizontal:"left",vertical:"middle"};
+      sectionCell.border={bottom:{style:"thin",color:{argb:"FFAAB9C9"}}};
+      ws.getRow(rowIndex++).height=21;
+      headings.forEach((label,index)=>{const c=ws.getCell(rowIndex,index+1);c.value=label;c.font={name:"Aptos",size:9,bold:true,color:{argb:"FFFFFFFF"}};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF315B7D"}};c.alignment={horizontal:"center",vertical:"middle",wrapText:true};c.border=border;});
+      ws.getRow(rowIndex++).height=28;
+      for(const item of section.rows){
+        const values=[summaryDate(item.date),item.opcQty,item.opcRun,item.opcStop,item.opcTph,item.ppcQty,item.ppcRun,item.ppcStop,item.ppcTph,item.totalTph];
+        values.forEach((value,index)=>{const c=ws.getCell(rowIndex,index+1);c.value=value;c.font={name:"Aptos",size:9,color:{argb:"FF1F2937"}};c.alignment={horizontal:index===0?"center":"right",vertical:"middle"};c.border={bottom:{style:"hair",color:{argb:"FFD9E2EA"}}};if(index>0)c.numFmt="#,##0.00;[Red](#,##0.00);-";});
+        if(rowIndex%2===0)for(let col=1;col<=maxCol;col++)ws.getCell(rowIndex,col).fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFF6F9FB"}};
+        ws.getRow(rowIndex++).height=20;
+      }
+      const t=section.totals,totals=["TOTAL",t.opcQty,t.opcRun,t.opcStop,t.opcTph,t.ppcQty,t.ppcRun,t.ppcStop,t.ppcTph,t.totalTph];
+      totals.forEach((value,index)=>{const c=ws.getCell(rowIndex,index+1);c.value=value;c.font={name:"Aptos",size:9,bold:true,color:{argb:"FF173653"}};c.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFEAF1F6"}};c.alignment={horizontal:index===0?"center":"right",vertical:"middle"};c.border={...border,top:{style:"medium",color:{argb:"FF315B7D"}}};if(index>0)c.numFmt="#,##0.00;[Red](#,##0.00);-";});
+      ws.getRow(rowIndex++).height=22;
+      rowIndex++;
+    }
+    ws.pageSetup.printArea="A1:J"+(rowIndex-1);
+    const buffer=await workbook.xlsx.writeBuffer();
+    const blob=new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+    const url=URL.createObjectURL(blob);
+    const anchor=document.createElement("a");
+    anchor.href=url;anchor.download="Packer-Wise-Dispatch-Details.xlsx";
+    document.body.appendChild(anchor);anchor.click();anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  }
+
   function exportExcel(){
     if(!filtered.length)return;
+    if(kind==="packer_dispatch"){exportPackerDispatchExcel().catch(e=>setError(e?.message||"Unable to create Excel workbook."));return;}
     const wb=XLSX.utils.book_new();
     if(kind==="sales_summary"){
       const aoa=[["ANDHRA CEMENTS LIMITED"],["DACHEPALLI · COMMERCIAL OPERATIONS"],["SALES SUMMARY STATEMENT"],["Period: "+summaryDate(from)+" to "+summaryDate(to)],[]];
@@ -611,7 +688,7 @@ export default function Ledgers({supabase,profile}){
       </div>
       <div className="panel-title"><div className="ledger-active-heading"><strong>{active?.label}</strong><span className="muted">{active?.source} · Admin read access</span></div><div className="button-row"><button className="primary" onClick={loadLedger} disabled={loading}><RefreshCw size={15}/>{loading?"Loading…":kind==="sales_summary"?"Load sales summary":kind==="packing_bags"?"Load packing bags summary":"Load ledger transactions"}</button><button className="secondary" onClick={exportExcel} disabled={!filtered.length||loading}><Download size={15}/>Export Excel</button></div></div>
       <div className={"mapping-grid"+(kind==="sales_summary"||kind==="packing_bags"?" sales-summary-search-grid":"")}>
-        <label>{kind==="packer_dispatch"?"Search disabled — use date range":kind==="sales_summary"?"Search product / date / quantity":kind==="packing_bags"?"Search bag type / date / source":"Search transactions"}<input disabled={kind==="packer_dispatch"} value={search} onChange={e=>setSearch(e.target.value)} placeholder={kind==="packer_dispatch"?"All OPC/PPC grades are kept together":kind==="sales_summary"?"Search product code or date…":kind==="packing_bags"?"Search bag type, date or source…":"Search any visible field…"}/></label>
+        <label>{kind==="packer_dispatch"?"Search date / grade / quantity / hours / TPH":kind==="sales_summary"?"Search product / date / quantity":kind==="packing_bags"?"Search bag type / date / source":"Search transactions"}<input value={search} onChange={e=>setSearch(e.target.value)} placeholder={kind==="packer_dispatch"?"Search any OPC/PPC value; both grades stay together":kind==="sales_summary"?"Search product code or date…":kind==="packing_bags"?"Search bag type, date or source…":"Search any visible field…"}/></label>
         {kind!=="sales_summary"&&kind!=="packing_bags"&&kind!=="packer_dispatch"&&<>
           <label>Sort by<select value={sort} onChange={e=>setSort(e.target.value)}><option value="">Default order</option>{allColumns.map(c=><option key={c} value={c}>{titleCase(c)}</option>)}</select></label>
           <label>Direction<select value={direction} onChange={e=>setDirection(e.target.value)}><option value="desc">Descending</option><option value="asc">Ascending</option></select></label>
