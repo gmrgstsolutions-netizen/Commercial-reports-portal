@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 
 const PACKERS = [{id:"P1",name:"Packer 1",minTph:95,maxTph:102},{id:"P2",name:"Packer 2",minTph:95,maxTph:102},{id:"P3",name:"Packer 3",minTph:130,maxTph:140}];
 const RUNNING_AREAS = [...PACKERS,{id:"BULK",name:"Bulk Loading",minTph:115,maxTph:120}];
-const CATEGORIES = ["Mechanical","Electrical","Instrumentation","Operational","Planned"];
+const CATEGORIES = ["Mechanical","Electrical","Instrumentation","Process","Planned"];
 const today = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
 const shiftStart = () => 0;
 const clock = m => Number(m)===1440 ? "24:00" : String(Math.floor(Number(m)/60)).padStart(2,"0")+":"+String(Number(m)%60).padStart(2,"0");
@@ -58,7 +58,7 @@ export default function PackingPlantConnected({supabase,session,profile,shiftInc
         for(const x of [iv,st,sp])if(x.error)throw x.error;
         setIntervals(iv.data||[]);setOriginalIntervalIds((iv.data||[]).map(x=>x.id));
         setStaff({packing_plc_operator:st.data?.packing_plc_operator||"",truck_loading_operator:st.data?.truck_loading_operator||"",shift_incharge:st.data?.shift_incharge||shiftInchargeName});
-        const choices={};for(const row of sp.data||[]){const marker=" | Additional: ";const saved=String(row.reason_snapshot||"");const split=saved.indexOf(marker);choices[row.packer_code+"-"+row.start_minute+"-"+row.end_minute]={category:row.category,reason:split>=0?saved.slice(0,split):saved,additionalReason:split>=0?saved.slice(split+marker.length):"",reason_id:row.reason_id};}setGapChoices(choices);
+        const choices={};for(const row of sp.data||[]){const marker=" | Additional: ";const saved=String(row.reason_snapshot||"");const split=saved.indexOf(marker);choices[row.packer_code+"-"+row.start_minute+"-"+row.end_minute]={category:row.category,stoppage_classification:row.stoppage_classification||(row.category==="Planned"?"Planned":"Unplanned"),reason:split>=0?saved.slice(0,split):saved,additionalReason:split>=0?saved.slice(split+marker.length):"",reason_id:row.reason_id};}setGapChoices(choices);
       }
       const {data:rs,error:re}=await supabase.from("pp_stoppage_reasons").select("id,category,reason").eq("is_active",true).order("category").order("reason");
       if(re)throw re;setReasons(rs||[]);
@@ -79,16 +79,6 @@ export default function PackingPlantConnected({supabase,session,profile,shiftInc
   async function save() {
     if(!canEdit){setMessage("Your account has read-only access. Contact the administrator for uploader access.");return;}
     if(timeline.some(p=>p.overlap)){setMessage("Correct overlapping intervals and keep all running times between 00:00 and 24:00.");return;}
-    for(const p of timeline){
-      const invalidGap=p.gaps.find(g=>{
-        const choice=gapChoices[p.id+"-"+g.start+"-"+g.end]||{category:"Planned",reason:"No trucks for loading"};
-        return choice.category!=="Planned" || String(choice.reason||"").trim().toLowerCase()!=="no trucks for loading";
-      });
-      if(invalidGap){
-        setMessage(p.name+" stoppage from "+fromRelative(invalidGap.start)+" to "+fromRelative(invalidGap.end)+" must remain Planned – No trucks for loading here. Record every other planned or unplanned stoppage in Daily Stoppage Reason Entry.");
-        return;
-      }
-    }
     setSaving(true);setMessage("");
     try{
       let id=shiftId;
@@ -103,12 +93,17 @@ export default function PackingPlantConnected({supabase,session,profile,shiftInc
       const {error:staffError}=await supabase.from("pp_shift_staff").upsert({shift_id:id,...staff},{onConflict:"shift_id"});if(staffError)throw staffError;
       const stopRows=[];
       for(const p of timeline)for(const gap of p.gaps){
-        const choice=gapChoices[p.id+"-"+gap.start+"-"+gap.end]||{category:"Planned",reason_id:"a5b76232-390d-4f66-a2f3-027f4164f478",reason:"No trucks for loading"};
-        stopRows.push({shift_id:id,packer_code:p.id,start_minute:gap.start,end_minute:gap.end,category:"Planned",stoppage_classification:"Planned",reason_id:"a5b76232-390d-4f66-a2f3-027f4164f478",reason_snapshot:"No trucks for loading"});
+        const key=p.id+"-"+gap.start+"-"+gap.end;
+        const choice=gapChoices[key]||{category:"Planned",stoppage_classification:"Planned",reason_id:"a5b76232-390d-4f66-a2f3-027f4164f478",reason:"No trucks for loading"};
+        const classification=choice.stoppage_classification==="Unplanned"?"Unplanned":"Planned";
+        const category=CATEGORIES.includes(choice.category)?choice.category:"Planned";
+        const reason=String(choice.reason||"").trim()||"No trucks for loading";
+        const additional=String(choice.additionalReason||"").trim();
+        const reasonSnapshot=choice.reason_id&&additional?reason+" | Additional: "+additional:reason;
+        stopRows.push({packer_code:p.id,start_minute:gap.start,end_minute:gap.end,category,stoppage_classification:classification,reason_id:choice.reason_id||null,reason_snapshot:reasonSnapshot});
       }
-      const {data:existingStops,error:stopReadError}=await supabase.from("pp_stoppages").select("id").eq("shift_id",id);if(stopReadError)throw stopReadError;
-      if(existingStops?.length){const {error}=await supabase.from("pp_stoppages").delete().eq("shift_id",id);if(error)throw error;}
-      if(stopRows.length){const {error}=await supabase.from("pp_stoppages").insert(stopRows);if(error)throw error;}
+      const {error:stoppageError}=await supabase.rpc("replace_packing_plant_shift_stoppages",{p_shift_id:id,p_stoppages:stopRows});
+      if(stoppageError)throw stoppageError;
       setOriginalIntervalIds(intervals.map(x=>x.id));setMessage("Daily running hours and stoppages saved successfully.");
     }catch(e){setMessage("Save failed: "+e.message);}
     finally{setSaving(false);}
@@ -123,14 +118,14 @@ export default function PackingPlantConnected({supabase,session,profile,shiftInc
     </div></div>
     {timeline.filter(p=>p.id===selectedArea).map(p=><div className="panel" key={p.id}>
       <div className="panel-title"><h3>{p.name} · Target range {p.minTph}–{p.maxTph} TPH</h3><span className="pill">{p.overlap?"Check intervals":"Intervals valid"}</span></div>
-      <div className="alert">Production quantity is taken automatically from cement dispatch records. Enter running intervals here. All gaps are initially classified as Planned – No trucks for loading. Record any other planned or unplanned stoppage in Daily Stoppage Reason Entry; other reasons cannot be saved on this screen.</div>
+      <div className="alert">Production quantity is taken automatically from cement dispatch records. Enter running intervals and classify each resulting stoppage gap here. Any remaining idle time defaults to Planned – No trucks for loading.</div>
       <div className="panel-title pp-subhead"><h3>Running intervals</h3><button className="secondary pp-add-interval" type="button" disabled={!canEdit||(p.own.length>0&&Math.max(...p.own.map(x=>x.endMinute))>=1440)} onClick={()=>addInterval(p.id)}>+ Add running-hours entry</button></div>
       <div className="table-scroll"><table><thead><tr><th>Start</th><th>Stop</th><th>Duration</th><th></th></tr></thead><tbody>
       {p.own.map(x=><tr key={x.id}><td><select className="pp-time-select" aria-label="Select running start time" value={Number(x.start_minute)} disabled={!canEdit} onChange={e=>updateInterval(x.id,"start_minute",Number(e.target.value))}>{TIME_OPTIONS.slice(0,-1).map(n=><option key={n} value={n}>{clock(n)}</option>)}</select></td><td><select className="pp-time-select" aria-label="Select running stop time" value={Number(x.end_minute)} disabled={!canEdit} onChange={e=>updateInterval(x.id,"end_minute",Number(e.target.value))}>{TIME_OPTIONS.filter(n=>n>Number(x.start_minute)).map(n=><option key={n} value={n}>{clock(n)}</option>)}</select></td><td>{fmtH(x.end_minute-x.start_minute)} h</td><td><button className="text-btn" disabled={!canEdit} onClick={()=>removeInterval(x.id)}>Remove</button></td></tr>)}
       {!p.own.length&&<tr><td colSpan="4" className="muted">No running intervals recorded for this unit and date.</td></tr>}</tbody></table></div>
       <div className="pp-summary-grid"><div><span>Recorded running time</span><b>{fmtH(p.running)} h</b></div><div><span>Recorded stoppage time</span><b>{fmtH(p.stoppage)} h</b></div></div>
       <h4 className="pp-subtitle">Stoppage classification</h4>
-      {p.gaps.map(g=>{const key=p.id+"-"+g.start+"-"+g.end;const v=gapChoices[key]||{category:"Planned",reason_id:"a5b76232-390d-4f66-a2f3-027f4164f478",reason:"No trucks for loading"};return <div className="pp-gap-row" key={key}><b>{fromRelative(g.start)}–{fromRelative(g.end)}</b><span>{fmtH(g.end-g.start)} h</span><select disabled={!canEdit} value={v.category||""} onChange={e=>{const r=reasons.find(x=>x.category===e.target.value);setGapChoices(s=>({...s,[key]:{category:e.target.value,reason_id:null,reason:r?.reason||""}}));}}><option value="">Select category</option>{CATEGORIES.map(c=><option key={c}>{c}</option>)}</select><select disabled={!canEdit||!v.category} value={v.reason_id||""} onChange={e=>{const r=reasons.find(x=>x.id===e.target.value);setGapChoices(s=>({...s,[key]:{...v,reason_id:r?.id||null,reason:r?.reason||"",additionalReason:v.additionalReason||""}}));}}><option value="">Select predefined reason (optional)</option>{reasons.filter(r=>r.category===v.category).map(r=><option key={r.id} value={r.id}>{r.reason}</option>)}</select><input type="text" disabled={!canEdit||!v.category} value={v.reason_id?(v.additionalReason||""):(v.reason||"")} placeholder={v.reason_id?"Additional reason (optional)":"Or enter stoppage reason manually"} onChange={e=>setGapChoices(s=>({...s,[key]:v.reason_id?{...v,additionalReason:e.target.value}:{...v,reason:e.target.value}}))}/></div>;})}
+      {p.gaps.map(g=>{const key=p.id+"-"+g.start+"-"+g.end;const v=gapChoices[key]||{category:"Planned",reason_id:"a5b76232-390d-4f66-a2f3-027f4164f478",reason:"No trucks for loading"};return <div className="pp-gap-row" key={key}><b>{fromRelative(g.start)}–{fromRelative(g.end)}</b><span>{fmtH(g.end-g.start)} h</span><select disabled={!canEdit} aria-label="Stoppage classification" value={v.stoppage_classification||"Planned"} onChange={e=>setGapChoices(s=>({...s,[key]:{...v,stoppage_classification:e.target.value}}))}><option value="Planned">Planned</option><option value="Unplanned">Unplanned</option></select><select disabled={!canEdit} aria-label="Stoppage category" value={v.category||"Planned"} onChange={e=>{const r=reasons.find(x=>x.category===e.target.value);setGapChoices(s=>({...s,[key]:{...v,category:e.target.value,reason_id:null,reason:r?.reason||""}}));}}><option value="">Select category</option>{CATEGORIES.map(c=><option key={c}>{c}</option>)}</select><select disabled={!canEdit||!v.category} value={v.reason_id||""} onChange={e=>{const r=reasons.find(x=>x.id===e.target.value);setGapChoices(s=>({...s,[key]:{...v,reason_id:r?.id||null,reason:r?.reason||"",additionalReason:v.additionalReason||""}}));}}><option value="">Select predefined reason (optional)</option>{reasons.filter(r=>r.category===v.category).map(r=><option key={r.id} value={r.id}>{r.reason}</option>)}</select><input type="text" disabled={!canEdit||!v.category} value={v.reason_id?(v.additionalReason||""):(v.reason||"")} placeholder={v.reason_id?"Additional reason (optional)":"Or enter stoppage reason manually"} onChange={e=>setGapChoices(s=>({...s,[key]:v.reason_id?{...v,additionalReason:e.target.value}:{...v,reason:e.target.value}}))}/></div>;})}
     </div>)}
     <div className="panel"><h3>Daily Operating Staff</h3><div className="mapping-grid"><label>Packing PLC Operator<input value={staff.packing_plc_operator} disabled={!canEdit} onChange={e=>setStaff(s=>({...s,packing_plc_operator:e.target.value}))}/></label><label>Truck Loading Operator<input value={staff.truck_loading_operator} disabled={!canEdit} onChange={e=>setStaff(s=>({...s,truck_loading_operator:e.target.value}))}/></label><label>Daily Incharge<input value={staff.shift_incharge} disabled={!canEdit} onChange={e=>setStaff(s=>({...s,shift_incharge:e.target.value}))}/></label></div>
       <div className="date-tools"><button className="secondary" onClick={load} disabled={loading||saving}>Reload day</button><button className="primary" onClick={save} disabled={!canEdit||loading||saving}>{saving?"Saving…":"Save daily records"}</button></div>
