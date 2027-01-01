@@ -2122,3 +2122,6 @@ html,body,.app-shell,.main{
  .packing-plant-ledger-heading h3{font-size:12px}
  .packing-plant-ledger-section th,.packing-plant-ledger-section td{padding:7px 8px!important;font-size:10px}
 }
+
+/* Packer-wise ledger has a single header row; keep its labels white on blue. */
+.ledger-workspace .packer-dispatch-ledger-sections .unified-ledger-table thead tr:first-child th{background:#315b7d!important;color:#fff!important;}
