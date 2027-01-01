@@ -46,6 +46,17 @@ function stoppageHoursFromTimes(stopTime,restartTime) {
   return (minutes/60).toFixed(2);
 }
 
+function fiveMinuteRestartOptions(stopTime) {
+  const stopMinutes = clockMinutes(stopTime);
+  if (stopMinutes === null || stopMinutes >= 1440) return [];
+  // Start five minutes after the selected stop time, then continue in
+  // chronological order, wrapping past midnight for overnight stoppages.
+  return Array.from({ length: 288 }, (_, index) => {
+    const minutes = (stopMinutes + (index + 1) * 5) % 1440;
+    return String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
+  });
+}
+
 function hourClock(value) {
   const minutes = Math.max(0, Math.round((Number(value) || 0) * 60));
   return Math.floor(minutes / 60) + ":" + String(minutes % 60).padStart(2, "0");
@@ -1728,8 +1739,8 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         {reasonEntryType==="stoppage"&&<div className="reason-stoppage-grid">
           <label>Category<select value={reasonCategory} onChange={e=>{setReasonCategory(e.target.value);setReasonClassification(e.target.value==="Planned"?"Planned":"Unplanned");}}>{editingReasonSource==="historical"&&!["Mechanical","Electrical","Instrumentation","Process","Planned"].includes(reasonCategory)&&<option>{reasonCategory}</option>}<option>Mechanical</option><option>Electrical</option><option>Instrumentation</option><option>Process</option><option>Planned</option></select></label>
           <label>Planned / Unplanned<select value={reasonClassification} onChange={e=>setReasonClassification(e.target.value)}><option value="Planned">Planned</option><option value="Unplanned">Unplanned</option></select></label>
-          <label>Stop Time<input type="time" step="300" value={reasonStartTime} onChange={e=>{const value=e.target.value;setReasonStartTime(value);if(value&&reasonEndTime)setReasonHours(stoppageHoursFromTimes(value,reasonEndTime));}} /></label>
-          <label>Restart Time<input type="time" step="300" value={reasonEndTime} onChange={e=>{const value=e.target.value;setReasonEndTime(value);if(reasonStartTime&&value)setReasonHours(stoppageHoursFromTimes(reasonStartTime,value));}} /></label>
+          <label>Stop Time<select value={reasonStartTime} onChange={e=>{const value=e.target.value;setReasonStartTime(value);setReasonEndTime("");setReasonHours("");}}><option value="">Select Stop Time</option>{Array.from({length:288},(_,i)=>{const minutes=i*5;const time=String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");return <option key={time} value={time}>{time}</option>;})}</select></label>
+          <label>Restart Time<select value={reasonEndTime} disabled={!reasonStartTime} onChange={e=>{const value=e.target.value;setReasonEndTime(value);if(reasonStartTime&&value)setReasonHours(stoppageHoursFromTimes(reasonStartTime,value));}}><option value="">{reasonStartTime?"Select Restart Time":"Select Stop Time First"}</option>{fiveMinuteRestartOptions(reasonStartTime).map(time=><option key={time} value={time}>{time}</option>)}</select></label>
           <label>Stoppage Hours<input type="number" min="0.01" max="24" step="0.01" value={reasonStartTime&&reasonEndTime?stoppageHoursFromTimes(reasonStartTime,reasonEndTime):reasonHours} onChange={e=>setReasonHours(e.target.value)} placeholder="Enter hours if times are unavailable" readOnly={Boolean(reasonStartTime&&reasonEndTime)} required={!reasonStartTime&&!reasonEndTime} /></label>
         </div>}
         <div className="reason-description"><label>{reasonEntryType==="observation"?"Operational Observation":"Reason"}<textarea value={reasonText} onChange={e=>setReasonText(e.target.value)} rows={reasonEntryType==="observation"?3:2} placeholder={reasonEntryType==="observation"?"Example: Spouts not working – Spout Nos. 2, 4":"Enter the reason for stoppage"} required /></label></div>
@@ -1773,8 +1784,8 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           <label>Packing Section<select value={reasonAsset} onChange={e=>setReasonAsset(e.target.value)}><option>Packer 1</option><option>Packer 2</option><option>Packer 3</option><option>Bulk Loading</option></select></label>
           <label>Category<select value={reasonCategory} onChange={e=>{setReasonCategory(e.target.value);setReasonClassification(e.target.value==="Planned"?"Planned":"Unplanned");}}><option>Mechanical</option><option>Electrical</option><option>Instrumentation</option><option>Process</option><option>Planned</option></select></label>
           <label>Planned / Unplanned<select value={reasonClassification} onChange={e=>setReasonClassification(e.target.value)}><option value="Planned">Planned</option><option value="Unplanned">Unplanned</option></select></label>
-          <label>Stop Time<input type="time" step="300" value={reasonStartTime} onChange={e=>{const value=e.target.value;setReasonStartTime(value);if(value&&reasonEndTime)setReasonHours(stoppageHoursFromTimes(value,reasonEndTime));}} /></label>
-          <label>Restart Time<input type="time" step="300" value={reasonEndTime} onChange={e=>{const value=e.target.value;setReasonEndTime(value);if(reasonStartTime&&value)setReasonHours(stoppageHoursFromTimes(reasonStartTime,value));}} /></label>
+          <label>Stop Time<select value={reasonStartTime} onChange={e=>{const value=e.target.value;setReasonStartTime(value);setReasonEndTime("");setReasonHours("");}}><option value="">Select Stop Time</option>{Array.from({length:288},(_,i)=>{const minutes=i*5;const time=String(Math.floor(minutes/60)).padStart(2,"0")+":"+String(minutes%60).padStart(2,"0");return <option key={time} value={time}>{time}</option>;})}</select></label>
+          <label>Restart Time<select value={reasonEndTime} disabled={!reasonStartTime} onChange={e=>{const value=e.target.value;setReasonEndTime(value);if(reasonStartTime&&value)setReasonHours(stoppageHoursFromTimes(reasonStartTime,value));}}><option value="">{reasonStartTime?"Select Restart Time":"Select Stop Time First"}</option>{fiveMinuteRestartOptions(reasonStartTime).map(time=><option key={time} value={time}>{time}</option>)}</select></label>
           <label>Stoppage Hours<input type="number" min="0.01" max="24" step="0.01" value={reasonStartTime&&reasonEndTime?stoppageHoursFromTimes(reasonStartTime,reasonEndTime):reasonHours} onChange={e=>setReasonHours(e.target.value)} readOnly={Boolean(reasonStartTime&&reasonEndTime)} required={!reasonStartTime&&!reasonEndTime} /></label>
           <label style={{gridColumn:"1 / -1"}}>Reason<textarea value={reasonText} onChange={e=>setReasonText(e.target.value)} rows={2} required /></label>
         </div>
