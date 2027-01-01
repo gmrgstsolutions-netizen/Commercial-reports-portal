@@ -1100,7 +1100,48 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         } else {
           const stoppage = await supabase.rpc("get_packing_plant_daily_stoppage_report", { p_date_from: fromDate, p_date_to: toDate });
           if (stoppage.error) throw stoppage.error;
-          setData({ ...(performance.data || { rows: [] }), stoppage_rows: stoppage.data?.rows || [] });
+          // The daily stoppage RPC is based on adjusted shift intervals. Also
+          // merge operator-entered daily reason records, which are stored in
+          // pp_daily_stoppage_reasons and may not have a matching pp_stoppages row.
+          const dailyReasonRows = await loadDailyStoppageReasons(fromDate, toDate);
+          const stoppageRows = Array.isArray(stoppage.data?.rows) ? [...stoppage.data.rows] : [];
+          const existingKeys = new Set(stoppageRows.map(row => [
+            row.business_date, row.asset_name,
+            String(row.reason || "").trim().toLowerCase(),
+            String(row.start_time || row.stop_time || "").slice(0, 5),
+            String(row.end_time || "").slice(0, 5)
+          ].join("|")));
+          const dailyRows = (dailyReasonRows || [])
+            .filter(row => !row.auto_generated && !row.auto_shift_date)
+            .filter(row => {
+              const reason = String(row.reason || "").trim().toLowerCase();
+              const category = String(row.category || "").trim().toLowerCase();
+              const classification = String(row.stoppage_classification || "").trim().toLowerCase();
+              return reason !== "packer cleaning" &&
+                !reason.startsWith("no trucks for loading") &&
+                reason !== "planned stoppage" &&
+                category !== "planned" && classification !== "planned";
+            })
+            .filter(row => {
+              const key = [
+                row.business_date, row.asset_name,
+                String(row.reason || "").trim().toLowerCase(),
+                String(row.start_time || "").slice(0, 5),
+                String(row.end_time || "").slice(0, 5)
+              ].join("|");
+              if (existingKeys.has(key)) return false;
+              existingKeys.add(key);
+              return true;
+            })
+            .map((row, index) => ({
+              ...row,
+              stop_number: 900000 + index,
+              stop_count: 1,
+              stop_time: row.start_time,
+              duration_hours: Number(row.stoppage_hours || 0),
+              source_type: "daily"
+            }));
+          setData({ ...(performance.data || { rows: [] }), stoppage_rows: [...stoppageRows, ...dailyRows] });
         }
       } else {
         const isStoppageReport = requestedReportKey === "daily_stoppage" || requestedReportKey === "packer_stoppage";
