@@ -113,7 +113,9 @@ function App() {
     {key:"monthly_yearly",label:"Month wise-Yearly",rpc:"get_month_wise_yearly_report"},
     {key:"state_district",label:"State / District-wise Dispatch",rpc:"get_state_district_report"},
     {key:"trade_non_trade",label:"Trade-Non-Dispatches",rpc:"get_trade_non_dispatches"},
-    {key:"invoice_wise",label:"Invoice-wise",rpc:"get_invoice_wise_report_v2"},{key:"packing_bags",label:"Packing Bags Stock Statement"}
+    {key:"invoice_wise",label:"Invoice-wise",rpc:"get_invoice_wise_report_v2"},
+    {key:"distribution_channel",label:"Distribution Channel wise Dispatch details",rpc:null},
+    {key:"packing_bags",label:"Packing Bags Stock Statement"}
   ];
   const scrapReports = [{key:"summary",label:"Scrap Sales",rpc:"get_scrap_sales_report"},{key:"invoice_wise",label:"Scrap Sales - Invoice Wise",rpc:"get_scrap_invoice_wise_report_v2"}];
   // Packing bag ledger is a read-only reconciliation view; the Excel export mirrors these daily rows.
@@ -393,9 +395,39 @@ function App() {
   async function loadDispatch(filterOverride = null) {
     if (!supabase || !session?.user) return;
     const selected = dispatchReports.find(x => x.key === dispatchReportKey);
-    if (!selected || !selected.rpc) return;
+    if (!selected || (!selected.rpc && dispatchReportKey!=="distribution_channel")) return;
     setDispatchBusy(true); setDispatchError("");
     try {
+      if (dispatchReportKey==="distribution_channel") {
+        if (!isAdmin) throw new Error("Active administrator access is required for this report.");
+        const from=dispatchFromDate,to=dispatchToDate;
+        if (!from || !to || from>to) throw new Error("Select a valid From and To date range.");
+        const fetchRange=async(p_date_from,p_date_to)=>{
+          const {data,error}=await supabase.rpc("get_admin_dispatch_ledger",{p_date_from,p_date_to,p_limit:1000});
+          if(error) throw error;
+          return data||{total_count:0,rows:[]};
+        };
+        const first=await fetchRange(from,to);
+        let rows=Array.isArray(first.rows)?first.rows:[];
+        const totalCount=Number(first.total_count||0);
+        if(totalCount>rows.length){
+          const days=[];
+          const cursor=new Date(from+"T00:00:00Z"),end=new Date(to+"T00:00:00Z");
+          while(cursor<=end){days.push(cursor.toISOString().slice(0,10));cursor.setUTCDate(cursor.getUTCDate()+1);}
+          rows=[];
+          for(let offset=0;offset<days.length;offset+=10){
+            const batch=await Promise.all(days.slice(offset,offset+10).map(day=>fetchRange(day,day)));
+            for(let i=0;i<batch.length;i++){
+              const result=batch[i],day=days[offset+i],dayRows=Array.isArray(result.rows)?result.rows:[];
+              if(Number(result.total_count||0)>dayRows.length) throw new Error("Dispatch rows for "+day+" exceed the report retrieval limit. Please narrow the date range or contact the administrator.");
+              rows.push(...dayRows);
+            }
+          }
+          if(rows.length!==totalCount) throw new Error("The report returned "+rows.length+" of "+totalCount+" dispatch rows. No partial report has been displayed; please refresh.");
+        }
+        setDispatchData({from_date:from,to_date:to,total_count:totalCount,rows});
+        return;
+      }
       let args={p_date:reportDate};
       if (dispatchReportKey==="invoice_wise") args={
         p_months:[],p_date_from:dispatchFromDate || null,p_date_to:dispatchToDate || null,
@@ -425,7 +457,7 @@ function App() {
   }
 
   async function downloadDispatchExcel() {
-    const period=dispatchReportKey==="invoice_wise"?dispatchFromDate+"_to_"+dispatchToDate:reportDate;
+    const period=["invoice_wise","distribution_channel"].includes(dispatchReportKey)?dispatchFromDate+"_to_"+dispatchToDate:reportDate;
     return downloadPortalReport("commercial-report-export","Dispatch_"+dispatchReportKey+"_"+period+".xlsx",dispatchReports.find(x=>x.key===dispatchReportKey)?.label||"Dispatch Report",period);
   }
 
@@ -765,9 +797,9 @@ function App() {
         {canEnterBagReceipts&&<div className="table-scroll"><table><thead><tr><th>Date</th><th>Bag type</th><th>Quantity (NOS)</th><th>Reference</th><th>Remarks</th>{isAdmin&&<th>Actions</th>}</tr></thead><tbody>{receipts.map(r=><tr key={r.id}><td>{r.receipt_date}</td><td>{bagTypes.find(b=>b.id===r.bag_type_id)?.name||"—"}</td><td className="num">{fmt(r.quantity)}</td><td>{r.source_ref||"—"}</td><td>{r.remarks||"—"}</td>{isAdmin&&<td><button className="text-btn" onClick={()=>editPackingBagReceipt(r)}>Edit</button><button className="text-btn" onClick={()=>deletePackingBagReceipt(r)}>Delete</button></td>}</tr>)}{!receipts.length&&<tr><td colSpan={isAdmin?6:5} className="muted">No receipts are recorded.</td></tr>}</tbody></table></div>}</section>
       </section> : mainSection === "Uploads" ? <section><div className="section-head"><div><span className="eyebrow">DISPATCH UPLOAD CENTRE</span><h1>Uploads</h1><p className="muted">Choose the dispatch dataset to upload. Existing validation and duplicate checks remain unchanged.</p></div></div>{isAdmin ? <><label className="workspace-subselect">Select upload<select value="All Six ERP Reports" disabled><option value="All Six ERP Reports">All Six ERP Reports — one upload action</option></select></label><SixReportUpload supabase={supabase} onUploaded={async()=>{await loadDispatch();await loadScrap();setMainSection("Reports");}}/></> : profile?.role==="uploader" ? <SixReportUpload supabase={supabase} allowedKinds={["cement","clinker","under_loading","trade_non_trade"]} showCombined={false} onUploaded={async()=>{await loadDispatch();setMainSection("Reports");}}/> : <><label className="workspace-subselect">Select upload<select value={uploadTab} onChange={e=>setUploadTab(e.target.value)}><option value="Primary Upload">Choose upload type</option><option value="Cement Dispatch">Cement Dispatch</option><option value="Clinker Dispatch">Clinker Dispatch</option></select></label>{uploadTab==="Cement Dispatch"&&<CementDispatchUpload supabase={supabase} onUploaded={loadDispatch}/ >}{uploadTab==="Clinker Dispatch"&&<ClinkerDispatchUpload supabase={supabase} onUploaded={loadDispatch}/>}</>}{canUploadDispatch&&<EwaybillRegisterUpload supabase={supabase} onUploaded={loadDispatch}/>}</section> : <section>
         <div className="section-head"><div><span className="eyebrow">DISPATCH REPORTS · READ-ONLY PREVIEW</span><h1>{dispatchReports.find(x=>x.key===dispatchReportKey)?.label}</h1><p className="muted">Connected to existing authenticated report data. Administrators can edit daily consumption and damages for the selected date.</p></div>
-          <div className="date-tools">{dispatchReportKey==="invoice_wise" ? <><label>From date<input type="date" value={dispatchFromDate} onChange={e=>setDispatchFromDate(e.target.value)}/></label><label>To date<input type="date" value={dispatchToDate} onChange={e=>setDispatchToDate(e.target.value)}/></label></> : <label>{dispatchReportKey==="monthly_yearly"?"Financial year reference date":"Report date"}<input type="date" value={reportDate} onChange={e=>setReportDate(e.target.value)}/></label>}{dispatchReportKey==="packing_bags" ? <><button className="secondary" onClick={loadData}><RefreshCw size={16}/>Refresh</button>{isAdmin&&<button className="secondary" onClick={loadPackingBagUsageEditor} disabled={bagUsageLoading}>{bagUsageLoading?"Loading…":"Edit Daily Consumption & Damages"}</button>}</> : <button className="secondary" onClick={loadDispatch}><RefreshCw size={16}/>Refresh</button>}</div></div>
-        <div className="panel"><div className="panel-title"><h3>Select report</h3><span className="pill">{dispatchReportKey==="invoice_wise"?dispatchFromDate+" to "+dispatchToDate:dispatchReportKey==="monthly_yearly"?"FY "+(new Date(reportDate+"T00:00:00").getMonth()>=3?new Date(reportDate+"T00:00:00").getFullYear():new Date(reportDate+"T00:00:00").getFullYear()-1)+"-"+String((new Date(reportDate+"T00:00:00").getMonth()>=3?new Date(reportDate+"T00:00:00").getFullYear()+1:new Date(reportDate+"T00:00:00").getFullYear()) ).slice(-2):reportDate}</span></div>
-          <div className="mapping-grid"><label>Report<select value={dispatchReportKey} onChange={e=>setDispatchReportKey(e.target.value)}>{dispatchReports.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label></div>
+          <div className="date-tools">{["invoice_wise","distribution_channel"].includes(dispatchReportKey) ? <><label>From date<input type="date" value={dispatchFromDate} onChange={e=>setDispatchFromDate(e.target.value)}/></label><label>To date<input type="date" value={dispatchToDate} onChange={e=>setDispatchToDate(e.target.value)}/></label></> : <label>{dispatchReportKey==="monthly_yearly"?"Financial year reference date":"Report date"}<input type="date" value={reportDate} onChange={e=>setReportDate(e.target.value)}/></label>}{dispatchReportKey==="packing_bags" ? <><button className="secondary" onClick={loadData}><RefreshCw size={16}/>Refresh</button>{isAdmin&&<button className="secondary" onClick={loadPackingBagUsageEditor} disabled={bagUsageLoading}>{bagUsageLoading?"Loading…":"Edit Daily Consumption & Damages"}</button>}</> : <button className="secondary" onClick={loadDispatch}><RefreshCw size={16}/>Refresh</button>}</div></div>
+        <div className="panel"><div className="panel-title"><h3>Select report</h3><span className="pill">{["invoice_wise","distribution_channel"].includes(dispatchReportKey)?dispatchFromDate+" to "+dispatchToDate:dispatchReportKey==="monthly_yearly"?"FY "+(new Date(reportDate+"T00:00:00").getMonth()>=3?new Date(reportDate+"T00:00:00").getFullYear():new Date(reportDate+"T00:00:00").getFullYear()-1)+"-"+String((new Date(reportDate+"T00:00:00").getMonth()>=3?new Date(reportDate+"T00:00:00").getFullYear()+1:new Date(reportDate+"T00:00:00").getFullYear()) ).slice(-2):reportDate}</span></div>
+          <div className="mapping-grid"><label>Report<select value={dispatchReportKey} onChange={e=>setDispatchReportKey(e.target.value)}>{dispatchReports.filter(x=>x.key!=="distribution_channel"||isAdmin).map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label></div>
         </div>
         {dispatchReportKey==="invoice_wise" && <div className="panel"><div className="panel-title"><h3>Invoice-wise filters</h3><span className="pill">Optional</span></div><div className="mapping-grid">{[["p_invno","Invoice number"],["p_dispatchdate","Dispatch date"],["p_customer","Customer"],["p_warehouse","Warehouse"],["p_itemcode","Product code"],["p_saleschannel","Sales channel"],["p_oano","OA number"],["p_packslipno","Packslip number"],["p_vehicleno","Vehicle number"],["p_shippingstate","Shipping state"],["p_district","District"],["p_transporter","Transporter"]].map(([key,label])=><label key={key}>{label}<input value={invoiceFilters[key]} onChange={e=>setInvoiceFilters(v=>({...v,[key]:e.target.value}))} placeholder={"Search "+label.toLowerCase()}/></label>)}</div><div className="date-tools"><button className="secondary" onClick={loadDispatch}>Search invoices</button><button className="text-btn" onClick={()=>{const cleared={p_invno:"",p_dispatchdate:"",p_customer:"",p_warehouse:"",p_itemcode:"",p_saleschannel:"",p_oano:"",p_packslipno:"",p_vehicleno:"",p_shippingstate:"",p_district:"",p_transporter:""};setInvoiceFilters(cleared);loadDispatch(cleared);}}>Clear filters</button></div></div>}
         {dispatchReportKey==="packing_bags"&&isAdmin&&bagUsageEditorOpen&&<div className="panel">
