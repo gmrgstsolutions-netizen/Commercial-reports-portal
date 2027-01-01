@@ -31,7 +31,7 @@ function parseCustomerRows(file) {
               .map(key => firstValue(row, [key])).filter(Boolean).join(", ");
           }
           if (!customerCode) throw new Error("Row " + (index + 2) + ": Customer Code is required.");
-          return { customer_code: customerCode, customer_name: customerName, address };
+          return { customer_code: customerCode.toUpperCase(), customer_name: customerName, address };
         });
         const deduped = new Map();
         rows.forEach(row => deduped.set(row.customer_code.toUpperCase(), row));
