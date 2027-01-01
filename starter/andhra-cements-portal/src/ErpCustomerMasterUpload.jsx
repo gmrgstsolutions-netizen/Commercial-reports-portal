@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import * as XLSX from "xlsx";
 
-const TEMPLATE_HEADERS = ["Customer Code", "Customer Name", "Address"];
+const TEMPLATE_HEADERS = ["Customer Code", "Customer Name", "Address Line 1", "Address Line 2", "Address Line 3", "City", "State ID", "ISO Country Code", "Zip Code"];
 const norm = value => String(value ?? "").trim().toLowerCase().replace(/[^a-z0-9]/g, "");
 const firstValue = (row, aliases) => {
   for (const alias of aliases) {
@@ -27,8 +27,8 @@ function parseCustomerRows(file) {
           const customerName = firstValue(row, ["Customer Name", "CustomerName", "Party Name", "Account Name", "Name"]);
           let address = firstValue(row, ["Address", "Full Address", "Customer Address", "Party Address", "Address Details"]);
           if (!address) {
-            address = ["Address1", "Address2", "Address3", "Address4", "Address Line 1", "Address Line 2", "Address Line 3", "City", "District", "State", "PIN", "Pincode"]
-              .map(key => firstValue(row, [key])).filter(Boolean).join(", ");
+            address = ["Address Line 1", "Address Line 2", "Address Line 3", "City", "State ID", "Zip Code", "ISO Country Code"]
+              .map(key => firstValue(row, [key, key.replace(/ /g, "")])).filter(Boolean).join(", ");
           }
           if (!customerCode) throw new Error("Row " + (index + 2) + ": Customer Code is required.");
           return { customer_code: customerCode.toUpperCase(), customer_name: customerName, address };
@@ -64,8 +64,8 @@ export default function ErpCustomerMasterUpload({ supabase }) {
   useEffect(() => { loadMasterSummary().catch(e => setError(e.message || "Unable to load customer master summary.")); }, []);
 
   function downloadTemplate() {
-    const sheet = XLSX.utils.aoa_to_sheet([TEMPLATE_HEADERS, ["A01573", "ANDHRA CEMENTS LTD-(CAPTIVE CONSUMPTION)", "Dachepalli, Andhra Pradesh - 522414"]]);
-    sheet["!cols"] = [{ wch: 20 }, { wch: 42 }, { wch: 70 }];
+    const sheet = XLSX.utils.aoa_to_sheet([TEMPLATE_HEADERS, ["A01573", "ANDHRA CEMENTS LTD-(CAPTIVE CONSUMPTION)", "Dachepalli", "Andhra Pradesh", "", "Dachepalli", "", "IN", "522414"]]);
+    sheet["!cols"] = [{ wch: 20 }, { wch: 42 }, { wch: 28 }, { wch: 28 }, { wch: 28 }, { wch: 22 }, { wch: 14 }, { wch: 18 }, { wch: 14 }];
     const workbook = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(workbook, sheet, "Customer Master");
     XLSX.writeFile(workbook, "ERP-Customer-Master-Template.xlsx");
@@ -113,7 +113,7 @@ export default function ErpCustomerMasterUpload({ supabase }) {
     <div className="stats"><div className="stat"><span>Customer records</span><b>{masterCount.toLocaleString("en-IN")}</b></div><div className="stat"><span>Recent uploads shown</span><b>{history.length}</b></div></div>
     <div className="panel">
       <div className="panel-title"><h3>Upload ERP Customer Master</h3><button type="button" className="secondary" onClick={downloadTemplate}>Download Excel Template</button></div>
-      <p className="footnote">Accepted formats: .xlsx, .xls and .csv. Required column: Customer Code. Recommended columns: Customer Name and Address. Address1, Address2, City, District, State and PIN fields are combined when a single Address column is not present. Re-uploading updates matching customer codes and adds new codes; records absent from the file are retained.</p>
+      <p className="footnote">Accepted formats: .xlsx, .xls and .csv. Required columns: Customer Code and Customer Name. The ERP columns Address Line 1, Address Line 2, Address Line 3, City, State ID, Zip Code and ISO Country Code are combined into the report Address when a single Address column is not present. Other ERP columns are safely ignored. Re-uploading updates matching customer codes and adds new codes; records absent from the file are retained.</p>
       <form className="mapping-grid" onSubmit={uploadMaster}>
         <label>ERP Customer Master file<input type="file" accept=".xlsx,.xls,.csv" onChange={e => setFile(e.target.files?.[0] || null)} required /></label>
         <div className="button-row"><button className="primary" type="submit" disabled={!file || busy}>{busy ? "Uploading…" : "Upload Customer Master"}</button></div>
