@@ -85,6 +85,7 @@ export default function Ledgers({supabase,profile}){
   const [kind,setKind]=useState("dispatch");
   const [from,setFrom]=useState(TODAY());
   const [to,setTo]=useState(TODAY());
+  const [selectedPacker,setSelectedPacker]=useState("all");
   const [rows,setRows]=useState([]);
   const [loading,setLoading]=useState(false);
   const [error,setError]=useState("");
@@ -340,8 +341,9 @@ export default function Ledgers({supabase,profile}){
       const qty=Number(total.bulk_qty)||0,run=Number(total.bulk_running_hours)||0;
       return {date:day.date,qty,run,stop:Number(total.bulk_stoppage_hours)||0,tph:run>0?qty/run:0};
     })};
-    return [...packers,bulk];
-  },[kind,filtered]);
+    const sections=[...packers,bulk];
+    return selectedPacker==="all"?sections:sections.filter(section=>section.key===selectedPacker);
+  },[kind,filtered,selectedPacker]);
 
   const packingPlantSections=useMemo(()=>{
     if(kind!=="packing_plant")return [];
@@ -588,6 +590,7 @@ export default function Ledgers({supabase,profile}){
         <label>Ledger<select value={kind} onChange={e=>setKind(e.target.value)}>{kinds.map(x=><option key={x.key} value={x.key}>{x.label}</option>)}</select></label>
         <label>From date<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label>
         <label>To date<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label>
+        {kind==="packer_dispatch"&&<label>Select Packer<select value={selectedPacker} onChange={e=>setSelectedPacker(e.target.value)}><option value="all">All Packers</option><option value="p1">Packer 1</option><option value="p2">Packer 2</option><option value="p3">Packer 3</option><option value="bulk">Bulk Loading</option></select></label>}
         {kind==="sales_summary"&&<label>Product Code<select value={productCode} onChange={e=>setProductCode(e.target.value)}><option value="">All Product Codes</option>{productCodes.map(code=><option key={code} value={code}>{code}</option>)}</select></label>}
         {kind==="packing_bags"&&<label>Bag Type<select value={bagCode} onChange={e=>setBagCode(e.target.value)}><option value="">All Bag Types</option>{bagCodes.map(b=><option key={b.code} value={b.code}>{b.name}</option>)}</select></label>}
       </div>
