@@ -2087,3 +2087,17 @@ html,body,.app-shell,.main{
   .topbar .user-area{gap:8px}
   .topbar .user-area .signout-btn{min-width:104px;min-height:44px;padding:0 11px;font-size:12px}
 }
+
+/* Premium username emphasis for the Sagar-yellow header */
+.topbar .user-area > span:first-child{
+  color:var(--sagar-charcoal,#252525) !important;
+  font-family:'Manrope','DM Sans',sans-serif;
+  font-size:13px;
+  font-weight:800;
+  letter-spacing:.12px;
+  line-height:1.35;
+  text-shadow:0 1px 0 rgba(255,255,255,.35);
+}
+@media(max-width:650px){
+  .topbar .user-area > span:first-child{font-size:12px}
+}
