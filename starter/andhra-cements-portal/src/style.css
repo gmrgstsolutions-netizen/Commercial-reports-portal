@@ -1942,3 +1942,109 @@ footer{border-top-color:#DED22B}
 .topbar .primary * {
   color: #FFFFFF !important;
 }
+
+
+/* Sagar Cements workspace refinement and large-display layout */
+:root{
+  --sagar-yellow:#F5E83D;
+  --sagar-green:#00914F;
+  --sagar-charcoal:#252525;
+  --sagar-page:#FFFBE0;
+  --sagar-border:#E7DF9B;
+}
+html,body,.app-shell,.main{
+  background:var(--sagar-page) !important;
+  color:var(--sagar-charcoal);
+}
+.sidebar{
+  width:236px;
+  flex:0 0 236px;
+  background:var(--sagar-yellow) !important;
+  color:var(--sagar-charcoal) !important;
+  box-shadow:4px 0 18px rgba(37,37,37,.06);
+  border-right:1px solid var(--sagar-border);
+}
+.sidebar .nav{
+  color:var(--sagar-charcoal) !important;
+  text-decoration:none !important;
+  transform:none;
+}
+.sidebar .nav svg{color:var(--sagar-charcoal) !important}
+.sidebar .nav:hover,
+.sidebar .nav.active{
+  background:var(--sagar-green) !important;
+  color:#fff !important;
+  box-shadow:0 4px 12px rgba(0,90,48,.16);
+}
+.sidebar .nav:hover *,
+.sidebar .nav.active *,
+.sidebar .nav:hover svg,
+.sidebar .nav.active svg{color:#fff !important}
+.sidebar-bottom a,
+.sidebar-bottom a:visited{
+  color:var(--sagar-charcoal) !important;
+  text-decoration:none !important;
+}
+.sidebar-bottom a:hover{text-decoration:underline !important}
+.topbar{
+  background:var(--sagar-yellow) !important;
+  border-bottom:1px solid var(--sagar-border) !important;
+}
+.topbar-brand .eyebrow,
+.topbar-brand h2,
+.topbar .user-area,
+.topbar .user-area span{color:var(--sagar-charcoal) !important}
+.topbar .icon-btn{
+  background:#fff !important;
+  color:var(--sagar-charcoal) !important;
+  border:1px solid rgba(37,37,37,.12);
+}
+.main{max-width:none}
+.workspace-switcher,
+.report-category-select,
+.report-picker,
+.workspace-subselect,
+.panel,.stat{
+  border-color:#E8E4D4;
+}
+.workspace-switcher select,
+.workspace-subselect select,
+.report-picker select,
+.report-category-select select{
+  background:#fff;
+  color:#252525;
+  border-color:#D8D2A9;
+}
+.primary{
+  background:var(--sagar-green) !important;
+  color:#fff !important;
+  box-shadow:0 3px 9px rgba(0,90,48,.14);
+}
+.primary:hover{background:#007A42 !important}
+.secondary,.icon-btn{
+  background:#E8F3EC;
+  color:#17613C;
+}
+@media(min-width:2560px){
+  .sidebar{width:260px;flex-basis:260px;padding:28px 18px 20px}
+  .main{flex:1;min-width:0;width:calc(100% - 260px);max-width:none;padding-left:clamp(36px,2.2vw,84px);padding-right:clamp(36px,2.2vw,84px)}
+  .topbar{height:94px;min-height:94px}
+  .topbar-brand img{width:56px;height:56px}
+  .topbar-brand h2{font-size:22px !important}
+  .section-head h1{font-size:27px !important}
+  .workspace-switcher,.report-category-select{min-height:72px;padding:15px 20px}
+  .panel{padding:22px 24px;margin-bottom:16px}
+  .panel h3,.panel-title h3{font-size:17px !important}
+  .stat{padding:20px 22px}
+  .stat b{font-size:24px}
+  table{font-size:13px}
+  th{font-size:11px !important;padding:11px 12px !important}
+  td{font-size:13px;padding:10px 12px !important}
+  .primary,.secondary{font-size:13px;padding:11px 16px}
+}
+@media(max-width:900px){
+  .sidebar{width:218px;flex-basis:218px}
+}
+@media(max-width:650px){
+  .sidebar{width:100%;flex-basis:auto}
+}
