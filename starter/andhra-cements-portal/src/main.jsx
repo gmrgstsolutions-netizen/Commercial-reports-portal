@@ -801,8 +801,6 @@ function App() {
           </div></article>
           <article className="panel admin-report-card"><div className="admin-report-card-head"><ShieldCheck size={22}/><div><h3>Admin Workspaces</h3><p className="muted">Existing restricted tools remain administrator-only</p></div></div><div className="admin-report-links">
             <button type="button" onClick={()=>{setMainSection("Ledgers");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Ledgers</button>
-            <button type="button" onClick={()=>{setReportType("Dispatch Reports");setMainSection("Uploads");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Uploads &amp; Import Centre</button>
-            <button type="button" onClick={()=>{setReportType("Dispatch Reports");setMainSection("Master Data");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>ERP Customer Master</button>
           </div></article>
         </div>
       </section> : mainSection==="Ledgers" && isAdmin ? <Ledgers supabase={supabase} profile={profile}/> : mainSection==="Ledgers" ? <section><div className="alert warning">Ledger access is restricted to active administrators.</div></section> : mainSection==="APK Flash Messages" && isAdmin ? <ApkFlashMessagesAdmin supabase={supabase}/> : reportType === "Dispatch Reports" ? (mainSection === "Master Data" ? <ErpCustomerMasterUpload supabase={supabase}/> : mainSection === "Data Entry" ? <section>
