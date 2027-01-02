@@ -15,6 +15,27 @@ const pinFromInfo=value=>{
  const all=[...s.matchAll(/\b[1-9]\d{5}\b/g)];
  return all.length?all[all.length-1][0]:"";
 };
+async function readSheetMatrices(file){
+ const buffer=await file.arrayBuffer();
+ const bytes=new Uint8Array(buffer);
+ let htmlText="";
+ if(bytes.length>=2&&bytes[0]===0xff&&bytes[1]===0xfe)htmlText=new TextDecoder("utf-16le").decode(buffer);
+ else if(bytes.length>=2&&bytes[0]===0xfe&&bytes[1]===0xff)htmlText=new TextDecoder("utf-16be").decode(buffer);
+ else htmlText=new TextDecoder("utf-8").decode(buffer);
+ const looksLikeHtml=/^\\s*(?:<\\?xml[^>]*>\\s*)?(?:<!doctype\\s+html|<html\\b|<table\\b)/i.test(htmlText)||/<table\\b/i.test(htmlText.slice(0,8192));
+ if(looksLikeHtml){
+  const doc=new DOMParser().parseFromString(htmlText,"text/html");
+  const tables=[...doc.querySelectorAll("table")];
+  const matrices=tables.map((table,i)=>({
+   name:"HTML table "+(i+1),
+   m:[...table.rows].map(row=>[...row.cells].map(cell=>(cell.innerText??cell.textContent??"").replace(/\\s+/g," ").trim()))
+  })).filter(x=>x.m.length);
+  if(matrices.length)return matrices;
+  throw new Error("The .xls file contains HTML markup, but no readable HTML table was found.");
+ }
+ const wb=XLSX.read(buffer,{type:"array",cellDates:true});
+ return wb.SheetNames.map(name=>({name,m:XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true})}));
+}
 async function sha256(file){
  if(!globalThis.crypto?.subtle)throw new Error("Secure SHA-256 is unavailable in this browser.");
  const bytes=await globalThis.crypto.subtle.digest("SHA-256",await file.arrayBuffer());
@@ -25,9 +46,8 @@ export default function EwaybillRegisterUpload({supabase,onUploaded}){
  async function choose(f){
   setFile(f||null);setRows([]);setError("");setNotice("");if(!f)return;setBusy(true);
   try{
-   const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true});
    let matrix=null,headerIndex=-1,sheet="";
-   const sheetMatrices=wb.SheetNames.map(name=>({name,m:XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true})}));
+   const sheetMatrices=await readSheetMatrices(f);
    // Monthly worksheet names vary. Identify the register by its three required column headings,
    // scanning every row in every worksheet rather than relying on a month-specific tab name.
    for(const entry of sheetMatrices){
