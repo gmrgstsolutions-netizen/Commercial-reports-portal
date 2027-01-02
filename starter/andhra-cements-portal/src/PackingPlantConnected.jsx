@@ -74,9 +74,18 @@ export default function PackingPlantConnected({supabase,session,profile,shiftInc
     const nextStart=own.length?Math.max(...own.map(x=>Number(x.end_minute)||0)):0;
     if(nextStart>=1440){setMessage("This unit already has a running interval through 24:00. Remove or adjust an interval before adding another.");return v;}
     setMessage("");
-    return [...v,{id:uid(),packer_code:packer,product_code:"PPC",start_minute:null,end_minute:null}];
+    return [...v,{id:uid(),packer_code:packer,product_code:"PPC",start_minute:nextStart,end_minute:null}];
   });
-  const updateInterval=(id,field,value)=>setIntervals(v=>v.map(x=>x.id===id?{...x,[field]:value,...(field==="start_minute"?{end_minute:null}:{})}:x));
+  const updateInterval=(id,field,value)=>setIntervals(v=>{
+    const target=v.find(x=>x.id===id);
+    if(!target)return v;
+    let resetFollowing=false;
+    return v.map(x=>{
+      if(x.id===id){resetFollowing=true;return {...x,[field]:value,...(field==="start_minute"?{end_minute:null}:{})};}
+      if(resetFollowing&&x.packer_code===target.packer_code)return {...x,start_minute:null,end_minute:null};
+      return x;
+    });
+  });
   const removeInterval=id=>setIntervals(v=>v.filter(x=>x.id!==id));
 
   async function save() {
@@ -137,7 +146,7 @@ export default function PackingPlantConnected({supabase,session,profile,shiftInc
       <div className="alert">Production quantity is taken automatically from cement dispatch records. Enter running intervals and classify each resulting stoppage gap here. Any remaining idle time defaults to Planned – No trucks for loading.</div>
       <div className="panel-title pp-subhead"><h3>Running intervals</h3><button className="secondary pp-add-interval" type="button" disabled={!canEdit||(p.own.length>0&&(p.incomplete||Math.max(...p.own.map(x=>Number(x.endMinute)||0))>=1440))} onClick={()=>addInterval(p.id)}>+ Add running-hours entry</button></div>
       <div className="table-scroll"><table><thead><tr><th>Start</th><th>Stop</th><th>Duration</th><th></th></tr></thead><tbody>
-      {p.own.map(x=><tr key={x.id}><td><select className="pp-time-select" aria-label="Select running start time" value={x.start_minute==null?"":Number(x.start_minute)} disabled={!canEdit} onChange={e=>updateInterval(x.id,"start_minute",e.target.value===""?null:Number(e.target.value))}><option value="">Select Start Time</option>{TIME_OPTIONS.slice(0,-1).map(n=><option key={n} value={n}>{clock(n)}</option>)}</select></td><td><select className="pp-time-select" aria-label="Select running stop time" value={x.end_minute==null?"":Number(x.end_minute)} disabled={!canEdit||x.start_minute==null} onChange={e=>updateInterval(x.id,"end_minute",e.target.value===""?null:Number(e.target.value))}><option value="">{x.start_minute==null?"Select Start Time First":"Select Stop Time"}</option>{x.start_minute==null?[]:TIME_OPTIONS.filter(n=>n>Number(x.start_minute)).map(n=><option key={n} value={n}>{clock(n)}</option>)}</select></td><td>{x.start_minute!=null&&x.end_minute!=null?fmtH(Number(x.end_minute)-Number(x.start_minute))+" h":"—"}</td><td><button className="text-btn" disabled={!canEdit} onClick={()=>removeInterval(x.id)}>Remove</button></td></tr>)}
+      {p.own.map((x,index)=>{const previousStop=index>0?p.own[index-1].end_minute:0;const minimumStart=previousStop==null?null:Number(previousStop);return <tr key={x.id}><td><select className="pp-time-select" aria-label="Select running start time" value={x.start_minute==null?"":Number(x.start_minute)} disabled={!canEdit||(index>0&&minimumStart==null)} onChange={e=>updateInterval(x.id,"start_minute",e.target.value===""?null:Number(e.target.value))}><option value="">{index>0&&minimumStart==null?"Complete Previous Interval First":"Select Start Time"}</option>{minimumStart==null?[]:TIME_OPTIONS.slice(0,-1).filter(n=>n>=minimumStart).map(n=><option key={n} value={n}>{clock(n)}</option>)}</select></td><td><select className="pp-time-select" aria-label="Select running stop time" value={x.end_minute==null?"":Number(x.end_minute)} disabled={!canEdit||x.start_minute==null} onChange={e=>updateInterval(x.id,"end_minute",e.target.value===""?null:Number(e.target.value))}><option value="">{x.start_minute==null?"Select Start Time First":"Select Stop Time"}</option>{x.start_minute==null?[]:TIME_OPTIONS.filter(n=>n>Number(x.start_minute)).map(n=><option key={n} value={n}>{clock(n)}</option>)}</select></td><td>{x.start_minute!=null&&x.end_minute!=null?fmtH(Number(x.end_minute)-Number(x.start_minute))+" h":"—"}</td><td><button className="text-btn" disabled={!canEdit} onClick={()=>removeInterval(x.id)}>Remove</button></td></tr>;})}
       {!p.own.length&&<tr><td colSpan="4" className="muted">No running intervals recorded for this unit and date.</td></tr>}</tbody></table></div>
       <div className="pp-summary-grid"><div><span>Recorded running time</span><b>{fmtH(p.running)} h</b></div><div><span>Recorded stoppage time</span><b>{fmtH(p.stoppage)} h</b></div></div>
       <h4 className="pp-subtitle">Stoppage classification</h4>
