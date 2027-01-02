@@ -2144,3 +2144,36 @@ html,body,.app-shell,.main{
 .admin-report-tabs button.active{background:#7b5a16;border-color:#7b5a16;color:#fff}
 .admin-report-dashboard>.admin-report-card,.admin-report-dashboard>.admin-ledgers-panel{max-width:100%;margin:0}
 @media(max-width:640px){.admin-report-tabs{display:grid;grid-template-columns:1fr 1fr}.admin-report-tabs button{min-width:0}.admin-report-tabs button:last-child{grid-column:1/-1}}
+
+
+/* Nested report navigation under the All Reports sidebar item. */
+.sidebar-report-subnav{
+  display:flex;
+  flex-direction:column;
+  gap:4px;
+  margin:2px 0 10px 27px;
+  padding:5px 0 5px 11px;
+  border-left:2px solid rgba(37,37,37,.22);
+}
+.sidebar-report-subnav .sidebar-report-link{
+  width:100%;
+  min-height:36px;
+  padding:7px 9px;
+  border:0;
+  border-radius:6px;
+  background:transparent;
+  color:#252525;
+  text-align:left;
+  font:600 12px 'DM Sans',sans-serif;
+  line-height:1.25;
+  cursor:pointer;
+}
+.sidebar-report-subnav .sidebar-report-link:hover,
+.sidebar-report-subnav .sidebar-report-link.active{
+  background:var(--sagar-green,#00914F);
+  color:#fff;
+}
+.sidebar-report-subnav .sidebar-report-link:focus-visible{
+  outline:2px solid #252525;
+  outline-offset:2px;
+}
