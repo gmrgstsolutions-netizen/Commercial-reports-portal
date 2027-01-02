@@ -28,21 +28,18 @@ export default function EwaybillRegisterUpload({supabase,onUploaded}){
    const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true});
    let matrix=null,headerIndex=-1,sheet="";
    const sheetMatrices=wb.SheetNames.map(name=>({name,m:XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true})}));
-   // First scan every row. Then explicitly check row 1 of the supplied fixed-layout worksheet.
+   // Monthly worksheet names vary. Identify the register by its three required column headings,
+   // scanning every row in every worksheet rather than relying on a month-specific tab name.
    for(const entry of sheetMatrices){
     const idx=entry.m.findIndex(r=>hasRequiredHeaders(r.map(norm)));
     if(idx>=0){matrix=entry.m;headerIndex=idx;sheet=entry.name;break;}
    }
    if(!matrix){
-    const preferred=sheetMatrices.find(x=>x.name==="37AABCA9263D2ZQ-122026");
-    if(preferred&&preferred.m.length&&hasRequiredHeaders((preferred.m[0]||[]).map(norm))){
-     matrix=preferred.m;headerIndex=0;sheet=preferred.name;
-    }
-   }
-   if(!matrix){
-    const preferred=sheetMatrices.find(x=>x.name==="37AABCA9263D2ZQ-122026");
-    const sample=(preferred?.m?.[0]||[]).slice(0,28).map((v,i)=>String.fromCharCode(65+i)+":"+clean(v)).filter(x=>!x.endsWith(":")).join(" | ");
-    throw new Error("Could not identify the E-waybill header row in worksheet "+(preferred?.name||"(not found)")+". Checked row 1 and all worksheet rows for EWB No, Doc.No and TO GSTIN Info. Headings detected in A1:AB1: "+(sample||"(blank or unreadable)")+".");
+    const details=sheetMatrices.map(entry=>{
+     const first=(entry.m[0]||[]).slice(0,28).map((v,i)=>String.fromCharCode(65+i)+":"+clean(v)).filter(x=>!x.endsWith(":")).join(" | ");
+     return entry.name+" [rows: "+entry.m.length+"] A1:AB1: "+(first||"(blank or unreadable)");
+    }).join(" || ");
+    throw new Error("Could not identify the E-waybill header row. Monthly worksheet names are supported automatically; no worksheet contained all required headings (EWB No, Doc.No, TO GSTIN Info). Worksheets found: "+(details||"(none)")+".");
    }
    const headers=matrix[headerIndex].map(clean),h=headers.map(norm);
    const ix=(...names)=>{for(const n of names){const j=h.indexOf(norm(n));if(j>=0)return j;}return -1;};
