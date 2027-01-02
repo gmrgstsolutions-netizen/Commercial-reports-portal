@@ -2137,3 +2137,10 @@ html,body,.app-shell,.main{
 .admin-report-links button{width:100%;text-align:left;padding:9px 11px;border:1px solid #e5d7b5;border-radius:7px;background:#fffdf7;color:#28231b;font:inherit;cursor:pointer}
 .admin-report-links button:hover{background:#fff2cc;border-color:#c89b36}
 @media(max-width:640px){.admin-report-grid{grid-template-columns:1fr}}
+
+.admin-report-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px;padding:8px;background:#f5f0e4;border:1px solid #e5d7b5;border-radius:10px}
+.admin-report-tabs button{flex:1 1 160px;min-height:42px;padding:9px 14px;border:1px solid #d8c89f;border-radius:7px;background:#fff;color:#342d20;font:inherit;font-weight:600;cursor:pointer}
+.admin-report-tabs button:hover{background:#fff7df;border-color:#c89b36}
+.admin-report-tabs button.active{background:#7b5a16;border-color:#7b5a16;color:#fff}
+.admin-report-dashboard>.admin-report-card,.admin-report-dashboard>.admin-ledgers-panel{max-width:100%;margin:0}
+@media(max-width:640px){.admin-report-tabs{display:grid;grid-template-columns:1fr 1fr}.admin-report-tabs button{min-width:0}.admin-report-tabs button:last-child{grid-column:1/-1}}
