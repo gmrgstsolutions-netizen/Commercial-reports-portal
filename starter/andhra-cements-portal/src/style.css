@@ -2177,3 +2177,69 @@ html,body,.app-shell,.main{
   outline:2px solid #252525;
   outline-offset:2px;
 }
+
+
+/* Daily Stoppage Report: keep the approved letterhead elements on separate lines. */
+.portal-stoppage-report .stoppage-report-heading{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  min-height:112px;
+  padding:8px 12px 10px 82px;
+  text-align:center;
+  border-bottom:2px solid #173b5b;
+}
+.portal-stoppage-report .stoppage-report-heading>img{
+  position:absolute;
+  left:10px;
+  top:50%;
+  transform:translateY(-50%);
+  display:block;
+  width:62px;
+  height:62px;
+  object-fit:contain;
+}
+.portal-stoppage-report .stoppage-report-heading-content{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:3px;
+  width:100%;
+  line-height:1.25;
+}
+.portal-stoppage-report .stoppage-report-heading-content strong,
+.portal-stoppage-report .stoppage-report-heading-content span,
+.portal-stoppage-report .stoppage-report-heading-content b,
+.portal-stoppage-report .stoppage-report-heading-content small{
+  display:block;
+  width:100%;
+  white-space:normal;
+}
+.portal-stoppage-report .stoppage-report-heading-content strong{font-size:15px;font-weight:800;letter-spacing:.35px}
+.portal-stoppage-report .stoppage-report-heading-content span{font-size:11px;color:#62758a}
+.portal-stoppage-report .stoppage-report-heading-content b{font-size:14px;font-weight:800}
+.portal-stoppage-report .stoppage-report-heading-content small{font-size:10px;font-weight:700;color:#334b63}
+.portal-stoppage-report .stoppage-unallocated-note{
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  white-space:normal;
+  line-height:1.45;
+}
+.portal-stoppage-report .stoppage-unallocated-note strong{display:block}
+.portal-stoppage-report .stoppage-unallocated-note span{display:block}
+.portal-stoppage-report .portal-stoppage-table .stoppage-asset-title td{
+  text-align:center;
+  font-weight:800;
+  letter-spacing:.2px;
+}
+@media(max-width:560px){
+  .portal-stoppage-report .stoppage-report-heading{min-height:100px;padding-left:68px}
+  .portal-stoppage-report .stoppage-report-heading>img{left:5px;width:54px;height:54px}
+  .portal-stoppage-report .stoppage-report-heading-content strong{font-size:12px}
+  .portal-stoppage-report .stoppage-report-heading-content b{font-size:12px}
+}
