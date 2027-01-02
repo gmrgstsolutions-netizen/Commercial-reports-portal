@@ -125,7 +125,9 @@ function App() {
 
   useEffect(() => {
     setMainSection("Reports");
-    setTab(reportType === "Packing Plant Reports" ? "Integrated Reports" : "Integrated Reports");
+    const requestedPlantTab = reportType === "Packing Plant Reports" ? sessionStorage.getItem("ac_plant_tab") : "";
+    setTab(requestedPlantTab || "Integrated Reports");
+    sessionStorage.removeItem("ac_plant_tab");
     setEntryTab(reportType === "Dispatch Reports" ? "Cement Dispatch" : reportType === "Packing Plant Reports" ? "Running Hours & Stoppage" : reportType === "Weighbridge Reports" ? "Weighbridge Uploads" : "Data Entry");
   }, [reportType]);
 
@@ -792,15 +794,15 @@ function App() {
             <button type="button" onClick={()=>{setScrapReportKey("summary");setReportType("Scrap Reports");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Scrap Sales</button><button type="button" onClick={()=>{setScrapReportKey("invoice_wise");setReportType("Scrap Reports");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Scrap Sales - Invoice Wise</button>
           </div></article>
           <article className="panel admin-report-card"><div className="admin-report-card-head"><LayoutDashboard size={22}/><div><h3>Packing Plant Reports</h3><p className="muted">Performance, stoppage, packer and attendance reporting</p></div></div><div className="admin-report-links">
-            <button type="button" onClick={()=>{setTab("Integrated Reports");setReportType("Packing Plant Reports");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Performance &amp; Stoppage Reports</button>
-            <button type="button" onClick={()=>{setTab("Plant Registers Reports");setReportType("Packing Plant Reports");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Packer &amp; Attendance Reports</button>
-            <button type="button" onClick={()=>{setTab("Stock Statement");setReportType("Packing Plant Reports");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Packing Bags Stock Statement</button>
-            <button type="button" onClick={()=>{setTab("Daily Stock Ledger");setReportType("Packing Plant Reports");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Daily Stock Ledger</button>
+            <button type="button" onClick={()=>{sessionStorage.setItem("ac_plant_tab","Integrated Reports");setTab("Integrated Reports");setReportType("Packing Plant Reports");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Performance &amp; Stoppage Reports</button>
+            <button type="button" onClick={()=>{sessionStorage.setItem("ac_plant_tab","Plant Registers Reports");setTab("Plant Registers Reports");setReportType("Packing Plant Reports");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Packer &amp; Attendance Reports</button>
+            <button type="button" onClick={()=>{sessionStorage.setItem("ac_plant_tab","Stock Statement");setTab("Stock Statement");setReportType("Packing Plant Reports");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Packing Bags Stock Statement</button>
+            <button type="button" onClick={()=>{sessionStorage.setItem("ac_plant_tab","Daily Stock Ledger");setTab("Daily Stock Ledger");setReportType("Packing Plant Reports");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Daily Stock Ledger</button>
           </div></article>
           <article className="panel admin-report-card"><div className="admin-report-card-head"><ShieldCheck size={22}/><div><h3>Admin Workspaces</h3><p className="muted">Existing restricted tools remain administrator-only</p></div></div><div className="admin-report-links">
             <button type="button" onClick={()=>{setMainSection("Ledgers");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Ledgers</button>
-            <button type="button" onClick={()=>{setMainSection("Uploads");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Uploads &amp; Import Centre</button>
-            <button type="button" onClick={()=>{setMainSection("Master Data");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>ERP Customer Master</button>
+            <button type="button" onClick={()=>{setReportType("Dispatch Reports");setMainSection("Uploads");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Uploads &amp; Import Centre</button>
+            <button type="button" onClick={()=>{setReportType("Dispatch Reports");setMainSection("Master Data");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>ERP Customer Master</button>
           </div></article>
         </div>
       </section> : mainSection==="Ledgers" && isAdmin ? <Ledgers supabase={supabase} profile={profile}/> : mainSection==="Ledgers" ? <section><div className="alert warning">Ledger access is restricted to active administrators.</div></section> : mainSection==="APK Flash Messages" && isAdmin ? <ApkFlashMessagesAdmin supabase={supabase}/> : reportType === "Dispatch Reports" ? (mainSection === "Master Data" ? <ErpCustomerMasterUpload supabase={supabase}/> : mainSection === "Data Entry" ? <section>
