@@ -2127,3 +2127,13 @@ html,body,.app-shell,.main{
 .ledger-workspace .packer-dispatch-ledger-sections .unified-ledger-table thead tr:first-child th{background:#315b7d!important;color:#fff!important;}
 /* Totals row for all packer-wise dispatch sections. */
 .ledger-workspace .packer-dispatch-ledger-sections .packer-dispatch-total-row td{font-weight:800!important;color:#173653!important;background:#eaf1f6!important;border-top:2px solid #315b7d!important;}
+
+.admin-report-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px;align-items:start}
+.admin-report-card{min-width:0}
+.admin-report-card-head{display:flex;gap:12px;align-items:flex-start;margin-bottom:12px;color:#76520b}
+.admin-report-card-head h3{margin:0 0 4px;color:#242424}
+.admin-report-card-head p{margin:0}
+.admin-report-links{display:grid;grid-template-columns:1fr;gap:7px}
+.admin-report-links button{width:100%;text-align:left;padding:9px 11px;border:1px solid #e5d7b5;border-radius:7px;background:#fffdf7;color:#28231b;font:inherit;cursor:pointer}
+.admin-report-links button:hover{background:#fff2cc;border-color:#c89b36}
+@media(max-width:640px){.admin-report-grid{grid-template-columns:1fr}}
