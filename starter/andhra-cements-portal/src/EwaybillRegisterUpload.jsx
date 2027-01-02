@@ -2,10 +2,12 @@ import React,{useState} from "react";
 import * as XLSX from "xlsx";
 import {toISODate} from "./dispatch/isoDate.js";
 
-const clean=v=>String(v??"").replace(/[\u00a0\u2007\u202f]/g," ").replace(/[\u200b-\u200d\ufeff]/g,"").replace(/\r?\n/g," ").trim();
-const norm=v=>clean(v).toLowerCase().normalize("NFKC").replace(/[^a-z0-9]/g,"");
+const clean=v=>String(v??"").replace(/[\u00a0\u2007\u202f]/g," ").replace(/[\u200b-\u200d\ufeff]/g,"").replace(/[\u0000-\u001f]/g," ").replace(/\r?\n/g," ").trim();
+const norm=v=>clean(v).toLowerCase().normalize("NFKC").replace(/[’‘`´]/g,"").replace(/[^a-z0-9]/g,"");
 const headingAliases={ewb:["EWB No","E-Way Bill No","Eway Bill No","Ewaybill No","E-Waybill Number","EWB Number"],invoice:["Doc.No","Doc No","Document No","Document Number","Document No."],toInfo:["TO GSTIN Info","To GSTIN Information","TO GSTIN Details","To GSTIN Info"]};
-const findColumn=(headers,aliases)=>{for(const alias of aliases){const index=headers.indexOf(norm(alias));if(index>=0)return index;}return -1;};
+const findColumn=(headers,aliases)=>{for(const alias of aliases){const key=norm(alias);const index=headers.findIndex(h=>h===key);if(index>=0)return index;}return -1;};
+const headerIndexes=headers=>({ewb:findColumn(headers,headingAliases.ewb),invoice:findColumn(headers,headingAliases.invoice),toInfo:findColumn(headers,headingAliases.toInfo)});
+const hasRequiredHeaders=headers=>{const x=headerIndexes(headers);return x.ewb>=0&&x.invoice>=0&&x.toInfo>=0;};
 const pinFromInfo=value=>{
  const s=clean(value);
  const labelled=s.match(/(?:pin(?:\s*code)?|postal\s*code)\D{0,12}([1-9]\d{5})/i);
@@ -25,12 +27,23 @@ export default function EwaybillRegisterUpload({supabase,onUploaded}){
   try{
    const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:true});
    let matrix=null,headerIndex=-1,sheet="";
-   for(const name of wb.SheetNames){
-    const m=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true});
-    const idx=m.findIndex(r=>{const h=r.map(norm);return findColumn(h,headingAliases.ewb)>=0&&findColumn(h,headingAliases.invoice)>=0&&findColumn(h,headingAliases.toInfo)>=0;});
-    if(idx>=0){matrix=m;headerIndex=idx;sheet=name;break;}
+   const sheetMatrices=wb.SheetNames.map(name=>({name,m:XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true})}));
+   // First scan every row. Then explicitly check row 1 of the supplied fixed-layout worksheet.
+   for(const entry of sheetMatrices){
+    const idx=entry.m.findIndex(r=>hasRequiredHeaders(r.map(norm)));
+    if(idx>=0){matrix=entry.m;headerIndex=idx;sheet=entry.name;break;}
    }
-   if(!matrix)throw new Error("Could not identify the E-waybill header row. Expected columns: EWB No, Doc.No and TO GSTIN Info (or their standard spelling variants). Please check that these headings are present together on one row.");
+   if(!matrix){
+    const preferred=sheetMatrices.find(x=>x.name==="37AABCA9263D2ZQ-122026");
+    if(preferred&&preferred.m.length&&hasRequiredHeaders((preferred.m[0]||[]).map(norm))){
+     matrix=preferred.m;headerIndex=0;sheet=preferred.name;
+    }
+   }
+   if(!matrix){
+    const preferred=sheetMatrices.find(x=>x.name==="37AABCA9263D2ZQ-122026");
+    const sample=(preferred?.m?.[0]||[]).slice(0,28).map((v,i)=>String.fromCharCode(65+i)+":"+clean(v)).filter(x=>!x.endsWith(":")).join(" | ");
+    throw new Error("Could not identify the E-waybill header row in worksheet "+(preferred?.name||"(not found)")+". Checked row 1 and all worksheet rows for EWB No, Doc.No and TO GSTIN Info. Headings detected in A1:AB1: "+(sample||"(blank or unreadable)")+".");
+   }
    const headers=matrix[headerIndex].map(clean),h=headers.map(norm);
    const ix=(...names)=>{for(const n of names){const j=h.indexOf(norm(n));if(j>=0)return j;}return -1;};
    const col={ewb:findColumn(h,headingAliases.ewb),invoice:findColumn(h,headingAliases.invoice),ewbDate:ix("EWB Date","E-waybill Date","Eway Bill Date"),docDate:ix("Doc.Date","Doc Date","Document Date"),toInfo:findColumn(h,headingAliases.toInfo)};
