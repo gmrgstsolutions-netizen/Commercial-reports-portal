@@ -41,6 +41,7 @@ function App() {
   const [reportType, setReportType] = useState(() => sessionStorage.getItem("ac_report_type") || "");
   const [shiftInchargeName, setShiftInchargeName] = useState(() => sessionStorage.getItem("ac_shift_incharge") || "");
   const [mainSection, setMainSection] = useState("Reports");
+  const [adminDashboard, setAdminDashboard] = useState(() => sessionStorage.getItem("ac_admin_dashboard") === "1");
   const [portalFlashRows, setPortalFlashRows] = useState([]);
   const [tab, setTab] = useState("Integrated Reports");
   const [entryTab, setEntryTab] = useState("Dispatch Upload");
@@ -523,17 +524,19 @@ function App() {
     if (!supabase) return setError("Portal configuration is missing. Add the Supabase URL and public anon/publishable key in .env.");
     const {data, error} = await supabase.auth.signInWithPassword({email,password});
     if (error) { setError(error.message); return; }
+    const {data: account} = await supabase.from("profiles").select("role,is_active").eq("id", data.user.id).single();
+    const isAccountAdmin = account?.is_active && account.role === "admin";
+    setAdminDashboard(Boolean(isAccountAdmin));
+    if (isAccountAdmin) sessionStorage.setItem("ac_admin_dashboard","1");
+    else sessionStorage.removeItem("ac_admin_dashboard");
     sessionStorage.setItem("ac_report_type", reportType);
     sessionStorage.setItem("ac_shift_incharge", shiftInchargeName.trim());
-    if (reportType === "Dispatch Reports" || reportType === "Weighbridge Reports") {
-      const {data: account} = await supabase.from("profiles").select("role,is_active").eq("id", data.user.id).single();
-      if (account?.is_active && ["admin","uploader","dispatch_uploader","weighbridge_uploader"].includes(account.role)) {
-        const {error: signoffError} = await supabase.rpc("save_shift_incharge", {
-          p_report_type: reportType === "Dispatch Reports" ? "dispatch" : "weighbridge",
-          p_shift_incharge_name: shiftInchargeName.trim()
-        });
-        if (signoffError) setError("Signed in, but Shift Incharge details could not be saved: " + signoffError.message);
-      }
+    if ((reportType === "Dispatch Reports" || reportType === "Weighbridge Reports") && account?.is_active && ["admin","uploader","dispatch_uploader","weighbridge_uploader"].includes(account.role)) {
+      const {error: signoffError} = await supabase.rpc("save_shift_incharge", {
+        p_report_type: reportType === "Dispatch Reports" ? "dispatch" : "weighbridge",
+        p_shift_incharge_name: shiftInchargeName.trim()
+      });
+      if (signoffError) setError("Signed in, but Shift Incharge details could not be saved: " + signoffError.message);
     }
   }
   async function signOut() {
@@ -547,6 +550,8 @@ function App() {
       if (signOutFailure) throw signOutFailure;
       setPassword("");
       sessionStorage.removeItem("ac_report_type");
+      sessionStorage.removeItem("ac_admin_dashboard");
+      setAdminDashboard(false);
       sessionStorage.removeItem("ac_shift_incharge");
       setReportType("");
       setShiftInchargeName("");
@@ -758,7 +763,7 @@ function App() {
       <div className="nav-label">WORKSPACE</div>
       <button className={mainSection==="Data Entry"?"nav active":"nav"} onClick={()=>{setMainSection("Data Entry");setEntryTab("Running Hours & Stoppage");}}><FileSpreadsheet size={17}/>Data Entry</button>
       <button className={mainSection==="Uploads"?"nav active":"nav"} onClick={()=>{setMainSection("Uploads");setUploadTab("Primary Upload");}}><UploadCloud size={17}/>Uploads</button>
-      <button className={mainSection==="Reports"?"nav active":"nav"} onClick={()=>{setMainSection("Reports");setTab("Integrated Reports");}}><LayoutDashboard size={17}/>Reports</button>
+      <button className={mainSection==="Reports"?"nav active":"nav"} onClick={()=>{setMainSection("Reports");setTab("Integrated Reports");if(isAdmin){setAdminDashboard(true);sessionStorage.setItem("ac_admin_dashboard","1");}}}><LayoutDashboard size={17}/>{isAdmin?"All Reports":"Reports"}</button>
       {isAdmin && <button className={mainSection==="Ledgers"?"nav active":"nav"} onClick={()=>setMainSection("Ledgers")}><History size={17}/>Ledgers</button>}
       {isAdmin && <button className={mainSection==="Master Data"?"nav active":"nav"} onClick={()=>{setMainSection("Master Data");setMasterTab("ERP Customer Master");}}><ShieldCheck size={17}/>Master Data</button>}
       {isAdmin && <>
@@ -774,7 +779,31 @@ function App() {
       {signOutError && <div className="alert error signout-error" role="alert">{signOutError}</div>}
       {portalFlashGroups.map(group => <div key={group.source} className={`portal-flash-ticker ${group.source} ${group.style}`} role="status" aria-label={group.source === "manual" ? "Portal announcements" : "Automatic dispatch achievements"}><span className="portal-flash-label">{group.source === "manual" ? "ANNOUNCEMENT" : "DISPATCH ACHIEVEMENT"}</span><div className="portal-flash-window"><div className="portal-flash-track"><b>{group.message}</b><b aria-hidden="true">{group.message}</b></div></div></div>)}
       
-      {mainSection==="Ledgers" && isAdmin ? <Ledgers supabase={supabase} profile={profile}/> : mainSection==="Ledgers" ? <section><div className="alert warning">Ledger access is restricted to active administrators.</div></section> : mainSection==="APK Flash Messages" && isAdmin ? <ApkFlashMessagesAdmin supabase={supabase}/> : reportType === "Dispatch Reports" ? (mainSection === "Master Data" ? <ErpCustomerMasterUpload supabase={supabase}/> : mainSection === "Data Entry" ? <section>
+      {isAdmin && adminDashboard && mainSection==="Reports" ? <section className="admin-report-dashboard">
+        <div className="section-head"><div><span className="eyebrow">ADMIN WORKSPACE</span><h1>All Reports</h1><p className="muted">Access every commercial report from one screen. Existing report filters, exports and permissions remain unchanged.</p></div></div>
+        <div className="admin-report-grid">
+          <article className="panel admin-report-card"><div className="admin-report-card-head"><FileSpreadsheet size={22}/><div><h3>Dispatch Reports</h3><p className="muted">Cement, clinker, distribution and invoice reporting</p></div></div><div className="admin-report-links">
+            <button type="button" data-admin-report="dispatch:product_wise">Product-wise Dispatch</button><button type="button" data-admin-report="dispatch:clinker_customer">Clinker Sales - Customer wise</button><button type="button" data-admin-report="dispatch:transporter">Dispatches - Transporter wise</button><button type="button" data-admin-report="dispatch:transporter_day_wise">Transporter - Day wise</button><button type="button" data-admin-report="dispatch:under_loading">Under Loading</button><button type="button" data-admin-report="dispatch:monthly_yearly">Month wise-Yearly</button><button type="button" data-admin-report="dispatch:state_district">State / District-wise Dispatch</button><button type="button" data-admin-report="dispatch:trade_non_trade">Trade-Non-Dispatches</button><button type="button" data-admin-report="dispatch:invoice_wise">Invoice-wise</button><button type="button" data-admin-report="dispatch:distribution_channel">Distribution Channel wise Dispatch details</button><button type="button" data-admin-report="dispatch:packing_bags">Packing Bags Stock Statement</button>
+          </div></article>
+          <article className="panel admin-report-card"><div className="admin-report-card-head"><History size={22}/><div><h3>Weighbridge Reports</h3><p className="muted">Completed, pending, outside gate and raw materials</p></div></div><div className="admin-report-links">
+            <button type="button" data-admin-report="weighbridge:datewise">Weighbridge Consolidated</button><button type="button" data-admin-report="weighbridge:product_summary">Consolidated Product Summary</button><button type="button" data-admin-report="weighbridge:pending">Pending Report</button><button type="button" data-admin-report="weighbridge:outside">Outside Main Gate</button><button type="button" data-admin-report="weighbridge:raw_materials">Weighbridge Report - Raw Materials</button><button type="button" data-admin-report="weighbridge:transaction_wise">Weighbridge Transaction-wise</button>
+          </div></article>
+          <article className="panel admin-report-card"><div className="admin-report-card-head"><FileSpreadsheet size={22}/><div><h3>Scrap Reports</h3><p className="muted">Scrap sales summaries and invoice details</p></div></div><div className="admin-report-links">
+            <button type="button" data-admin-report="scrap:summary">Scrap Sales</button><button type="button" data-admin-report="scrap:invoice_wise">Scrap Sales - Invoice Wise</button>
+          </div></article>
+          <article className="panel admin-report-card"><div className="admin-report-card-head"><LayoutDashboard size={22}/><div><h3>Packing Plant Reports</h3><p className="muted">Performance, stoppage, packer and attendance reporting</p></div></div><div className="admin-report-links">
+            <button type="button" onClick={()=>{setTab("Integrated Reports");setReportType("Packing Plant Reports");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Performance &amp; Stoppage Reports</button>
+            <button type="button" onClick={()=>{setTab("Plant Registers Reports");setReportType("Packing Plant Reports");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Packer &amp; Attendance Reports</button>
+            <button type="button" onClick={()=>{setTab("Stock Statement");setReportType("Packing Plant Reports");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Packing Bags Stock Statement</button>
+            <button type="button" onClick={()=>{setTab("Daily Stock Ledger");setReportType("Packing Plant Reports");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Daily Stock Ledger</button>
+          </div></article>
+          <article className="panel admin-report-card"><div className="admin-report-card-head"><ShieldCheck size={22}/><div><h3>Admin Workspaces</h3><p className="muted">Existing restricted tools remain administrator-only</p></div></div><div className="admin-report-links">
+            <button type="button" onClick={()=>{setMainSection("Ledgers");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Ledgers</button>
+            <button type="button" onClick={()=>{setMainSection("Uploads");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>Uploads &amp; Import Centre</button>
+            <button type="button" onClick={()=>{setMainSection("Master Data");setAdminDashboard(false);sessionStorage.removeItem("ac_admin_dashboard");}}>ERP Customer Master</button>
+          </div></article>
+        </div>
+      </section> :       {mainSection==="Ledgers" && isAdmin ? <Ledgers supabase={supabase} profile={profile}/> : mainSection==="Ledgers" ? <section><div className="alert warning">Ledger access is restricted to active administrators.</div></section> : mainSection==="APK Flash Messages" && isAdmin ? <ApkFlashMessagesAdmin supabase={supabase}/> : reportType === "Dispatch Reports" ? (mainSection === "Master Data" ? <ErpCustomerMasterUpload supabase={supabase}/> : mainSection === "Data Entry" ? <section>
         <div className="section-head"><div><span className="eyebrow">DISPATCH DATA ENTRY</span><h1>Data Entry</h1><p className="muted">Record packing bag receipts here. Dispatch source files continue to be imported from Uploads.</p></div></div>
         <div className="panel"><div className="button-row"><label className="workspace-subselect">Select data entry<select value="Packing Bags Receipts" disabled><option value="Packing Bags Receipts">Packing Bags Receipts</option></select></label></div></div>
         <section className="panel"><h3>Packing Bags Receipts · Admin &amp; Uploader</h3>{canEnterBagReceipts ? <form className="mapping-grid" onSubmit={savePackingBagReceipt}>
