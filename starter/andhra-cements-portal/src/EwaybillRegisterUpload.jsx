@@ -2,8 +2,10 @@ import React,{useState} from "react";
 import * as XLSX from "xlsx";
 import {toISODate} from "./dispatch/isoDate.js";
 
-const clean=v=>String(v??"").replace(/\u00a0/g," ").trim();
-const norm=v=>clean(v).toLowerCase().replace(/[^a-z0-9]/g,"");
+const clean=v=>String(v??"").replace(/[\u00a0\u2007\u202f]/g," ").replace(/[\u200b-\u200d\ufeff]/g,"").replace(/\r?\n/g," ").trim();
+const norm=v=>clean(v).toLowerCase().normalize("NFKC").replace(/[^a-z0-9]/g,"");
+const headingAliases={ewb:["EWB No","E-Way Bill No","Eway Bill No","Ewaybill No","E-Waybill Number","EWB Number"],invoice:["Doc.No","Doc No","Document No","Document Number","Document No."],toInfo:["TO GSTIN Info","To GSTIN Information","TO GSTIN Details","To GSTIN Info"]};
+const findColumn=(headers,aliases)=>{for(const alias of aliases){const index=headers.indexOf(norm(alias));if(index>=0)return index;}return -1;};
 const pinFromInfo=value=>{
  const s=clean(value);
  const labelled=s.match(/(?:pin(?:\s*code)?|postal\s*code)\D{0,12}([1-9]\d{5})/i);
@@ -25,13 +27,13 @@ export default function EwaybillRegisterUpload({supabase,onUploaded}){
    let matrix=null,headerIndex=-1,sheet="";
    for(const name of wb.SheetNames){
     const m=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:true});
-    const idx=m.findIndex(r=>{const h=r.map(norm);return h.includes(norm("EWB No"))&&h.includes(norm("Doc.No"))&&h.includes(norm("TO GSTIN Info"));});
+    const idx=m.findIndex(r=>{const h=r.map(norm);return findColumn(h,headingAliases.ewb)>=0&&findColumn(h,headingAliases.invoice)>=0&&findColumn(h,headingAliases.toInfo)>=0;});
     if(idx>=0){matrix=m;headerIndex=idx;sheet=name;break;}
    }
-   if(!matrix)throw new Error("Required E-waybill headings EWB No, Doc.No and TO GSTIN Info were not found.");
+   if(!matrix)throw new Error("Could not identify the E-waybill header row. Expected columns: EWB No, Doc.No and TO GSTIN Info (or their standard spelling variants). Please check that these headings are present together on one row.");
    const headers=matrix[headerIndex].map(clean),h=headers.map(norm);
    const ix=(...names)=>{for(const n of names){const j=h.indexOf(norm(n));if(j>=0)return j;}return -1;};
-   const col={ewb:ix("EWB No"),invoice:ix("Doc.No"),ewbDate:ix("EWB Date"),docDate:ix("Doc.Date"),toInfo:ix("TO GSTIN Info")};
+   const col={ewb:findColumn(h,headingAliases.ewb),invoice:findColumn(h,headingAliases.invoice),ewbDate:ix("EWB Date","E-waybill Date","Eway Bill Date"),docDate:ix("Doc.Date","Doc Date","Document Date"),toInfo:findColumn(h,headingAliases.toInfo)};
    const seen=new Set(),parsed=[];
    for(let i=headerIndex+1;i<matrix.length;i++){
     const r=matrix[i];if(!r.some(v=>clean(v)))continue;
