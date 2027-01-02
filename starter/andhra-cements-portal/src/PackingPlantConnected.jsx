@@ -30,16 +30,18 @@ export default function PackingPlantConnected({supabase,session,profile,shiftInc
   const start=0, end=1440;
 
   const timeline=useMemo(()=>RUNNING_AREAS.map(p=>{
-    const own=intervals.filter(x=>x.packer_code===p.id).map(x=>({...x,startMinute:Number(x.start_minute),endMinute:Number(x.end_minute)})).sort((a,b)=>a.startMinute-b.startMinute);
+    const own=intervals.filter(x=>x.packer_code===p.id).map(x=>({...x,startMinute:x.start_minute==null?null:Number(x.start_minute),endMinute:x.end_minute==null?null:Number(x.end_minute)}));
+    const incomplete=own.some(x=>x.startMinute==null||x.endMinute==null);
+    const complete=own.filter(x=>x.startMinute!=null&&x.endMinute!=null).sort((a,b)=>a.startMinute-b.startMinute);
     let previous=0,running=0,overlap=false; const gaps=[];
-    for(const x of own){
+    for(const x of complete){
       if(x.startMinute<previous || x.startMinute<0 || x.endMinute>1440 || x.endMinute<=x.startMinute) overlap=true;
       if(x.startMinute>previous)gaps.push({start:previous,end:x.startMinute});
       if(x.startMinute>=previous && x.endMinute<=1440)running+=x.endMinute-x.startMinute;
       previous=Math.max(previous,x.endMinute);
     }
-    if(previous<1440)gaps.push({start:previous,end:1440});
-    return {...p,own,gaps,running,stoppage:gaps.reduce((s,g)=>s+g.end-g.start,0),overlap};
+    if(!incomplete&&previous<1440)gaps.push({start:previous,end:1440});
+    return {...p,own,gaps,running,stoppage:incomplete?0:gaps.reduce((s,g)=>s+g.end-g.start,0),overlap,incomplete};
   }),[intervals]);
 
   async function load() {
@@ -68,16 +70,18 @@ export default function PackingPlantConnected({supabase,session,profile,shiftInc
   useEffect(()=>{load();},[date]);
   const addInterval=packer=>setIntervals(v=>{
     const own=v.filter(x=>x.packer_code===packer);
+    if(own.some(x=>x.start_minute==null||x.end_minute==null)){setMessage("Complete the Start and Stop times in the existing row before adding another interval.");return v;}
     const nextStart=own.length?Math.max(...own.map(x=>Number(x.end_minute)||0)):0;
     if(nextStart>=1440){setMessage("This unit already has a running interval through 24:00. Remove or adjust an interval before adding another.");return v;}
     setMessage("");
-    return [...v,{id:uid(),packer_code:packer,product_code:"PPC",start_minute:nextStart,end_minute:1440}];
+    return [...v,{id:uid(),packer_code:packer,product_code:"PPC",start_minute:null,end_minute:null}];
   });
-  const updateInterval=(id,field,value)=>setIntervals(v=>v.map(x=>x.id===id?{...x,[field]:value}:x));
+  const updateInterval=(id,field,value)=>setIntervals(v=>v.map(x=>x.id===id?{...x,[field]:value,...(field==="start_minute"?{end_minute:null}:{})}:x));
   const removeInterval=id=>setIntervals(v=>v.filter(x=>x.id!==id));
 
   async function save() {
     if(!canEdit){setMessage("Your account has read-only access. Contact the administrator for uploader access.");return;}
+    if(timeline.some(p=>p.incomplete)){setMessage("Select both Start and Stop times for every running interval before saving.");return;}
     if(timeline.some(p=>p.overlap)){setMessage("Correct overlapping intervals and keep all running times between 00:00 and 24:00.");return;}
     for(const p of timeline)for(const gap of p.gaps){
       const choice=gapChoices[p.id+"-"+gap.start+"-"+gap.end]||{category:"Planned",stoppage_classification:"Planned",reason:"No trucks for loading"};
@@ -131,9 +135,9 @@ export default function PackingPlantConnected({supabase,session,profile,shiftInc
     {timeline.filter(p=>p.id===selectedArea).map(p=><div className="panel" key={p.id}>
       <div className="panel-title"><h3>{p.name} · Target range {p.minTph}–{p.maxTph} TPH</h3><span className="pill">{p.overlap?"Check intervals":"Intervals valid"}</span></div>
       <div className="alert">Production quantity is taken automatically from cement dispatch records. Enter running intervals and classify each resulting stoppage gap here. Any remaining idle time defaults to Planned – No trucks for loading.</div>
-      <div className="panel-title pp-subhead"><h3>Running intervals</h3><button className="secondary pp-add-interval" type="button" disabled={!canEdit||(p.own.length>0&&Math.max(...p.own.map(x=>x.endMinute))>=1440)} onClick={()=>addInterval(p.id)}>+ Add running-hours entry</button></div>
+      <div className="panel-title pp-subhead"><h3>Running intervals</h3><button className="secondary pp-add-interval" type="button" disabled={!canEdit||(p.own.length>0&&(p.incomplete||Math.max(...p.own.map(x=>Number(x.endMinute)||0))>=1440))} onClick={()=>addInterval(p.id)}>+ Add running-hours entry</button></div>
       <div className="table-scroll"><table><thead><tr><th>Start</th><th>Stop</th><th>Duration</th><th></th></tr></thead><tbody>
-      {p.own.map(x=><tr key={x.id}><td><select className="pp-time-select" aria-label="Select running start time" value={Number(x.start_minute)} disabled={!canEdit} onChange={e=>updateInterval(x.id,"start_minute",Number(e.target.value))}>{TIME_OPTIONS.slice(0,-1).map(n=><option key={n} value={n}>{clock(n)}</option>)}</select></td><td><select className="pp-time-select" aria-label="Select running stop time" value={Number(x.end_minute)} disabled={!canEdit} onChange={e=>updateInterval(x.id,"end_minute",Number(e.target.value))}>{TIME_OPTIONS.filter(n=>n>Number(x.start_minute)).map(n=><option key={n} value={n}>{clock(n)}</option>)}</select></td><td>{fmtH(x.end_minute-x.start_minute)} h</td><td><button className="text-btn" disabled={!canEdit} onClick={()=>removeInterval(x.id)}>Remove</button></td></tr>)}
+      {p.own.map(x=><tr key={x.id}><td><select className="pp-time-select" aria-label="Select running start time" value={x.start_minute==null?"":Number(x.start_minute)} disabled={!canEdit} onChange={e=>updateInterval(x.id,"start_minute",e.target.value===""?null:Number(e.target.value))}><option value="">Select Start Time</option>{TIME_OPTIONS.slice(0,-1).map(n=><option key={n} value={n}>{clock(n)}</option>)}</select></td><td><select className="pp-time-select" aria-label="Select running stop time" value={x.end_minute==null?"":Number(x.end_minute)} disabled={!canEdit||x.start_minute==null} onChange={e=>updateInterval(x.id,"end_minute",e.target.value===""?null:Number(e.target.value))}><option value="">{x.start_minute==null?"Select Start Time First":"Select Stop Time"}</option>{x.start_minute==null?[]:TIME_OPTIONS.filter(n=>n>Number(x.start_minute)).map(n=><option key={n} value={n}>{clock(n)}</option>)}</select></td><td>{x.start_minute!=null&&x.end_minute!=null?fmtH(Number(x.end_minute)-Number(x.start_minute))+" h":"—"}</td><td><button className="text-btn" disabled={!canEdit} onClick={()=>removeInterval(x.id)}>Remove</button></td></tr>)}
       {!p.own.length&&<tr><td colSpan="4" className="muted">No running intervals recorded for this unit and date.</td></tr>}</tbody></table></div>
       <div className="pp-summary-grid"><div><span>Recorded running time</span><b>{fmtH(p.running)} h</b></div><div><span>Recorded stoppage time</span><b>{fmtH(p.stoppage)} h</b></div></div>
       <h4 className="pp-subtitle">Stoppage classification</h4>
