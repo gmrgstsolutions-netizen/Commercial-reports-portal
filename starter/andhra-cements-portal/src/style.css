@@ -2243,3 +2243,56 @@ html,body,.app-shell,.main{
   .portal-stoppage-report .stoppage-report-heading-content strong{font-size:12px}
   .portal-stoppage-report .stoppage-report-heading-content b{font-size:12px}
 }
+
+
+/* Transaction-wise weighbridge report: preserve readable content widths and scroll horizontally. */
+.cr-panel .cr-transaction-table{
+  width:max-content!important;
+  min-width:2600px!important;
+  max-width:none!important;
+  table-layout:auto!important;
+  white-space:nowrap!important;
+}
+.cr-panel .cr-transaction-table th,
+.cr-panel .cr-transaction-table td{
+  width:auto!important;
+  min-width:88px!important;
+  padding:7px 9px!important;
+  font-size:11px!important;
+  line-height:1.25!important;
+  white-space:nowrap!important;
+  overflow-wrap:normal!important;
+  word-break:normal!important;
+}
+.cr-panel .cr-transaction-table th:nth-child(1),
+.cr-panel .cr-transaction-table td:nth-child(1){min-width:92px!important}
+.cr-panel .cr-transaction-table th:nth-child(2),
+.cr-panel .cr-transaction-table td:nth-child(2){min-width:92px!important}
+.cr-panel .cr-transaction-table th:nth-child(3),
+.cr-panel .cr-transaction-table td:nth-child(3){min-width:145px!important}
+.cr-panel .cr-transaction-table th:nth-child(4),
+.cr-panel .cr-transaction-table td:nth-child(4){min-width:125px!important}
+.cr-panel .cr-transaction-table th:nth-child(5),
+.cr-panel .cr-transaction-table td:nth-child(5){min-width:110px!important}
+.cr-panel .cr-transaction-table th:nth-child(8),
+.cr-panel .cr-transaction-table td:nth-child(8){min-width:125px!important}
+.cr-panel .cr-transaction-table th:nth-child(9),
+.cr-panel .cr-transaction-table td:nth-child(9){min-width:155px!important}
+.cr-panel .cr-transaction-table th:nth-child(10),
+.cr-panel .cr-transaction-table td:nth-child(10){min-width:190px!important}
+.cr-panel .cr-transaction-table th:nth-child(11),
+.cr-panel .cr-transaction-table td:nth-child(11){min-width:115px!important}
+.cr-panel .cr-transaction-table th:nth-child(22n),
+.cr-panel .cr-transaction-table td:nth-child(22n),
+.cr-panel .cr-transaction-table th:nth-child(24n),
+.cr-panel .cr-transaction-table td:nth-child(24n),
+.cr-panel .cr-transaction-table th:nth-child(26n),
+.cr-panel .cr-transaction-table td:nth-child(26n),
+.cr-panel .cr-transaction-table th:nth-child(28n),
+.cr-panel .cr-transaction-table td:nth-child(28n),
+.cr-panel .cr-transaction-table th:nth-child(30n),
+.cr-panel .cr-transaction-table td:nth-child(30n){min-width:150px!important}
+.cr-panel .cr-transaction-table th:nth-child(35),
+.cr-panel .cr-transaction-table td:nth-child(35){min-width:240px!important;white-space:normal!important}
+.cr-panel .cr-transaction-table th:nth-child(36),
+.cr-panel .cr-transaction-table td:nth-child(36){min-width:120px!important}
