@@ -1608,55 +1608,56 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       };
       const sectionBorder={top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}};
 
-      sectionTitle("PACKING PLANT PERFORMANCE REPORT - STOPPAGE REASONS",6);
-      sectionHeaders(["Asset","Category","From","To","Total","Reason"]);
+      // Use the full 17-column performance-report width for both detail sections.
+      // Merge cells horizontally so text columns have room without changing the
+      // performance table's established column widths.
+      const writeMergedRow=(values,spans,opts={})=>{
+        for(let i=0;i<values.length;i++){
+          const [first,last]=spans[i];
+          if(last>first)ws.mergeCells(sectionRow,first,sectionRow,last);
+          const cell=ws.getCell(sectionRow,first);cell.value=values[i];
+          cell.font={name:"Calibri",size:opts.size||9,bold:!!opts.bold};
+          cell.alignment={horizontal:opts.alignments?.[i]||"center",vertical:"middle",wrapText:true};
+          cell.border=sectionBorder;
+          if(opts.fill)cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:opts.fill}};
+          if(opts.numFmt?.[i])cell.numFmt=opts.numFmt[i];
+        }
+        ws.getRow(sectionRow).height=opts.height||24;sectionRow++;
+      };
+
+      sectionTitle("PACKING PLANT PERFORMANCE REPORT - STOPPAGE REASONS",17);
+      writeMergedRow(["Asset","Category","From","To","Total","Reason"],[[1,3],[4,6],[7,8],[9,10],[11,12],[13,17]],{bold:true,fill:"FFDCE6F2",height:25});
       if(performanceStopGroups.length){
         for(const group of performanceStopGroups){
-          ws.mergeCells(sectionRow,1,sectionRow,6);
+          ws.mergeCells(sectionRow,1,sectionRow,17);
           const groupCell=ws.getCell(sectionRow,1);
           groupCell.value=reportDate(group.date)+" · "+group.asset;
           groupCell.font={name:"Calibri",size:9,bold:true};
           groupCell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFEAF0F7"}};
           groupCell.alignment={horizontal:"left",vertical:"middle"};
-          groupCell.border=sectionBorder;sectionRow++;
+          groupCell.border=sectionBorder;ws.getRow(sectionRow).height=20;sectionRow++;
           for(const item of group.rows){
-            const values=[group.asset,item.category||item.stoppage_classification||"",item.stop_time||"",item.start_time||"",Number(item.duration_hours||0)/24,item.reason||""];
-            values.forEach((value,index)=>{
-              const cell=ws.getCell(sectionRow,index+1);cell.value=value;
-              cell.font={name:"Calibri",size:9};
-              cell.alignment={horizontal:index===5?"left":"center",vertical:"middle",wrapText:true};
-              cell.border=sectionBorder;
-              if(index===4)cell.numFmt="[h]:mm";
-            });
-            ws.getRow(sectionRow).height=20;sectionRow++;
+            writeMergedRow([group.asset,item.category||item.stoppage_classification||"",item.stop_time||"",item.start_time||"",Number(item.duration_hours||0)/24,item.reason||""],[[1,3],[4,6],[7,8],[9,10],[11,12],[13,17]],{height:24,alignments:["center","center","center","center","center","left"],numFmt:{4:"[h]:mm"}});
           }
         }
       }else{
-        ws.mergeCells(sectionRow,1,sectionRow,6);ws.getCell(sectionRow,1).value="No stoppage reasons recorded for the selected period.";
-        ws.getCell(sectionRow,1).font={name:"Calibri",size:9,italic:true};sectionRow++;
+        ws.mergeCells(sectionRow,1,sectionRow,17);ws.getCell(sectionRow,1).value="No stoppage reasons recorded for the selected period.";
+        ws.getCell(sectionRow,1).font={name:"Calibri",size:9,italic:true};ws.getRow(sectionRow).height=22;sectionRow++;
       }
 
       sectionRow++;
-      sectionTitle("PACKING PLANT PERFORMANCE REPORT - OBSERVATIONS",4);
-      sectionHeaders(["Date","Asset","Observation",""]);
+      sectionTitle("PACKING PLANT PERFORMANCE REPORT - OBSERVATIONS",17);
+      writeMergedRow(["Date","Asset","Observation"],[[1,3],[4,6],[7,17]],{bold:true,fill:"FFDCE6F2",height:25});
       const observationRows=(Array.isArray(data?.operational_observations)?data.operational_observations:operationalObservations)
         .slice()
         .sort((a,b)=>String(a.business_date||"").localeCompare(String(b.business_date||""))||String(a.asset_name||"").localeCompare(String(b.asset_name||"")));
       if(observationRows.length){
         for(const item of observationRows){
-          const values=[reportDate(item.business_date),item.asset_name||"",item.observation||"",""];
-          values.forEach((value,index)=>{
-            const cell=ws.getCell(sectionRow,index+1);cell.value=value;
-            cell.font={name:"Calibri",size:9};
-            cell.alignment={horizontal:index===2?"left":"center",vertical:"middle",wrapText:true};
-            cell.border=sectionBorder;
-          });
-          ws.mergeCells(sectionRow,3,sectionRow,4);
-          ws.getRow(sectionRow).height=30;sectionRow++;
+          writeMergedRow([reportDate(item.business_date),item.asset_name||"",item.observation||""],[[1,3],[4,6],[7,17]],{height:30,alignments:["center","center","left"]});
         }
       }else{
-        ws.mergeCells(sectionRow,1,sectionRow,4);ws.getCell(sectionRow,1).value="No operational observations recorded for the selected period.";
-        ws.getCell(sectionRow,1).font={name:"Calibri",size:9,italic:true};sectionRow++;
+        ws.mergeCells(sectionRow,1,sectionRow,17);ws.getCell(sectionRow,1).value="No operational observations recorded for the selected period.";
+        ws.getCell(sectionRow,1).font={name:"Calibri",size:9,italic:true};ws.getRow(sectionRow).height=22;sectionRow++;
       }
       ws.pageSetup.printArea="A2:Q"+(sectionRow-1);
       ws.pageSetup.horizontalCentered=true;
