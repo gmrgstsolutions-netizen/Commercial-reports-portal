@@ -1584,16 +1584,82 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         ws.getRow(rr).height=18;
         rr++;
       }
-      ws.pageSetup.printArea="A2:Q"+(rr-1); ws.pageSetup.horizontalCentered=true;
-      const stopWs=workbook.addWorksheet("Stoppage Reasons",{pageSetup:{paperSize:9,orientation:"landscape",fitToPage:true,fitToWidth:1,fitToHeight:0}});
-      stopWs.views=[{showGridLines:false}]; stopWs.columns=[{width:16},{width:17},{width:12},{width:12},{width:12},{width:42}];
-      stopWs.mergeCells("A1:F1");stopWs.getCell("A1").value="PACKING PLANT PERFORMANCE REPORT - STOPPAGE REASONS";stopWs.getCell("A1").font={bold:true,size:13,color:{argb:"FFC00000"}};stopWs.getCell("A1").alignment={horizontal:"center"};
-      ["Asset","Category","From","To","Total","Reason"].forEach((v,i)=>{const cell=stopWs.getCell(3,i+1);cell.value=v;cell.font={bold:true};cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFDCE6F2"}};cell.border={top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}};});
-      let sr=4;
-      for(const group of performanceStopGroups){
-        stopWs.mergeCells(sr,1,sr,6);stopWs.getCell(sr,1).value=reportDate(group.date)+" · "+group.asset;stopWs.getCell(sr,1).font={bold:true};sr++;
-        for(const item of group.rows){[group.asset,item.category||item.stoppage_classification||"",item.stop_time||"",item.start_time||"",Number(item.duration_hours||0)/24,item.reason||""].forEach((v,i)=>stopWs.getCell(sr,i+1).value=v);stopWs.getCell(sr,5).numFmt="[h]:mm";for(let col=1;col<=6;col++)stopWs.getCell(sr,col).border={top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}};sr++;}
+      // Append stoppage reasons and operational observations below the performance
+      // table so the complete report is delivered in one worksheet.
+      let sectionRow=rr+2;
+      const sectionTitle=(title,lastCol=17)=>{
+        ws.mergeCells(sectionRow,1,sectionRow,lastCol);
+        const cell=ws.getCell(sectionRow,1);cell.value=title;
+        cell.font={name:"Calibri",size:11,bold:true,color:{argb:"FFC00000"}};
+        cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFD2DCEB"}};
+        cell.alignment={horizontal:"left",vertical:"middle"};
+        cell.border={top:{style:"medium"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}};
+        ws.getRow(sectionRow).height=20;sectionRow++;
+      };
+      const sectionHeaders=(headers)=>{
+        headers.forEach((label,index)=>{
+          const cell=ws.getCell(sectionRow,index+1);cell.value=label;
+          cell.font={name:"Calibri",size:9,bold:true};
+          cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFDCE6F2"}};
+          cell.alignment={horizontal:"center",vertical:"middle",wrapText:true};
+          cell.border={top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}};
+        });
+        ws.getRow(sectionRow).height=25;sectionRow++;
+      };
+      const sectionBorder={top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}};
+
+      sectionTitle("PACKING PLANT PERFORMANCE REPORT - STOPPAGE REASONS",6);
+      sectionHeaders(["Asset","Category","From","To","Total","Reason"]);
+      if(performanceStopGroups.length){
+        for(const group of performanceStopGroups){
+          ws.mergeCells(sectionRow,1,sectionRow,6);
+          const groupCell=ws.getCell(sectionRow,1);
+          groupCell.value=reportDate(group.date)+" · "+group.asset;
+          groupCell.font={name:"Calibri",size:9,bold:true};
+          groupCell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFEAF0F7"}};
+          groupCell.alignment={horizontal:"left",vertical:"middle"};
+          groupCell.border=sectionBorder;sectionRow++;
+          for(const item of group.rows){
+            const values=[group.asset,item.category||item.stoppage_classification||"",item.stop_time||"",item.start_time||"",Number(item.duration_hours||0)/24,item.reason||""];
+            values.forEach((value,index)=>{
+              const cell=ws.getCell(sectionRow,index+1);cell.value=value;
+              cell.font={name:"Calibri",size:9};
+              cell.alignment={horizontal:index===5?"left":"center",vertical:"middle",wrapText:true};
+              cell.border=sectionBorder;
+              if(index===4)cell.numFmt="[h]:mm";
+            });
+            ws.getRow(sectionRow).height=20;sectionRow++;
+          }
+        }
+      }else{
+        ws.mergeCells(sectionRow,1,sectionRow,6);ws.getCell(sectionRow,1).value="No stoppage reasons recorded for the selected period.";
+        ws.getCell(sectionRow,1).font={name:"Calibri",size:9,italic:true};sectionRow++;
       }
+
+      sectionRow++;
+      sectionTitle("PACKING PLANT PERFORMANCE REPORT - OBSERVATIONS",4);
+      sectionHeaders(["Date","Asset","Observation",""]);
+      const observationRows=(Array.isArray(data?.operational_observations)?data.operational_observations:operationalObservations)
+        .slice()
+        .sort((a,b)=>String(a.business_date||"").localeCompare(String(b.business_date||""))||String(a.asset_name||"").localeCompare(String(b.asset_name||"")));
+      if(observationRows.length){
+        for(const item of observationRows){
+          const values=[reportDate(item.business_date),item.asset_name||"",item.observation||"",""];
+          values.forEach((value,index)=>{
+            const cell=ws.getCell(sectionRow,index+1);cell.value=value;
+            cell.font={name:"Calibri",size:9};
+            cell.alignment={horizontal:index===2?"left":"center",vertical:"middle",wrapText:true};
+            cell.border=sectionBorder;
+          });
+          ws.mergeCells(sectionRow,3,sectionRow,4);
+          ws.getRow(sectionRow).height=30;sectionRow++;
+        }
+      }else{
+        ws.mergeCells(sectionRow,1,sectionRow,4);ws.getCell(sectionRow,1).value="No operational observations recorded for the selected period.";
+        ws.getCell(sectionRow,1).font={name:"Calibri",size:9,italic:true};sectionRow++;
+      }
+      ws.pageSetup.printArea="A2:Q"+(sectionRow-1);
+      ws.pageSetup.horizontalCentered=true;
       const buffer=await workbook.xlsx.writeBuffer();const blob=new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});const url=URL.createObjectURL(blob);const link=document.createElement("a");link.href=url;link.download="Packing_Plant_Performance_Report_"+fromDate+"_to_"+toDate+".xlsx";document.body.appendChild(link);link.click();link.remove();URL.revokeObjectURL(url);return;
     }
     const wb = XLSX.utils.book_new();
