@@ -315,9 +315,9 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     // The daily reason-entry form writes to pp_daily_stoppage_reasons. Those
     // source rows are loaded separately from the report RPC, so append them as
     // report detail rows while leaving the RPC's daily summary totals intact.
-    for (const reason of dailyReasons.filter(item => !(item.auto_generated && String(item.reason||"").trim().toLowerCase()==="packer cleaning"))) {
-      // Automatic cleaning belongs to the shift's starting business date,
-      // even when the 30-minute period falls after midnight.
+    for (const reason of dailyReasons) {
+      // All daily reason records, including automatic cleaning, belong to the
+      // shift's starting business date when auto_shift_date is present.
       const date = reason.auto_generated && reason.auto_shift_date
         ? reason.auto_shift_date
         : reason.business_date;
@@ -325,6 +325,15 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       const key = [date, asset].join("|");
       if (!map.has(key)) map.set(key, { date, asset, rows: [] });
       const group = map.get(key);
+      const reasonName = String(reason.reason || "").trim().toLowerCase();
+      const startClock = String(reason.start_time || "").slice(0, 5);
+      const endClock = String(reason.end_time || "").slice(0, 5);
+      const alreadyInReport = group.rows.some(row =>
+        String(row.reason || "").trim().toLowerCase() === reasonName &&
+        String(row.stop_time || "").slice(0, 5) === startClock &&
+        String(row.start_time || "").slice(0, 5) === endClock
+      );
+      if (alreadyInReport) continue;
       const nextStopNumber = group.rows.reduce((max, row) =>
         Math.max(max, Number(row.stop_number) || 0), 0) + 1;
       group.rows.push({
@@ -409,11 +418,13 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       const performanceProduction = performanceTotal && productionField
         ? performanceTotal[productionField]
         : null;
-      group.dayProductionMt = hasRunningRecord
-        ? (performanceProduction != null && Number.isFinite(Number(performanceProduction))
-            ? Number(performanceProduction)
-            : summary.day_production_mt != null ? Number(summary.day_production_mt) : null)
-        : null;
+      // Production is an independent daily performance value. Show it even
+      // when interval records are missing; never convert missing run data into
+      // a false 24-hour stoppage or invent timed No-trucks intervals.
+      group.dayProductionMt = performanceProduction != null && Number.isFinite(Number(performanceProduction))
+        ? Number(performanceProduction)
+        : summary.day_production_mt != null ? Number(summary.day_production_mt) : null;
+      group.runningDataMissing = !hasRunningRecord;
       if (!hasRunningRecord) continue;
       const running = group.dayRunningHours;
       const dayStoppage = group.dayStoppageHours;
@@ -1664,6 +1675,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           <div className="stoppage-report-heading-content"><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI</span><b>STOPPAGE ANALYSIS REPORT</b><small>{fromDate === toDate ? "Date: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") : "Period: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") + " to " + new Date(toDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</small></div>
         </div>
         {Number(data?.unallocated_dispatch_mt)>0&&<div className="stoppage-unallocated-note">DISPATCH AVAILABLE BUT NOT ALLOCATED TO PACKERS — NO SHIFT / RUN RECORD: {reportNumber(data.unallocated_dispatch_mt)} MT</div>}
+        {stoppageGroups.some(group=>group.runningDataMissing)&&<div className="stoppage-unallocated-note">RUNNING INTERVAL DATA NOT RECORDED FOR: {stoppageGroups.filter(group=>group.runningDataMissing).map(group=>group.asset+" ("+reportDate(group.date)+")").join(", ")}. Daily running/stoppage totals and timed No-trucks gaps are left blank until source running records are available; actual stoppage reasons and production remain displayed.</div>}
         <div className="table-scroll">
           <table className="stoppage-master-table portal-stoppage-table">
             <colgroup>{["7%","9%","8%","7%","7%","8%","22%","13%","7%","7%","5%"].map((width,i)=><col key={i} style={{width}} />)}</colgroup>
