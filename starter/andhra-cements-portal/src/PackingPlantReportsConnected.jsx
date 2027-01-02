@@ -1696,7 +1696,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
           </div>
         </div>
         {Number(data?.unallocated_dispatch_mt)>0&&<div className="stoppage-unallocated-note">DISPATCH AVAILABLE BUT NOT ALLOCATED TO PACKERS — NO SHIFT / RUN RECORD: {reportNumber(data.unallocated_dispatch_mt)} MT</div>}
-        {stoppageGroups.some(group=>group.runningDataMissing)&&<div className="stoppage-unallocated-note"><strong>RUNNING INTERVAL DATA NOT RECORDED</strong><span>{stoppageGroups.filter(group=>group.runningDataMissing).map(group=>group.asset+" ("+reportDate(group.date)+")").join(", ")}. Day Stoppage Hrs, Day Run.Hrs and timed No-trucks gaps remain blank until source running records are available. Actual stoppage reasons and production are retained.</span></div>}
+        {stoppageGroups.some(group=>group.runningDataMissing && group.rows.length>0)&&<div className="stoppage-unallocated-note"><strong>RUNNING INTERVAL DATA NOT RECORDED</strong><span>{stoppageGroups.filter(group=>group.runningDataMissing && group.rows.length>0).map(group=>group.asset+" ("+reportDate(group.date)+")").join(", ")}. Day Stoppage Hrs, Day Run.Hrs and timed No-trucks gaps remain blank until source running records are available. Actual stoppage reasons and production are retained.</span></div>}
         <div className="table-scroll">
           <table className="stoppage-master-table portal-stoppage-table">
             <colgroup>{["7%","9%","8%","7%","7%","8%","22%","13%","7%","7%","5%"].map((width,i)=><col key={i} style={{width}} />)}</colgroup>
