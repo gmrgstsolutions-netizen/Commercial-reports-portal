@@ -363,6 +363,22 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
         duration_hours:reason.stoppage_hours == null ? null : Number(reason.stoppage_hours),
         reason:reason.reason,category:reason.category||"Historical",stoppage_classification:reason.category==="Planned"?"Planned":"Unplanned"});
     }
+    // Daily Stoppage Report always retains the approved four-section
+    // layout for every selected business date, even when a section has no
+    // stoppage rows. Empty sections are presentation-only; they do not create
+    // running hours, stoppage hours, production, or inferred No-trucks time.
+    if (reportKey === "daily_stoppage" && fromDate && toDate && fromDate <= toDate) {
+      const assets = ["Packer 1", "Bulk Loading", "Packer 2", "Packer 3"];
+      const start = new Date(fromDate + "T00:00:00Z");
+      const end = new Date(toDate + "T00:00:00Z");
+      for (let day = new Date(start); day <= end; day.setUTCDate(day.getUTCDate() + 1)) {
+        const date = day.toISOString().slice(0, 10);
+        for (const asset of assets) {
+          const key = [date, asset].join("|");
+          if (!map.has(key)) map.set(key, { date, asset, rows: [] });
+        }
+      }
+    }
     // Shift-screen No trucks rows are provisional. Always rebuild the
     // daily residual after deducting saved actual reason entries.
     for (const group of map.values()) {
@@ -550,7 +566,7 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
     }
     const order = {"Packer 1":1,"Bulk Loading":2,"Packer 2":3,"Packer 3":4};
     return [...map.values()].sort((a,b) => String(a.date).localeCompare(String(b.date)) || (order[a.asset]||9)-(order[b.asset]||9));
-  }, [reportKey, rows, runningRows, dailyReasons, allReasons]);
+  }, [reportKey, rows, runningRows, dailyReasons, allReasons, fromDate, toDate, data?.performance_rows]);
   const visiblePackerStoppageGroups = useMemo(() => selectedPacker === "All Packers"
     ? stoppageGroups.filter(g => ["Packer 1","Packer 2","Packer 3"].includes(g.asset))
     : stoppageGroups.filter(g => g.asset === selectedPacker), [stoppageGroups, selectedPacker]);
@@ -1672,10 +1688,15 @@ export default function PackingPlantReportsConnected({ supabase, isAdmin = false
       </div>: reportKey === "daily_stoppage" ? <div className="stoppage-report portal-stoppage-report">
         <div className="stoppage-report-heading">
           <img alt="Andhra Cements" src={"data:image/png;base64," + logoBase64.trim()} />
-          <div className="stoppage-report-heading-content"><strong>ANDHRA CEMENTS LIMITED</strong><span>DACHEPALLI</span><b>STOPPAGE ANALYSIS REPORT</b><small>{fromDate === toDate ? "Date: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") : "Period: " + new Date(fromDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".") + " to " + new Date(toDate+"T00:00:00").toLocaleDateString("en-GB").replaceAll("/",".")}</small></div>
+          <div className="stoppage-report-heading-content">
+            <strong>ANDHRA CEMENTS LIMITED</strong>
+            <span>DACHEPALLI</span>
+            <b>STOPPAGE ANALYSIS REPORT</b>
+            <small>{fromDate === toDate ? "Date: " + reportDate(fromDate) : "Period: " + reportDate(fromDate) + " to " + reportDate(toDate)}</small>
+          </div>
         </div>
         {Number(data?.unallocated_dispatch_mt)>0&&<div className="stoppage-unallocated-note">DISPATCH AVAILABLE BUT NOT ALLOCATED TO PACKERS — NO SHIFT / RUN RECORD: {reportNumber(data.unallocated_dispatch_mt)} MT</div>}
-        {stoppageGroups.some(group=>group.runningDataMissing)&&<div className="stoppage-unallocated-note">RUNNING INTERVAL DATA NOT RECORDED FOR: {stoppageGroups.filter(group=>group.runningDataMissing).map(group=>group.asset+" ("+reportDate(group.date)+")").join(", ")}. Daily running/stoppage totals and timed No-trucks gaps are left blank until source running records are available; actual stoppage reasons and production remain displayed.</div>}
+        {stoppageGroups.some(group=>group.runningDataMissing)&&<div className="stoppage-unallocated-note"><strong>RUNNING INTERVAL DATA NOT RECORDED</strong><span>{stoppageGroups.filter(group=>group.runningDataMissing).map(group=>group.asset+" ("+reportDate(group.date)+")").join(", ")}. Day Stoppage Hrs, Day Run.Hrs and timed No-trucks gaps remain blank until source running records are available. Actual stoppage reasons and production are retained.</span></div>}
         <div className="table-scroll">
           <table className="stoppage-master-table portal-stoppage-table">
             <colgroup>{["7%","9%","8%","7%","7%","8%","22%","13%","7%","7%","5%"].map((width,i)=><col key={i} style={{width}} />)}</colgroup>
